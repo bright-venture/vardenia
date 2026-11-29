@@ -6,6 +6,7 @@ import {
   emailLayout,
   emailText,
   oneLine,
+  type EmailParagraph,
   type PlaceSubmissionEmail,
 } from './place-submission-email'
 
@@ -148,7 +149,7 @@ const toReturn = (f: PaymentEmailFacts) => Math.max(0, f.received - f.refunded)
 
 interface Body {
   heading: string
-  paragraphs: string[]
+  paragraphs: EmailParagraph[]
   rows: [string, string][]
   link?: { href: string; label: string }
 }
@@ -337,25 +338,49 @@ const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' 
         : 'عبر Whish إلى الرقم الذي دفعت منه'
       : `by Whish to the number ${paidFrom === 'it was' ? 'it was paid from' : 'you paid from'}`
 
+/** The chat with the company on WhatsApp, prefilled with the business and its reference. */
+const waHref = (f: PaymentEmailFacts) =>
+  whatsappLink({
+    whishNumber: f.whishNumber,
+    businessName: f.businessName,
+    reference: f.reference,
+    locale: f.locale,
+    cash: isCash(f),
+  })
+
+/** A sentence whose word "WhatsApp" opens that chat. */
+const onWhatsApp = (f: PaymentEmailFacts, locale: EmailLocale, text: string): EmailParagraph => ({
+  text,
+  link: { href: waHref(f), word: locale === 'ar' ? 'واتساب' : 'WhatsApp' },
+})
+
 /** The line under the payment request: another Whish number, or when to come with cash. */
-const otherNumber = (f: PaymentEmailFacts, locale: EmailLocale) =>
-  isCash(f)
-    ? locale === 'ar'
-      ? 'أخبرنا على واتساب متى ستمرّ علينا لنكون بانتظارك.'
-      : 'Tell us on WhatsApp when you plan to come, so we can expect you.'
-    : locale === 'ar'
-      ? 'تدفع من رقم آخر؟ أخبرنا على واتساب بالرقم الذي دفعت منه لنجد دفعتك.'
-      : 'Paying from another number? Tell us on WhatsApp which number you paid from, so we can find your payment.'
+const otherNumber = (f: PaymentEmailFacts, locale: EmailLocale): EmailParagraph =>
+  onWhatsApp(
+    f,
+    locale,
+    isCash(f)
+      ? locale === 'ar'
+        ? 'أخبرنا على واتساب متى ستمرّ علينا لنكون بانتظارك.'
+        : 'Tell us on WhatsApp when you plan to come, so we can expect you.'
+      : locale === 'ar'
+        ? 'تدفع من رقم آخر؟ أخبرنا على واتساب بالرقم الذي دفعت منه لنجد دفعتك.'
+        : 'Paying from another number? Tell us on WhatsApp which number you paid from, so we can find your payment.',
+  )
 
 /** The reminders' "already paid?" line. */
-const alreadyPaid = (f: PaymentEmailFacts, locale: EmailLocale) =>
+const alreadyPaid = (f: PaymentEmailFacts, locale: EmailLocale): EmailParagraph =>
   isCash(f)
     ? locale === 'ar'
       ? 'دفعت؟ شكراً لك.'
       : 'Already paid? Thank you.'
-    : locale === 'ar'
-      ? 'دفعت؟ شكراً لك. إذا دفعت من رقم آخر فأخبرنا على واتساب بالرقم لنجد دفعتك.'
-      : 'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.'
+    : onWhatsApp(
+        f,
+        locale,
+        locale === 'ar'
+          ? 'دفعت؟ شكراً لك. إذا دفعت من رقم آخر فأخبرنا على واتساب بالرقم لنجد دفعتك.'
+          : 'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.',
+      )
 
 /** The rest of the price can be paid by Whish or in cash, whatever the downpayment was. */
 const forTheRest = (f: PaymentEmailFacts): PaymentEmailFacts => ({ ...f, paysBy: 'either' })

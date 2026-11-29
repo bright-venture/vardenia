@@ -145,6 +145,35 @@ describe('paying Vardenia in cash at the office', () => {
   })
 })
 
+describe('the WhatsApp word in the sentences is a real link', () => {
+  const chat = (html: string) =>
+    html.match(/<a href="(https:\/\/wa\.me\/[^"]+)"[^>]*>(WhatsApp|واتساب)<\/a>/)
+
+  it.each(['E1', 'E1c', 'E3', 'E4'] as const)(
+    '%s links "WhatsApp" in the sentence, in English and Arabic',
+    (event) => {
+      const { en, ar } = both(event)
+      const enLink = chat(en.html)
+      expect(enLink?.[1]).toContain('https://wa.me/96179300350?text=')
+      expect(chat(ar.html)?.[2]).toBe('واتساب')
+      // The plain text keeps the sentence whole and gives the address after it.
+      expect(en.text).toMatch(/tell us on WhatsApp[^\n]*https:\/\/wa\.me\/96179300350/i)
+    },
+  )
+
+  it('links the "tell us when you come" of a cash payer too, without "I paid from"', () => {
+    const { en } = both('E1', { paysBy: 'cash' })
+    const link = chat(en.html)
+    expect(link).not.toBeNull()
+    expect(link?.[1]).not.toContain(encodeURIComponent('I paid from'))
+  })
+
+  it('keeps the button at the bottom as well', () => {
+    const { en } = both('E1')
+    expect(en.html.match(/https:\/\/wa\.me\//g)?.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('E1: submitted, pay the downpayment', () => {
   it('asks for the downpayment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')

@@ -58,12 +58,33 @@ export const oneLine = (value: string) => value.replace(/[\r\n]+/g, ' ').trim()
 
 const FONT = "Georgia,'Times New Roman',serif"
 
+/**
+ * A paragraph: plain text, or text with one word in it made a link (the
+ * payment emails' "tell us on WhatsApp", 29 November 2026: owners clicked the
+ * word and nothing happened, because only the button at the bottom linked).
+ */
+export type EmailParagraph = string | { text: string; link: { href: string; word: string } }
+
+/** A paragraph's HTML: escaped, with its linked word as a real link. */
+function paragraphHtml(p: EmailParagraph): string {
+  if (typeof p === 'string') return escapeHtml(p)
+  const at = p.text.indexOf(p.link.word)
+  if (at < 0) return escapeHtml(p.text)
+  const before = p.text.slice(0, at)
+  const after = p.text.slice(at + p.link.word.length)
+  return `${escapeHtml(before)}<a href="${escapeHtml(p.link.href)}" style="color:${emailPalette.accent};text-decoration:underline;">${escapeHtml(p.link.word)}</a>${escapeHtml(after)}`
+}
+
+/** A paragraph's plain text: the sentence as written, then the link's address. */
+const paragraphText = (p: EmailParagraph): string =>
+  typeof p === 'string' ? p : `${p.text} ${p.link.href}`
+
 /** The shared email layout (also lib/branch-email). */
 export function emailLayout(opts: {
   lang: string
   dir: 'ltr' | 'rtl'
   heading: string
-  paragraphs: string[]
+  paragraphs: EmailParagraph[]
   rows?: [string, string][]
   link?: { href: string; label: string }
 }): string {
@@ -83,7 +104,7 @@ export function emailLayout(opts: {
     ${opts.paragraphs
       .map(
         (p) =>
-          `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(p)}</p>`,
+          `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${paragraphHtml(p)}</p>`,
       )
       .join('\n    ')}
     ${rows ? `<table style="width:100%;border-collapse:collapse;font-size:15px;margin:0 0 24px;">\n      ${rows}\n    </table>` : ''}
@@ -103,12 +124,18 @@ export function emailLayout(opts: {
  */
 export function emailText(opts: {
   heading: string
-  paragraphs: string[]
+  paragraphs: EmailParagraph[]
   rows?: [string, string][]
   link?: { href: string; label: string }
 }): string {
   // "Vardenia" first, as the kicker above the HTML heading.
-  const lines = ['Vardenia', '', opts.heading, '', ...opts.paragraphs.flatMap((p) => [p, ''])]
+  const lines = [
+    'Vardenia',
+    '',
+    opts.heading,
+    '',
+    ...opts.paragraphs.flatMap((p) => [paragraphText(p), '']),
+  ]
   if (opts.rows?.length) lines.push(...opts.rows.map(([label, value]) => `${label}: ${value}`), '')
   if (opts.link) lines.push(`${opts.link.label}: ${opts.link.href}`)
   return lines.join('\n').trimEnd()
