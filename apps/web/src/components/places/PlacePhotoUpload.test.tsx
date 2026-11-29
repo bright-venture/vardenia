@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
@@ -77,6 +77,44 @@ describe('PlacePhotoUpload', () => {
     expect(form.get('slot')).toBe('logo')
     expect(container.querySelector('[data-slot-state="received"]')!.textContent).toBe(m.received)
     expect(container.querySelector('input[name="hero"]')).toBeTruthy()
+  })
+
+  it('shows its own button, the chosen file and its preview, never "No file chosen"', async () => {
+    const created: string[] = []
+    const url = URL as unknown as Record<string, unknown>
+    url.createObjectURL = () => {
+      created.push(`blob:preview-${created.length}`)
+      return created.at(-1)!
+    }
+    url.revokeObjectURL = () => {}
+    onTestFinished(() => {
+      delete url.createObjectURL
+      delete url.revokeObjectURL
+    })
+    await mount('#t=tok')
+    const slot = () => input('logo').parentElement!
+    expect(slot().textContent).toContain(m.choose)
+    expect(slot().textContent).toContain(m.noFile)
+    await pick(
+      input('logo'),
+      new File([new Uint8Array([1])], 'cedar-logo.png', { type: 'image/png' }),
+    )
+    expect(slot().querySelector('[data-picked]')?.textContent).toBe('cedar-logo.png')
+    expect(slot().querySelector('[data-picked] img')?.getAttribute('src')).toBe('blob:preview-0')
+    expect(slot().textContent).toContain(m.replace)
+    expect(slot().textContent).not.toContain(m.noFile)
+    // The browser's own file box is there for the picker but hidden.
+    expect(input('logo').className).toContain('sr-only')
+  })
+
+  it('still shows the file name where a preview cannot be made', async () => {
+    await mount('#t=tok')
+    await pick(
+      input('logo'),
+      new File([new Uint8Array([1])], 'cedar-logo.png', { type: 'image/png' }),
+    )
+    const picked = input('logo').parentElement!.querySelector('[data-picked]')
+    expect(picked?.textContent).toBe('cedar-logo.png')
   })
 
   it('shows the second slot on its own, and a thank-you once both are in', async () => {
