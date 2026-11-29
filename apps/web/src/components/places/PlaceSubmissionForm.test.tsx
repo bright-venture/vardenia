@@ -105,7 +105,7 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(page.querySelector('input[type="file"]')).toBeNull()
   })
 
-  it('offers all sixteen kinds, grouped by category', () => {
+  it('offers the twelve magazine kinds, grouped by category', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
     const options = [...page.querySelectorAll('select[name="kind"] option')]
       .map((o) => o.getAttribute('value'))
@@ -113,10 +113,7 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(options.sort()).toEqual(
       [
         'activities',
-        'airport-transfers',
         'cafes',
-        'car-rental',
-        'event-planners',
         'festivals',
         'getaways',
         'guided-tours',
@@ -126,7 +123,6 @@ describe('PlaceSubmissionForm, first paint', () => {
         'malls',
         'nightlife',
         'pools',
-        'private-drivers',
         'restaurants',
       ].sort(),
     )

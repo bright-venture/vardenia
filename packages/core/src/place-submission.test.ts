@@ -64,10 +64,20 @@ describe('placeSubmissionSchema', () => {
       expect(placeSubmissionSchema.safeParse(without).success).toBe(false)
     })
 
-    it('offers all sixteen kinds, coming-soon ones included, every one with a category', () => {
-      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(16)
-      for (const soon of ['guided-tours', 'car-rental', 'event-planners']) {
+    it('offers the twelve magazine kinds, every one with a category', () => {
+      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(12)
+      for (const soon of ['guided-tours', 'activities']) {
         expect(SUBMITTABLE_KIND_SLUGS).toContain(soon)
+      }
+      // The kinds of the sections hidden as coming soon are not offered, and refused.
+      for (const hidden of [
+        'event-planners',
+        'car-rental',
+        'airport-transfers',
+        'private-drivers',
+      ]) {
+        expect(SUBMITTABLE_KIND_SLUGS).not.toContain(hidden)
+        expect(parse({ kind: hidden }).success).toBe(false)
       }
       for (const kind of SUBMITTABLE_KIND_SLUGS) expect(categoryOfKind(kind)).toBeDefined()
       expect(categoryOfKind('cafes')).toBe('food-and-beverage')
@@ -75,12 +85,13 @@ describe('placeSubmissionSchema', () => {
       expect(categoryOfKind('nope')).toBeUndefined()
     })
 
-    it('groups the submittable kinds by category, coming-soon categories included', () => {
+    it('groups the submittable kinds by category, with no empty Weddings or Transportation', () => {
       const groups = submittableKindsByCategory()
       const flat = groups.flatMap((g) => g.kinds.map((k) => k.slug))
       expect([...flat].sort()).toEqual([...SUBMITTABLE_KIND_SLUGS].sort())
-      expect(groups.map((g) => g.category.slug)).toContain('weddings')
-      expect(groups.map((g) => g.category.slug)).toContain('transportation')
+      expect(groups.map((g) => g.category.slug)).not.toContain('weddings')
+      expect(groups.map((g) => g.category.slug)).not.toContain('transportation')
+      for (const group of groups) expect(group.kinds.length).toBeGreaterThan(0)
     })
 
     it('no longer takes category or subcategories: the keys are stripped', () => {

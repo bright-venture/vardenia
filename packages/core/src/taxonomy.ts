@@ -269,9 +269,11 @@ export function categoryTakesBookings(category: string | null | undefined): bool
  * form (23 November 2026). One shared list: the schema refuses anything else and
  * the form offers exactly these.
  *
- * Every kind is offered, including the six whose booking is coming soon
- * (guided-tours, activities, event-planners, car-rental, airport-transfers,
- * private-drivers): for now a place is only its basic details.
+ * The twelve kinds the printed magazine carries (29 November 2026). Two of
+ * them, guided-tours and activities, have their booking coming soon: for now
+ * such a place is only its basic details. The kinds of the sections hidden as
+ * coming soon (Weddings: event-planners; Getting Around: car-rental,
+ * airport-transfers, private-drivers) are not offered and are refused.
  */
 export const SUBMITTABLE_KIND_SLUGS = [
   'hotels',
@@ -288,10 +290,6 @@ export const SUBMITTABLE_KIND_SLUGS = [
   // are basic details for now (a business has no real account yet).
   'guided-tours',
   'activities',
-  'event-planners',
-  'car-rental',
-  'airport-transfers',
-  'private-drivers',
 ] as const
 
 export type SubmittableKindSlug = (typeof SUBMITTABLE_KIND_SLUGS)[number]
