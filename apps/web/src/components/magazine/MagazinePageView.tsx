@@ -3,6 +3,7 @@ import type { MagazinePage } from '@vardenia/core/magazine-view'
 import { PAGE_RATIO } from '../places/preview-model'
 import { EditorialPage } from './EditorialPage'
 import { ListingCard } from './ListingCard'
+import { PrintedListing, usePaperColour } from './PrintedListing'
 import { CARD_STYLE } from './card-budget'
 import type { MagazineLabels } from './magazine-labels'
 import type { MagazineBusiness } from './types'
@@ -107,10 +108,12 @@ export function MagazinePageView({
 
 /**
  * The designer's printed page as it will be printed, with each slot a business
- * has reserved marked over it by name (and the reader's own slot ringed). Free
- * slots show the page as it is. The slot grid is the same as the drawn page's
- * (half page: two rows, 1/3: three, 1/4: two by two), which is how the PDF
- * lays them out, so a mark sits over its listing.
+ * has reserved drawn in it as its printed listing (photo, category, name,
+ * description; PrintedListing) and the reader's own slot ringed. Free slots
+ * show the page as it is. The slot grid is the same as the drawn page's (half
+ * page: two rows, 1/3: three, 1/4: two by two), which is how the PDF lays them
+ * out, so a listing covers its own slot. The grid runs to the page edges (the
+ * design's photos can bleed) and stops above the footer line.
  */
 function PrintedPage({
   page,
@@ -131,6 +134,7 @@ function PrintedPage({
 }) {
   const grid = page.kind === 'listings' ? CARD_STYLE[page.layout] : undefined
   const slots = page.kind === 'listings' ? page.slots.slice(0, LAYOUT_SHAPE[page.layout].slots) : []
+  const paper = usePaperColour(images[0])
   return (
     <div
       dir={dir}
@@ -165,11 +169,10 @@ function PrintedPage({
           style={{
             gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
-            padding: 'calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 7)',
-            gap: 'calc(var(--u) * 2)',
+            paddingBottom: 'calc(var(--u) * 5.5)',
           }}
         >
-          {slots.map((slot) => {
+          {slots.map((slot, index) => {
             const business = businesses.get(slot.number)
             const mine = highlight === slot.number
             return (
@@ -177,9 +180,28 @@ function PrintedPage({
                 key={slot.number}
                 data-slot={slot.number}
                 {...(mine ? { 'data-you': '' } : {})}
-                className={`flex items-end justify-start ${mine ? 'outline-gold-500 outline outline-[3px]' : ''}`}
+                className={`relative flex min-h-0 min-w-0 items-end justify-start ${mine ? 'outline-gold-500 outline outline-[3px] -outline-offset-[3px]' : ''}`}
               >
-                {business || mine ? (
+                {business && page.kind === 'listings' ? (
+                  <PrintedListing
+                    business={business}
+                    layout={page.layout}
+                    index={index}
+                    paper={paper}
+                    labels={labels}
+                  />
+                ) : null}
+                {mine && business ? (
+                  <span
+                    className="bg-gold-500 text-ink-900 absolute end-0 top-0 font-semibold"
+                    style={{
+                      fontSize: 'calc(var(--u) * 2.2)',
+                      padding: 'calc(var(--u) * 0.5) calc(var(--u) * 1.4)',
+                    }}
+                  >
+                    {labels.you}
+                  </span>
+                ) : mine ? (
                   <span
                     className="bg-ink-900/85 text-surface-base font-body max-w-full truncate shadow"
                     style={{
@@ -187,7 +209,7 @@ function PrintedPage({
                       padding: 'calc(var(--u) * 0.8) calc(var(--u) * 1.6)',
                     }}
                   >
-                    {mine ? business?.name || labels.you : business?.name}
+                    {labels.you}
                   </span>
                 ) : null}
               </div>

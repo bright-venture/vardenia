@@ -51,7 +51,12 @@ afterEach(() => {
 function draw(
   page: MagazinePage,
   list: MagazineBusiness[] = [],
-  over: { highlight?: number | null; region?: string | null; dir?: 'ltr' | 'rtl' } = {},
+  over: {
+    highlight?: number | null
+    region?: string | null
+    dir?: 'ltr' | 'rtl'
+    imageFor?: ((page: number) => string | null) | null
+  } = {},
 ) {
   host = document.createElement('div')
   document.body.append(host)
@@ -65,6 +70,7 @@ function draw(
         highlight={over.highlight ?? null}
         labels={labels}
         dir={over.dir ?? 'ltr'}
+        imageFor={over.imageFor ?? null}
       />,
     ),
   )
@@ -166,6 +172,50 @@ describe('MagazinePageView layouts', () => {
       draw({ page: 2, kind: 'editorial', note: null }).querySelector('[data-editorial]')
         ?.textContent,
     ).toBe('Page 2')
+  })
+})
+
+describe('MagazinePageView on a printed page', () => {
+  const printed = (p: number) => `/magazine-pages/test/${p}.webp`
+
+  it('draws a reserved slot as its listing: photo, category, name, description', () => {
+    const el = draw(listings('half-page', [58, 59]), [business(58)], { imageFor: printed })
+    expect(el.querySelector('[data-printed] img')?.getAttribute('src')).toBe(printed(4))
+    const card = el.querySelector('[data-slot="58"] [data-listing="58"]')!
+    expect(card.querySelector('[data-photo]')?.getAttribute('src')).toBe('/media/x.webp')
+    expect(card.textContent).toContain('cat:cafe')
+    expect(card.querySelector('h3')?.textContent).toBe('Name 58')
+    expect(card.querySelector('[data-description]')?.textContent).toBe('A calm place.')
+    // A free slot shows the design as it is.
+    expect(el.querySelector('[data-slot="59"]')?.children).toHaveLength(0)
+  })
+
+  it('zigzags the photo on half pages, as the design does', () => {
+    const el = draw(listings('half-page', [58, 59]), [business(58), business(59)], {
+      imageFor: printed,
+    })
+    const first = (n: number) =>
+      el.querySelector(`[data-listing="${n}"]`)!.firstElementChild!.querySelector('[data-photo]')
+    expect(first(58)).toBeNull()
+    expect(first(59)).not.toBeNull()
+  })
+
+  it("rings the reader's slot: You over their listing, or alone on a free slot", () => {
+    const mine = draw(listings('quarter-page', [8, 9, 10, 11]), [business(9)], {
+      imageFor: printed,
+      highlight: 9,
+    })
+    expect(mine.querySelector('[data-you]')?.getAttribute('data-slot')).toBe('9')
+    expect(mine.querySelector('[data-you] [data-listing="9"]')).not.toBeNull()
+    expect(mine.querySelector('[data-you]')?.textContent).toContain('You')
+    act(() => root.unmount())
+    host.remove()
+    const free = draw(listings('quarter-page', [8, 9, 10, 11]), [], {
+      imageFor: printed,
+      highlight: 10,
+    })
+    expect(free.querySelector('[data-you]')?.textContent).toBe('You')
+    expect(free.querySelector('[data-listing]')).toBeNull()
   })
 })
 
