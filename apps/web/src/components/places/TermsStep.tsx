@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { Gift } from 'lucide-react'
 import { HINT, NOTICE_ERROR, NOTICE_INFO, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../formStyles'
 import { fetchTerms, formatMoney, type Terms } from './flow-client'
 import type { Quote } from './submit-client'
@@ -146,6 +147,19 @@ export function TermsStep({
               <li>{t('flow.includeListing')}</li>
               <li>{t('flow.includeQr')}</li>
             </ul>
+            {/* The website is free for the first year only (29 November 2026);
+                its later price is never shown on the site (prices live in the
+                PDFs), so the note says it exists, not how much. */}
+            <div
+              data-website-note
+              className="border-gold-700 bg-gold-100 mt-3 flex gap-3 border-s-4 px-4 py-3"
+            >
+              <Gift aria-hidden className="text-gold-700 mt-0.5 size-5 shrink-0" />
+              <div className="text-sm">
+                <p className="text-gold-900 font-semibold">{t('flow.websiteFreeTitle')}</p>
+                <p className="text-ink-900 mt-1">{t('flow.websiteNote')}</p>
+              </div>
+            </div>
           </div>
 
           <p data-payment-terms className="text-ink-900 text-sm font-semibold">

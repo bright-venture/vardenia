@@ -978,6 +978,14 @@ describe('PlaceSubmissionForm, the four steps', () => {
       for (const key of ['includeMagazine', 'includeListing', 'includeQr']) {
         expect(container.textContent).toContain(m.flow[key as 'includeQr'])
       }
+      // The website is free for the first year, with its own price later; no amount shown.
+      expect(container.textContent).toContain(
+        'A listing on the Vardenia website, free for the first year',
+      )
+      expect(q('[data-website-note]').textContent).toBe(
+        m.flow.websiteFreeTitle + m.flow.websiteNote,
+      )
+      expect(q('[data-website-note]').textContent).not.toMatch(/\$|USD|\d/)
       expect(container.textContent).toContain(
         'One year, starting when we publish your page. You pay in two parts: $500 first, then $500 if we accept your business.',
       )
