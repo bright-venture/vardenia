@@ -120,7 +120,17 @@ const STATE: Record<PaymentEvent, () => Row> = {
       { stage: 'fully_paid' },
       [DOWN, { ...DOWN, id: 'b1', type: 'balance' }],
     ),
+  E9: () =>
+    business(
+      'accepted',
+      {},
+      { stage: 'downpayment_paid', balanceDueAt: '2027-01-05T12:00:00.000Z' },
+      [DOWN],
+    ),
 }
+
+/** The events sent once, each with its marker (E9 goes out every time). */
+const ONCE = PAYMENT_EVENTS.filter((e) => EMAIL_MARKERS[e] !== null)
 
 const world = (doc: Row) => {
   f = fakePayload({ businesses: [doc as never] })
@@ -138,7 +148,7 @@ beforeEach(() => {
 })
 
 describe('sendPaymentEmail', () => {
-  it('knows the nine events of the spec (plus E3paid), each with its marker', () => {
+  it('knows the nine events of the spec (plus E3paid), each with its marker, and E9', () => {
     expect(PAYMENT_EVENTS).toEqual([
       'E1',
       'E1c',
@@ -150,8 +160,11 @@ describe('sendPaymentEmail', () => {
       'E6',
       'E7',
       'E8',
+      'E9',
     ])
-    expect(new Set(Object.values(EMAIL_MARKERS)).size).toBe(9)
+    expect(new Set(ONCE.map((e) => EMAIL_MARKERS[e])).size).toBe(9)
+    // Deadline extended has no marker: each extension gives a new date.
+    expect(EMAIL_MARKERS.E9).toBeNull()
     // Accepted already fully paid shares E3's marker: one acceptance email, ever.
     expect(EMAIL_MARKERS.E3paid).toBe(EMAIL_MARKERS.E3)
   })
@@ -186,40 +199,44 @@ describe('sendPaymentEmail', () => {
     expect(sub().payment.downpaymentEmailSentAt).toBe(NOW.toISOString())
   })
 
-  it.each(PAYMENT_EVENTS)(
-    '%s: sends once, stamps the marker, a second ask sends nothing',
-    async (event) => {
-      world(STATE[event]())
-      // The engine passes the number it read before a rejection released it.
-      expect(await send(event, { listingNumber: 12 })).toBe('sent')
-      expect(ownerMails()).toHaveLength(1)
-      expect(ownerMails()[0]!.html).toContain('VD-7')
-      expect(ownerMails()[0]!.html).toContain('12')
-      expect(sub().payment[EMAIL_MARKERS[event]]).toBe(NOW.toISOString())
+  it.each(ONCE)('%s: sends once, stamps the marker, a second ask sends nothing', async (event) => {
+    world(STATE[event]())
+    // The engine passes the number it read before a rejection released it.
+    expect(await send(event, { listingNumber: 12 })).toBe('sent')
+    expect(ownerMails()).toHaveLength(1)
+    expect(ownerMails()[0]!.html).toContain('VD-7')
+    expect(ownerMails()[0]!.html).toContain('12')
+    expect(sub().payment[EMAIL_MARKERS[event]!]).toBe(NOW.toISOString())
 
-      expect(await send(event)).toBe('already-sent')
-      expect(ownerMails()).toHaveLength(1)
-    },
-  )
+    expect(await send(event)).toBe('already-sent')
+    expect(ownerMails()).toHaveLength(1)
+  })
 
-  it.each(PAYMENT_EVENTS)(
-    '%s: the marker write changes no status and adds no history',
-    async (event) => {
-      world(STATE[event]())
-      const before = structuredClone(f.row('businesses'))
-      await send(event)
-      const after = f.row('businesses') as unknown as Row & { submission: Row & { payment: Row } }
-      const was = before as unknown as Row & { submission: Row & { payment: Row } }
-      expect(after.submission.status).toBe(was.submission.status)
-      expect(after.submission.payments).toEqual(was.submission.payments)
-      // The hook keeps the stored history when no step happened (the fake drops it).
-      expect(after.submission.history ?? []).toEqual([])
-      expect({ ...after.submission.payment, [EMAIL_MARKERS[event]]: undefined }).toEqual({
-        ...was.submission.payment,
-        [EMAIL_MARKERS[event]]: undefined,
-      })
-    },
-  )
+  it.each(ONCE)('%s: the marker write changes no status and adds no history', async (event) => {
+    world(STATE[event]())
+    const before = structuredClone(f.row('businesses'))
+    await send(event)
+    const after = f.row('businesses') as unknown as Row & { submission: Row & { payment: Row } }
+    const was = before as unknown as Row & { submission: Row & { payment: Row } }
+    expect(after.submission.status).toBe(was.submission.status)
+    expect(after.submission.payments).toEqual(was.submission.payments)
+    // The hook keeps the stored history when no step happened (the fake drops it).
+    expect(after.submission.history ?? []).toEqual([])
+    expect({ ...after.submission.payment, [EMAIL_MARKERS[event]!]: undefined }).toEqual({
+      ...was.submission.payment,
+      [EMAIL_MARKERS[event]!]: undefined,
+    })
+  })
+
+  it('E9: sends every time a deadline is extended, and writes nothing', async () => {
+    world(STATE.E9())
+    const before = structuredClone(f.row('businesses'))
+    expect(await send('E9')).toBe('sent')
+    expect(await send('E9')).toBe('sent')
+    expect(ownerMails()).toHaveLength(2)
+    expect(ownerMails()[0]!.subject).toContain('New deadline')
+    expect(f.row('businesses')).toEqual(before)
+  })
 
   it('sends nothing when the state no longer fits the event', async () => {
     const wrong: [PaymentEvent, Row][] = [
@@ -233,6 +250,7 @@ describe('sendPaymentEmail', () => {
       ['E6', business('rejected', { submission: { rejectionKind: 'not_accepted' } })],
       ['E7', business('awaiting_downpayment')],
       ['E8', business('approved', { _status: 'draft' })],
+      ['E9', business('paid')],
     ]
     for (const [event, doc] of wrong) {
       world(doc)

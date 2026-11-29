@@ -930,6 +930,8 @@ export async function extendDeadline(
             note: `Rest: +${days} days, now ${dayLabel(due)}. ${reason}`,
           },
         ],
+        // The owner's earlier emails carry the old date: tell them the new one.
+        events: ['E9'],
       }
     }
 
@@ -944,6 +946,7 @@ export async function extendDeadline(
             note: `Downpayment: +${days} days, now ${dayLabel(due)}. ${reason}`,
           },
         ],
+        events: ['E9'],
       }
     }
     if (s !== 'lapsed') {

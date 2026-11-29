@@ -1097,8 +1097,9 @@ describe('extend a deadline', () => {
       downpaymentReminderSentAt: '2026-11-29T00:00:00.000Z',
     })
     expect(sub().history).toMatchObject([{ step: 'deadline_extended', by: 2 }])
-    // A plain extension sends no new E1 and keeps its marker.
-    expect(notifyAfterChange).not.toHaveBeenCalled()
+    // A plain extension sends no new E1 and keeps its marker; it tells the owner
+    // the new date instead (E9).
+    expect(vi.mocked(notifyAfterChange).mock.calls.map(([e]) => e)).toEqual(['E9'])
     expect(sub().payment.submittedEmailSentAt).toBeUndefined()
   })
 
@@ -1120,6 +1121,7 @@ describe('extend a deadline', () => {
     })
     expect(sub().payment.balanceDueAt).toBe('2026-11-29T12:00:00.000Z')
     expect(sub().payment.balanceReminderSentAt).toBe('2026-11-17T00:00:00.000Z')
+    expect(notifyAfterChange).toHaveBeenCalledWith('E9', expect.objectContaining({ businessId: 7 }))
   })
 
   it('an extension before any reminder leaves the markers empty, so the reminder still goes once', async () => {

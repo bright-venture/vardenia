@@ -633,6 +633,39 @@ const EN: Record<PaymentEvent, Copy> = {
       ],
     }
   },
+  E9: (f) => {
+    const l = LABELS.en
+    // The rest is due once accepted; before that, the downpayment.
+    const rest = Boolean(f.balanceDueAt)
+    const g = rest ? forTheRest(f) : f
+    const due = emailDate(rest ? f.balanceDueAt : f.downpaymentDueAt, 'en')
+    const what = rest
+      ? `the rest of the price, ${amount(f.stillToPay, f.currency)},`
+      : `the downpayment of ${amount(f.downpaymentAmount, f.currency)}`
+    return {
+      subject: `New deadline for ${oneLine(f.businessName)}: ${due}`,
+      heading: 'Your deadline has been extended',
+      paragraphs: [
+        hello(f.ownerName, 'en'),
+        ...layoutLine(f, 'en'),
+        `We have extended the deadline to pay ${what} for ${f.businessName}. The new date is ${due}.`,
+        `Pay it ${payTo(g, 'en')} before ${due}.${referenceNote(g, 'en')}`,
+        otherNumber(g, 'en'),
+        'This date replaces the one in our earlier emails.',
+        CLOSING.en,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        rest
+          ? [l.payNow, amount(f.stillToPay, f.currency)]
+          : [l.downpayment, amount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+        numberRow(g, l),
+      ],
+      link: waLink(g, l),
+    }
+  },
 }
 
 const AR: Record<PaymentEvent, Copy> = {
@@ -859,6 +892,38 @@ const AR: Record<PaymentEvent, Copy> = {
         [l.received, amount(f.received, f.currency)],
         ...(ends ? ([[l.endsOn, ends]] as [string, string][]) : []),
       ],
+    }
+  },
+  E9: (f) => {
+    const l = LABELS.ar
+    const rest = Boolean(f.balanceDueAt)
+    const g = rest ? forTheRest(f) : f
+    const due = emailDate(rest ? f.balanceDueAt : f.downpaymentDueAt, 'ar')
+    const what = rest
+      ? `المبلغ المتبقي وقدره ${amount(f.stillToPay, f.currency)}`
+      : `الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)}`
+    return {
+      subject: `موعد جديد لـ ${oneLine(f.businessName)}: ${due}`,
+      heading: 'تم تمديد المهلة',
+      paragraphs: [
+        hello(f.ownerName, 'ar'),
+        ...layoutLine(f, 'ar'),
+        `مدّدنا مهلة دفع ${what} لـ ${f.businessName}. الموعد الجديد هو ${due}.`,
+        `ادفعه ${payTo(g, 'ar')} قبل ${due}.${referenceNote(g, 'ar')}`,
+        otherNumber(g, 'ar'),
+        'هذا الموعد يحلّ محلّ الموعد المذكور في رسائلنا السابقة.',
+        CLOSING.ar,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        rest
+          ? [l.payNow, amount(f.stillToPay, f.currency)]
+          : [l.downpayment, amount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+        numberRow(g, l),
+      ],
+      link: waLink(g, l),
     }
   },
 }

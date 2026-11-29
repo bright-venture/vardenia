@@ -174,6 +174,39 @@ describe('the WhatsApp word in the sentences is a real link', () => {
   })
 })
 
+describe('E9: deadline extended', () => {
+  it('gives the new downpayment date, says it replaces the old one, and how to pay', () => {
+    const { en, ar } = both('E9', {
+      downpaymentDueAt: '2026-12-10T10:00:00.000Z',
+      balanceDueAt: null,
+    })
+    expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026')
+    expect(en.text).toContain('extended the deadline to pay the downpayment of $500')
+    expect(en.text).toContain('The new date is 10 December 2026.')
+    expect(en.text).toContain('This date replaces the one in our earlier emails.')
+    expect(en.text).toContain('by Whish to +96179300350')
+    expect(ar.text).toContain('مدّدنا مهلة دفع الدفعة الأولى')
+    expect(ar.text).toContain('يحلّ محلّ الموعد')
+  })
+
+  it('for the rest, gives its new date and offers Whish or cash', () => {
+    const { en } = both('E9', { ...AFTER_DOWN, balanceDueAt: '2027-02-05T10:00:00.000Z' })
+    expect(en.text).toContain('the rest of the price')
+    expect(en.text).toContain('The new date is 5 February 2027.')
+    expect(en.text).toContain('by Whish to +96179300350 or in cash at our office')
+  })
+
+  it('follows a cash downpayment', () => {
+    const { en } = both('E9', {
+      paysBy: 'cash',
+      downpaymentDueAt: '2026-12-10T10:00:00.000Z',
+      balanceDueAt: null,
+    })
+    expect(en.text).toContain('Pay it in cash at our office before 10 December 2026.')
+    expect(en.text).not.toMatch(/Whish/)
+  })
+})
+
 describe('E1: submitted, pay the downpayment', () => {
   it('asks for the downpayment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')
@@ -243,7 +276,7 @@ describe('the WhatsApp link', () => {
   it('is in every email asking for money, and in no other', () => {
     for (const event of PAYMENT_EVENTS) {
       const has = paymentEmail(event, BASE).text.includes('https://wa.me/96179300350?text=')
-      expect([event, has]).toEqual([event, ['E1', 'E1c', 'E3', 'E4'].includes(event)])
+      expect([event, has]).toEqual([event, ['E1', 'E1c', 'E3', 'E4', 'E9'].includes(event)])
     }
   })
 })

@@ -43,7 +43,8 @@ import { reportError } from './report'
  * or block a state change.
  */
 
-export type PaymentEvent = 'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8'
+export type PaymentEvent =
+  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9'
 
 export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E1',
@@ -56,10 +57,15 @@ export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E6',
   'E7',
   'E8',
+  'E9',
 ]
 
-/** The field on `submission.payment` that says when each email went out. */
-export const EMAIL_MARKERS: Record<PaymentEvent, string> = {
+/**
+ * The field on `submission.payment` that says when each email went out. E9
+ * (deadline extended, 29 November 2026) has none: it goes out every time
+ * staff extend a deadline, since each extension gives the owner a new date.
+ */
+export const EMAIL_MARKERS: Record<PaymentEvent, string | null> = {
   E1: 'submittedEmailSentAt',
   E1c: 'downpaymentReminderSentAt',
   E2: 'downpaymentEmailSentAt',
@@ -70,6 +76,7 @@ export const EMAIL_MARKERS: Record<PaymentEvent, string> = {
   E6: 'unpaidEmailSentAt',
   E7: 'lapsedEmailSentAt',
   E8: 'publishedEmailSentAt',
+  E9: null,
 }
 
 export interface PaymentNotifyContext {
@@ -133,6 +140,7 @@ const FITS: Record<PaymentEvent, (b: NotifyBusiness) => boolean> = {
     ['refund_due', 'refunded'].includes(String(b.submission?.payment?.stage)),
   E6: (b) => b.submission?.status === 'rejected' && b.submission?.rejectionKind === 'unpaid',
   E7: (b) => b.submission?.status === 'lapsed',
+  E9: (b) => ['awaiting_downpayment', 'accepted'].includes(String(b.submission?.status)),
   E8: (b) => b.submission?.status === 'approved' && b._status === 'published',
 }
 
@@ -202,7 +210,7 @@ export async function sendPaymentEmail(
       if (!FITS[event](b)) return 'not-applicable'
       if (options.guard && !options.guard(b, now)) return 'not-applicable'
       const payment = submission.payment ?? {}
-      if (!options.force && payment[marker]) return 'already-sent'
+      if (!options.force && marker && payment[marker]) return 'already-sent'
 
       const ownerName = String(submission.ownerName ?? '')
       const price = num(payment.price, num(submission.terms?.priceAtAcceptance))
@@ -289,6 +297,8 @@ export async function sendPaymentEmail(
       // The marker follows the owner's copy (the team's when there is no
       // owner email): a failed owner send stays retryable.
       if (!(to ? ownerSent : teamSent)) return 'failed'
+      // An email sent every time (E9) has no marker to stamp.
+      if (!marker) return 'sent'
 
       const result = await payload.update({
         collection: 'businesses',
