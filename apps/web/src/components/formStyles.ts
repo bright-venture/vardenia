@@ -33,7 +33,7 @@
 
 /** Every text input, select and textarea. */
 export const INPUT =
-  'block w-full border border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
+  'block w-full border rounded-md border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
 
 /**
  * An input whose value is wrong.
@@ -57,7 +57,7 @@ export const INPUT_ERROR =
  * The reference this is adapted from uses `left-3` and `pl-10` throughout, which
  * is the single most common way a bilingual form breaks.
  */
-export const INPUT_ICON = `${'block w-full border border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
+export const INPUT_ICON = `${'block w-full border rounded-md border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
 
 /** The icon itself. `start-3` is logical, for the same reason as above. */
 export const FIELD_ICON =
@@ -70,18 +70,19 @@ export const HINT = 'mt-1.5 text-xs text-ink-500'
 export const ERROR_TEXT = 'mt-1.5 text-xs text-state-danger'
 
 export const PRIMARY_BUTTON =
-  'inline-flex items-center justify-center bg-cedar-900 px-5 py-3 text-sm font-semibold text-surface-base transition-colors hover:bg-cedar-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center rounded-md bg-cedar-900 px-5 py-3 text-sm font-semibold text-surface-base transition-colors hover:bg-cedar-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const SECONDARY_BUTTON =
-  'inline-flex items-center justify-center border border-ink-100 px-5 py-3 text-sm font-semibold text-ink-900 transition-colors hover:border-ink-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex items-center justify-center border rounded-md border-ink-100 px-5 py-3 text-sm font-semibold text-ink-900 transition-colors hover:border-ink-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:opacity-60'
 
 export const LINK = 'text-gold-700 underline underline-offset-4 hover:text-ink-900'
 
 /** A refusal from the server: fully booked, wrong password, closed at that time. */
 export const NOTICE_ERROR =
-  'border border-state-danger bg-surface-sunken px-4 py-3 text-sm text-state-danger'
+  'border rounded-md border-state-danger bg-surface-sunken px-4 py-3 text-sm text-state-danger'
 
-export const NOTICE_INFO = 'border border-gold-300 bg-surface-sunken px-4 py-3 text-sm text-ink-700'
+export const NOTICE_INFO =
+  'border rounded-md border-gold-300 bg-surface-sunken px-4 py-3 text-sm text-ink-700'
 
 export const NOTICE_SUCCESS =
-  'border border-cedar-500 bg-cedar-100 px-4 py-3 text-sm text-cedar-700'
+  'border rounded-md border-cedar-500 bg-cedar-100 px-4 py-3 text-sm text-cedar-700'

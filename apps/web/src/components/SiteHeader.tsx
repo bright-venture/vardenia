@@ -78,36 +78,23 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
    * line each, and a photograph. About borrows the journey's destinations, as
    * Discover does; the magazine shows its own open spread.
    */
-  const magazineSpread = {
-    src: '/journey/vardenia-magazine-open-v1.webp',
-    alt: 'The Vardenia magazine, open on a spread',
-    whole: true,
-  }
+  // Designer, 29 Nov 2026: no photograph in the magazine menu; the open
+  // spread moved to the Request a place page.
   const magazineItems = withoutHidden(
     [
-      {
-        href: '/magazine',
-        name: t('nav.magazine'),
-        description: t('nav.magazineNote'),
-        photo: magazineSpread,
-      },
-      {
-        href: '/magazine/issues',
-        name: t('footer.issues'),
-        description: t('nav.issuesNote'),
-        photo: magazineSpread,
-      },
+      { href: '/magazine', name: t('nav.magazine'), description: t('nav.magazineNote') },
+      { href: '/magazine/issues', name: t('footer.issues'), description: t('nav.issuesNote') },
       {
         href: '/magazine/articles',
         name: t('footer.articles'),
         description: t('homeFinish.storiesBody'),
-        photo: magazineSpread,
       },
     ],
     hidden,
   )
   const magazineMenu = (
     <DiscoveryMenu
+      layout="links"
       title={t('nav.magazineMenuTitle')}
       body={t('nav.magazineMenuBody')}
       items={magazineItems}
@@ -157,23 +144,17 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
    * stuffing, so it stays in the footer, where partners are told to look (see
    * SiteFooter). Destinations as above: Deir el Qamar, Beirut, Tyre.
    */
+  // Designer, 29 Nov 2026: one item, the magazine booking, set as the navy
+  // button of the menu. No photograph; "More info" (Add your business) lives
+  // on the booking page itself.
   const businessItems = [
-    shown('add-your-business')
-      ? {
-          href: '/add-your-business',
-          name: t('home.addBusiness'),
-          description: t('nav.addBusinessNote'),
-          destination: 2,
-        }
-      : null,
-    // Booking a place in the printed magazine (19 November 2026).
     {
       href: '/magazine-places',
-      name: t('magazinePlaces.title'),
-      description: t('nav.magazinePlacesNote'),
-      destination: 4,
+      name: t('nav.beInMagazine'),
+      description: t('nav.beInMagazineNote'),
+      solid: true,
     },
-  ].filter((item) => item !== null)
+  ]
   const businessMenu = (
     <DiscoveryMenu
       layout="links"
@@ -219,11 +200,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 {magazineMenu}
               </DropdownNav>
             ) : null}
-            {aboutItems.length > 0 ? (
-              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.about')} wide>
-                {aboutMenu}
-              </DropdownNav>
-            ) : null}
             {businessItems.length > 0 ? (
               // Hidden on narrow desktops, where four titles push the logo
               // off centre (redesign.css); the footer lists the same pages.
@@ -234,6 +210,12 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 className="vd-nav-business"
               >
                 {businessMenu}
+              </DropdownNav>
+            ) : null}
+            {/* About comes last (designer, 29 Nov 2026). */}
+            {aboutItems.length > 0 ? (
+              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.about')} wide>
+                {aboutMenu}
               </DropdownNav>
             ) : null}
           </nav>
@@ -334,14 +316,14 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               </details>
             ) : null}
 
-            {aboutItems.length > 0 ? (
+            {businessItems.length > 0 ? (
               <details className="vd-mobile-fold">
                 <summary>
-                  {t('nav.about')}
+                  {t('nav.business')}
                   <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
                 </summary>
                 <ul className="vd-mobile-list">
-                  {aboutItems.map((item) => (
+                  {businessItems.map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
                         <span>
@@ -355,15 +337,14 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 </ul>
               </details>
             ) : null}
-
-            {businessItems.length > 0 ? (
+            {aboutItems.length > 0 ? (
               <details className="vd-mobile-fold">
                 <summary>
-                  {t('nav.business')}
+                  {t('nav.about')}
                   <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
                 </summary>
                 <ul className="vd-mobile-list">
-                  {businessItems.map((item) => (
+                  {aboutItems.map((item) => (
                     <li key={item.href}>
                       <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
                         <span>

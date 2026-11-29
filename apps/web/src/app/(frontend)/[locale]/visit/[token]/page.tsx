@@ -48,9 +48,9 @@ export const metadata: Metadata = {
 }
 
 const PRIMARY =
-  'bg-cedar-900 text-surface-base hover:bg-cedar-700 px-5 py-3 text-sm font-semibold transition-colors'
+  'rounded-md bg-cedar-900 text-surface-base hover:bg-cedar-700 px-5 py-3 text-sm font-semibold transition-colors'
 const SECONDARY =
-  'border-ink-100 text-ink-900 hover:border-ink-300 border px-5 py-3 text-sm font-semibold transition-colors'
+  'border-ink-100 text-ink-900 hover:border-ink-300 border rounded-md px-5 py-3 text-sm font-semibold transition-colors'
 
 export default async function VisitPage({
   params,
@@ -141,7 +141,7 @@ export default async function VisitPage({
                 inputMode="decimal"
                 autoComplete="off"
                 required
-                className="border-ink-100 focus:border-gold-500 text-ink-900 mt-2 w-40 border bg-transparent px-3 py-2 text-sm outline-none"
+                className="border-ink-100 focus:border-gold-500 text-ink-900 mt-2 w-40 rounded-md border bg-transparent px-3 py-2 text-sm outline-none"
               />
             </div>
             <div>
@@ -152,7 +152,7 @@ export default async function VisitPage({
                 id="receipt-currency"
                 name="currency"
                 defaultValue="USD"
-                className="border-ink-100 text-ink-900 mt-2 border bg-transparent px-3 py-2 text-sm"
+                className="border-ink-100 text-ink-900 mt-2 rounded-md border bg-transparent px-3 py-2 text-sm"
               >
                 <option value="USD">USD</option>
                 <option value="LBP">LBP</option>
@@ -220,7 +220,7 @@ export default async function VisitPage({
         <label htmlFor="spent" className="text-ink-700 block text-sm">
           {t('spentLabel')}
         </label>
-        <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center border transition-colors">
+        <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center overflow-hidden rounded-md border transition-colors">
           <span className="text-ink-500 ps-3 text-sm" aria-hidden>
             $
           </span>

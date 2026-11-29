@@ -258,7 +258,7 @@ export function ClosedDates({
 }
 
 const DATE_INPUT =
-  'border-ink-100 focus:border-gold-500 text-ink-900 mt-1 border bg-transparent px-3 py-2 text-sm outline-none transition-colors'
+  'border-ink-100 focus:border-gold-500 text-ink-900 mt-1 border rounded-md bg-transparent px-3 py-2 text-sm outline-none transition-colors'
 
 function Field({
   label,

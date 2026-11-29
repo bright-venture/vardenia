@@ -268,7 +268,7 @@ async function BookingList({
             <li
               key={booking.id}
               data-status={booking.status}
-              className="vd-reservation border-ink-100 bg-surface-raised border p-4"
+              className="vd-reservation border-ink-100 bg-surface-raised rounded-md border p-4"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 {slug ? (

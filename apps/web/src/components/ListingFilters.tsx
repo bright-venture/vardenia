@@ -284,7 +284,8 @@ export async function ListingFilters({
    * same counts. Nothing is unreachable, and every governorate URL still
    * resolves whether or not it has a chip.
    */
-  const shown = inlineRegions(counts, state.governorate)
+  // The region chips left the bar (designer, 29 Nov 2026): regions are
+  // chosen in the Filters sheet, and a chosen one shows as an applied chip.
 
   const narrowed = state.amenities.length > 0 || Boolean(state.city)
 
@@ -305,87 +306,77 @@ export async function ListingFilters({
    * the two pages that need it.
    */
   return (
-    <div className="mb-8 mt-8 flex flex-col gap-3">
-      {/*
-        The bar: the regions worth offering, and the sheet trigger beside them.
+    // One row across the page (designer, 29 Nov 2026): what is applied on the
+    // left, wrapping only when there are too many to fit; Open now and Filters
+    // on the right. Regions live in the Filters sheet.
+    <div className="vd-filter-bar mb-8 mt-6 flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {state.governorate || narrowed || state.subcategory ? (
+          <Row label={t('directory.appliedFilters')}>
+            {state.subcategory ? (
+              <FilterChip href={href({ subcategory: undefined })} active>
+                {subcategoryLabel(state.subcategory, locale)}
+                <Cross />
+              </FilterChip>
+            ) : null}
 
-        Wrapping to four lines on a laptop was the original problem, and a
-        sideways-scrolling row was the original answer to it. That row is what
-        later dragged the whole page sideways - see the note below. Showing
-        only the regions that have listings keeps it short enough to wrap
-        harmlessly, which is a bound on the content rather than on the box.
-      */}
-      {/*
-        Wraps on a phone: the regions take the first line, Open now and
-        Filters the second. On one line the regions box got about 100px at
-        375px, and "All of Lebanon" spilled over the Open now chip beside it
-        (10 November 2026).
-      */}
-      <div className="flex flex-wrap items-start gap-3 sm:flex-nowrap">
-        {/*
-          Two changes here, and it took a control run to tell which mattered.
+            {state.governorate ? (
+              <FilterChip href={href({ governorate: undefined })} active>
+                {governorateLabel(state.governorate, locale)}
+                <Cross />
+              </FilterChip>
+            ) : null}
 
-          The row used to be a `overflow-x-auto` scroller sitting in a `flex-1`
-          box. A flex item defaults to `min-width: auto`, so that box would not
-          shrink below its contents: instead of the row scrolling inside a
-          fixed width, the box grew to the width of all nine chips and dragged
-          the document sideways with it. The Filters button, pinned after it,
-          went off the right edge - which is exactly the bug that was reported.
+            {state.city ? (
+              <FilterChip href={href({ city: undefined })} active>
+                {cityLabel(state.city, locale)}
+                <Cross />
+              </FilterChip>
+            ) : null}
 
-          Measured at 375px on the pre-fix markup: the page scrolled to 539px
-          and the button sat at 434-539, entirely outside the viewport.
-
-          So the internal scroller is gone and the row wraps, and `min-w-0`
-          lets this box shrink. Removing either alone was not enough; the first
-          control run kept the wrapping row and passed, which is what caught an
-          earlier version of this comment being wrong about the cause.
-        */}
-        <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
-          <Row label={t('directory.governorate')}>
-            {/*
-              "All of Lebanon" carries the total, so the row adds up: the sum of
-              the regions shown plus those behind Filters is the number on the
-              first chip. Without it the reader has parts and no whole.
-            */}
-            {/* No "All of Lebanon" chip (18 November 2026): no region chosen
-                is every listing, and the chosen region's chip unselects it. */}
-            {shown.map((g) => (
+            {state.amenities.map((slug) => (
               <FilterChip
-                key={g.slug}
-                href={href({ governorate: state.governorate === g.slug ? undefined : g.slug })}
-                active={state.governorate === g.slug}
-                // Absent counts render no number at all rather than a zero,
-                // which would claim something untrue.
-                count={counts?.[g.slug] ?? (counts ? 0 : undefined)}
+                key={slug}
+                href={href({ amenities: toggled(state.amenities, slug) })}
+                active
               >
-                {governorateLabel(g.slug, locale)}
+                {amenityLabel(slug, locale)}
+                <Cross />
               </FilterChip>
             ))}
           </Row>
-        </div>
-
-        {/*
-          Open now, kept out of the sheet on purpose. It is the one filter whose
-          answer changes through the day and the one a reader on a street reaches
-          for most, so it sits in the bar as a single toggle rather than four taps
-          deep. Its href flips the flag, so tapping an active chip clears it.
-        */}
-        <div className="shrink-0">
-          <FilterChip href={href({ openNow: !state.openNow })} active={Boolean(state.openNow)}>
-            {t('directory.openNow')}
-          </FilterChip>
-        </div>
-
-        {showBookable ? (
-          <div className="shrink-0">
-            <FilterChip href={href({ bookable: !state.bookable })} active={Boolean(state.bookable)}>
-              {t('directory.trip.onlineOnly')}
-            </FilterChip>
-          </div>
         ) : null}
 
-        {/* Region, city and the sixteen amenities live in here. The
-            kind of place does not: it is the section page's own tile row. */}
+        {/* One link back to the unfiltered section. `Link` from i18n/routing,
+            not a bare anchor, so an Arabic reader stays on /ar. */}
+        {anyFilter ? (
+          <Link
+            href={filterHref(base, { amenities: [], trip: state.trip }, {})}
+            prefetch={false}
+            rel="nofollow"
+            className="text-gold-700 hover:text-ink-900 ms-1 text-sm underline underline-offset-4"
+          >
+            {t('filters.clearFilters')}
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        {/*
+          Open now, kept out of the sheet on purpose: the one filter whose answer
+          changes through the day, and the one a reader on a street reaches for.
+        */}
+        <FilterChip href={href({ openNow: !state.openNow })} active={Boolean(state.openNow)}>
+          {t('directory.openNow')}
+        </FilterChip>
+
+        {showBookable ? (
+          <FilterChip href={href({ bookable: !state.bookable })} active={Boolean(state.bookable)}>
+            {t('directory.trip.onlineOnly')}
+          </FilterChip>
+        ) : null}
+
+        {/* Region, city and the amenities live in here. */}
         <FilterSheet
           base={base}
           state={state}
@@ -394,65 +385,6 @@ export async function ListingFilters({
           cityCounts={cityCounts}
         />
       </div>
-
-      {/*
-        What is currently applied, as removable chips.
-
-        Once four of the five facets live behind a button, a reader can no
-        longer see what is narrowing their results by looking at the page - and
-        "why are there only two hotels" becomes unanswerable without opening the
-        sheet. These are links, so each one is a real URL and removing a filter
-        is one tap rather than a round trip through the modal.
-      */}
-      {narrowed || state.subcategory ? (
-        <Row label={t('directory.appliedFilters')}>
-          {state.subcategory ? (
-            <FilterChip href={href({ subcategory: undefined })} active>
-              {subcategoryLabel(state.subcategory, locale)}
-              <Cross />
-            </FilterChip>
-          ) : null}
-
-          {state.city ? (
-            <FilterChip href={href({ city: undefined })} active>
-              {cityLabel(state.city, locale)}
-              <Cross />
-            </FilterChip>
-          ) : null}
-
-          {state.amenities.map((slug) => (
-            <FilterChip
-              key={slug}
-              href={href({ amenities: toggled(state.amenities, slug) })}
-              active
-            >
-              {amenityLabel(slug, locale)}
-              <Cross />
-            </FilterChip>
-          ))}
-        </Row>
-      ) : null}
-
-      {/* One link back to the unfiltered section. With five facets it is
-          otherwise several clicks to undo, and a reader who has narrowed to
-          nothing needs a way out that is not the back button. */}
-      {anyFilter ? (
-        <p className="mt-1">
-          {/* `Link` from i18n/routing, not a bare anchor.
-              `localePrefix` is `as-needed`, so Arabic lives at /ar/stay while
-              `base` is /stay - a raw href would have thrown an Arabic reader
-              onto the English page, which is the one link on the row where
-              that is least excusable. */}
-          <Link
-            href={filterHref(base, { amenities: [], trip: state.trip }, {})}
-            prefetch={false}
-            rel="nofollow"
-            className="text-gold-700 hover:text-ink-900 text-sm underline underline-offset-4"
-          >
-            {t('filters.clearFilters')}
-          </Link>
-        </p>
-      ) : null}
     </div>
   )
 }

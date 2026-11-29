@@ -37,7 +37,7 @@ type Doc = {
 }
 
 const HEADING = 'text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]'
-const CHIP = 'border-ink-100 text-ink-700 border px-3 py-1.5 text-xs'
+const CHIP = 'border-ink-100 text-ink-700 border rounded-md px-3 py-1.5 text-xs'
 
 const FEATURE_KEY: Record<StayFeature, string> = {
   musicAllowed: 'featureMusicAllowed',
@@ -90,7 +90,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                     {...(link.href.startsWith('https://')
                       ? { target: '_blank', rel: 'noopener noreferrer' }
                       : {})}
-                    className="border-ink-100 text-ink-900 hover:bg-surface-raised focus-visible:ring-gold-300 inline-flex min-h-[44px] items-center gap-2 border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+                    className="border-ink-100 text-ink-900 hover:bg-surface-raised focus-visible:ring-gold-300 inline-flex min-h-[44px] items-center gap-2 rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
                   >
                     <span className="text-ink-500 text-xs">{t(link.field)}</span>
                     {isSocial ? null : (

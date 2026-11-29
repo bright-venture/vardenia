@@ -28,7 +28,7 @@ export function MagazineArt({
   return (
     <div className="vd-magazine-edition" data-vd-reveal>
       {desktopIssueHref !== undefined && (
-        <MagazineSpread title="All Lebanon" pageLabel="Pages" desktopIssueHref={desktopIssueHref} />
+        <MagazineSpread title="All Lebanon" desktopIssueHref={desktopIssueHref} />
       )}
       {href ? (
         <Link

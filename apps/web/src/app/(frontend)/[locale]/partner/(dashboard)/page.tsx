@@ -322,7 +322,7 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
 
         {/* One bordered box on a phone rather than a field and a button that
             wrap onto separate lines. Same shape as the search on /search. */}
-        <div className="border-ink-100 focus-within:border-gold-500 flex min-w-0 flex-1 items-stretch border transition-colors">
+        <div className="border-ink-100 focus-within:border-gold-500 flex min-w-0 flex-1 items-stretch overflow-hidden rounded-md border transition-colors">
           <input
             id="partner-search"
             name="q"
@@ -369,7 +369,7 @@ function Chip({
         grew to 54px to match and the band came out ragged. The row already
         scrolls sideways - there is nothing to gain by letting a label wrap.
       */
-      className={`inline-flex h-10 shrink-0 items-center whitespace-nowrap border px-4 text-sm transition ${
+      className={`inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-md border px-4 text-sm transition ${
         active
           ? 'border-cedar-900 bg-cedar-900 text-surface-base'
           : 'border-ink-100 text-ink-700 hover:border-ink-300'

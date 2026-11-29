@@ -382,8 +382,8 @@
     .vd-standing-faq .vd-story-index > .vd-button { display: none; }
     .vd-standing-faq .vd-inner-hero-actions > a[href='#page-story'] { display: none; }
     .vd-listing > header[data-title-art] { min-height: auto; }
-    .vd-listing > header[data-title-art] > :is(img, [aria-hidden]) { display: none; }
-    .vd-listing > header[data-title-art] > div:last-child { min-height: auto; padding-block-start: 48px; }
+    .vd-listing > header[data-title-art] > .contents > :is(img, [aria-hidden]) { display: none; }
+    .vd-listing > header[data-title-art] > .contents > div:last-child { min-height: auto; padding-block-start: 48px; }
     .vd-article-photo[data-title-art] { display: none; }
     .vd-branch-locality { font-size: 1rem; font-weight: 600; }
     .vd-legal-page section[id] { scroll-margin-block-start: 100px; }
@@ -440,4 +440,16 @@
       border-end-end-radius: var(--vd-radius-control);
     }
   }
+}
+
+/* Sign-in without a photograph (designer, 29 Nov 2026): the form alone, in
+   the middle of the page, on every screen. */
+main.vd-auth.vd-auth {
+  display: flex;
+  justify-content: center;
+  grid-template-columns: none;
+}
+main.vd-auth.vd-auth > .vd-auth-card {
+  width: 100%;
+  max-width: 520px;
 }

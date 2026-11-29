@@ -47,7 +47,7 @@ export function SearchForm({
         thing that looks like the control. A ring around the input alone would
         draw a rectangle inside a rectangle.
       */}
-      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-500 flex items-stretch border transition-colors">
+      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-500 flex items-stretch overflow-hidden rounded-md border transition-colors">
         <input
           id="site-search"
           type="search"

@@ -80,7 +80,7 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
       id="enquiry"
       tabIndex={-1}
       aria-labelledby="enquiry-heading"
-      className={`vd-ask-question ${desktop ? 'vd-enquiry' : ''} border-ink-100 bg-surface-raised mt-12 border p-6 sm:p-8`}
+      className={`vd-ask-question ${desktop ? 'vd-enquiry' : ''} border-ink-100 bg-surface-raised mt-12 rounded-md border p-6 sm:p-8`}
     >
       <h2 id="enquiry-heading" className="font-display text-ink-900 text-2xl">
         {desktop ? heading : t('title')}

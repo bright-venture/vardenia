@@ -77,10 +77,11 @@
   box-shadow: 0 18px 40px rgb(17 29 45 / 0.12); /* taste-skill-ignore: the menu is a floating overlay. */
 }
 .vd-discovery-heading {
+  /* Designer, 29 Nov 2026: the intro is a subtitle under the title. */
   display: flex;
-  gap: 30px;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
   margin-bottom: 24px;
 }
 .vd-discovery-heading h2,
@@ -109,6 +110,14 @@
 .vd-discovery-composition li[data-active='true'] {
   background: var(--vd-stone, #eeeae2);
 }
+/* Ready sections in the left column, "Coming soon" in the right (29 Nov 2026).
+   The !important beats the per-count column rules in the scoped sheets. */
+.vd-header .vd-discovery-menu ul[data-split] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-flow: row dense;
+}
+.vd-header .vd-discovery-menu ul[data-split] > li { grid-column: 1; }
+.vd-header .vd-discovery-menu ul[data-split] > li[data-soon] { grid-column: 2; }
 .vd-discovery-composition li a {
   display: flex;
   justify-content: space-between;
@@ -207,7 +216,7 @@
 .vd-city-arrows button {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   background: var(--vd-paper);
   color: var(--vd-ink);
   font-size: 24px;
@@ -746,7 +755,7 @@
 }
 /* Room under the last line for the WhatsApp button, fixed at the corner. */
 .vd-footer {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 @media (prefers-reduced-motion: reduce) {
   .vd-footer-switch,
@@ -918,4 +927,20 @@ span.vd-lang-option {
   .vd-lang-chevron {
     transition: none;
   }
+}
+
+/* Business menu (designer, 29 Nov 2026): "Be Part of The Magazine" is the
+   menu's one item, drawn inverted - a navy block with paper type. */
+.vd-header .vd-discovery-menu li[data-solid] > a {
+  border-radius: 6px;
+  background: theme('colors.cedar.900');
+  color: theme('colors.surface.base');
+  padding-inline: 28px;
+}
+.vd-header .vd-discovery-menu li[data-solid] > a :is(strong, span) {
+  color: inherit;
+}
+.vd-header .vd-discovery-menu li[data-solid] > a:is(:hover, :focus-visible) {
+  background: theme('colors.cedar.700');
+  color: theme('colors.surface.base');
 }

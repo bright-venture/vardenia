@@ -56,13 +56,13 @@ export default function ErrorBoundary({
         <button
           type="button"
           onClick={reset}
-          className="bg-cedar-900 text-surface-base hover:bg-cedar-700 px-5 py-3 text-sm font-semibold transition-colors"
+          className="bg-cedar-900 text-surface-base hover:bg-cedar-700 rounded-md px-5 py-3 text-sm font-semibold transition-colors"
         >
           {t('errorPage.tryAgain')}
         </button>
         <Link
           href="/directory"
-          className="border-ink-100 text-ink-900 hover:border-ink-300 border px-5 py-3 text-sm font-semibold transition-colors"
+          className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-5 py-3 text-sm font-semibold transition-colors"
         >
           {t('errorPage.browse')}
         </Link>

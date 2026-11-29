@@ -135,7 +135,7 @@ export function LegalDocumentView({
       {/* Said once, before the text: this is a translation, the English
           governs, and here it is. */}
       {edition.translationNote ? (
-        <p className="border-ink-100 bg-surface-raised text-ink-700 mt-8 border px-4 py-3 text-sm">
+        <p className="border-ink-100 bg-surface-raised text-ink-700 mt-8 rounded-md border px-4 py-3 text-sm">
           {edition.translationNote}{' '}
           <NextLink href={englishHref} hrefLang="en" className="text-ink-900 underline">
             {edition.readInEnglish}
@@ -146,7 +146,7 @@ export function LegalDocumentView({
       {/* Said once, at the top, in plain words. A reader deciding whether to
           trust the site with an address deserves to know this is a draft. */}
       {unresolved > 0 ? (
-        <p className="border-state-warning bg-gold-100 text-ink-900 mt-8 border px-4 py-3 text-sm">
+        <p className="border-state-warning bg-gold-100 text-ink-900 mt-8 rounded-md border px-4 py-3 text-sm">
           {locale !== 'en'
             ? DRAFT_NOTICE[locale]
             : `This is a draft awaiting legal review. ${unresolved} point${unresolved === 1 ? '' : 's'} below ${unresolved === 1 ? 'is' : 'are'} not settled yet, and are marked where they appear.`}

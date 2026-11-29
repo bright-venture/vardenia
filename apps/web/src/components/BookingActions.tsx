@@ -193,7 +193,7 @@ export function BookingActions({
             {t('spentLabel')}
           </label>
           <p className="text-ink-500 mt-0.5 text-[11px]">{t('spentHint')}</p>
-          <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center border transition-colors">
+          <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center overflow-hidden rounded-md border transition-colors">
             <span className="text-ink-500 ps-3 text-sm" aria-hidden>
               $
             </span>
@@ -296,7 +296,7 @@ export function BookingActions({
             maxLength={200}
             autoFocus
             placeholder={t('declineReasonPlaceholder')}
-            className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
+            className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
           />
 
           <div className="mt-2 flex flex-wrap gap-2">

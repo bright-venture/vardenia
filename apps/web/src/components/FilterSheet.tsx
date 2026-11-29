@@ -88,8 +88,8 @@ function Toggle({
       onClick={onClick}
       className={
         active
-          ? 'bg-cedar-900 text-surface-base inline-flex max-w-full items-center gap-2 whitespace-normal px-4 py-2 text-start text-sm transition-transform active:scale-[0.97]'
-          : 'border-ink-100 text-ink-700 hover:border-ink-300 inline-flex max-w-full items-center gap-2 whitespace-normal border px-4 py-2 text-start text-sm transition-[border-color,transform] active:scale-[0.97]'
+          ? 'bg-cedar-900 text-surface-base inline-flex max-w-full items-center gap-2 whitespace-normal rounded-md px-4 py-2 text-start text-sm transition-transform active:scale-[0.97]'
+          : 'border-ink-100 text-ink-700 hover:border-ink-300 inline-flex max-w-full items-center gap-2 whitespace-normal rounded-md border px-4 py-2 text-start text-sm transition-[border-color,transform] active:scale-[0.97]'
       }
     >
       {children}
@@ -247,7 +247,7 @@ export function FilterSheet({
         aria-expanded={visibleOpen}
         aria-controls={dialogId}
         onClick={openSheet}
-        className="bg-cedar-900 text-surface-base hover:bg-cedar-700 inline-flex h-11 shrink-0 items-center gap-2 px-5 text-sm font-medium transition-[background-color,transform] active:scale-[0.97]"
+        className="bg-cedar-900 text-surface-base hover:bg-cedar-700 inline-flex h-11 shrink-0 items-center gap-2 rounded-md px-5 text-sm font-medium transition-[background-color,transform] active:scale-[0.97]"
       >
         <svg
           aria-hidden
@@ -264,7 +264,7 @@ export function FilterSheet({
         {/* 11px, so the least forgiving text on the site for contrast. Ivory on
             gold.700 is 5.79:1; the navy-on-gold.500 it replaces was 3.74. */}
         {count > 0 ? (
-          <span className="bg-gold-700 text-surface-base inline-flex min-w-[19px] items-center justify-center px-1.5 font-mono text-[11px] font-medium">
+          <span className="bg-gold-700 text-surface-base inline-flex min-w-[19px] items-center justify-center rounded-md px-1.5 font-mono text-[11px] font-medium">
             {count}
           </span>
         ) : null}
@@ -399,7 +399,7 @@ export function FilterSheet({
             <button
               type="button"
               onClick={apply}
-              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 h-11 flex-1 px-6 text-sm font-medium transition-[background-color,transform] active:scale-[0.985] sm:max-w-[240px]"
+              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 h-11 flex-1 rounded-md px-6 text-sm font-medium transition-[background-color,transform] active:scale-[0.985] sm:max-w-[240px]"
             >
               {t('showResults')}
             </button>

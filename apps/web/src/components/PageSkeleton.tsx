@@ -128,7 +128,7 @@ export function RecordsSkeleton({ embedded = false }: { embedded?: boolean } = {
       <Header />
       <div className="mt-12 flex flex-col gap-4">
         {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="border-ink-100 flex flex-col gap-3 border p-5">
+          <div key={i} className="border-ink-100 flex flex-col gap-3 rounded-md border p-5">
             <Bar className="h-4 w-40" />
             <Bar className="h-3 w-56" />
             <Bar className="h-3 w-32" />

@@ -1,9 +1,6 @@
 import { publicPageCopy } from '../../../../lib/public-page-copy'
 import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
-import { DesktopEditionView } from '../../../../components/editorial/DesktopEditionView'
-import { readerIssues, issueCover } from '../../../../lib/issue-presentation'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { hiddenPages, notFoundIfHidden } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -11,9 +8,8 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { Link, getPathname } from '../../../../i18n/routing'
 import { findArticles } from '../../../../lib/articles'
-import { findIssues } from '../../../../lib/issues'
-import { resolveImage } from '../../../../lib/media'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
+import { MagazineSpread } from '../../../../components/journey/MagazineSpread'
 import { ArticleCard } from '../../../../components/ArticleCard'
 import { ButtonLink } from '../../../../components/ui'
 
@@ -91,56 +87,13 @@ export default async function MagazinePage({ params }: Props) {
   setRequestLocale(locale)
 
   const t = await getTranslations()
-  const [articles, issues, hidden] = await Promise.all([
-    findArticles({ locale, perPage: 6 }),
-    findIssues(locale),
+  // A sneak peek of three (designer, 29 Nov 2026); the rest are one link away.
+  const [articles, hidden] = await Promise.all([
+    findArticles({ locale, perPage: 3 }),
     hiddenPages(),
   ])
   // Pages the admin has hidden (lib/hidden-pages): their blocks go with them.
-  const issuesShown = !hidden.includes('magazine-issues')
   const articlesShown = !hidden.includes('magazine-articles')
-
-  const current = issues.docs[0]
-  const desktopIssue = locale === 'en' ? readerIssues(issues.docs)[0] : current
-  function featuredIssue(current: (typeof issues.docs)[number]) {
-    const cover = resolveImage(issueCover(current, locale), 'portrait')
-    return (
-      <section className="vd-current-issue border-ink-100 mt-12 grid gap-8 border-t pt-12 md:grid-cols-[200px_minmax(0,1fr)]">
-        <Link href={`/magazine/issues/${current.slug}`} className="group block">
-          <div className="bg-surface-sunken relative aspect-[3/4] overflow-hidden">
-            {cover ? (
-              <Image
-                src={cover.src}
-                alt={cover.alt}
-                fill
-                sizes="200px"
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            ) : null}
-          </div>
-        </Link>
-
-        <div>
-          <p className="text-ink-500 text-xs uppercase tracking-widest">
-            {t('magazine.currentIssue')}
-          </p>
-          <h2 className="font-display text-ink-900 mt-2 text-3xl leading-snug">
-            <Link href={`/magazine/issues/${current.slug}`}>{current.title}</Link>
-          </h2>
-          {current.season ? <p className="text-ink-500 mt-2 text-sm">{current.season}</p> : null}
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href={`/magazine/issues/${current.slug}`} variant="solid">
-              {t('magazine.whatsInIssue')}
-            </ButtonLink>
-            <ButtonLink href="/magazine/issues" variant="outline">
-              {t('magazine.allIssues')}
-            </ButtonLink>
-          </div>
-        </div>
-      </section>
-    )
-  }
 
   return (
     <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
@@ -151,31 +104,19 @@ export default async function MagazinePage({ params }: Props) {
         description={publicPageCopy['/magazine'].description}
         type="CollectionPage"
       />
-      <EditorialIntro locale={locale} kind="magazine">
-        {locale === 'en' && issuesShown && desktopIssue && (
-          <Link
-            hidden
-            className="vd-current-issue-link vd-button"
-            href={`/magazine/issues/${desktopIssue.slug}`}
-          >
-            Explore {desktopIssue.title}
-          </Link>
-        )}
-      </EditorialIntro>
+      {/* The "Explore …" button was removed (designer, 29 Nov 2026). */}
+      <EditorialIntro locale={locale} kind="magazine" />
 
-      {current && issuesShown ? (
-        desktopIssue?.id !== current.id ? (
-          <DesktopEditionView
-            locale={locale}
-            desktop={desktopIssue ? featuredIssue(desktopIssue) : null}
-          >
-            {featuredIssue(current)}
-          </DesktopEditionView>
-        ) : (
-          featuredIssue(current)
-        )
-      ) : null}
+      {/* A few pages to flip through, the same booklet as on the homepage.
+          The preview uses pages from the All Lebanon issue. */}
+      {!hidden.includes('magazine-issues') && (
+        <section className="vd-magazine-sneak" aria-labelledby="magazine-sneak-title">
+          <h2 id="magazine-sneak-title">{t('magazine.sneakPeek')}</h2>
+          <MagazineSpread title={t('magazine.sneakPeek')} />
+        </section>
+      )}
 
+      {/* The featured "Current issue" block was removed (designer, 29 Nov 2026). */}
       {articlesShown ? (
         <section className="vd-latest-articles border-ink-100 mt-16 border-t pt-12">
           <div className="flex items-baseline justify-between gap-4">
@@ -210,12 +151,29 @@ export default async function MagazinePage({ params }: Props) {
           )}
         </section>
       ) : null}
+
+      {/* The way in for a business, at the end of the page (designer, 29 Nov 2026). */}
+      <section className="vd-magazine-join mt-16 flex flex-col items-start gap-4">
+        <h2 className="text-ink-900 text-[clamp(28px,3vw,40px)] leading-tight">
+          {t('nav.beInMagazine')}
+        </h2>
+        <p className="text-ink-500 text-base">{t('nav.beInMagazineNote')}</p>
+        <ButtonLink href="/magazine-places" variant="solid">
+          {t('nav.beInMagazine')}
+        </ButtonLink>
+      </section>
+
       <p className="border-ink-100 mt-12 border-t pt-6">
         {/* A document navigation applies the game's microphone permissions. */}
-        <a href={getPathname({ locale, href: '/magazine/in-one-breath' })} className="underline underline-offset-4">
+        <a
+          href={getPathname({ locale, href: '/magazine/in-one-breath' })}
+          className="underline underline-offset-4"
+        >
           <span lang="en">Play In one breath</span>
           {' · '}
-          <bdi lang="ar" dir="rtl">العب «بنَفَس واحد»</bdi>
+          <bdi lang="ar" dir="rtl">
+            العب «بنَفَس واحد»
+          </bdi>
         </a>
       </p>
     </main>

@@ -34,7 +34,7 @@ Screen priority (from `docs/DESIGN-BRIEF.md`): 1 listing page, 2 directory, 3 ho
 
 Text must clear 4.5:1 on **every** ground it can land on (base, raised, sunken, and `gold-100` washes), not just the one it was drawn on.
 
-**Square corners.** No `rounded`, `rounded-sm/md/lg/xl`, or per-corner radii on the public site; `lib/radius.test.ts` fails on any. `rounded-full` is allowed only where round is the meaning (status dot, drag handle). A new exception goes in that test's `ALLOWED` list with a reason.
+**6px corners.** Every button, field, chip, tile and panel on the public site uses `rounded-md` (6px, set by the designer on 29 Nov 2026, replacing square corners). No other radius (`rounded`, `rounded-sm/lg/xl`, per-corner radii); `lib/radius.test.ts` fails on any. `rounded-full` only where round is the meaning (status dot, drag handle). Printed objects (magazine pages, QR codes, passport stamps) stay square. When a rounded container has a control flush to its edge, add `overflow-hidden` so the corner clips.
 
 **Right to left by construction.** Use logical utilities: `ms-/me-/ps-/pe-`, `start-/end-`, `text-start/text-end`, `border-s/border-e`. Never `ml-/mr-/pl-/pr-/left-/right-/text-left/text-right` (the codebase currently has zero; keep it that way). Directional icons (arrows, chevrons) need `rtl:-scale-x-100`. Direction comes from `dirFor(locale)` in `@vardenia/i18n`, never a hardcoded check for `'ar'`. Times, phone numbers and reference codes stay left to right inside Arabic text (`dir="ltr"`), or "09:00 - 23:00" renders reversed; see `OpeningHoursTable`.
 
@@ -87,7 +87,7 @@ Walk the screens in priority order at 375px, in English and Arabic. Report findi
 - **Fix:** the specific change, in Vardenia's tokens and kit
 - **Size:** quick (minutes), medium, or a design decision for the user
 
-Lead with what blocks or confuses (can't tap, can't read, can't book, lost in Arabic), then friction, then polish. Separate "broken" from "taste". Do not propose a rebrand, new fonts, rounded corners, a dark mode, or new dependencies unless asked; raise them as questions instead. Ask before changes that alter structure (new fields, new pages, new flows), since those touch the CMS and the print product.
+Lead with what blocks or confuses (can't tap, can't read, can't book, lost in Arabic), then friction, then polish. Separate "broken" from "taste". Do not propose a rebrand, new fonts, a different corner radius, a dark mode, or new dependencies unless asked; raise them as questions instead. Ask before changes that alter structure (new fields, new pages, new flows), since those touch the CMS and the print product.
 
 ## Out of scope
 

@@ -145,7 +145,7 @@ function deviceLabel(platform: string, t: (key: string) => string): string {
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="border-ink-100 border p-4">
+    <div className="border-ink-100 rounded-md border p-4">
       <p className="text-ink-900 font-mono text-3xl tabular-nums">{value}</p>
       <p className="text-ink-500 mt-1 text-xs uppercase tracking-[0.14em]">{label}</p>
       {hint ? <p className="text-ink-500 mt-1 text-[11px]">{hint}</p> : null}

@@ -279,7 +279,7 @@ export function RoomsSection({
   }
 
   const chip = (active: boolean) =>
-    `border px-3 py-2 text-sm ${active ? 'border-ink-900 bg-ink-900 text-surface-base' : 'border-ink-100 text-ink-900 hover:border-ink-300'}`
+    `border rounded-md px-3 py-2 text-sm ${active ? 'border-ink-900 bg-ink-900 text-surface-base' : 'border-ink-100 text-ink-900 hover:border-ink-300'}`
 
   if (done) {
     const confirmed = done.status === 'confirmed'
@@ -310,7 +310,7 @@ export function RoomsSection({
         {t('times', { in: checkInTime, out: checkOutTime })}
       </p>
 
-      <div className="border-ink-100 bg-surface-raised mt-5 grid gap-4 border p-4 sm:grid-cols-3">
+      <div className="border-ink-100 bg-surface-raised mt-5 grid gap-4 rounded-md border p-4 sm:grid-cols-3">
         <label className="block">
           <span className={LABEL}>{t('checkIn')}</span>
           <input
@@ -438,7 +438,7 @@ export function RoomsSection({
             const capacity = date ? (free ?? 0) : 0
             const remaining = Math.max(0, capacity - pickedOfType(room.id))
             return (
-              <li key={room.id} className="border-ink-100 border">
+              <li key={room.id} className="border-ink-100 rounded-md border">
                 <div className="grid gap-4 p-4 sm:grid-cols-[220px_1fr]">
                   <RoomPhotos room={room} prev={t('prev')} next={t('next')} />
                   <div>
@@ -540,7 +540,7 @@ export function RoomsSection({
                           <label className="flex items-center gap-2 text-sm">
                             <span className="text-ink-500">{t('quantity')}</span>
                             <select
-                              className="border-ink-100 bg-surface-base min-h-[44px] border px-2"
+                              className="border-ink-100 bg-surface-base min-h-[44px] rounded-md border px-2"
                               value={current}
                               disabled={max === 0}
                               onChange={(event) =>
@@ -565,7 +565,7 @@ export function RoomsSection({
       )}
 
       {totalRooms > 0 ? (
-        <div className="border-ink-100 bg-surface-raised sticky bottom-0 mt-6 border p-4">
+        <div className="border-ink-100 bg-surface-raised sticky bottom-0 mt-6 rounded-md border p-4">
           <p className="text-ink-900 font-semibold">
             {totalRooms === roomsWanted
               ? t('selected', { count: totalRooms })
