@@ -149,7 +149,6 @@ describe('status, payment summary, money lines and rejection kind', () => {
       ['paymentDeadline'],
       ['payment', 'status'],
       ['payment', 'amount'],
-      ['payment', 'method'],
       ['payment', 'senderNumber'],
       ['payment', 'whishAt'],
       ['payment', 'paidAt'],

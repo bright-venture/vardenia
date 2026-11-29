@@ -46,6 +46,7 @@ export function TermsStep({
   canSubmit,
   turnstile,
   onSubmit,
+  payBy = 'whish',
 }: {
   locale: string
   /** The chosen layout's price from the start answer. */
@@ -58,6 +59,8 @@ export function TermsStep({
   canSubmit: boolean
   turnstile: React.ReactNode
   onSubmit: () => void
+  /** How the owner said they will pay Vardenia: the terms name that way. */
+  payBy?: 'whish' | 'cash'
 }) {
   const t = useTranslations('magazinePlaces')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -146,7 +149,10 @@ export function TermsStep({
           </div>
 
           <p data-payment-terms className="text-ink-900 text-sm font-semibold">
-            {t('flow.payOnlyIf', paymentValues(terms, locale))}
+            {t(
+              payBy === 'cash' ? 'flow.payOnlyIfCash' : 'flow.payOnlyIf',
+              paymentValues(terms, locale),
+            )}
           </p>
 
           <label className="text-ink-900 flex min-h-11 items-center gap-2 text-sm">

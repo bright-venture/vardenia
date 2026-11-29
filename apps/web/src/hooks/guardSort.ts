@@ -88,6 +88,7 @@ export const PROTECTED_SORT_FIELDS = [
   'submission.payments.voidReason',
   'submission.payments.forfeited',
   'submission.payment.stage',
+  'submission.payment.method',
   'submission.payment.price',
   'submission.payment.downpaymentAmount',
   'submission.payment.currency',

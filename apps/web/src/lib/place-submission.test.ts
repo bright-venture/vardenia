@@ -55,8 +55,7 @@ const input = (over: Partial<PlaceSubmission> = {}): PlaceSubmission =>
     governorate: 'beirut',
     city: 'beirut',
     address: 'Hamra St',
-    acceptsWhish: true,
-    acceptsCash: false,
+    payVardenia: 'cash',
     publicPhone: '+9611',
     instagram: 'https://instagram.com/cafenour',
     facebook: undefined,
@@ -422,7 +421,11 @@ describe('startPlaceSubmission', () => {
     const [listing] = created(s, 'businesses')
     expect(listing.data.pageLayout).toBe('full-page')
     expect(listing.data.listingNumber).toBe(12)
-    expect(listing.data.submission.payment).toEqual({ price: 500, downpaymentAmount: 250 })
+    expect(listing.data.submission.payment).toEqual({
+      price: 500,
+      downpaymentAmount: 250,
+      method: 'cash',
+    })
     // The follow-up write must not touch the layout (it is set once).
     expect(s.update.mock.calls[0]![0].data).not.toHaveProperty('pageLayout')
   })
@@ -449,7 +452,11 @@ describe('startPlaceSubmission', () => {
       } as unknown as PlaceSubmission,
     })
     const [listing] = created(s, 'businesses')
-    expect(listing.data.submission.payment).toEqual({ price: 500, downpaymentAmount: 250 })
+    expect(listing.data.submission.payment).toEqual({
+      price: 500,
+      downpaymentAmount: 250,
+      method: 'cash',
+    })
     expect(listing.data).not.toHaveProperty('price')
     expect(listing.data).not.toHaveProperty('template')
   })
@@ -562,7 +569,7 @@ describe('startPlaceSubmission', () => {
     // An All Lebanon issue (the default): the governorate only, no city.
     expect(listing.data.governorate).toBe('beirut')
     expect(listing.data.city).toBeUndefined()
-    expect(listing.data.payments).toEqual({ cash: false, card: false, whish: true, omt: false })
+    expect(listing.data.payments).toEqual({ cash: false, card: false, whish: false, omt: false })
     expect(listing.data.contact).toEqual({
       phone: '+9611',
       instagram: 'https://instagram.com/cafenour',
@@ -586,24 +593,15 @@ describe('startPlaceSubmission', () => {
     expect(created(s, 'businesses')[0].data).not.toHaveProperty('tier')
   })
 
-  it('stores a payments.whish of false when the box is not ticked', async () => {
+  it('stores how the owner will pay Vardenia, and no guest payments on the listing', async () => {
     const s = stub()
-    await startPlaceSubmission({ payload: s, input: input({ acceptsWhish: false }) })
-    expect(created(s, 'businesses')[0].data.payments.whish).toBe(false)
-  })
-
-  it('stores Whish and cash as ticked, and never card or OMT', async () => {
-    const s = stub()
-    await startPlaceSubmission({
-      payload: s,
-      input: input({ acceptsWhish: true, acceptsCash: true }),
-    })
-    expect(created(s, 'businesses')[0].data.payments).toEqual({
-      cash: true,
-      card: false,
-      whish: true,
-      omt: false,
-    })
+    await startPlaceSubmission({ payload: s, input: input({ payVardenia: 'cash' }) })
+    const data = created(s, 'businesses')[0].data
+    expect(data.submission.payment.method).toBe('cash')
+    expect(data.payments).toEqual({ cash: false, card: false, whish: false, omt: false })
+    const w = stub()
+    await startPlaceSubmission({ payload: w, input: input({ payVardenia: 'whish' }) })
+    expect(created(w, 'businesses')[0].data.submission.payment.method).toBe('whish')
   })
 
   it('returns the plain token once and stores only its hash', async () => {

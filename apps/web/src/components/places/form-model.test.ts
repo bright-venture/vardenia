@@ -39,6 +39,7 @@ const filled = (): FormState => ({
   ownerName: 'Rita Haddad',
   ownerEmail: 'rita@example.com',
   ownerPhone: '+961 3 000 000',
+  payVardenia: 'whish',
   layout: 'full-page',
 })
 
@@ -104,17 +105,17 @@ describe('issue first', () => {
 
 describe('buildSubmission', () => {
   it('builds an object the shared schema accepts', () => {
-    const { data } = buildSubmission({ ...filled(), acceptsWhish: true }, pick, 'ar')
+    const { data } = buildSubmission({ ...filled(), payVardenia: 'cash' }, pick, 'ar')
     const parsed = placeSubmissionSchema.safeParse(data)
     expect(parsed.success).toBe(true)
-    expect(parsed.success && parsed.data.acceptsWhish).toBe(true)
+    expect(parsed.success && parsed.data.payVardenia).toBe('cash')
     expect(data).toMatchObject({
       issue: 1,
       listingNumber: 47,
       locale: 'ar',
       layout: 'full-page',
       kind: 'restaurants',
-      acceptsWhish: true,
+      payVardenia: 'cash',
     })
     for (const key of ['area', 'category', 'subcategories', 'payments', 'openingHours']) {
       expect(data).not.toHaveProperty(key)
@@ -148,11 +149,13 @@ describe('buildSubmission', () => {
     expect(placeSubmissionSchema.safeParse(byCity).success).toBe(true)
   })
 
-  it('sends cash and Whish as ticked, and the schema keeps both', () => {
-    const { data } = buildSubmission({ ...filled(), acceptsCash: true }, pick, 'en')
-    const parsed = placeSubmissionSchema.safeParse(data)
-    expect(parsed.success && parsed.data.acceptsCash).toBe(true)
-    expect(parsed.success && parsed.data.acceptsWhish).toBe(false)
+  it('asks how the owner pays Vardenia before the form can go', () => {
+    const { data } = buildSubmission({ ...filled(), payVardenia: '' }, pick, 'en')
+    expect(data).not.toHaveProperty('payVardenia')
+    const checked = checkSubmission({ ...filled(), payVardenia: '' }, pick, 'en')
+    expect(checked.ok).toBe(false)
+    expect(!checked.ok && checked.errors.payVardenia).toBeTruthy()
+    expect(checkSubmission(filled(), pick, 'en').ok).toBe(true)
   })
 
   it('sends no layout while none is chosen', () => {

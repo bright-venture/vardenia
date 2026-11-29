@@ -459,6 +459,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         {step === 3 ? (
           <TermsStep
             locale={locale}
+            payBy={state.payVardenia === 'cash' ? 'cash' : 'whish'}
             quote={session?.quote ?? null}
             sessionToken={session?.token ?? null}
             busy={busy}
@@ -934,30 +935,40 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
             <legend className={`${legend} mb-1`}>{t('form.detailsLegend')}</legend>
 
-            <fieldset className="m-0 min-w-0 border-0 p-0">
-              <legend className={LABEL}>{t('form.paymentsLegend')}</legend>
-              <div className="mt-1 flex flex-wrap gap-x-6">
-                <label className="text-ink-900 flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="acceptsWhish"
-                    checked={state.acceptsWhish}
-                    onChange={(e) => set({ acceptsWhish: e.target.checked })}
-                    className={CHECK}
-                  />
-                  {t('form.paymentWhish')}
-                </label>
-                <label className="text-ink-900 flex min-h-11 items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="acceptsCash"
-                    checked={state.acceptsCash}
-                    onChange={(e) => set({ acceptsCash: e.target.checked })}
-                    className={CHECK}
-                  />
-                  {t('form.paymentCash')}
-                </label>
+            {/* How the owner pays Vardenia (28 November 2026), not what guests
+                pay with: one choice, required. The terms and the payment
+                emails follow it. */}
+            <fieldset
+              className="m-0 min-w-0 border-0 p-0"
+              aria-describedby={message('payVardenia') ? `${fid('payVardenia')}-error` : undefined}
+            >
+              <legend className={LABEL}>{t('form.payVardeniaLegend')}</legend>
+              <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(['whish', 'cash'] as const).map((method) => (
+                  <label
+                    key={method}
+                    className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-start gap-2 border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                  >
+                    <input
+                      type="radio"
+                      name="payVardenia"
+                      value={method}
+                      checked={state.payVardenia === method}
+                      onChange={() => set({ payVardenia: method })}
+                      className={`${CHECK} mt-0.5`}
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-ink-900 text-sm font-semibold">
+                        {t(method === 'whish' ? 'form.payWhish' : 'form.payCash')}
+                      </span>
+                      <span className="text-ink-500 text-xs">
+                        {t(method === 'whish' ? 'form.payWhishHint' : 'form.payCashHint')}
+                      </span>
+                    </span>
+                  </label>
+                ))}
               </div>
+              {errorLine('payVardenia')}
             </fieldset>
 
             <div>

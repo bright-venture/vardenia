@@ -81,6 +81,70 @@ describe('every payment email', () => {
   })
 })
 
+describe('paying Vardenia in cash at the office', () => {
+  const cash = (event: Parameters<typeof both>[0]) => both(event, { paysBy: 'cash' })
+
+  it('E1 asks for the downpayment in cash at the office, with no Whish', () => {
+    const { en, ar } = cash('E1')
+    expect(en.text).toContain(
+      'pay the downpayment of $500 in cash at our office before 1 December 2026.',
+    )
+    expect(en.text).toContain('Bring your reference VD-42 with you.')
+    expect(en.text).toContain('we return your downpayment in cash at our office.')
+    expect(en.text).toContain('Tell us on WhatsApp when you plan to come')
+    expect(en.text).not.toMatch(/Whish/)
+    expect(ar.text).toContain('نقدًا في مكتبنا')
+    expect(ar.text).not.toMatch(/Whish/)
+  })
+
+  it('the reminders, the rest and the refund name cash too', () => {
+    // The downpayment's reminder and its refund follow the owner's choice.
+    for (const event of ['E1c', 'E5'] as const) {
+      const { en, ar } = cash(event)
+      expect(en.text, event).toContain('in cash at our office')
+      expect(en.text, event).not.toMatch(/Whish/)
+      expect(ar.text, event).toContain('نقدًا في مكتبنا')
+      expect(ar.text, event).not.toMatch(/Whish/)
+    }
+  })
+
+  it('offers the rest by Whish or in cash, whatever the downpayment was', () => {
+    for (const paysBy of ['cash', 'whish', null] as const) {
+      for (const event of ['E3', 'E4'] as const) {
+        const { en, ar } = both(event, { paysBy })
+        expect(en.text, `${event} ${paysBy}`).toContain(
+          'by Whish to +96179300350 or in cash at our office',
+        )
+        expect(ar.text, `${event} ${paysBy}`).toContain(
+          'عبر Whish إلى الرقم +96179300350 أو نقدًا في مكتبنا',
+        )
+      }
+    }
+    expect(both('E3').en.text).toContain(
+      'Write your reference VD-42 in the Whish note, or bring it with you.',
+    )
+  })
+
+  it('tells a cash payer the kiosk payment needs nothing more', () => {
+    expect(cash('E1').en.text).toContain('Already paid the downpayment at the kiosk? Thank you')
+    expect(cash('E1').ar.text).toContain('دفعت الدفعة الأولى في الكشك؟')
+    expect(both('E1').en.text).not.toContain('kiosk')
+  })
+
+  it('keeps the company number as a WhatsApp contact, without "I paid from"', () => {
+    const { en } = cash('E1')
+    expect(en.html).toContain('+96179300350')
+    expect(en.html).toContain('Tell us on WhatsApp when you will come')
+    expect(en.html).not.toContain(encodeURIComponent('I paid from'))
+    expect(both('E1').en.html).toContain(encodeURIComponent('I paid from'))
+  })
+
+  it('reads an owner with no choice (older rows) as Whish, as before', () => {
+    const { en } = both('E1', { paysBy: null })
+    expect(en.text).toContain('by Whish to +96179300350')
+  })
+})
+
 describe('E1: submitted, pay the downpayment', () => {
   it('asks for the downpayment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')
@@ -182,7 +246,7 @@ describe('E3: accepted, pay the rest', () => {
   it('asks for price - received, by Whish, within the Settings days, with the date', () => {
     const { en, ar } = both('E3', { received: 400, stillToPay: 600 })
     expect(en.html).toContain(
-      'Pay the rest, $600, by Whish to +96179300350 within 1 month (30 days)',
+      'Pay the rest, $600, by Whish to +96179300350 or in cash at our office within 1 month (30 days)',
     )
     expect(en.html).toContain('24 December 2026')
     expect(en.text).toContain('https://wa.me/96179300350?text=')

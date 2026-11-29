@@ -56,6 +56,7 @@ export function SubmissionReview() {
     ownerName: fields?.['submission.ownerName']?.value,
     ownerEmail: fields?.['submission.ownerEmail']?.value,
     ownerPhone: fields?.['submission.ownerPhone']?.value,
+    payMethod: fields?.['submission.payment.method']?.value,
     submittedAt: fields?.['submission.submittedAt']?.value,
     reference: fields?.['submission.reference']?.value,
     termsVersion: fields?.['submission.terms.version']?.value,

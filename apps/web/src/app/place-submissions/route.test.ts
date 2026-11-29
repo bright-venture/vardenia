@@ -22,6 +22,7 @@ const DATA = {
   ownerName: 'Sami',
   ownerEmail: 'sami@example.com',
   ownerPhone: '70123456',
+  payVardenia: 'whish',
   layout: 'full-page',
   issue: 1,
   listingNumber: 5,

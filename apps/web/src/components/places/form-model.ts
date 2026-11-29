@@ -32,8 +32,8 @@ export interface FormState {
   governorate: string
   city: string
   address: string
-  acceptsWhish: boolean
-  acceptsCash: boolean
+  /** How the owner will pay Vardenia; '' until chosen. */
+  payVardenia: '' | 'whish' | 'cash'
   publicPhone: string
   instagram: string
   facebook: string
@@ -59,8 +59,7 @@ export function initialFormState(): FormState {
     governorate: '',
     city: '',
     address: '',
-    acceptsWhish: false,
-    acceptsCash: false,
+    payVardenia: '',
     publicPhone: '',
     instagram: '',
     facebook: '',
@@ -114,8 +113,7 @@ export function buildSubmission(
     // Only an issue for one governorate asks for the city.
     ...(state.issue?.coverage === 'governorate' && state.city ? { city: state.city } : {}),
     address: state.address,
-    acceptsWhish: state.acceptsWhish,
-    acceptsCash: state.acceptsCash,
+    ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
     publicPhone: state.publicPhone,
     instagram: state.instagram,
     facebook: state.facebook,

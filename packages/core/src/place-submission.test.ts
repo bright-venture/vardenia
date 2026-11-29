@@ -13,6 +13,7 @@ const valid = {
   ownerName: 'Sami',
   ownerEmail: 'sami@example.com',
   ownerPhone: '+96170000000',
+  payVardenia: 'whish',
   layout: 'full-page',
   issue: 1,
   listingNumber: 12,
@@ -105,26 +106,27 @@ describe('placeSubmissionSchema', () => {
     })
   })
 
-  describe('acceptsCash', () => {
-    it('defaults to false and takes a boolean only', () => {
-      const r = parse({})
-      expect(r.success && r.data.acceptsCash).toBe(false)
-      const t = parse({ acceptsCash: true })
-      expect(t.success && t.data.acceptsCash).toBe(true)
-      expect(parse({ acceptsCash: 'yes' }).success).toBe(false)
-    })
-  })
-
-  describe('acceptsWhish', () => {
-    it('defaults to false and keeps true', () => {
-      const r = parse()
-      expect(r.success && r.data.acceptsWhish).toBe(false)
-      const t = parse({ acceptsWhish: true })
-      expect(t.success && t.data.acceptsWhish).toBe(true)
+  describe('payVardenia (how the business pays Vardenia)', () => {
+    it('takes Whish or cash', () => {
+      for (const method of ['whish', 'cash']) {
+        const r = parse({ payVardenia: method })
+        expect(r.success && r.data.payVardenia).toBe(method)
+      }
     })
 
-    it('refuses a non-boolean', () => {
-      expect(parse({ acceptsWhish: 'yes' }).success).toBe(false)
+    it('is required, and refuses anything else', () => {
+      for (const method of [undefined, '', 'card', 'omt', true]) {
+        expect(parse({ payVardenia: method }).success, String(method)).toBe(false)
+      }
+    })
+
+    it('no longer takes what guests can pay with: the keys are stripped', () => {
+      const r = parse({ acceptsWhish: true, acceptsCash: true })
+      expect(r.success).toBe(true)
+      if (r.success) {
+        expect(r.data).not.toHaveProperty('acceptsWhish')
+        expect(r.data).not.toHaveProperty('acceptsCash')
+      }
     })
   })
 

@@ -789,6 +789,7 @@ export interface Business {
       | null;
     payment?: {
       stage?: ('none' | 'downpayment_paid' | 'waived' | 'fully_paid' | 'refund_due' | 'refunded' | 'kept') | null;
+      method?: ('whish' | 'cash') | null;
       /**
        * The full price, as it was when the form was sent.
        */
@@ -2296,6 +2297,7 @@ export interface BusinessesSelect<T extends boolean = true> {
           | T
           | {
               stage?: T;
+              method?: T;
               price?: T;
               downpaymentAmount?: T;
               currency?: T;

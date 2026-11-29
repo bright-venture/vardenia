@@ -358,6 +358,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
     await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
     await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
     await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
+    await click(q('input[name="payVardenia"][value="whish"]'))
     await click(layoutRadio('full-page'))
     await click(numberButton(4))
   }
@@ -366,6 +367,13 @@ describe('PlaceSubmissionForm, the four steps', () => {
     await fillAndPick()
     await pressNext()
   }
+  /** Step 2 for an owner who chose to pay Vardenia in cash. */
+  async function toStep2Cash() {
+    await fillAndPick()
+    await click(q('input[name="payVardenia"][value="cash"]'))
+    await pressNext()
+  }
+
   async function toStep3() {
     await toStep2()
     routes['/place-submissions/status'] = () => status(true, true)
@@ -613,6 +621,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
         await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
         await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
         await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
+        await click(q('input[name="payVardenia"][value="whish"]'))
         await click(layoutRadio('full-page'))
         await click(numberButton(4))
         await pressNext()
@@ -712,6 +721,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
       await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
       await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
+      await click(q('input[name="payVardenia"][value="whish"]'))
       await pressNext()
       expect(q<HTMLSelectElement>('select[name="city"]').value).toBe('')
       expect(container.textContent).toContain(m.numbers.chooseCity)
@@ -974,11 +984,22 @@ describe('PlaceSubmissionForm, the four steps', () => {
       // The real flow, with the Settings values: 50% by Whish within 7 days to
       // keep the number, returned if not accepted, the rest within 1 month.
       expect(q('[data-payment-terms]').textContent).toBe(
-        'Pay the 50% downpayment ($500) by Whish within 7 days to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ($500) is due within 1 month of acceptance.',
+        'Pay the 50% downpayment ($500) by Whish within 7 days to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ($500) is due within 1 month of acceptance, by Whish or in cash.',
       )
       expect(container.textContent).not.toMatch(/pay only if we accept/i)
       // The company number is never on the shared screen: it goes by email.
       expect(container.textContent).not.toMatch(/96179300350/)
+    })
+
+    it('names cash, at the office or the kiosk, for the downpayment of an owner paying in cash', async () => {
+      await toStep2Cash()
+      routes['/place-submissions/status'] = () => status(true, true)
+      await tick(2000)
+      await click(button(m.flow.continue))
+      expect(q('[data-payment-terms]').textContent).toBe(
+        'Pay the 50% downpayment ($500) in cash at our office or at the kiosk within 7 days to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ($500) is due within 1 month of acceptance, by Whish or in cash.',
+      )
+      expect(q('[data-payment-terms]').textContent).toContain('or at the kiosk')
     })
 
     it('shows the price of the chosen layout from the start answer, over the Settings price', async () => {
@@ -1017,7 +1038,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
         })
       await toStep3()
       expect(q('[data-payment-terms]').textContent).toBe(
-        'Pay the 25% downpayment ($300) by Whish within 1 day to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ($900) is due within 45 days of acceptance.',
+        'Pay the 25% downpayment ($300) by Whish within 1 day to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ($900) is due within 45 days of acceptance, by Whish or in cash.',
       )
     })
 

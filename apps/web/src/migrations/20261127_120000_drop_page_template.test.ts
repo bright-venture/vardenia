@@ -15,10 +15,10 @@ const [up, down] = source.split('export async function down') as [string, string
 const sqlOf = (part: string) => part.slice(part.indexOf('sql`')).replace(/--.*$/gm, '')
 
 describe('migration 20261127_120000_drop_page_template', () => {
-  it('is registered last, after the issue coverage migration', () => {
+  it('is registered right after the issue coverage migration', () => {
     const names = migrations.map((m) => m.name)
-    expect(names.at(-1)).toBe('20261127_120000_drop_page_template')
-    expect(names.at(-2)).toBe('20261127_110000_issue_coverage_and_range_city')
+    const at = names.indexOf('20261127_120000_drop_page_template')
+    expect(names[at - 1]).toBe('20261127_110000_issue_coverage_and_range_city')
   })
 
   it('sets the lock timeout before any change, both ways', () => {

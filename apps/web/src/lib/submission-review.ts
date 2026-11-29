@@ -1,7 +1,8 @@
 /**
  * The review summary on a business's Submission tab: everything staff need to
  * decide, in one readable list. Pure, so what it shows (and does not show) is
- * tested. No payment field is shown: only the price the owner agreed to.
+ * tested. No payment field is shown: only the price the owner agreed to, and
+ * how they said they will pay the downpayment (Whish or cash, 28 November 2026).
  */
 
 export interface ReviewValues {
@@ -19,6 +20,8 @@ export interface ReviewValues {
   listingNumber?: unknown
   rejectionReason?: unknown
   rejectedAt?: unknown
+  /** How the owner said they will pay Vardenia: 'whish' or 'cash'. */
+  payMethod?: unknown
 }
 
 const text = (value: unknown): string =>
@@ -60,6 +63,14 @@ export function reviewRows(values: ReviewValues): [string, string][] {
     ['Submitted', reviewDate(values.submittedAt)],
     ['Terms version', text(values.termsVersion)],
     ['Price agreed', price ? (accepted ? `${price}, accepted ${accepted}` : price) : ''],
+    [
+      'Downpayment by',
+      values.payMethod === 'cash'
+        ? 'Cash (office or kiosk)'
+        : values.payMethod === 'whish'
+          ? 'Whish'
+          : '',
+    ],
   ]
   if (values.status === 'rejected') {
     rows.push(['Rejected', reviewDate(values.rejectedAt)])

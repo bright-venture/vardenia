@@ -102,6 +102,10 @@ export const openingHoursInputSchema = z.array(z.object(openingHourShape)).max(7
 /** The message for a kind that is unknown or not open to submissions yet (hidden, coming soon). */
 export const UNAVAILABLE_KIND_MESSAGE = 'this kind of place is not available yet'
 
+/** How a business pays Vardenia for its place: Whish, or cash at the office. */
+export const PAY_VARDENIA_METHODS = ['whish', 'cash'] as const
+export type PayVardeniaMethod = (typeof PAY_VARDENIA_METHODS)[number]
+
 export const placeSubmissionSchema = z
   .object({
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
@@ -119,10 +123,10 @@ export const placeSubmissionSchema = z
     // it for such an issue and drops it otherwise.
     city: z.preprocess(blankToUndefined, z.string().trim().max(64, 'too long').optional()),
     address: z.string().trim().min(1, 'required').max(300, 'too long'),
-    // How guests can pay: stored as the listing's payments.whish and
-    // payments.cash; card and OMT are never asked.
-    acceptsWhish: z.boolean().default(false),
-    acceptsCash: z.boolean().default(false),
+    // How the owner will pay Vardenia (28 November 2026). Not the listing's
+    // own payments (what its guests can pay with): the form no longer asks
+    // those, and staff or the partner fill them in later.
+    payVardenia: z.enum(PAY_VARDENIA_METHODS, 'required'),
     // Public contact: stored in the listing's `contact` group.
     publicPhone: contactValue('phone'),
     instagram: contactValue('instagram'),

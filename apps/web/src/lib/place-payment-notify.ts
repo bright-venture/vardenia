@@ -238,6 +238,7 @@ export async function sendPaymentEmail(
             ? String(submission.rejectionReason ?? '').trim() || null
             : null,
         whishNumber: settings.whishNumber,
+        paysBy: payment.method === 'cash' ? ('cash' as const) : ('whish' as const),
         origin: siteOrigin(),
         businessId,
         now: now.toISOString(),

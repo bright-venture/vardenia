@@ -14,6 +14,7 @@ const FULL = {
   termMonths: 12,
   termsAcceptedAt: '2026-11-23T10:00:00.000Z',
   listingNumber: 17,
+  payMethod: 'cash',
 }
 
 const row = (label: string, values = FULL) => reviewRows(values).find(([l]) => l === label)?.[1]
@@ -30,6 +31,8 @@ describe('reviewRows', () => {
     expect(row('Price agreed')).toBe('$20 for 12 months, accepted 23 Nov 2026, 12:00')
     expect(row('Reference')).toBe('VD-42')
     expect(row('Page number')).toBe('17')
+    expect(row('Downpayment by')).toBe('Cash (office or kiosk)')
+    expect(row('Downpayment by', { ...FULL, payMethod: 'whish' })).toBe('Whish')
   })
 
   it('says Not given for what is missing instead of leaving a gap', () => {
@@ -43,8 +46,10 @@ describe('reviewRows', () => {
     expect(rejected.find(([l]) => l === 'Reason')?.[1]).toBe('No')
   })
 
-  it('shows no payment field', () => {
-    const labels = reviewRows({ ...FULL, status: 'rejected' }).map(([l]) => l.toLowerCase())
+  it('shows no payment field but how the owner said they will pay', () => {
+    const labels = reviewRows({ ...FULL, status: 'rejected' })
+      .map(([l]) => l.toLowerCase())
+      .filter((l) => l !== 'downpayment by')
     expect(labels.join(' ')).not.toMatch(/pay|whish|deadline|paid/)
   })
 

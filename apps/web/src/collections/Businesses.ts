@@ -1330,6 +1330,24 @@ export const Businesses: CollectionConfig = {
               access: engineAccess,
               admin: { readOnly: true },
             },
+            {
+              // How the owner said on the form they will pay the downpayment
+              // (28 November 2026): Whish, or cash at the office or the kiosk.
+              // The downpayment terms and emails follow it; the rest is
+              // offered both ways.
+              // What was actually received is in the payments lines, each with
+              // its own method, so a Whish payer who brings cash is still
+              // recorded as cash there.
+              name: 'method',
+              label: "Downpayment by (owner's choice)",
+              type: 'select',
+              options: [
+                { label: 'Whish', value: 'whish' },
+                { label: 'Cash (office or kiosk)', value: 'cash' },
+              ],
+              access: engineAccess,
+              admin: { readOnly: true },
+            },
             moneyField('price', 'The full price, as it was when the form was sent.'),
             moneyField('downpaymentAmount', 'What is paid first.'),
             {

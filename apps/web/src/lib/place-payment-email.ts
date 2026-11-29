@@ -58,6 +58,13 @@ export interface PaymentEmailFacts {
   sharedReason?: string | null
   /** Company number for Whish and WhatsApp (Settings). */
   whishNumber: string
+  /**
+   * How the owner said on the form they will pay the downpayment (28 November
+   * 2026): Whish (the default, and for older rows) or cash at the office or
+   * the kiosk. The rest is always offered both ways ('either', set inside this
+   * module for the rest's emails).
+   */
+  paysBy?: 'whish' | 'cash' | 'either' | null
   /** siteOrigin() */
   origin: string
   /** E6 team copy: the listing's id for the admin link. */
@@ -88,9 +95,10 @@ export function whatsappLink(args: {
   businessName: string
   reference: string
   locale: EmailLocale
+  cash?: boolean
 }): string {
   const digits = args.whishNumber.replace(/\D/g, '')
-  const paidFrom = args.locale === 'ar' ? 'دفعت من الرقم:' : 'I paid from:'
+  const paidFrom = args.cash ? '' : args.locale === 'ar' ? 'دفعت من الرقم:' : 'I paid from:'
   const text = `${oneLine(args.businessName)} - ${args.reference} - ${paidFrom} `
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
@@ -160,6 +168,8 @@ type Labels = Record<
   | 'toReturn'
   | 'endsOn'
   | 'whatsapp'
+  | 'whatsappCash'
+  | 'whatsappNumber'
   | 'apply',
   string
 >
@@ -180,6 +190,8 @@ const LABELS: Record<EmailLocale, Labels> = {
     toReturn: 'To be returned',
     endsOn: 'Listed until',
     whatsapp: 'Paid from another number? Tell us on WhatsApp',
+    whatsappCash: 'Tell us on WhatsApp when you will come',
+    whatsappNumber: 'WhatsApp',
     apply: 'Submit a new form',
   },
   ar: {
@@ -197,6 +209,8 @@ const LABELS: Record<EmailLocale, Labels> = {
     toReturn: 'المبلغ الذي سيُعاد',
     endsOn: 'مُدرج حتى',
     whatsapp: 'دفعت من رقم آخر؟ أخبرنا على واتساب',
+    whatsappCash: 'أخبرنا على واتساب متى ستأتي',
+    whatsappNumber: 'واتساب',
     apply: 'أرسل نموذجاً جديداً',
   },
 }
@@ -267,9 +281,100 @@ const waLink = (f: PaymentEmailFacts, l: Labels) => ({
     businessName: f.businessName,
     reference: f.reference,
     locale: f.locale,
+    cash: isCash(f),
   }),
-  label: l.whatsapp,
+  label: isCash(f) ? l.whatsappCash : l.whatsapp,
 })
+
+/*
+ * How to pay Vardenia, in the owner's own choice (28 November 2026). Whish is
+ * the default and reads exactly as before; cash is paid at the office.
+ */
+const isCash = (f: PaymentEmailFacts) => f.paysBy === 'cash'
+
+const payTo = (f: PaymentEmailFacts, locale: EmailLocale) =>
+  f.paysBy === 'either'
+    ? locale === 'ar'
+      ? `عبر Whish إلى الرقم ${f.whishNumber} أو نقدًا في مكتبنا`
+      : `by Whish to ${f.whishNumber} or in cash at our office`
+    : isCash(f)
+      ? locale === 'ar'
+        ? 'نقدًا في مكتبنا'
+        : 'in cash at our office'
+      : locale === 'ar'
+        ? `عبر Whish إلى الرقم ${f.whishNumber}`
+        : `by Whish to ${f.whishNumber}`
+
+const referenceNote = (f: PaymentEmailFacts, locale: EmailLocale) =>
+  f.paysBy === 'either'
+    ? locale === 'ar'
+      ? ` اكتب مرجعك ${f.reference} في ملاحظة Whish، أو أحضره معك.`
+      : ` Write your reference ${f.reference} in the Whish note, or bring it with you.`
+    : isCash(f)
+      ? locale === 'ar'
+        ? ` أحضر مرجعك ${f.reference} معك.`
+        : ` Bring your reference ${f.reference} with you.`
+      : locale === 'ar'
+        ? ` اكتب مرجعك ${f.reference} في ملاحظة Whish إن أمكن.`
+        : ` Write your reference ${f.reference} in the Whish note if you can.`
+
+const fromYourPhone = (f: PaymentEmailFacts, locale: EmailLocale) =>
+  isCash(f)
+    ? ''
+    : locale === 'ar'
+      ? '، من رقم الهاتف الذي أدخلته في النموذج'
+      : ', from the phone number you gave in the form'
+
+/** Where a returned downpayment goes. `paidFrom`: the wording of the sentence it sits in. */
+const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' | 'you') =>
+  isCash(f)
+    ? locale === 'ar'
+      ? 'نقدًا في مكتبنا'
+      : 'in cash at our office'
+    : locale === 'ar'
+      ? paidFrom === 'it was'
+        ? 'عبر Whish إلى الرقم الذي دُفعت منه'
+        : 'عبر Whish إلى الرقم الذي دفعت منه'
+      : `by Whish to the number ${paidFrom === 'it was' ? 'it was paid from' : 'you paid from'}`
+
+/** The line under the payment request: another Whish number, or when to come with cash. */
+const otherNumber = (f: PaymentEmailFacts, locale: EmailLocale) =>
+  isCash(f)
+    ? locale === 'ar'
+      ? 'أخبرنا على واتساب متى ستمرّ علينا لنكون بانتظارك.'
+      : 'Tell us on WhatsApp when you plan to come, so we can expect you.'
+    : locale === 'ar'
+      ? 'تدفع من رقم آخر؟ أخبرنا على واتساب بالرقم الذي دفعت منه لنجد دفعتك.'
+      : 'Paying from another number? Tell us on WhatsApp which number you paid from, so we can find your payment.'
+
+/** The reminders' "already paid?" line. */
+const alreadyPaid = (f: PaymentEmailFacts, locale: EmailLocale) =>
+  isCash(f)
+    ? locale === 'ar'
+      ? 'دفعت؟ شكراً لك.'
+      : 'Already paid? Thank you.'
+    : locale === 'ar'
+      ? 'دفعت؟ شكراً لك. إذا دفعت من رقم آخر فأخبرنا على واتساب بالرقم لنجد دفعتك.'
+      : 'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.'
+
+/** The rest of the price can be paid by Whish or in cash, whatever the downpayment was. */
+const forTheRest = (f: PaymentEmailFacts): PaymentEmailFacts => ({ ...f, paysBy: 'either' })
+
+/** For a cash downpayment: it may already have been paid at the kiosk. */
+const kioskLine = (f: PaymentEmailFacts, locale: EmailLocale): string[] =>
+  isCash(f)
+    ? [
+        locale === 'ar'
+          ? 'دفعت الدفعة الأولى في الكشك؟ شكراً لك، لا شيء آخر عليك الآن.'
+          : 'Already paid the downpayment at the kiosk? Thank you: there is nothing more to do for now.',
+      ]
+    : []
+
+/** The company number row: for Whish, or to reach us on WhatsApp. */
+const numberRow = (f: PaymentEmailFacts, l: Labels): [string, string] => [
+  isCash(f) ? l.whatsappNumber : l.whish,
+  f.whishNumber,
+]
 
 type Copy = (f: PaymentEmailFacts) => { subject: string } & Body
 
@@ -285,9 +390,10 @@ const EN: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'en'),
         ...layoutLine(f, 'en'),
         `Thank you for sending ${f.businessName} to Vardenia.${f.pageNumber !== null ? ` ${numberWord(f, 'en', true)} ${f.pageNumber} is reserved for you.` : ''}`,
-        `To keep it, pay the downpayment of ${amount(f.downpaymentAmount, f.currency)} by Whish to ${f.whishNumber} before ${due}, from the phone number you gave in the form. Write your reference ${f.reference} in the Whish note if you can.`,
-        'Paying from another number? Tell us on WhatsApp which number you paid from, so we can find your payment.',
-        `Once the downpayment is received, we review your business. If we accept it, you pay the rest (${rest}) ${withinDays(f.balanceDeadlineDays, 'en')} of acceptance. If we do not accept it, we return your downpayment by Whish to the number it was paid from.`,
+        `To keep it, pay the downpayment of ${amount(f.downpaymentAmount, f.currency)} ${payTo(f, 'en')} before ${due}${fromYourPhone(f, 'en')}.${referenceNote(f, 'en')}`,
+        otherNumber(f, 'en'),
+        ...kioskLine(f, 'en'),
+        `Once the downpayment is received, we review your business. If we accept it, you pay the rest (${rest}) ${withinDays(f.balanceDeadlineDays, 'en')} of acceptance. If we do not accept it, we return your downpayment ${refundTo(f, 'en', 'it was')}.`,
         `If the downpayment is not received by ${due}, the ${numberWord(f, 'en')} is released.`,
         CLOSING.en,
       ],
@@ -297,7 +403,7 @@ const EN: Record<PaymentEvent, Copy> = {
         [l.price, amount(f.price, f.currency)],
         [l.downpayment, amount(f.downpaymentAmount, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -310,8 +416,8 @@ const EN: Record<PaymentEvent, Copy> = {
       heading: 'A reminder about your downpayment',
       paragraphs: [
         hello(f.ownerName, 'en'),
-        `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it by Whish to ${f.whishNumber} before ${due}, or the ${numberWord(f, 'en')} will be released.`,
-        'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.',
+        `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} before ${due}, or the ${numberWord(f, 'en')} will be released.`,
+        alreadyPaid(f, 'en'),
         CLOSING.en,
       ],
       rows: [
@@ -319,7 +425,7 @@ const EN: Record<PaymentEvent, Copy> = {
         ...pageRow(f, l),
         [l.downpayment, amount(f.downpaymentAmount, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -344,7 +450,8 @@ const EN: Record<PaymentEvent, Copy> = {
       ],
     }
   },
-  E3: (f) => {
+  E3: (given) => {
+    const f = forTheRest(given)
     const l = LABELS.en
     const due = emailDate(f.balanceDueAt, 'en')
     return {
@@ -354,8 +461,8 @@ const EN: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'en'),
         ...layoutLine(f, 'en'),
         `Good news: we accepted ${f.businessName} for Vardenia.`,
-        `Pay the rest, ${amount(f.stillToPay, f.currency)}, by Whish to ${f.whishNumber} ${withinDays(f.balanceDeadlineDays, 'en')}, before ${due}. Write your reference ${f.reference} in the Whish note if you can.`,
-        'Paying from another number? Tell us on WhatsApp which number you paid from, so we can find your payment.',
+        `Pay the rest, ${amount(f.stillToPay, f.currency)}, ${payTo(f, 'en')} ${withinDays(f.balanceDeadlineDays, 'en')}, before ${due}.${referenceNote(f, 'en')}`,
+        otherNumber(f, 'en'),
         `If the rest is not received by ${due}, the application ends and the ${numberWord(f, 'en')} is released.`,
         CLOSING.en,
       ],
@@ -366,7 +473,7 @@ const EN: Record<PaymentEvent, Copy> = {
         [l.received, amount(f.received, f.currency)],
         [l.payNow, amount(f.stillToPay, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -386,7 +493,8 @@ const EN: Record<PaymentEvent, Copy> = {
       [LABELS.en.received, amount(f.received, f.currency)],
     ],
   }),
-  E4: (f) => {
+  E4: (given) => {
+    const f = forTheRest(given)
     const l = LABELS.en
     const due = emailDate(f.balanceDueAt, 'en')
     return {
@@ -394,9 +502,9 @@ const EN: Record<PaymentEvent, Copy> = {
       heading: 'A reminder about the rest of the price',
       paragraphs: [
         hello(f.ownerName, 'en'),
-        `The rest of the price for ${f.businessName}, ${amount(f.stillToPay, f.currency)}, is due on ${due}. Pay it by Whish to ${f.whishNumber}.`,
+        `The rest of the price for ${f.businessName}, ${amount(f.stillToPay, f.currency)}, is due on ${due}. Pay it ${payTo(f, 'en')}.`,
         `If it is not received by then, the application ends and the ${numberWord(f, 'en')} is released.`,
-        'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.',
+        alreadyPaid(f, 'en'),
         CLOSING.en,
       ],
       rows: [
@@ -404,7 +512,7 @@ const EN: Record<PaymentEvent, Copy> = {
         ...pageRow(f, l),
         [l.payNow, amount(f.stillToPay, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -418,7 +526,7 @@ const EN: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'en'),
         `Thank you for sending ${f.businessName}. We are sorry, but we did not accept it this time.`,
         ...(f.sharedReason ? [`The reason: ${f.sharedReason}`] : []),
-        `We will return your ${amount(toReturn(f), f.currency)} by Whish to the number you paid from.`,
+        `We will return your ${amount(toReturn(f), f.currency)} ${refundTo(f, 'en', 'you')}.`,
         CLOSING.en,
       ],
       rows: [
@@ -514,9 +622,10 @@ const AR: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'ar'),
         ...layoutLine(f, 'ar'),
         `شكراً لإرسال ${f.businessName} إلى فارديينيا.${f.pageNumber !== null ? ` ${numberWord(f, 'ar')} ${f.pageNumber} محجوز لك.` : ''}`,
-        `للاحتفاظ به، ادفع الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)} عبر Whish إلى الرقم ${f.whishNumber} قبل ${due}، من رقم الهاتف الذي أدخلته في النموذج. اكتب مرجعك ${f.reference} في ملاحظة Whish إن أمكن.`,
-        'تدفع من رقم آخر؟ أخبرنا على واتساب بالرقم الذي دفعت منه لنجد دفعتك.',
-        `عند استلام الدفعة الأولى نراجع مكانك. إذا قبلناه تدفع المبلغ المتبقي (${rest}) ${withinDays(f.balanceDeadlineDays, 'ar')} من القبول. وإذا لم نقبله نعيد إليك الدفعة الأولى عبر Whish إلى الرقم الذي دُفعت منه.`,
+        `للاحتفاظ به، ادفع الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)} ${payTo(f, 'ar')} قبل ${due}${fromYourPhone(f, 'ar')}.${referenceNote(f, 'ar')}`,
+        otherNumber(f, 'ar'),
+        ...kioskLine(f, 'ar'),
+        `عند استلام الدفعة الأولى نراجع مكانك. إذا قبلناه تدفع المبلغ المتبقي (${rest}) ${withinDays(f.balanceDeadlineDays, 'ar')} من القبول. وإذا لم نقبله نعيد إليك الدفعة الأولى ${refundTo(f, 'ar', 'it was')}.`,
         `إذا لم تصلنا الدفعة الأولى قبل ${due} يُحرَّر ${numberWord(f, 'ar')}.`,
         CLOSING.ar,
       ],
@@ -526,7 +635,7 @@ const AR: Record<PaymentEvent, Copy> = {
         [l.price, amount(f.price, f.currency)],
         [l.downpayment, amount(f.downpaymentAmount, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -539,8 +648,8 @@ const AR: Record<PaymentEvent, Copy> = {
       heading: 'تذكير بالدفعة الأولى',
       paragraphs: [
         hello(f.ownerName, 'ar'),
-        `لم تصلنا بعد الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)} لـ ${f.businessName}. ادفعها عبر Whish إلى الرقم ${f.whishNumber} قبل ${due}، وإلا يُحرَّر ${numberWord(f, 'ar')}.`,
-        'دفعت؟ شكراً لك. إذا دفعت من رقم آخر فأخبرنا على واتساب بالرقم لنجد دفعتك.',
+        `لم تصلنا بعد الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)} لـ ${f.businessName}. ادفعها ${payTo(f, 'ar')} قبل ${due}، وإلا يُحرَّر ${numberWord(f, 'ar')}.`,
+        alreadyPaid(f, 'ar'),
         CLOSING.ar,
       ],
       rows: [
@@ -548,7 +657,7 @@ const AR: Record<PaymentEvent, Copy> = {
         ...pageRow(f, l),
         [l.downpayment, amount(f.downpaymentAmount, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -573,7 +682,8 @@ const AR: Record<PaymentEvent, Copy> = {
       ],
     }
   },
-  E3: (f) => {
+  E3: (given) => {
+    const f = forTheRest(given)
     const l = LABELS.ar
     const due = emailDate(f.balanceDueAt, 'ar')
     return {
@@ -583,8 +693,8 @@ const AR: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'ar'),
         ...layoutLine(f, 'ar'),
         `خبر سار: قبلنا ${f.businessName} في فارديينيا.`,
-        `ادفع المبلغ المتبقي وقدره ${amount(f.stillToPay, f.currency)} عبر Whish إلى الرقم ${f.whishNumber} ${withinDays(f.balanceDeadlineDays, 'ar')}، قبل ${due}. اكتب مرجعك ${f.reference} في ملاحظة Whish إن أمكن.`,
-        'تدفع من رقم آخر؟ أخبرنا على واتساب بالرقم الذي دفعت منه لنجد دفعتك.',
+        `ادفع المبلغ المتبقي وقدره ${amount(f.stillToPay, f.currency)} ${payTo(f, 'ar')} ${withinDays(f.balanceDeadlineDays, 'ar')}، قبل ${due}.${referenceNote(f, 'ar')}`,
+        otherNumber(f, 'ar'),
         `إذا لم يصلنا المبلغ المتبقي قبل ${due} ينتهي الطلب ويُحرَّر ${numberWord(f, 'ar')}.`,
         CLOSING.ar,
       ],
@@ -595,7 +705,7 @@ const AR: Record<PaymentEvent, Copy> = {
         [l.received, amount(f.received, f.currency)],
         [l.payNow, amount(f.stillToPay, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -615,7 +725,8 @@ const AR: Record<PaymentEvent, Copy> = {
       [LABELS.ar.received, amount(f.received, f.currency)],
     ],
   }),
-  E4: (f) => {
+  E4: (given) => {
+    const f = forTheRest(given)
     const l = LABELS.ar
     const due = emailDate(f.balanceDueAt, 'ar')
     return {
@@ -623,9 +734,9 @@ const AR: Record<PaymentEvent, Copy> = {
       heading: 'تذكير بالمبلغ المتبقي',
       paragraphs: [
         hello(f.ownerName, 'ar'),
-        `المبلغ المتبقي لـ ${f.businessName}، وقدره ${amount(f.stillToPay, f.currency)}، مستحق في ${due}. ادفعه عبر Whish إلى الرقم ${f.whishNumber}.`,
+        `المبلغ المتبقي لـ ${f.businessName}، وقدره ${amount(f.stillToPay, f.currency)}، مستحق في ${due}. ادفعه ${payTo(f, 'ar')}.`,
         `إذا لم يصلنا قبل ذلك ينتهي الطلب ويُحرَّر ${numberWord(f, 'ar')}.`,
-        'دفعت؟ شكراً لك. إذا دفعت من رقم آخر فأخبرنا على واتساب بالرقم لنجد دفعتك.',
+        alreadyPaid(f, 'ar'),
         CLOSING.ar,
       ],
       rows: [
@@ -633,7 +744,7 @@ const AR: Record<PaymentEvent, Copy> = {
         ...pageRow(f, l),
         [l.payNow, amount(f.stillToPay, f.currency)],
         [l.payBy, due],
-        [l.whish, f.whishNumber],
+        numberRow(f, l),
       ],
       link: waLink(f, l),
     }
@@ -647,7 +758,7 @@ const AR: Record<PaymentEvent, Copy> = {
         hello(f.ownerName, 'ar'),
         `شكراً لإرسال ${f.businessName}. نأسف، لم نقبله هذه المرة.`,
         ...(f.sharedReason ? [`السبب: ${f.sharedReason}`] : []),
-        `سنعيد إليك ${amount(toReturn(f), f.currency)} عبر Whish إلى الرقم الذي دفعت منه.`,
+        `سنعيد إليك ${amount(toReturn(f), f.currency)} ${refundTo(f, 'ar', 'you')}.`,
         CLOSING.ar,
       ],
       rows: [
