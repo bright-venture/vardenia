@@ -127,9 +127,14 @@ const STATE: Record<PaymentEvent, () => Row> = {
       { stage: 'downpayment_paid', balanceDueAt: '2027-01-05T12:00:00.000Z' },
       [DOWN],
     ),
+  E10: () =>
+    business('paid', {}, { stage: 'fully_paid', received: 1000, stillToPay: 0 }, [
+      DOWN,
+      { ...DOWN, id: 'b1', type: 'balance' },
+    ]),
 }
 
-/** The events sent once, each with its marker (E9 goes out every time). */
+/** The events sent once, each with its marker (E9 and E10 go out every time). */
 const ONCE = PAYMENT_EVENTS.filter((e) => EMAIL_MARKERS[e] !== null)
 
 const world = (doc: Row) => {
@@ -161,10 +166,12 @@ describe('sendPaymentEmail', () => {
       'E7',
       'E8',
       'E9',
+      'E10',
     ])
     expect(new Set(ONCE.map((e) => EMAIL_MARKERS[e])).size).toBe(9)
     // Deadline extended has no marker: each extension gives a new date.
     expect(EMAIL_MARKERS.E9).toBeNull()
+    expect(EMAIL_MARKERS.E10).toBeNull()
     // Accepted already fully paid shares E3's marker: one acceptance email, ever.
     expect(EMAIL_MARKERS.E3paid).toBe(EMAIL_MARKERS.E3)
   })
@@ -238,6 +245,16 @@ describe('sendPaymentEmail', () => {
     expect(f.row('businesses')).toEqual(before)
   })
 
+  it('E10: sends every time the rest makes it fully paid, and writes nothing', async () => {
+    world(STATE.E10())
+    const before = structuredClone(f.row('businesses'))
+    expect(await send('E10')).toBe('sent')
+    expect(await send('E10')).toBe('sent')
+    expect(ownerMails()).toHaveLength(2)
+    expect(ownerMails()[0]!.subject).toContain('is fully paid')
+    expect(f.row('businesses')).toEqual(before)
+  })
+
   it('sends nothing when the state no longer fits the event', async () => {
     const wrong: [PaymentEvent, Row][] = [
       ['E1', business('pending')],
@@ -251,6 +268,7 @@ describe('sendPaymentEmail', () => {
       ['E7', business('awaiting_downpayment')],
       ['E8', business('approved', { _status: 'draft' })],
       ['E9', business('paid')],
+      ['E10', business('accepted')],
     ]
     for (const [event, doc] of wrong) {
       world(doc)

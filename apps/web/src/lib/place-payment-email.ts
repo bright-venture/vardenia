@@ -666,6 +666,27 @@ const EN: Record<PaymentEvent, Copy> = {
       link: waLink(g, l),
     }
   },
+  E10: (f) => {
+    const l = LABELS.en
+    return {
+      subject: `Payment received: ${oneLine(f.businessName)} is fully paid`,
+      heading: 'Thank you, you are fully paid',
+      paragraphs: [
+        hello(f.ownerName, 'en'),
+        ...layoutLine(f, 'en'),
+        `We received the rest of the price for ${f.businessName}. Your place is fully paid (${amount(f.received, f.currency)} in total).`,
+        'We are preparing your page. You will get another email as soon as it is published.',
+        CLOSING.en,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        [l.price, amount(f.price, f.currency)],
+        [l.received, amount(f.received, f.currency)],
+        [l.stillToPay, amount(0, f.currency)],
+      ],
+    }
+  },
 }
 
 const AR: Record<PaymentEvent, Copy> = {
@@ -924,6 +945,27 @@ const AR: Record<PaymentEvent, Copy> = {
         numberRow(g, l),
       ],
       link: waLink(g, l),
+    }
+  },
+  E10: (f) => {
+    const l = LABELS.ar
+    return {
+      subject: `تم استلام الدفعة: ${oneLine(f.businessName)} مدفوع بالكامل`,
+      heading: 'شكراً لك، تم الدفع بالكامل',
+      paragraphs: [
+        hello(f.ownerName, 'ar'),
+        ...layoutLine(f, 'ar'),
+        `استلمنا المبلغ المتبقي لـ ${f.businessName}. مكانك مدفوع بالكامل (${amount(f.received, f.currency)} إجمالاً).`,
+        'نحن نجهّز صفحتك، وستصلك رسالة أخرى فور نشرها.',
+        CLOSING.ar,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        [l.price, amount(f.price, f.currency)],
+        [l.received, amount(f.received, f.currency)],
+        [l.stillToPay, amount(0, f.currency)],
+      ],
     }
   },
 }

@@ -715,6 +715,8 @@ export async function recordBalance(args: ActionArgs & MoneyInput) {
           note: `${moneyNote(money, currency)}. ${status === 'paid' ? 'Fully paid' : `${formatMoney(summary.stillToPay, currency)} still to pay`}`,
         },
       ],
+      // Fully paid: tell the owner now, publishing can be days later (E10).
+      events: status === 'paid' ? ['E10'] : [],
     }
   })
 }

@@ -28,6 +28,8 @@ import { reportError } from './report'
  * - E7  lapsed: downpayment not paid in time (owner)
  * - E8  published: congratulations (owner; the partner account's set-password
  *       email is separate and unchanged)
+ * - E9  deadline extended: the new date (owner; every time)
+ * - E10 the rest received, fully paid: publishing comes next (owner; every time)
  *
  * The wording is lib/place-payment-email. Each email goes out at most once:
  * under the submission's lock (the engine's), the business is read again, the
@@ -44,7 +46,7 @@ import { reportError } from './report'
  */
 
 export type PaymentEvent =
-  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9'
+  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9' | 'E10'
 
 export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E1',
@@ -58,6 +60,7 @@ export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E7',
   'E8',
   'E9',
+  'E10',
 ]
 
 /**
@@ -77,6 +80,9 @@ export const EMAIL_MARKERS: Record<PaymentEvent, string | null> = {
   E7: 'lapsedEmailSentAt',
   E8: 'publishedEmailSentAt',
   E9: null,
+  // Fully paid (29 November 2026): sent when the rest is recorded. No marker
+  // either: a payment undone and recorded again tells the owner again.
+  E10: null,
 }
 
 export interface PaymentNotifyContext {
@@ -141,6 +147,7 @@ const FITS: Record<PaymentEvent, (b: NotifyBusiness) => boolean> = {
   E6: (b) => b.submission?.status === 'rejected' && b.submission?.rejectionKind === 'unpaid',
   E7: (b) => b.submission?.status === 'lapsed',
   E9: (b) => ['awaiting_downpayment', 'accepted'].includes(String(b.submission?.status)),
+  E10: (b) => b.submission?.status === 'paid',
   E8: (b) => b.submission?.status === 'approved' && b._status === 'published',
 }
 

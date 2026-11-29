@@ -207,6 +207,20 @@ describe('E9: deadline extended', () => {
   })
 })
 
+describe('E10: fully paid', () => {
+  it('thanks the owner, shows nothing left to pay, and says publishing comes next', () => {
+    const { en, ar } = both('E10', { received: 1000, stillToPay: 0, balanceDueAt: null })
+    expect(en.subject).toBe('Payment received: Cafe Cedar is fully paid')
+    expect(en.text).toContain('We received the rest of the price for Cafe Cedar.')
+    expect(en.text).toContain('Your place is fully paid ($1000 in total).')
+    expect(en.text).toContain('another email as soon as it is published')
+    expect(en.html).toContain('$0')
+    expect(en.text).not.toMatch(/Whish|wa\.me/)
+    expect(ar.subject).toContain('مدفوع بالكامل')
+    expect(ar.text).toContain('استلمنا المبلغ المتبقي')
+  })
+})
+
 describe('E1: submitted, pay the downpayment', () => {
   it('asks for the downpayment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')

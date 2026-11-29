@@ -643,6 +643,8 @@ describe('payment of the rest', () => {
       stillToPay: 0,
     })
     expect(sub().history).toMatchObject([{ step: 'balance_received' }, { step: 'paid' }])
+    // The owner hears it is fully paid now; publishing can be days later (E10).
+    expect(vi.mocked(notifyAfterChange).mock.calls.map(([e]) => e)).toEqual(['E10'])
   })
 
   it('a part needs a note and stays accepted with what is still to pay', async () => {
@@ -669,6 +671,7 @@ describe('payment of the rest', () => {
       stage: 'downpayment_paid',
       stillToPay: 300,
     })
+    expect(notifyAfterChange).not.toHaveBeenCalled()
   })
 
   it('cents add up exactly', async () => {
