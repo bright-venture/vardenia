@@ -50,7 +50,6 @@ export function ListingCard({
   ) : (
     <div data-photo-placeholder className="bg-ink-100 h-full w-full" aria-hidden />
   )
-  const contact = [business.address, business.phone, business.hours].filter(Boolean)
   const wide = style.kind === 'wide'
   return (
     <article
@@ -86,16 +85,6 @@ export function ListingCard({
         {description ? (
           <p style={clampStyle(style.lines)} data-description>
             {description}
-          </p>
-        ) : null}
-        {contact.length > 0 ? (
-          <p className="text-ink-500 mt-auto" style={clampStyle(2)}>
-            {contact.map((part, i) => (
-              <span key={i}>
-                {i > 0 ? ' · ' : ''}
-                {part === business.phone ? <bdi dir="ltr">{part}</bdi> : part}
-              </span>
-            ))}
           </p>
         ) : null}
       </div>

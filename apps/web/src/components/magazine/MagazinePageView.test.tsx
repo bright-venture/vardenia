@@ -108,10 +108,21 @@ describe('MagazinePageView layouts', () => {
     expect(el.querySelector('[data-number="4"]')?.textContent).toContain('Name 4')
   })
 
-  it('localizes the category and shows hours as given', () => {
+  it('localizes the category, and shows no address, phone or hours (the form collects them only)', () => {
     const el = draw(listings('full-page', [1]), [business(1)])
     expect(el.textContent).toContain('cat:cafe')
-    expect(el.textContent).toContain('Mon-Fri 09:00-23:00')
+    for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
+      expect(el.textContent).not.toContain(hidden)
+    }
+    act(() => root.unmount())
+    host.remove()
+    const printed = draw(listings('full-page', [1]), [business(1)], {
+      imageFor: (p) => `/magazine-pages/test/${p}.webp`,
+    })
+    expect(printed.querySelector('[data-listing="1"]')?.textContent).toContain('Name 1')
+    for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
+      expect(printed.textContent).not.toContain(hidden)
+    }
   })
 
   it('draws a placeholder, not a crash, with no photo and no description', () => {

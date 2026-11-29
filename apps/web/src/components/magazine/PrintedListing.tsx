@@ -52,7 +52,6 @@ export function PrintedListing({
 }) {
   const s = STYLE[layout]
   const description = clampText(business.description, DESCRIPTION_MAX)
-  const contact = [business.address, business.phone].filter(Boolean)
   const photo = (
     <div className="bg-ink-100 min-h-0 min-w-0 overflow-hidden" style={photoBox(s)}>
       {business.photoUrl ? (
@@ -88,16 +87,6 @@ export function PrintedListing({
       {description ? (
         <p className="opacity-80" style={clampStyle(s.lines)} data-description>
           {description}
-        </p>
-      ) : null}
-      {contact.length > 0 ? (
-        <p className="mt-auto opacity-70" style={{ fontSize: u(s.body * 0.9), ...clampStyle(2) }}>
-          {contact.map((part, i) => (
-            <span key={i}>
-              {i > 0 ? ' · ' : ''}
-              {part === business.phone ? <bdi dir="ltr">{part}</bdi> : part}
-            </span>
-          ))}
         </p>
       ) : null}
     </div>
