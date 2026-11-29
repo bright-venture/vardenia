@@ -227,6 +227,23 @@ describe('what next.config serves', () => {
     }
   })
 
+  it('enables local recording only on the pronunciation game document', () => {
+    const publicEntry = entries.find(entry => entry.source.includes('(?!'))!
+    const game = entries.find(entry => entry.source.includes('in-one-breath') && entry !== publicEntry)!
+    const gamePattern = new RegExp(`^${game.source}$`)
+    const publicPattern = new RegExp(`^${publicEntry.source}$`)
+    for (const path of ['/magazine/in-one-breath', '/ar/magazine/in-one-breath/']) {
+      expect(gamePattern.test(path)).toBe(true)
+      expect(publicPattern.test(path)).toBe(false)
+    }
+    expect(gamePattern.test('/magazine/articles')).toBe(false)
+    const header = (entry: typeof game, key: string) => entry.headers.find(h => h.key === key)!.value
+    expect(header(game, 'Permissions-Policy')).toContain('microphone=(self)')
+    expect(header(publicEntry, 'Permissions-Policy')).toContain('microphone=()')
+    expect(directive(header(game, 'Content-Security-Policy'), 'media-src')).toContain('blob:')
+    expect(directive(header(publicEntry, 'Content-Security-Policy'), 'media-src')).not.toContain('blob:')
+  })
+
   it('still covers the public paths it is supposed to', () => {
     const publicEntry = entries.find((e) => e.source.includes('(?!'))!
     const pattern = new RegExp(`^${publicEntry.source}$`)

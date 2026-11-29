@@ -139,6 +139,7 @@ export function publicCsp(
   isProduction = process.env.NODE_ENV === 'production',
   turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
+  allowRecordedAudio = false,
 ): string {
   const analytics = analyticsOrigins(analyticsSrc)
   const turnstile = turnstileOrigin(turnstileSiteKey)
@@ -165,7 +166,7 @@ export function publicCsp(
     // The home page film, from the media bucket when storage is configured
     // (lib/film). Without this, media-src falls back to 'self' and the film
     // is refused.
-    'media-src': ["'self'", ...filmOrigin()],
+    'media-src': ["'self'", ...filmOrigin(), ...(allowRecordedAudio ? ['blob:'] : [])],
     // Where a script may send data. Named explicitly, because this is what turns
     // a successful injection into a failed exfiltration.
     // Sentry's intake for browser errors (lib/sentry), when a DSN is set.
@@ -251,11 +252,6 @@ export const BASE_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
-    // `geolocation=(self)` lets the site's own pages ask for a location - the
-    // directory map's "Near me" needs it - while still denying it to any
-    // third-party iframe. `()` would have blocked our own pages too, which is
-    // why the map's geolocation silently failed with the API refused before it
-    // could prompt. Camera and microphone stay fully off; nothing here uses them.
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
   },
@@ -275,10 +271,21 @@ export const BASE_HEADERS = [
  * silently inheriting the public policy's script rules and breaking.
  */
 export function securityHeaders() {
+  // The microphone and local audio playback are available only on the game document.
+  const gamePath = '(?:[a-z]{2}/)?magazine/in-one-breath/?'
   return [
     {
-      source: '/((?!admin(?:/|$)).*)',
+      source: `/((?!admin(?:/|$)|${gamePath}$).*)`,
       headers: [...BASE_HEADERS, { key: 'Content-Security-Policy', value: publicCsp() }],
+    },
+    {
+      source: `/(${gamePath})`,
+      headers: [
+        ...BASE_HEADERS.map(header => header.key === 'Permissions-Policy'
+          ? { ...header, value: header.value.replace('microphone=()', 'microphone=(self)') }
+          : header),
+        { key: 'Content-Security-Policy', value: publicCsp(undefined, undefined, undefined, undefined, true) },
+      ],
     },
     {
       source: '/admin/:path*',

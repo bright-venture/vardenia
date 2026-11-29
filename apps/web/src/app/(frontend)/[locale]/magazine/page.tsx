@@ -9,7 +9,7 @@ import { hiddenPages, notFoundIfHidden } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
-import { Link } from '../../../../i18n/routing'
+import { Link, getPathname } from '../../../../i18n/routing'
 import { findArticles } from '../../../../lib/articles'
 import { findIssues } from '../../../../lib/issues'
 import { resolveImage } from '../../../../lib/media'
@@ -210,6 +210,14 @@ export default async function MagazinePage({ params }: Props) {
           )}
         </section>
       ) : null}
+      <p className="border-ink-100 mt-12 border-t pt-6">
+        {/* A document navigation applies the game's microphone permissions. */}
+        <a href={getPathname({ locale, href: '/magazine/in-one-breath' })} className="underline underline-offset-4">
+          <span lang="en">Play In one breath</span>
+          {' · '}
+          <bdi lang="ar" dir="rtl">العب «بنَفَس واحد»</bdi>
+        </a>
+      </p>
     </main>
   )
 }
