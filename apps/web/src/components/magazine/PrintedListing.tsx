@@ -79,13 +79,17 @@ export function PrintedListing({
       ) : null}
       {/* The design sets names in a bold sans, not the site's display serif. */}
       <h3
-        className="font-body font-bold leading-tight"
+        className="font-body font-bold leading-tight [overflow-wrap:anywhere]"
         style={{ fontSize: u(s.name), ...clampStyle(2) }}
       >
         {clampText(business.name, NAME_MAX)}
       </h3>
       {description ? (
-        <p className="opacity-80" style={clampStyle(s.lines)} data-description>
+        <p
+          className="opacity-80 [overflow-wrap:anywhere]"
+          style={clampStyle(s.lines)}
+          data-description
+        >
           {description}
         </p>
       ) : null}

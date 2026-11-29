@@ -77,13 +77,13 @@ export function ListingCard({
           </p>
         ) : null}
         <h3
-          className="font-display leading-tight"
+          className="font-display leading-tight [overflow-wrap:anywhere]"
           style={{ fontSize: u(style.name), ...clampStyle(2) }}
         >
           {clampText(business.name, NAME_MAX)}
         </h3>
         {description ? (
-          <p style={clampStyle(style.lines)} data-description>
+          <p className="[overflow-wrap:anywhere]" style={clampStyle(style.lines)} data-description>
             {description}
           </p>
         ) : null}
