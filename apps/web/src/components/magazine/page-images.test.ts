@@ -30,6 +30,7 @@ function pagesOf(shape: string): MagazinePage[] {
 const allLebanon = DESIGNS.find((d) => d.folder === 'all-lebanon')!
 const keserwan = DESIGNS.find((d) => d.folder === 'keserwan')!
 const metn = DESIGNS.find((d) => d.folder === 'metn')!
+const north = DESIGNS.find((d) => d.folder === 'north')!
 
 describe('built-in designs', () => {
   it.each(DESIGNS.map((d) => [d.folder, d] as const))(
@@ -61,6 +62,7 @@ describe('built-in designs', () => {
 describe.each([
   ['Keserwan', () => keserwan, 40],
   ['Metn', () => metn, 60],
+  ['North', () => north, 50],
 ] as const)('the %s design', (_name, get, page) => {
   it('is 100 pages with 200 listings, cover and back cover without listings', () => {
     const keserwan = get()

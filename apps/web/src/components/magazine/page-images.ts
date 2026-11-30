@@ -59,6 +59,16 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       '----FSsFHHHHHHHHHHTTTTTTQQ-SsFFHHHHTTQQQ-SsFFHHHHTQQQ-FSsFHHHHTTQQQ-' +
       'FSsFQQQQ-SsFFHHHHTQQQQ-SsFFTQQQ-',
   },
+  {
+    // 30 November 2026: the North regional edition, 100 pages, 200 listings in
+    // seven town sections (Batroun, Chekka, Koura, Tripoli, Zgharta, Bcharre,
+    // Akkar), each after its title page; pages 2-3 are the contents.
+    folder: 'north',
+    name: 'North (Blank Web v4, 100 pages)',
+    shape:
+      '----FSsFHHHHHHHHHTTTQQQQQ-FSsFTTQQ-SsFFTTQQ-FSsFHHHHHTTQQ-' +
+      'FSsFHHHHHTTQQQQ-FSsFTQQQQ-FSsFHHHHHHTTTQQ-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
