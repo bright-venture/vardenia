@@ -1178,6 +1178,10 @@ export interface QrCode {
    */
   issue?: (number | null) | Issue;
   /**
+   * Other printed issues that carry this same code, for example the regional edition of a listing also in All Lebanon. Its listing shows under each of them on the issue page.
+   */
+  alsoPrintedIn?: (number | Issue)[] | null;
+  /**
    * Inactive codes land on a "this listing has moved" page rather than 404 - never delete a printed code. Once a code is printed (given an issue, or scanned), only an admin can switch it off or on.
    */
   active?: boolean | null;
@@ -2371,6 +2375,7 @@ export interface QrCodesSelect<T extends boolean = true> {
   placement?: T;
   location?: T;
   issue?: T;
+  alsoPrintedIn?: T;
   active?: T;
   scanCount?: T;
   updatedAt?: T;

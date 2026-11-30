@@ -83,6 +83,7 @@ import * as migration_20261127_100000_template_no_listings from './20261127_1000
 import * as migration_20261127_110000_issue_coverage_and_range_city from './20261127_110000_issue_coverage_and_range_city'
 import * as migration_20261127_120000_drop_page_template from './20261127_120000_drop_page_template'
 import * as migration_20261128_100000_pay_vardenia_method from './20261128_100000_pay_vardenia_method'
+import * as migration_20261130_100000_qr_also_printed_in from './20261130_100000_qr_also_printed_in'
 
 export const migrations = [
   {
@@ -509,5 +510,10 @@ export const migrations = [
     up: migration_20261128_100000_pay_vardenia_method.up,
     down: migration_20261128_100000_pay_vardenia_method.down,
     name: '20261128_100000_pay_vardenia_method',
+  },
+  {
+    up: migration_20261130_100000_qr_also_printed_in.up,
+    down: migration_20261130_100000_qr_also_printed_in.down,
+    name: '20261130_100000_qr_also_printed_in',
   },
 ]

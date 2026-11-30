@@ -212,7 +212,11 @@ export function sheetWhere(filters: SheetFilters, featuredIds: number[] = []): W
   if (filters.target) and.push({ targetType: { equals: filters.target } })
 
   if (filters.issue === 'none') and.push({ issue: { exists: false } })
-  else if (filters.issue !== null) and.push({ issue: { equals: filters.issue } })
+  // A code printed in several issues lists the others in alsoPrintedIn.
+  else if (filters.issue !== null)
+    and.push({
+      or: [{ issue: { equals: filters.issue } }, { alsoPrintedIn: { in: [filters.issue] } }],
+    })
 
   if (filters.article !== null) {
     and.push({

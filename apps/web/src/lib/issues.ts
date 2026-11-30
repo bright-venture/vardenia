@@ -96,7 +96,9 @@ export async function findArticlesInIssue(issueId: number | string, locale: Loca
  *
  * A listing is in an issue when its printed QR code is: the code's `issue` is
  * what the print sheet filters on and what marks a code as printed, so it is
- * the one record of which places the magazine carries.
+ * the one record of which places the magazine carries. A code printed in more
+ * than one issue (All Lebanon and its regional edition) lists the others in
+ * `alsoPrintedIn` (30 November 2026), so it counts in each.
  *
  * The codes are read with `overrideAccess` because the QR collection is
  * staff-only (it holds redirect targets and scan counts); only the listing ids
@@ -116,7 +118,8 @@ export async function findListingsInIssue(
       collection: 'qr-codes',
       where: {
         and: [
-          { issue: { equals: issueId } },
+          // Its first issue, or one of the others printing the same code.
+          { or: [{ issue: { equals: issueId } }, { alsoPrintedIn: { in: [issueId] } }] },
           { targetType: { equals: 'business' } },
           { active: { equals: true } },
         ],

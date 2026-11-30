@@ -383,6 +383,25 @@ export const QrCodes: CollectionConfig = {
       },
     },
     {
+      /**
+       * The other issues printing this same code (30 November 2026). A listing
+       * in All Lebanon is also in its regional edition with the same code, and
+       * `issue` holds one issue: it stays the code's first issue (it is also
+       * where an issue-type code leads, and the scan route reads it as one
+       * column), and this lists the rest. The issue page's "Places in this
+       * issue" and the print sheet's issue filter read both.
+       */
+      name: 'alsoPrintedIn',
+      label: 'Also printed in',
+      type: 'relationship',
+      relationTo: 'issues',
+      hasMany: true,
+      admin: {
+        description:
+          'Other printed issues that carry this same code, for example the regional edition of a listing also in All Lebanon. Its listing shows under each of them on the issue page.',
+      },
+    },
+    {
       name: 'active',
       type: 'checkbox',
       defaultValue: true,
