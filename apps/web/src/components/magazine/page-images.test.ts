@@ -28,6 +28,7 @@ function pagesOf(shape: string): MagazinePage[] {
 }
 
 const allLebanon = DESIGNS.find((d) => d.folder === 'all-lebanon')!
+const keserwan = DESIGNS.find((d) => d.folder === 'keserwan')!
 
 describe('built-in designs', () => {
   it.each(DESIGNS.map((d) => [d.folder, d] as const))(
@@ -53,6 +54,21 @@ describe('built-in designs', () => {
     expect(designPage(allLebanon, 200)).toBe('/magazine-pages/all-lebanon/200.webp')
     expect(designPage(allLebanon, 0)).toBeNull()
     expect(designPage(allLebanon, 201)).toBeNull()
+  })
+})
+
+describe('the Keserwan design', () => {
+  it('is 100 pages with 200 listings, cover and back cover without listings', () => {
+    expect(keserwan.shape).toHaveLength(100)
+    const slots = [...keserwan.shape].reduce(
+      (n, c) => n + ({ F: 1, S: 1, H: 2, T: 3, Q: 4 } as Record<string, number>)[c]! || n,
+      0,
+    )
+    expect(slots).toBe(200)
+    expect(keserwan.shape[0]).toBe('-')
+    expect(keserwan.shape[99]).toBe('-')
+    expect(designFor(pagesOf(keserwan.shape))).toBe(keserwan)
+    expect(pageImagesFor(pagesOf(keserwan.shape))?.(40)).toBe('/magazine-pages/keserwan/040.webp')
   })
 })
 

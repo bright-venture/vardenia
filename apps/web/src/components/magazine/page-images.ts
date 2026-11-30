@@ -39,6 +39,16 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       'FHSsFHQFHQTQHTQHHQTQHTTH----FHTQHFQHHQTQHQSsHTQHHHQH----SsQHTHHTQHHQTHHTQHHQFFHQ----' +
       'FHHFQHTHSsHTQHHQTHHQHTQ--',
   },
+  {
+    // 30 November 2026: the Keserwan and Byblos regional edition, 100 pages,
+    // 200 listings in seven town sections (Jounieh, Harissa, Kaslik, Ghazir,
+    // Tabarja, Faqra / Faraya, Jbeil), each after its title page.
+    folder: 'keserwan',
+    name: 'Keserwan and Byblos (Blank Web v4, 100 pages)',
+    shape:
+      '--FSsFHHHHHTTQQQQ-FSsFHHHHTTQQQ-FSsFHHHHHHTTTQQ-FSsFHHHTTQQ-FSsFHTTQQ-' +
+      'FSsFHHHHHHHTTTT-FSsFHHHQQQQQQ-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {

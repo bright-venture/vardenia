@@ -18,10 +18,6 @@ import type { MagazineBusiness } from './types'
 
 const u = (n: number) => `calc(var(--u) * ${n})`
 
-/** The design's colours (read from the All Lebanon pages). */
-const NAVY = '#0d1a38'
-const CATEGORY = '#a5847b'
-
 type Arrangement = 'photo-top' | 'photo-beside' | 'spread'
 
 const STYLE: Record<
@@ -69,11 +65,12 @@ export function PrintedListing({
   )
   const text = (
     <div
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-      style={{ gap: u(1), fontSize: u(s.body), color: NAVY }}
+      // The palette's navy and grey, the nearest to the design's name and category colours.
+      className="text-ink-900 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      style={{ gap: u(1), fontSize: u(s.body) }}
     >
       {business.category ? (
-        <p className="uppercase" style={{ fontSize: u(s.body * 0.85), color: CATEGORY }}>
+        <p className="text-ink-500 uppercase" style={{ fontSize: u(s.body * 0.85) }}>
           {labels.category(business.category)}
         </p>
       ) : null}
