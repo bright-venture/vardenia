@@ -49,6 +49,16 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       '--FSsFHHHHHTTQQQQ-FSsFHHHHTTQQQ-FSsFHHHHHHTTTQQ-FSsFHHHTTQQ-FSsFHTTQQ-' +
       'FSsFHHHHHHHTTTT-FSsFHHHQQQQQQ-',
   },
+  {
+    // 30 November 2026: the Metn regional edition, 100 pages, 200 listings in
+    // seven town sections (Dbayeh, Broummana, Bikfaya, Baabda, Hammana, Aley,
+    // Baissour), each after its title page; pages 2-3 are the contents.
+    folder: 'metn',
+    name: 'Metn (Blank Web v4, 100 pages)',
+    shape:
+      '----FSsFHHHHHHHHHHTTTTTTQQ-SsFFHHHHTTQQQ-SsFFHHHHTQQQ-FSsFHHHHTTQQQ-' +
+      'FSsFQQQQ-SsFFHHHHTQQQQ-SsFFTQQQ-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
