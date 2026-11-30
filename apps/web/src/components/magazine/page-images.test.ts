@@ -31,6 +31,7 @@ const allLebanon = DESIGNS.find((d) => d.folder === 'all-lebanon')!
 const keserwan = DESIGNS.find((d) => d.folder === 'keserwan')!
 const metn = DESIGNS.find((d) => d.folder === 'metn')!
 const north = DESIGNS.find((d) => d.folder === 'north')!
+const south = DESIGNS.find((d) => d.folder === 'south')!
 
 describe('built-in designs', () => {
   it.each(DESIGNS.map((d) => [d.folder, d] as const))(
@@ -59,24 +60,24 @@ describe('built-in designs', () => {
   })
 })
 
+const SLOTS_PER_PAGE: Record<string, number> = { F: 1, S: 1, H: 2, T: 3, Q: 4 }
+
 describe.each([
-  ['Keserwan', () => keserwan, 40],
-  ['Metn', () => metn, 60],
-  ['North', () => north, 50],
-] as const)('the %s design', (_name, get, page) => {
-  it('is 100 pages with 200 listings, cover and back cover without listings', () => {
-    const keserwan = get()
-    expect(keserwan.shape).toHaveLength(100)
-    const slots = [...keserwan.shape].reduce(
-      (n, c) => n + ({ F: 1, S: 1, H: 2, T: 3, Q: 4 } as Record<string, number>)[c]! || n,
-      0,
-    )
-    expect(slots).toBe(200)
-    expect(keserwan.shape[0]).toBe('-')
-    expect(keserwan.shape[99]).toBe('-')
-    expect(designFor(pagesOf(keserwan.shape))).toBe(keserwan)
-    expect(pageImagesFor(pagesOf(keserwan.shape))?.(page)).toBe(
-      `/magazine-pages/${keserwan.folder}/0${page}.webp`,
+  ['Keserwan', () => keserwan, 100, 200, 40],
+  ['Metn', () => metn, 100, 200, 60],
+  ['North', () => north, 100, 200, 50],
+  ['South', () => south, 72, 148, 30],
+] as const)('the %s design', (_name, get, pageCount, listings, page) => {
+  it('has its pages and listings, cover and back cover without listings', () => {
+    const design = get()
+    expect(design.shape).toHaveLength(pageCount)
+    const slots = [...design.shape].reduce((n, c) => n + (SLOTS_PER_PAGE[c] ?? 0), 0)
+    expect(slots).toBe(listings)
+    expect(design.shape[0]).toBe('-')
+    expect(design.shape[pageCount - 1]).toBe('-')
+    expect(designFor(pagesOf(design.shape))).toBe(design)
+    expect(pageImagesFor(pagesOf(design.shape))?.(page)).toBe(
+      `/magazine-pages/${design.folder}/0${page}.webp`,
     )
   })
 })

@@ -69,6 +69,14 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       '----FSsFHHHHHHHHHTTTQQQQQ-FSsFTTQQ-SsFFTTQQ-FSsFHHHHHTTQQ-' +
       'FSsFHHHHHTTQQQQ-FSsFTQQQQ-FSsFHHHHHHTTTQQ-',
   },
+  {
+    // 30 November 2026: the South (Jnoub) regional edition, 72 pages, 148
+    // listings in three town sections (Saida, Sour, Jezzine), each after its
+    // title page; pages 2-3 are the contents.
+    folder: 'south',
+    name: 'South / Jnoub (Blank Web v4, 72 pages)',
+    shape: '----FSsSsTHHTFHTTHQHHQQQQQQQQF-SsSsTHHTFHTTHFQHQQQQQF-FSsSsTHHTFHTTHQHH-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
