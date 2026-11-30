@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { migrations } from './index'
+import { migrations } from '../migrations/index'
 
 /**
  * Pins the parts of the migration the database alone guarantees: the lock
@@ -9,7 +9,7 @@ import { migrations } from './index'
  * cities as distinct).
  */
 const source = readFileSync(
-  new URL('./20261127_110000_issue_coverage_and_range_city.ts', import.meta.url),
+  new URL('../migrations/20261127_110000_issue_coverage_and_range_city.ts', import.meta.url),
   'utf8',
 )
 const [up, down] = source.split('export async function down')

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { migrations } from './index'
+import { migrations } from '../migrations/index'
 
 /**
  * How a business pays Vardenia (28 November 2026): one enum and one nullable
  * column on businesses, the lock timeout first, and `down` removes both.
  */
 const source = readFileSync(
-  new URL('./20261128_100000_pay_vardenia_method.ts', import.meta.url),
+  new URL('../migrations/20261128_100000_pay_vardenia_method.ts', import.meta.url),
   'utf8',
 )
 const [up, down] = source.split('export async function down') as [string, string]

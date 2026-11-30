@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { migrations } from './index'
+import { migrations } from '../migrations/index'
 
 /**
  * The A/B/C page design is dropped (27 November 2026): the column and its
@@ -8,7 +8,7 @@ import { migrations } from './index'
  * column of the same type.
  */
 const source = readFileSync(
-  new URL('./20261127_120000_drop_page_template.ts', import.meta.url),
+  new URL('../migrations/20261127_120000_drop_page_template.ts', import.meta.url),
   'utf8',
 )
 const [up, down] = source.split('export async function down') as [string, string]
