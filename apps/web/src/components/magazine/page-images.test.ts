@@ -34,6 +34,7 @@ const north = DESIGNS.find((d) => d.folder === 'north')!
 const south = DESIGNS.find((d) => d.folder === 'south')!
 const chouf = DESIGNS.find((d) => d.folder === 'chouf')!
 const beqaa = DESIGNS.find((d) => d.folder === 'beqaa')!
+const beirut = DESIGNS.find((d) => d.folder === 'beirut')!
 
 describe('built-in designs', () => {
   it.each(DESIGNS.map((d) => [d.folder, d] as const))(
@@ -71,6 +72,7 @@ describe.each([
   ['South', () => south, 72, 148, 30],
   ['Chouf', () => chouf, 100, 200, 45],
   ['Beqaa', () => beqaa, 100, 200, 70],
+  ['Beirut', () => beirut, 100, 200, 50],
 ] as const)('the %s design', (_name, get, pageCount, listings, page) => {
   it('has its pages and listings, cover and back cover without listings', () => {
     const design = get()

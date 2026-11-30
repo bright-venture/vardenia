@@ -97,6 +97,15 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       '----FSsFHHHHHHHHHHHHHHHHHTTTTTTTTTQQQ-FSsFHHHTQQQQQ-FSsFHTQQQQQ-' +
       'FSsFHHTQ-SsFFHHQQQQQ-SsFFTQ-FSsFTTQ-',
   },
+  {
+    // 30 November 2026: the Beirut regional edition, 100 pages, 200 listings
+    // on pages 2-99 with no town sections; only the covers carry no listings.
+    folder: 'beirut',
+    name: 'Beirut (Blank Web v4, 100 pages)',
+    shape:
+      '-SsFFHHHHHHHHHHHHHHTTTTQQQFSsFHHHTQQFSsFHHHHHHHHHTTQQSsFFHHHTQ' +
+      'FSsFHHHTQSsFFHHHHHHHTTTQQSsFFHHHHHTQQ-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
