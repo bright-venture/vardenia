@@ -77,6 +77,16 @@ export const DESIGNS: readonly BuiltInDesign[] = [
     name: 'South / Jnoub (Blank Web v4, 72 pages)',
     shape: '----FSsSsTHHTFHTTHQHHQQQQQQQQF-SsSsTHHTFHTTHFQHQQQQQF-FSsSsTHHTFHTTHQHH-',
   },
+  {
+    // 30 November 2026: the Chouf regional edition, 100 pages, 200 listings in
+    // seven town sections (Deir El Qamar, Beiteddine, Baakline, Moukhtara,
+    // Barouk, Jiyeh, Damour), each after its title page; pages 2-3 are the contents.
+    folder: 'chouf',
+    name: 'Chouf (Blank Web v4, 100 pages)',
+    shape:
+      '----HSsTQFFQQHHHHHHHH-FTFSsTQQQ-FSsTQFTQTHHHHH-TFSsQFQQT-THFFSsQQQHHT-' +
+      'FTFSsQTQTQTHHHHHH-FSsQTFTQQTH-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
