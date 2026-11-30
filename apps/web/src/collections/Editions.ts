@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 import { anyone, isAdmin, isStaff } from '../access/index'
+import { revalidateIssuesAfterChange, revalidateIssuesAfterDelete } from '../hooks/revalidateIssues'
 
 /**
  * The PDF of each magazine issue, read on the site in the magazine viewer
@@ -62,6 +63,9 @@ export const Editions: CollectionConfig = {
   },
   hooks: {
     beforeChange: [limitEditionSize],
+    // A replaced or deleted PDF changes the issue pages that read it.
+    afterChange: [revalidateIssuesAfterChange],
+    afterDelete: [revalidateIssuesAfterDelete],
   },
   upload: {
     // Local development without a bucket keeps the files here; the reader

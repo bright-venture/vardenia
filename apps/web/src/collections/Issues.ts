@@ -29,6 +29,7 @@ import {
 } from '@vardenia/core'
 import { slugField } from '../fields/slug'
 import { markMediaAttached } from '../hooks/markMediaAttached'
+import { revalidateIssuesAfterChange, revalidateIssuesAfterDelete } from '../hooks/revalidateIssues'
 
 /** Why the listing total cannot drop to this value, given the issue's ranges. */
 export function checkListingTotal(total: number, ranges: readonly { to: number }[]): string | null {
@@ -417,7 +418,9 @@ export const Issues: CollectionConfig = {
     beforeValidate: [checkIssue],
     beforeChange: [snapshotTemplate],
     // Staff may use a partner's photo as a cover; it becomes public with it.
-    afterChange: [markMediaAttached],
+    afterChange: [markMediaAttached, revalidateIssuesAfterChange],
+    // The archive, the issue pages and the home page show issues (hooks/revalidateIssues).
+    afterDelete: [revalidateIssuesAfterDelete],
   },
   fields: [
     { name: 'title', type: 'text', required: true, localized: true },
