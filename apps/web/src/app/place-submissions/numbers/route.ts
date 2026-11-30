@@ -21,7 +21,15 @@ import { issueParam } from '../issues/params'
  * Rate limited in memory (the default), like /booking/availability: a read with
  * no side effect and no email, where a database round trip per call would cost
  * more than the abuse does. The write route is the one counted in Postgres.
+ *
+ * Its own, larger budget (the counter is kept per budget, so it never spends
+ * the other routes' 300): the open form asks again every few seconds so a place
+ * another owner takes disappears, and at an event every device shares the
+ * venue's one public address. 3000 a minute is 50 a second, enough for about
+ * 400 forms open on one network, and still far above a person and below a
+ * script that would hammer the database.
  */
+export const NUMBERS_PER_WINDOW = 3000
 
 export const dynamic = 'force-dynamic'
 
@@ -56,4 +64,4 @@ export const GET = withRateLimit(async (request: Request) => {
     await reportError(error, { source: 'place-submission.numbers' })
     return json({ ok: false, message: 'We could not load the numbers.' }, 500)
   }
-})
+}, NUMBERS_PER_WINDOW)

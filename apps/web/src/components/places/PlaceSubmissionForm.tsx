@@ -98,6 +98,9 @@ const FOCUS_RING =
 
 const CHECK = 'accent-cedar-900 size-4 shrink-0'
 
+/** How often the free places are asked again while the owner chooses. */
+const NUMBERS_REFRESH_MS = 8000
+
 export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   const t = useTranslations('magazinePlaces')
   const ids = useId()
@@ -138,8 +141,25 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       : state.governorate
         ? { issueId: state.issue.issueId, governorate: state.governorate }
         : null
-  const numbers = usePlaceNumbers(numbersQuery)
+  // While the owner is choosing (step 1), the free places refresh quietly so a
+  // place another owner just took disappears without a reload.
+  const numbers = usePlaceNumbers(numbersQuery, step === 1 ? NUMBERS_REFRESH_MS : undefined)
   const reloadIssues = openIssues.reload
+
+  // The place the owner picked was taken by someone else: drop it and say so.
+  // Only while choosing: once Next has made the draft the number is held for
+  // this owner, so it is rightly no longer in the free list. State is adjusted
+  // during render (React's pattern for state derived from other state), and the
+  // condition turns false at once, so it cannot loop.
+  if (step === 1 && !busy && pick && numbers.state === 'ready' && state.layout) {
+    const stillFree = issuesForLayout(numbers.issues, state.layout).some(
+      (issue) => issue.issueId === pick.issue && issue.slots.some((s) => s.number === pick.number),
+    )
+    if (!stillFree) {
+      setPick(null)
+      setNumberNotice(t('numbers.justTaken'))
+    }
+  }
 
   useEffect(() => {
     mounted.current = true

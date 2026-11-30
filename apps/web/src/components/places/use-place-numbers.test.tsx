@@ -234,14 +234,14 @@ describe('usePlaceNumbers', () => {
   let root: Root
   let seen: ReturnType<typeof usePlaceNumbers>
 
-  function Probe({ query }: { query: NumbersQuery | null }) {
-    seen = usePlaceNumbers(query)
+  function Probe({ query, refreshMs }: { query: NumbersQuery | null; refreshMs?: number }) {
+    seen = usePlaceNumbers(query, refreshMs)
     return null
   }
 
-  const render = (query: NumbersQuery | null) =>
+  const render = (query: NumbersQuery | null, refreshMs?: number) =>
     act(async () => {
-      root.render(<Probe query={query} />)
+      root.render(<Probe query={query} refreshMs={refreshMs} />)
     })
   const beirut: NumbersQuery = { issueId: 7, governorate: 'beirut' }
 
@@ -335,6 +335,78 @@ describe('usePlaceNumbers', () => {
     await act(async () => seen.reload())
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(seen.state).toBe('ready')
+  })
+
+  describe('silent refresh', () => {
+    const reply = (taken: number[]) =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          issues: [{ issueId: 7, issueTitle: 't', from: 1, to: 3, taken }],
+        }),
+        { status: 200 },
+      )
+    const tick = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it('asks again on the timer and shows the new answer without going back to loading', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(reply([]))
+        .mockResolvedValue(reply([2]))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(beirut, 5000)
+      expect(seen.issues[0]!.taken).toEqual([])
+      await tick(5000)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(seen.state).toBe('ready')
+      expect(seen.issues[0]!.taken).toEqual([2])
+    })
+
+    it('does not poll without refreshMs', async () => {
+      const fetchMock = vi.fn(async () => reply([]))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(beirut)
+      await tick(60_000)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the last good answer when a refresh fails', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(reply([1]))
+        .mockResolvedValue(new Response('Too many', { status: 429 }))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(beirut, 5000)
+      await tick(5000)
+      expect(seen.state).toBe('ready')
+      expect(seen.issues[0]!.taken).toEqual([1])
+    })
+
+    it('skips the refresh while the tab is hidden', async () => {
+      const fetchMock = vi.fn(async () => reply([]))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(beirut, 5000)
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+      await tick(20_000)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      hidden.mockReturnValue(false)
+      await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      hidden.mockRestore()
+    })
+
+    it('stops when the owner leaves the screen', async () => {
+      const fetchMock = vi.fn(async () => reply([]))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(beirut, 5000)
+      act(() => root.unmount())
+      await tick(30_000)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      root = createRoot(container)
+    })
   })
 })
 

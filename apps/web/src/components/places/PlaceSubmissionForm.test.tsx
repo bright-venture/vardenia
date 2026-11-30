@@ -666,6 +666,25 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(q('[data-step]').textContent).toBe('Step 1 of 4')
     })
 
+    it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {
+      await fillAndPick()
+      expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
+      routes[NUMBERS] = () => numbersReply([4])
+      await tick(9000)
+      expect(container.querySelector('button[data-number="4"]')).toBeNull()
+      expect(numberButton(5).disabled).toBe(false)
+      expect(container.textContent).toContain(m.numbers.justTaken)
+      expect(nextButton().disabled).toBe(true)
+      expect(q<HTMLInputElement>('input[name="name"]').value).toBe('Le Petit Jardin')
+    })
+
+    it('keeps the pick when the refresh still shows it free', async () => {
+      await fillAndPick()
+      await tick(9000)
+      expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
+      expect(container.textContent).not.toContain(m.numbers.justTaken)
+    })
+
     it('on a 409 clears the number, reloads the picker and says so, keeping the input', async () => {
       await fillAndPick()
       routes['/place-submissions'] = () =>
