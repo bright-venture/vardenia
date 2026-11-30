@@ -198,7 +198,10 @@ export function layoutPrice(
 const NONE: NumbersIssue[] = []
 
 /** The numbers of the chosen issue and place; idle while either is missing (`query` null). */
-export function usePlaceNumbers(query: NumbersQuery | null): {
+export function usePlaceNumbers(
+  query: NumbersQuery | null,
+  refreshMs?: number,
+): {
   state: NumbersState
   issues: NumbersIssue[]
   reload: () => void
@@ -206,6 +209,7 @@ export function usePlaceNumbers(query: NumbersQuery | null): {
   const { state, value, reload } = useFreshJson(
     query === null ? null : numbersUrl(query),
     parseNumbersResponse,
+    refreshMs,
   )
   return { state, issues: value ?? NONE, reload }
 }
