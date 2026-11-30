@@ -87,6 +87,16 @@ export const DESIGNS: readonly BuiltInDesign[] = [
       '----HSsTQFFQQHHHHHHHH-FTFSsTQQQ-FSsTQFTQTHHHHH-TFSsQFQQT-THFFSsQQQHHT-' +
       'FTFSsQTQTQTHHHHHH-FSsQTFTQQTH-',
   },
+  {
+    // 30 November 2026: the Beqaa regional edition, 100 pages, 200 listings in
+    // seven town sections (Zahle, Baalbek, West Bekaa, Hermel, Chtaura,
+    // Saghbine, Masnaa), each after its title page; pages 2-3 are the contents.
+    folder: 'beqaa',
+    name: 'Beqaa (Blank Web v4, 100 pages)',
+    shape:
+      '----FSsFHHHHHHHHHHHHHHHHHTTTTTTTTTQQQ-FSsFHHHTQQQQQ-FSsFHTQQQQQ-' +
+      'FSsFHHTQ-SsFFHHQQQQQ-SsFFTQ-FSsFTTQ-',
+  },
 ]
 
 const CODE: Record<PageLayout, string> = {
