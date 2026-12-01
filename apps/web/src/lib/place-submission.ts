@@ -497,7 +497,9 @@ function isListingNumberFieldRefusal(error: unknown): boolean {
       data?: { errors?: { path?: unknown }[] }
       cause?: unknown
     }
-    if (value.name === 'ValidationError' && Array.isArray(value.data?.errors)) {
+    // By its shape, not its name, which the production build shortens (see
+    // lib/db-errors).
+    if (Array.isArray(value.data?.errors)) {
       return value.data.errors.some((entry) => entry?.path === 'listingNumber')
     }
     current = value.cause

@@ -34,6 +34,7 @@ import { statusForOutcome } from './place-submission-request'
 import {
   hashSessionToken,
   isListingNumberTaken,
+  isSlugTaken,
   issuePlaces,
   listNumbersFor,
   openIssues,
@@ -809,6 +810,20 @@ describe('startPlaceSubmission', () => {
     })
     expect(out).toMatchObject({ ok: false, code: 'number-unavailable' })
     expect(isListingNumberTaken(raw)).toBe(true)
+  })
+
+  // Production builds shorten Payload's error name to a letter (Sentry
+  // JAVASCRIPT-NEXTJS-B, 1 December 2026): both refusals are read by content.
+  it('recognises a taken slug or number from a production build, named "o"', () => {
+    const minified = (path: string, tableName?: string) =>
+      Object.assign(new Error(`The following field is invalid: ${path}`), {
+        name: 'o',
+        data: { errors: [{ message: 'x', path, ...(tableName ? { tableName } : {}) }] },
+      })
+    expect(isSlugTaken(minified('slug', 'businesses'))).toBe(true)
+    expect(isListingNumberTaken(minified('listingNumber'))).toBe(true)
+    expect(isSlugTaken(minified('name'))).toBe(false)
+    expect(isListingNumberTaken(minified('name'))).toBe(false)
   })
 
   it('rolls the draft back when the session cannot be created: no orphan draft', async () => {

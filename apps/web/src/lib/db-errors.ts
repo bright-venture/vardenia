@@ -37,7 +37,12 @@ export function uniqueViolation(error: unknown): string | null {
     if (value.code === '23505') {
       return typeof value.constraint === 'string' ? value.constraint : ''
     }
-    if (value.name === 'ValidationError' && Array.isArray(value.data?.errors)) {
+    // By its shape, not its name: Payload names the error after its class
+    // (`this.constructor.name`), which the production build shortens to a
+    // letter ("o"), so a name check never matched on staging or the live site
+    // (1 December 2026: a second "Test Run 1" form failed instead of getting
+    // the slug test-run-1-5).
+    if (Array.isArray(value.data?.errors)) {
       const refusal = value.data.errors.find((entry) => typeof entry?.tableName === 'string')
       if (refusal) return typeof refusal.path === 'string' ? refusal.path : ''
     }
