@@ -17,6 +17,7 @@ import {
   historyRows,
   isAdminRole,
   isStaffRole,
+  canRemovePlace,
   layoutWords,
   moneyBody,
   moneyDefaults,
@@ -24,7 +25,9 @@ import {
   moneyFormError,
   moneyRows,
   panelActions,
+  panelPlaces,
   panelView,
+  placeLine,
   publishHint,
   refusalWords,
   resendEvent,
@@ -101,6 +104,7 @@ export function PaymentReviewPanel() {
   const [loadError, setLoadError] = useState(false)
   const [open, setOpen] = useState<PanelAction | null>(null)
   const [undoing, setUndoing] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<string | number | null>(null)
   const staff = isStaffRole(user as never)
 
   useEffect(() => {
@@ -167,7 +171,10 @@ export function PaymentReviewPanel() {
   const facts = moneyFacts(doc, now, percent)
   const actions = panelActions(view, user as never, doc)
   const money = (n: number) => formatMoney(n, facts.currency)
-  const layout = layoutWords(doc)
+  const places = panelPlaces(doc)
+  const removable = canRemovePlace(view, user as never, doc)
+  // One layout line for an older listing; a form with places lists them below.
+  const layout = places.length > 0 ? null : layoutWords(doc)
   const hint = publishHint(doc)
   const notice = emailNotice(doc)
   const blocked = acceptBlocked(view)
@@ -204,6 +211,60 @@ export function PaymentReviewPanel() {
           />
         ) : null}
       </dl>
+
+      {places.length > 0 ? (
+        <>
+          <h4 style={styles.subtitle}>
+            Magazine places ({places.length}), paid together on this reference
+          </h4>
+          <ol style={styles.places}>
+            {places.map((place) => (
+              <li key={place.id} style={styles.place}>
+                <div>
+                  <strong>{placeLine(place)}</strong>
+                  {typeof place.price === 'number' ? (
+                    <span style={styles.muted}> · {money(place.price)}</span>
+                  ) : null}
+                </div>
+                {place.description ? (
+                  <div style={styles.placeText}>{place.description}</div>
+                ) : (
+                  <div style={styles.muted}>No printed description: prints the listing&apos;s.</div>
+                )}
+                <div style={styles.placeLinks}>
+                  <a
+                    href={`/admin/collections/magazine-places/${encodeURIComponent(String(place.id))}`}
+                  >
+                    Edit printed text or photo
+                  </a>
+                  {removable && typeof place.listingNumber === 'number' && removing === null ? (
+                    <button
+                      type="button"
+                      style={styles.danger}
+                      onClick={() => setRemoving(place.id)}
+                    >
+                      Remove this place
+                    </button>
+                  ) : null}
+                </div>
+                {removing === place.id ? (
+                  <ReasonAction
+                    title="Remove this place"
+                    text={`Takes ${placeLine(place)} off this form: its number is free at once, and ${typeof place.price === 'number' ? money(place.price) : 'its price'} comes off the total. The owner is not emailed: tell them. Not possible if they already paid more than the new total (reject and refund instead).`}
+                    reasonLabel="Reason (required)"
+                    reasonRequired
+                    confirm="Yes, remove it"
+                    path="/remove-place"
+                    body={{ businessId: doc.id, placeId: place.id }}
+                    danger
+                    onCancel={() => setRemoving(null)}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
 
       {notice ? <p style={styles.notice}>{notice}</p> : null}
       {blocked ? <p style={styles.notice}>{blocked}</p> : null}
@@ -752,6 +813,15 @@ const styles: Record<string, React.CSSProperties> = {
   ready: { margin: '0.5rem 0', color: 'var(--theme-success-700)', fontWeight: 600 },
   buttons: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', margin: '0 0 0.5rem' },
   danger: { color: 'var(--theme-error-500)' },
+  places: {
+    margin: '0 0 var(--base)',
+    paddingInlineStart: '1.25rem',
+    display: 'grid',
+    gap: '0.6rem',
+  },
+  place: { overflowWrap: 'anywhere' },
+  placeText: { whiteSpace: 'pre-line', fontSize: '0.9rem', margin: '0.2rem 0' },
+  placeLinks: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' },
   error: { color: 'var(--theme-error-500)', margin: '0 0 0.75rem' },
   form: {
     border: '1px solid var(--theme-elevation-150)',

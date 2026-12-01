@@ -555,3 +555,35 @@ describe('the layout line (E1, E3, E8)', () => {
     expect(unpaidTeamEmail(BASE).text).toContain('Page number (released)')
   })
 })
+
+/** A form of several magazine places (1 December 2026). */
+describe('several places', () => {
+  const places = [
+    { issue: 'All Lebanon 2026', layout: 'Half page', page: 'Page 62, position 3', number: 362 },
+    { issue: 'South 2026', layout: 'Full page', page: 'Page 12', number: 12 },
+  ]
+  const many = { pageNumber: null, layout: 'Half page + Full page', places }
+
+  it('lists each place on its own line, in en and ar', () => {
+    const { en, ar } = both('E1', many)
+    expect(en.text).toContain(
+      'Place 1 · Issue: All Lebanon 2026 · Layout: Half page · Page 62, position 3 · No. 362',
+    )
+    expect(en.text).toContain('Place 2 · Issue: South 2026 · Layout: Full page · Page 12 · No. 12')
+    expect(ar.text).toContain('المكان 2')
+    expect(ar.text).toContain('الصفحة 12')
+  })
+
+  it('speaks of the reservation being released, not one number', () => {
+    const { en, ar } = both('E1', many)
+    expect(en.text).toContain('the reservation is released')
+    expect(en.text).not.toContain('is reserved for you')
+    expect(ar.text).toContain('الحجز')
+  })
+
+  it('reads a one-place form exactly as before', () => {
+    const one = paymentEmail('E1', { ...BASE, layout: 'Half page', places: [places[0]!] })
+    expect(one.text).toContain('Listing number 17 is reserved for you.')
+    expect(one.text).not.toContain('Place 1')
+  })
+})

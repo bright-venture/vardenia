@@ -106,6 +106,49 @@ export const UNAVAILABLE_KIND_MESSAGE = 'this kind of place is not available yet
 export const PAY_VARDENIA_METHODS = ['whish', 'cash'] as const
 export type PayVardeniaMethod = (typeof PAY_VARDENIA_METHODS)[number]
 
+/**
+ * The most magazine places one form may reserve (1 December 2026): the first
+ * place, sent in the top-level fields, and up to this many minus one more in
+ * `morePlaces`. Each holds a number until the form is sent or abandoned, so
+ * the cap keeps one owner from pinning a whole block.
+ */
+export const MAX_PLACES_PER_SUBMISSION = 10
+
+/** The message for two places of one form on the same number of the same issue. */
+export const DUPLICATE_PLACE_MESSAGE = 'this number is already one of your places'
+
+/** A city that must belong to the governorate it came with (both optional checks). */
+function checkCity(
+  value: { governorate: string; city?: string | undefined },
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+) {
+  if (!value.city) return
+  const gov = GOVERNORATES.find((g) => g.slug === value.governorate)
+  if (!gov || !gov.cities.some((d) => d.slug === value.city)) {
+    ctx.addIssue({ code: 'custom', path, message: 'is not in the chosen governorate' })
+  }
+}
+
+/**
+ * One more magazine place on the same form (1 December 2026): its own issue,
+ * place in that issue, layout, number and the description printed with it.
+ * Read exactly like the first place's top-level fields: the server takes the
+ * place as the issue decides it (core placeInIssue), never the browser's.
+ */
+export const extraPlaceSchema = z
+  .object({
+    issue: z.coerce.number().int().positive(),
+    governorate: z.enum(LISTING_GOVERNORATES),
+    city: z.preprocess(blankToUndefined, z.string().trim().max(64, 'too long').optional()),
+    layout: z.enum(PAGE_LAYOUTS),
+    listingNumber: z.coerce.number().int().positive(),
+    description: optionalText(2000),
+  })
+  .superRefine((value, ctx) => checkCity(value, ctx, ['city']))
+
+export type ExtraPlace = z.infer<typeof extraPlaceSchema>
+
 export const placeSubmissionSchema = z
   .object({
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
@@ -138,19 +181,31 @@ export const placeSubmissionSchema = z
     layout: z.enum(PAGE_LAYOUTS),
     issue: z.coerce.number().int().positive(),
     listingNumber: z.coerce.number().int().positive(),
+    // The other places of the same form (1 December 2026). The top-level
+    // issue, place, layout, number and description are the first place; each
+    // entry here is one more, paid together with it on the same reference.
+    morePlaces: z
+      .array(extraPlaceSchema)
+      .max(MAX_PLACES_PER_SUBMISSION - 1, 'too many')
+      .optional()
+      .transform((v) => v ?? []),
     locale: z.enum(LOCALE_CODES),
   })
   .superRefine((value, ctx) => {
-    if (value.city) {
-      const gov = GOVERNORATES.find((g) => g.slug === value.governorate)
-      if (!gov || !gov.cities.some((d) => d.slug === value.city)) {
+    checkCity(value, ctx, ['city'])
+    // One number of one issue is one place: the same one twice is refused.
+    const seen = new Set([`${value.issue}:${value.listingNumber}`])
+    value.morePlaces.forEach((place, i) => {
+      const key = `${place.issue}:${place.listingNumber}`
+      if (seen.has(key)) {
         ctx.addIssue({
           code: 'custom',
-          path: ['city'],
-          message: 'is not in the chosen governorate',
+          path: ['morePlaces', i, 'listingNumber'],
+          message: DUPLICATE_PLACE_MESSAGE,
         })
       }
-    }
+      seen.add(key)
+    })
   })
 
 export type PlaceSubmission = z.infer<typeof placeSubmissionSchema>

@@ -5,6 +5,7 @@ import {
   recordBalance,
   recordDownpayment,
   recordRefundSent,
+  removePlace,
   rejectUnpaid,
   undoMoneyEntry,
   waiveDownpayment,
@@ -104,6 +105,16 @@ export const paymentEndpoints: Endpoint[] = [
         days: body.days,
         reason: body.reason,
       }),
+  ),
+  // One magazine place off a form of several, before acceptance (1 December 2026).
+  action('/remove-place', ['businessId', 'placeId', 'reason'], ({ payload, actor, body }) =>
+    removePlace({
+      payload,
+      actor,
+      businessId: body.businessId,
+      placeId: body.placeId,
+      reason: body.reason,
+    }),
   ),
 ]
 

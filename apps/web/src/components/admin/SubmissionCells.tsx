@@ -120,13 +120,93 @@ export function ReferenceCell(props: Props) {
   return <Link href={href}>{text ?? 'Open'}</Link>
 }
 
+interface PlaceInfo {
+  issue: string
+  number: number | null
+  layout: string | null
+  position: number
+}
+
+/**
+ * Every business's magazine places (1 December 2026), once per render: the
+ * issue, number and layout of each, in the form's order. A staff list.
+ */
+const placesByBusiness = cache(async (payload: Payload): Promise<Map<string, PlaceInfo[]>> => {
+  const result = await payload.find({
+    collection: 'magazine-places',
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    select: {
+      business: true,
+      issue: true,
+      listingNumber: true,
+      releasedNumber: true,
+      pageLayout: true,
+      position: true,
+    },
+  } as never)
+  const map = new Map<string, PlaceInfo[]>()
+  for (const doc of result.docs as unknown as {
+    business?: unknown
+    issue?: unknown
+    listingNumber?: number | null
+    releasedNumber?: number | null
+    pageLayout?: string | null
+    position?: number | null
+  }[]) {
+    const business = String(
+      typeof doc.business === 'object' && doc.business
+        ? (doc.business as { id?: unknown }).id
+        : doc.business,
+    )
+    const list = map.get(business) ?? []
+    list.push({
+      issue: String(
+        typeof doc.issue === 'object' && doc.issue ? (doc.issue as { id?: unknown }).id : doc.issue,
+      ),
+      number: doc.listingNumber ?? null,
+      layout: isPageLayout(doc.pageLayout) ? PAGE_LAYOUT_LABELS[doc.pageLayout] : null,
+      position: doc.position ?? 1,
+    })
+    map.set(
+      business,
+      list.sort((a, b) => a.position - b.position),
+    )
+  }
+  return map
+})
+
 /**
  * "Winter 2026", then the layout and where the number sits ("Half page", "Page
  * 62, position 3"). A listing made before layouts shows a dash for the layout
- * and its number as the page, as before.
+ * and its number as the page, as before. A form with magazine places shows
+ * each place ("All Lebanon 2026 · No. 362"), up to three, then how many more.
  */
 export async function IssuePageCell(props: Props) {
-  const { issue, listingNumber, pageLayout } = row(props)
+  const data = row(props) as Row & { id?: number | string }
+  const places =
+    data.id !== undefined ? (await placesByBusiness(props.payload)).get(String(data.id)) : undefined
+  if (places && places.length > 0) {
+    const issues = await issueInfo(props.payload)
+    const shown = places.slice(0, 3)
+    return (
+      <span>
+        {places.length === 1 ? '1 place' : `${places.length} places`}
+        {shown.map((place, i) => (
+          <span key={i} style={muted}>
+            {issues.get(place.issue)?.title ?? `Issue ${place.issue}`}
+            {place.number !== null ? ` · No. ${place.number}` : ' · given back'}
+            {place.layout ? ` · ${place.layout}` : ''}
+          </span>
+        ))}
+        {places.length > shown.length ? (
+          <span style={muted}>and {places.length - shown.length} more</span>
+        ) : null}
+      </span>
+    )
+  }
+  const { issue, listingNumber, pageLayout } = data
   const id = issue && typeof issue === 'object' ? issue.id : issue
   if (!id && !listingNumber) return null
   const info = id ? (await issueInfo(props.payload)).get(String(id)) : undefined

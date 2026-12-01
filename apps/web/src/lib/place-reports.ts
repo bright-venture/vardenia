@@ -299,6 +299,53 @@ export function layoutSales(
   return rows
 }
 
+/** A magazine place as the layout report reads it (1 December 2026). */
+export interface ReportPlace {
+  id: number | string
+  business?: number | string | { id?: number | string | null } | null
+  issue?: number | string | { id?: number | string | null } | null
+  listingNumber?: number | null
+  pageLayout?: string | null
+  price?: number | null
+}
+
+/**
+ * The form's magazine places, each read as a holder for layoutSales: the
+ * place's issue, number, layout and price, with its business's status, and
+ * the business's money shared out by price (a form of two places at $1,000 and
+ * $500 that received $600 counts $400 and $200). Places of a business not
+ * found (trashed) are left out.
+ */
+export function placeHolders(
+  places: readonly ReportPlace[],
+  businesses: readonly ReportBusiness[],
+): ReportBusiness[] {
+  const byId = new Map(businesses.map((b) => [String(b.id), b]))
+  return places.flatMap((place): ReportBusiness[] => {
+    const business = byId.get(idOf(place.business) ?? '')
+    if (!business) return []
+    const total = Number(business.submission?.payment?.price ?? 0)
+    const price = Number(place.price ?? 0)
+    const share = total > 0 ? price / total : 0
+    return [
+      {
+        id: `place-${place.id}`,
+        issue: place.issue ?? null,
+        listingNumber: place.listingNumber ?? null,
+        pageLayout: place.pageLayout ?? null,
+        submission: {
+          status: business.submission?.status ?? null,
+          payments: (business.submission?.payments ?? []).map((line) => ({
+            ...line,
+            amount: fromCents(Math.round(toCents(Number(line.amount ?? 0)) * share)),
+          })),
+          payment: { price },
+        },
+      },
+    ]
+  })
+}
+
 export interface PlaceReports {
   weeks: number
   fromDay: string
@@ -326,7 +373,7 @@ export async function loadPlaceReports(
   const since = new Date(`${addDays(fromDay, -1)}T00:00:00Z`).toISOString()
   const until = new Date(now.getTime() + CONTRACT_WINDOW_DAYS * DAY).toISOString()
 
-  const [money, contracts, issues, holders] = await Promise.all([
+  const [money, contracts, issues, holders, places] = await Promise.all([
     payload.find({
       collection: 'businesses',
       depth: 1,
@@ -399,7 +446,36 @@ export async function loadPlaceReports(
         },
       },
     }),
+    // The places the form reserved (1 December 2026), which hold their
+    // numbers in magazine-places rather than on the listing.
+    payload.find({
+      collection: 'magazine-places',
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      user: user as never,
+      where: { listingNumber: { exists: true } },
+      select: { business: true, issue: true, listingNumber: true, pageLayout: true, price: true },
+    } as never),
   ])
+  const placeRows = places.docs as unknown as ReportPlace[]
+  const placeBusinessIds = [
+    ...new Set(placeRows.map((p) => idOf(p.business)).filter((id): id is string => id !== null)),
+  ]
+  const placeOwners =
+    placeBusinessIds.length === 0
+      ? []
+      : ((
+          await payload.find({
+            collection: 'businesses',
+            depth: 0,
+            pagination: false,
+            overrideAccess: false,
+            user: user as never,
+            where: { id: { in: placeBusinessIds } },
+            select: { submission: { status: true, payments: true, payment: { price: true } } },
+          })
+        ).docs as unknown as ReportBusiness[])
 
   const businesses = money.docs as unknown as ReportBusiness[]
   return {
@@ -407,7 +483,7 @@ export async function loadPlaceReports(
     fromDay,
     moneyWeeks: byWeek(moneyLines(businesses, fromDay)),
     layoutSales: layoutSales(
-      holders.docs as unknown as ReportBusiness[],
+      [...(holders.docs as unknown as ReportBusiness[]), ...placeHolders(placeRows, placeOwners)],
       (issues.docs as unknown as { id: number | string; title?: string | null; slots?: unknown }[])
         .filter((doc) => Array.isArray(doc.slots))
         .map((doc) => ({

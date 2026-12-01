@@ -137,3 +137,29 @@ describe('postSubmission', () => {
     expect(result.kind).toBe('unknown')
   })
 })
+
+describe('postSubmission: a refusal about one of several places', () => {
+  it('passes on which place was refused', async () => {
+    expect(
+      await postSubmission(
+        parts(),
+        reply(409, { ok: false, code: 'number-unavailable', place: 1 }),
+      ),
+    ).toEqual({ kind: 'number-taken', place: 1 })
+    expect(
+      await postSubmission(parts(), reply(422, { ok: false, code: 'no-range', place: 0 })),
+    ).toEqual({ kind: 'no-range', place: 0 })
+  })
+
+  it('names no place when the route does not, or names one badly', async () => {
+    expect(await postSubmission(parts(), reply(409, { ok: false }))).toEqual({
+      kind: 'number-taken',
+    })
+    expect(await postSubmission(parts(), reply(409, { ok: false, place: -1 }))).toEqual({
+      kind: 'number-taken',
+    })
+    expect(await postSubmission(parts(), reply(422, 'not json', 'text/plain'))).toEqual({
+      kind: 'no-range',
+    })
+  })
+})

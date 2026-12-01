@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "এই নম্বরটি ইতিমধ্যে আপনার জায়গাগুলোর একটি।"
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "আপনার জায়গাগুলো ({count})",
+      "description": "এই জায়গার বিবরণ (ম্যাগাজিনে ছাপা হবে)",
+      "descriptionHint": "এই জায়গার সাথে, আপনার ব্যবসার নামের নিচে ছাপা হবে।",
+      "sameAsFirst": "আমার প্রথম জায়গার মতো",
+      "add": "এই জায়গাটি যোগ করুন",
+      "addHint": "আপনি একাধিক জায়গা সংরক্ষণ করতে পারেন, এক সংখ্যায় বা কয়েকটিতে। এটি যোগ করুন, তারপর ওপরে পরেরটি বেছে নিন।",
+      "full": "একটি ফর্মে সর্বোচ্চ {max}টি জায়গা থাকতে পারে।",
+      "line": "{issue} · {place} · {layout} · নং {n}",
+      "noDescription": "এই জায়গার কোনো বিবরণ নেই।",
+      "remove": "সরান",
+      "removeLabel": "জায়গা {n} সরান",
+      "total": "{count}টি জায়গার মোট: বছরে {amount}",
+      "together": "আপনার সব জায়গার মূল্য একসাথে, একটি রেফারেন্সে পরিশোধ করা হয়।",
+      "refused": "জায়গা {n} এইমাত্র নেওয়া হয়েছে, তাই এটি আর আপনার তালিকায় নেই। অনুগ্রহ করে আরেকটি বেছে নিন।",
+      "refusedNoRange": "জায়গা {n} এই সংখ্যায় আর খোলা নেই, তাই এটি আর আপনার তালিকায় নেই।"
     }
   },
   "partnerDetails": {

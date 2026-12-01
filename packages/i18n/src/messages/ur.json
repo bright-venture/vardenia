@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "یہ نمبر پہلے ہی آپ کی جگہوں میں شامل ہے۔"
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "آپ کی جگہیں ({count})",
+      "description": "اس جگہ کی تفصیل (رسالے میں چھپے گی)",
+      "descriptionHint": "اس جگہ کے ساتھ، آپ کے کاروبار کے نام کے نیچے چھپے گی۔",
+      "sameAsFirst": "میری پہلی جگہ جیسی",
+      "add": "یہ جگہ شامل کریں",
+      "addHint": "آپ ایک سے زیادہ جگہیں محفوظ کر سکتے ہیں، ایک شمارے میں یا کئی میں۔ یہ شامل کریں، پھر اوپر اگلی جگہ چنیں۔",
+      "full": "ایک فارم میں زیادہ سے زیادہ {max} جگہیں ہو سکتی ہیں۔",
+      "line": "{issue} · {place} · {layout} · نمبر {n}",
+      "noDescription": "اس جگہ کی کوئی تفصیل نہیں۔",
+      "remove": "ہٹائیں",
+      "removeLabel": "جگہ {n} ہٹائیں",
+      "total": "{count} جگہوں کا کل: {amount} سالانہ",
+      "together": "آپ کی تمام جگہوں کی ادائیگی ایک ساتھ، ایک حوالے پر ہوتی ہے۔",
+      "refused": "جگہ {n} ابھی لے لی گئی، اس لیے اب یہ آپ کی فہرست میں نہیں ہے۔ براہ کرم کوئی اور چنیں۔",
+      "refusedNoRange": "جگہ {n} اب اس شمارے میں کھلی نہیں، اس لیے اب یہ آپ کی فہرست میں نہیں ہے۔"
     }
   },
   "partnerDetails": {

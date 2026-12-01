@@ -59,3 +59,15 @@ describe('reviewRows', () => {
     )
   })
 })
+
+describe('a form with magazine places', () => {
+  it('says how many places instead of one page number', () => {
+    const rows = reviewRows({ placesCount: 2, listingNumber: undefined })
+    expect(rows).toContainEqual(['Magazine places', '2 places, listed under Payment and review'])
+    expect(rows.map(([label]) => label)).not.toContain('Page number')
+  })
+
+  it('keeps the page number for an older listing', () => {
+    expect(reviewRows({ placesCount: 0, listingNumber: 12 })).toContainEqual(['Page number', '12'])
+  })
+})

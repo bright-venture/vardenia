@@ -51,9 +51,25 @@ export interface PanelHistoryLine {
   note?: string | null
 }
 
+/** One magazine place of the form, as the business's join reads it (1 December 2026). */
+export interface PanelPlace {
+  id: number | string
+  /** "All Lebanon 2026 · No. 362", written by the form. */
+  label?: string | null
+  listingNumber?: number | null
+  releasedNumber?: number | null
+  pageLayout?: string | null
+  page?: string | null
+  price?: number | null
+  position?: number | null
+  description?: string | null
+}
+
 export interface PanelDoc {
   id: number | string
   _status?: string | null
+  /** The form's magazine places (the join on businesses), in the form's order. */
+  magazinePlaces?: { docs?: (PanelPlace | number | string)[] | null } | null
   listingNumber?: number | null
   /** The magazine issue (an id, or the issue itself at depth 1). */
   issue?: number | string | { id?: number | string | null; slots?: unknown } | null
@@ -99,6 +115,42 @@ const priceOf = (doc: PanelDoc): number => {
   if (typeof p === 'number' && Number.isFinite(p)) return p
   const t = doc.submission?.terms?.priceAtAcceptance
   return typeof t === 'number' && Number.isFinite(t) ? t : 0
+}
+
+/** The form's magazine places, in the form's order; empty for older listings. */
+export function panelPlaces(doc: PanelDoc): PanelPlace[] {
+  const docs = doc.magazinePlaces?.docs ?? []
+  return docs
+    .filter((p): p is PanelPlace => typeof p === 'object' && p !== null)
+    .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
+}
+
+/**
+ * "All Lebanon 2026 · No. 362 · Half page · Page 62, position 3", and "(given
+ * back)" once the form ended and the number was released.
+ */
+export function placeLine(place: PanelPlace): string {
+  const layout = isPageLayout(place.pageLayout) ? PAGE_LAYOUT_LABELS[place.pageLayout] : null
+  const released =
+    typeof place.listingNumber !== 'number' && typeof place.releasedNumber === 'number'
+      ? `No. ${place.releasedNumber} given back`
+      : null
+  return [place.label, released, layout, place.page].filter(Boolean).join(' · ')
+}
+
+/**
+ * Whether staff may take one place off this form now: the same rule as the
+ * engine (removePlace), staff only, before acceptance, and only while the
+ * form keeps at least one other place.
+ */
+export function canRemovePlace(
+  view: SubmissionView,
+  user: PanelUser | null | undefined,
+  doc: PanelDoc,
+): boolean {
+  if (!isStaffRole(user) || view.published) return false
+  if (view.status !== 'awaiting_downpayment' && view.status !== 'pending') return false
+  return panelPlaces(doc).filter((p) => typeof p.listingNumber === 'number').length > 1
 }
 
 /** "Half page, Page 2, position 2", or null for a listing made before layouts. */
@@ -347,7 +399,9 @@ const hasIssue = (doc: PanelDoc) => {
  * another business took the number since is only known to the server).
  */
 const canReopen = (doc: PanelDoc) =>
-  typeof doc.submission?.payment?.lapsedListingNumber === 'number' && hasIssue(doc)
+  (typeof doc.submission?.payment?.lapsedListingNumber === 'number' && hasIssue(doc)) ||
+  // A form with magazine places gives each its number back (1 December 2026).
+  panelPlaces(doc).some((p) => typeof p.releasedNumber === 'number')
 
 /**
  * The buttons for this business and this person: only those the server would

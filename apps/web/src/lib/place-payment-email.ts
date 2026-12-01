@@ -29,6 +29,17 @@ import {
 
 export type EmailLocale = 'en' | 'ar'
 
+/** One magazine place as an email shows it. */
+export interface EmailPlace {
+  issue: string | null
+  layout: string | null
+  page: string | null
+  number: number | null
+}
+
+/** Whether the email is about a form of more than one place. */
+const manyPlaces = (f: PaymentEmailFacts) => (f.places?.length ?? 0) > 1
+
 export interface PaymentEmailFacts {
   locale: EmailLocale
   ownerName: string
@@ -42,6 +53,12 @@ export interface PaymentEmailFacts {
   issue?: string | null
   /** Where the slot sits, as the terms keep it ("Page 62, position 3", "Pages 62-63"). */
   page?: string | null
+  /**
+   * Every place of a form with more than one (1 December 2026), in the form's
+   * order. Then each gets its own line, the single number is not shown
+   * (pageNumber is null) and "the reservation" is what is released.
+   */
+  places?: EmailPlace[] | null
   price: number
   downpaymentAmount: number
   /** Downpayment and rest received (undone lines not counted). */
@@ -237,6 +254,11 @@ const hello = (name: string, locale: EmailLocale) => (locale === 'ar' ? `${name}
  * "page number", the wording their owners agreed to.
  */
 export function numberWord(f: PaymentEmailFacts, locale: EmailLocale, capital = false): string {
+  // Several places: they are kept or released together, as one reservation.
+  if (manyPlaces(f)) {
+    if (locale === 'ar') return 'الحجز'
+    return capital ? 'Reservation' : 'reservation'
+  }
   if (locale === 'ar') return f.layout ? 'رقم الإعلان' : 'رقم الصفحة'
   const word = f.layout ? 'listing number' : 'page number'
   return capital ? word[0]!.toUpperCase() + word.slice(1) : word
@@ -267,8 +289,19 @@ function pageText(page: string, locale: EmailLocale): string {
  * layout (made before layouts).
  */
 export function layoutLine(f: PaymentEmailFacts, locale: EmailLocale): string[] {
-  if (!f.layout) return []
   const ar = locale === 'ar'
+  if (manyPlaces(f)) {
+    return (f.places ?? []).map((place, i) =>
+      [
+        ar ? `المكان ${i + 1}` : `Place ${i + 1}`,
+        ...(place.issue ? [ar ? `العدد: ${place.issue}` : `Issue: ${place.issue}`] : []),
+        ...(place.layout ? [ar ? `التصميم: ${place.layout}` : `Layout: ${place.layout}`] : []),
+        ...(place.page ? [pageText(place.page, locale)] : []),
+        ...(place.number !== null ? [ar ? `رقم ${place.number}` : `No. ${place.number}`] : []),
+      ].join(' · '),
+    )
+  }
+  if (!f.layout) return []
   const parts = [
     ar ? `التصميم: ${f.layout}` : `Layout: ${f.layout}`,
     ...(f.issue ? [ar ? `العدد: ${f.issue}` : `Issue: ${f.issue}`] : []),

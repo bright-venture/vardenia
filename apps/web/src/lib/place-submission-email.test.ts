@@ -142,3 +142,34 @@ describe('placeRejectionEmail', () => {
     expect(fr.html).toContain('dir="ltr"')
   })
 })
+
+describe('the team alert for several places', () => {
+  const args = {
+    businessId: 7,
+    businessName: 'Abdalla',
+    governorate: 'south-lebanon',
+    listingNumber: 362,
+    issueTitle: 'All Lebanon 2026',
+    ownerName: 'Sami',
+    ownerEmail: 's@example.com',
+    ownerPhone: '03123456',
+    reference: 'VD-7',
+    origin: 'https://vardenia.example',
+  }
+
+  it('lists every place instead of the one number and issue', () => {
+    const { team } = placeSubmissionEmails({
+      ...args,
+      places: ['All Lebanon 2026 · Half page · No. 362', 'South 2026 · Full page · No. 12'],
+    })
+    expect(team.text).toContain('Place 1')
+    expect(team.text).toContain('South 2026 · Full page · No. 12')
+    expect(team.text).not.toContain('Listing number')
+  })
+
+  it('keeps the number and issue rows for one place', () => {
+    const { team } = placeSubmissionEmails({ ...args, places: ['All Lebanon 2026 · No. 362'] })
+    expect(team.text).toContain('Listing number')
+    expect(team.text).not.toContain('Place 1')
+  })
+})

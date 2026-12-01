@@ -54,7 +54,13 @@ export const POST = withRateLimit(
 
     if (!outcome.ok) {
       return json(
-        { ok: false, code: outcome.code, message: outcome.message },
+        {
+          ok: false,
+          code: outcome.code,
+          message: outcome.message,
+          // Which of the form's places was refused (0 is the first), when one was.
+          ...(outcome.place !== undefined ? { place: outcome.place } : {}),
+        },
         statusForOutcome(outcome.code),
       )
     }

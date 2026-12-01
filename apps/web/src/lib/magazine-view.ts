@@ -140,6 +140,102 @@ function toBusiness(raw: Record<string, unknown>): MagazineBusiness | null {
   }
 }
 
+/** The business fields a printed card shows, as read for the viewer. */
+const CARD_SELECT = {
+  name: true,
+  tagline: true,
+  category: true,
+  governorate: true,
+  address: true,
+  openingHours: true,
+  contact: { phone: true },
+  description: true,
+  heroImage: true,
+  isSample: true,
+  submission: { status: true },
+} as const
+
+/**
+ * The cards of the magazine places of one issue whose form is sent and not
+ * ended (VISIBLE_STATUSES), never a sample's. Read past access (staff-only
+ * collections); only MagazineBusiness fields leave.
+ */
+async function placeCards(
+  payload: Payload,
+  issueId: number,
+  localeArg: { locale?: never },
+): Promise<MagazineBusiness[]> {
+  const places = await payload.find({
+    collection: 'magazine-places',
+    where: { and: [{ issue: { equals: issueId } }, { listingNumber: { exists: true } }] },
+    select: { business: true, listingNumber: true, description: true, photo: true },
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+  } as never)
+  const rows = places.docs as unknown as {
+    business?: unknown
+    listingNumber?: unknown
+    description?: unknown
+    photo?: unknown
+  }[]
+  const businessIds = [...new Set(rows.map((r) => idOf(r.business)).filter((id) => id !== null))]
+  if (businessIds.length === 0) return []
+  const found = await payload.find({
+    collection: 'businesses',
+    where: {
+      and: [
+        { id: { in: businessIds } },
+        { isSample: { not_equals: true } },
+        { 'submission.status': { in: [...VISIBLE_STATUSES] } },
+      ],
+    } as never,
+    select: CARD_SELECT as never,
+    depth: 1,
+    pagination: false,
+    limit: 0,
+    overrideAccess: true,
+    ...localeArg,
+  })
+  const visible = new Set<string>(VISIBLE_STATUSES)
+  const byId = new Map<number, Record<string, unknown>>()
+  for (const doc of found.docs as unknown as Record<string, unknown>[]) {
+    const status = (doc.submission as { status?: unknown } | null | undefined)?.status
+    if (doc.isSample === true || typeof status !== 'string' || !visible.has(status)) continue
+    byId.set(doc.id as number, doc)
+  }
+  const photoIds = [...new Set(rows.map((r) => idOf(r.photo)).filter((id) => id !== null))]
+  const photos = new Map<number, unknown>()
+  if (photoIds.length > 0) {
+    const media = await payload.find({
+      collection: 'media',
+      where: { id: { in: photoIds } },
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      overrideAccess: true,
+    })
+    for (const doc of media.docs as unknown as { id: number }[]) photos.set(doc.id, doc)
+  }
+  return rows.flatMap((row) => {
+    const business = byId.get(idOf(row.business) ?? -1)
+    if (!business || typeof row.listingNumber !== 'number') return []
+    const card = toBusiness({ ...business, listingNumber: row.listingNumber })
+    if (!card) return []
+    const own = typeof row.description === 'string' ? row.description.trim() : ''
+    const photo = photos.get(idOf(row.photo) ?? -1)
+    const ownPhoto = photo ? resolvePhotograph(photo as never, 'card') : null
+    return [
+      {
+        ...card,
+        ...(own ? { description: own } : {}),
+        ...(ownPhoto?.src ? { photoUrl: ownPhoto.src } : {}),
+      },
+    ]
+  })
+}
+
 /**
  * One issue for the viewer. `not-found` for an unknown issue; `no-slots` for
  * an issue made before templates (nothing to draw).
@@ -243,7 +339,17 @@ export async function loadMagazine(
       seen.add(business.number)
       return [business]
     })
-    .sort((a, b) => a.number - b.number)
+
+  // The places the form reserved (1 December 2026): one card per place, with
+  // the business's name, category and details and the place's own printed
+  // text and photo (the listing's description and main photo when it has
+  // none). A number already shown above (a listing's own) is not repeated.
+  for (const card of await placeCards(payload, issueId, localeArg)) {
+    if (seen.has(card.number)) continue
+    seen.add(card.number)
+    businesses.push(card)
+  }
+  businesses.sort((a, b) => a.number - b.number)
 
   return {
     issue: { id: issueId, title: text(issue.title) },

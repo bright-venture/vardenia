@@ -29,6 +29,7 @@ import { Brands } from './collections/Brands'
 import { Articles } from './collections/Articles'
 import { Issues } from './collections/Issues'
 import { ListingRanges } from './collections/ListingRanges'
+import { MagazinePlaces } from './collections/MagazinePlaces'
 import { Templates } from './collections/Templates'
 import { QrCodes } from './collections/QrCodes'
 import { ScanEvents } from './collections/ScanEvents'
@@ -230,6 +231,7 @@ export default buildConfig({
     Issues,
     Templates,
     ListingRanges,
+    MagazinePlaces,
     Editions,
     Media,
     BusinessUsers,

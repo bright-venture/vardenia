@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "Этот номер уже есть среди ваших мест."
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "Ваши места ({count})",
+      "description": "Описание этого места (печатается в журнале)",
+      "descriptionHint": "Печатается с этим местом, под названием вашего заведения.",
+      "sameAsFirst": "Как у моего первого места",
+      "add": "Добавить это место",
+      "addHint": "Можно забронировать несколько мест, в одном выпуске или в разных. Добавьте это место, затем выберите следующее выше.",
+      "full": "В одной заявке может быть до {max} мест.",
+      "line": "{issue} · {place} · {layout} · № {n}",
+      "noDescription": "Нет описания для этого места.",
+      "remove": "Убрать",
+      "removeLabel": "Убрать место {n}",
+      "total": "Итого за места ({count}): {amount} в год",
+      "together": "Все ваши места оплачиваются вместе, по одному номеру заявки.",
+      "refused": "Место {n} только что заняли, и оно убрано из вашего списка. Пожалуйста, выберите другое.",
+      "refusedNoRange": "Место {n} больше не открыто в этом выпуске и убрано из вашего списка."
     }
   },
   "partnerDetails": {

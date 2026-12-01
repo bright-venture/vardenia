@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "此号码已在您的版位中。"
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "您的版位（{count}）",
+      "description": "此版位的介绍（印在杂志上）",
+      "descriptionHint": "与此版位一起印刷，位于您的商家名称下方。",
+      "sameAsFirst": "与我的第一个版位相同",
+      "add": "添加此版位",
+      "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再在上方选择下一个。",
+      "full": "一份表格最多可包含 {max} 个版位。",
+      "line": "{issue} · {place} · {layout} · 第 {n} 号",
+      "noDescription": "此版位暂无介绍。",
+      "remove": "移除",
+      "removeLabel": "移除第 {n} 个版位",
+      "total": "{count} 个版位合计：每年 {amount}",
+      "together": "您的所有版位使用同一个参考号一起付款。",
+      "refused": "第 {n} 个版位刚被预订，已从您的列表中移除。请另选一个。",
+      "refusedNoRange": "第 {n} 个版位在本期已不再开放，已从您的列表中移除。"
     }
   },
   "partnerDetails": {

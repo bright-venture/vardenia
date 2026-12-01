@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "This number is already one of your places."
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "Your places ({count})",
+      "description": "Description for this place (printed in the magazine)",
+      "descriptionHint": "Printed with this place, under your business name.",
+      "sameAsFirst": "Same as my first place",
+      "add": "Add this place",
+      "addHint": "You can reserve more than one place, in one issue or in several. Add this one, then choose the next above.",
+      "full": "One form can hold up to {max} places.",
+      "line": "{issue} · {place} · {layout} · No. {n}",
+      "noDescription": "No description for this place.",
+      "remove": "Remove",
+      "removeLabel": "Remove place {n}",
+      "total": "Total for {count} places: {amount} per year",
+      "together": "All your places are paid together, on one reference.",
+      "refused": "Place {n} was just taken, so it is no longer on your list. Please choose another.",
+      "refusedNoRange": "Place {n} is not open in this issue any more, so it is no longer on your list."
     }
   },
   "partnerDetails": {

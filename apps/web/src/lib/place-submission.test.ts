@@ -365,6 +365,8 @@ describe('startPlaceSubmission', () => {
       ok: false,
       code: 'layout-unavailable',
       message: 'That layout is not available. Please choose another.',
+      // The first place (the top-level fields) was the one refused.
+      place: 0,
     })
     expect(s.create).not.toHaveBeenCalled()
   })
@@ -419,12 +421,30 @@ describe('startPlaceSubmission', () => {
     const out = await startPlaceSubmission({ payload: s, input: input() })
     expect(out).toMatchObject({ ok: true, price: 500, downpaymentAmount: 250, currency: 'USD' })
     const [listing] = created(s, 'businesses')
-    expect(listing.data.pageLayout).toBe('full-page')
-    expect(listing.data.listingNumber).toBe(12)
+    // The listing holds no number of its own: its place does (1 December 2026).
+    expect(listing.data).not.toHaveProperty('pageLayout')
+    expect(listing.data).not.toHaveProperty('listingNumber')
+    expect(listing.data).not.toHaveProperty('issue')
     expect(listing.data.submission.payment).toEqual({
       price: 500,
       downpaymentAmount: 250,
       method: 'cash',
+    })
+    const [place] = created(s, 'magazine-places')
+    expect(place.overrideAccess).toBe(true)
+    expect(place.req).toEqual({ transactionID: 'tx' })
+    expect(place.data).toEqual({
+      label: 'Summer · No. 12',
+      business: 555,
+      issue: 7,
+      governorate: 'beirut',
+      listingNumber: 12,
+      pageLayout: 'full-page',
+      page: 'Page 11',
+      price: 500,
+      downpaymentAmount: 250,
+      position: 1,
+      description: 'First line.\n\nSecond line.',
     })
     // The follow-up write must not touch the layout (it is set once).
     expect(s.update.mock.calls[0]![0].data).not.toHaveProperty('pageLayout')
@@ -437,7 +457,11 @@ describe('startPlaceSubmission', () => {
       input: input({ layout: 'half-page', listingNumber: 10 }),
     })
     expect(out).toMatchObject({ ok: true, price: 300, downpaymentAmount: 150 })
-    expect(created(s, 'businesses')[0].data.pageLayout).toBe('half-page')
+    expect(created(s, 'magazine-places')[0].data).toMatchObject({
+      pageLayout: 'half-page',
+      listingNumber: 10,
+      page: 'Page 10, position 1',
+    })
   })
 
   it('ignores a price or template sent by the browser', async () => {
@@ -546,9 +570,6 @@ describe('startPlaceSubmission', () => {
         'city',
         'address',
         'payments',
-        'issue',
-        'listingNumber',
-        'pageLayout',
         '_status',
         'contact',
         'submission',
@@ -988,6 +1009,7 @@ describe('an issue for one governorate', () => {
       ok: false,
       code: 'no-range',
       message: 'Listings in that region are not open for this issue yet.',
+      place: 0,
     })
     expect(s.create).not.toHaveBeenCalled()
   })
@@ -1151,5 +1173,82 @@ describe('issuePlaces', () => {
 
   it('lists nothing for a missing issue', async () => {
     expect(await issuePlaces(stub({ noIssue: true }), 7)).toEqual([])
+  })
+})
+
+/**
+ * Several magazine places on one form (1 December 2026): each is checked like
+ * the first, all are reserved in the one transaction, and the price is their
+ * total.
+ */
+describe('startPlaceSubmission: more places', () => {
+  const second = {
+    issue: 7,
+    governorate: 'beirut' as const,
+    layout: 'half-page' as const,
+    listingNumber: 10,
+    description: 'Printed with the second place',
+  }
+
+  it('reserves every place, in order, and answers the total price and downpayment', async () => {
+    const s = stub()
+    const out = await startPlaceSubmission({
+      payload: s,
+      input: input({ morePlaces: [second] }),
+    })
+    expect(out).toMatchObject({ ok: true, price: 800, downpaymentAmount: 400 })
+    const [listing] = created(s, 'businesses')
+    expect(listing.data.submission.payment).toEqual({
+      price: 800,
+      downpaymentAmount: 400,
+      method: 'cash',
+    })
+    const places = created(s, 'magazine-places').map((c) => c.data)
+    expect(places).toHaveLength(2)
+    expect(places.map((p) => [p.position, p.listingNumber, p.pageLayout, p.price])).toEqual([
+      [1, 12, 'full-page', 500],
+      [2, 10, 'half-page', 300],
+    ])
+    expect(places[1]!.description).toBe('Printed with the second place')
+    // One business and one upload session, whatever the number of places.
+    expect(created(s, 'businesses')).toHaveLength(1)
+    expect(created(s, 'place-upload-sessions')).toHaveLength(1)
+  })
+
+  it('refuses the whole form when one place is taken, naming which, and writes nothing', async () => {
+    const s = stub({ held: [10] })
+    const out = await startPlaceSubmission({
+      payload: s,
+      input: input({ morePlaces: [second] }),
+    })
+    expect(out).toEqual({
+      ok: false,
+      code: 'number-unavailable',
+      message: 'That number is no longer available. Please choose another.',
+      place: 1,
+    })
+    expect(s.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses an extra place whose layout is not on sale, naming it', async () => {
+    const s = stub()
+    const out = await startPlaceSubmission({
+      payload: s,
+      input: input({ morePlaces: [{ ...second, layout: 'full-spread' as never }] }),
+    })
+    expect(out).toMatchObject({ ok: false, code: 'layout-unavailable', place: 1 })
+    expect(s.create).not.toHaveBeenCalled()
+  })
+
+  it('counts a number another form holds as a magazine place as taken', async () => {
+    const s = stub()
+    const find = s.find.getMockImplementation()!
+    s.find.mockImplementation(async (args: { collection: string }) =>
+      args.collection === 'magazine-places'
+        ? { docs: [{ listingNumber: 12, governorate: 'beirut', city: null }] }
+        : find(args),
+    )
+    const out = await startPlaceSubmission({ payload: s, input: input() })
+    expect(out).toMatchObject({ ok: false, code: 'number-unavailable', place: 0 })
   })
 })

@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "Este número ya es uno de sus espacios."
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "Sus espacios ({count})",
+      "description": "Descripción de este espacio (impresa en la revista)",
+      "descriptionHint": "Se imprime con este espacio, bajo el nombre de su negocio.",
+      "sameAsFirst": "Igual que mi primer espacio",
+      "add": "Añadir este espacio",
+      "addHint": "Puede reservar más de un espacio, en un número o en varios. Añada este y luego elija el siguiente arriba.",
+      "full": "Un formulario admite hasta {max} espacios.",
+      "line": "{issue} · {place} · {layout} · N.º {n}",
+      "noDescription": "Sin descripción para este espacio.",
+      "remove": "Quitar",
+      "removeLabel": "Quitar el espacio {n}",
+      "total": "Total de {count} espacios: {amount} al año",
+      "together": "Todos sus espacios se pagan juntos, con una sola referencia.",
+      "refused": "El espacio {n} acaba de ser reservado y ya no está en su lista. Elija otro.",
+      "refusedNoRange": "El espacio {n} ya no está abierto en este número y ya no está en su lista."
     }
   },
   "partnerDetails": {

@@ -12,6 +12,7 @@ import { notifyAfterChange } from './place-payment-notify'
 import { addDays, downpaymentFor } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
 import { hashSessionToken } from './place-submission'
+import { findPlaces, issueTitles, placeWords, type PlaceRow } from './magazine-places'
 import { reportError } from './report'
 
 /**
@@ -207,13 +208,22 @@ export async function finishPlaceSubmission(args: {
         snapPrice !== null && typeof snap?.downpaymentAmount === 'number'
           ? snap.downpaymentAmount
           : downpaymentFor(price, settings.downpaymentPercent)
-      const layoutLabel = isPageLayout(business.pageLayout)
+      // The labels the owner agreed to, copied into the terms: of the form's
+      // magazine places (1 December 2026), or of a listing's own number.
+      const places = await findPlaces(payload, businessId, req)
+      const titles = await issueTitles(payload, places, req)
+      let layoutLabel = isPageLayout(business.pageLayout)
         ? PAGE_LAYOUT_LABELS[business.pageLayout]
         : undefined
       const issueId = idOf(business.issue)
       let issueTitle: string | undefined
       let pageText: string | undefined
-      if (issueId !== null) {
+      if (places.length > 0) {
+        const terms = placeTerms(places, titles)
+        layoutLabel = terms.layout
+        issueTitle = terms.issue
+        pageText = terms.page
+      } else if (issueId !== null) {
         const issue = (await payload
           .findByID({ collection: 'issues', id: issueId, depth: 0, req, overrideAccess: true })
           .catch(() => null)) as { title?: unknown; slots?: unknown } | null
@@ -281,7 +291,13 @@ export async function finishPlaceSubmission(args: {
         req,
         overrideAccess: true,
       })
-      return { code: 'ok' as const, business }
+      return {
+        code: 'ok' as const,
+        business,
+        placeLines: places.map((p) => placeWords(p, p.issue !== null ? titles.get(p.issue) : null)),
+        firstPlace: places[0] ?? null,
+        firstIssueTitle: places[0]?.issue != null ? (titles.get(places[0].issue) ?? null) : null,
+      }
     })
     if (done.code === 'not-found') return notFound
     if (done.code === 'replay') return { ok: true, reference: done.reference }
@@ -292,7 +308,15 @@ export async function finishPlaceSubmission(args: {
     // The team alert (E1b), then the owner's only email: E1, "pay the
     // downpayment" (lib/place-payment-notify), which replaced the first
     // version's confirmation. Never on a replay.
-    await sendTeamAlert({ payload, business, businessId, reference })
+    await sendTeamAlert({
+      payload,
+      business,
+      businessId,
+      reference,
+      placeLines: done.placeLines,
+      firstPlace: done.firstPlace,
+      firstIssueTitle: done.firstIssueTitle,
+    })
     await notifyAfterChange('E1', { payload, businessId, locale, now })
     return { ok: true, reference }
   } catch (error) {
@@ -306,10 +330,30 @@ async function sendTeamAlert(args: {
   business: BusinessDoc
   businessId: number
   reference: string
+  placeLines?: string[]
+  firstPlace?: PlaceRow | null
+  firstIssueTitle?: string | null
 }) {
   const { payload, business, businessId, reference } = args
   const extra = { listingId: businessId }
   try {
+    if (args.firstPlace) {
+      const emails = placeSubmissionEmails({
+        businessId,
+        businessName: String(business.name ?? ''),
+        governorate: String(args.firstPlace.governorate ?? business.governorate ?? ''),
+        listingNumber: Number(args.firstPlace.listingNumber),
+        issueTitle: args.firstIssueTitle ?? `#${args.firstPlace.issue}`,
+        places: args.placeLines ?? [],
+        ownerName: String(business.submission.ownerName ?? ''),
+        ownerEmail: String(business.submission.ownerEmail ?? ''),
+        ownerPhone: String(business.submission.ownerPhone ?? ''),
+        reference,
+        origin: siteOrigin(),
+      })
+      await sendTeam(payload, emails.team, extra)
+      return
+    }
     const issueId = idOf(business.issue)
     let issueTitle = issueId === null ? '' : `#${issueId}`
     if (issueId !== null) {
@@ -338,20 +382,57 @@ async function sendTeamAlert(args: {
       origin: siteOrigin(),
     })
 
-    const team = teamAlertAddress()
-    if (team) {
-      try {
-        await payload.sendEmail({
-          to: team,
-          subject: emails.team.subject,
-          html: emails.team.html,
-          text: emails.team.text,
-        })
-      } catch (error) {
-        await reportError(error, { source: 'place-submission.email.team', extra })
-      }
-    }
+    await sendTeam(payload, emails.team, extra)
   } catch (error) {
     await reportError(error, { source: 'place-submission.email', extra })
+  }
+}
+
+async function sendTeam(
+  payload: Payload,
+  email: { subject: string; html: string; text: string },
+  extra: { listingId: number },
+) {
+  const team = teamAlertAddress()
+  if (!team) return
+  try {
+    await payload.sendEmail({
+      to: team,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    })
+  } catch (error) {
+    await reportError(error, { source: 'place-submission.email.team', extra })
+  }
+}
+
+/**
+ * The terms' layout, issue and page labels for the form's places: as before
+ * for one place ("Half page", "Summer 2026", "Page 62, position 3"); for more,
+ * each label joined in the form's order, so the snapshot still says what was
+ * agreed ("Half page + Full page").
+ */
+export function placeTerms(
+  places: readonly PlaceRow[],
+  titles: ReadonlyMap<number, string>,
+): { layout?: string; issue?: string; page?: string } {
+  const join = (values: (string | null | undefined)[], separator: string) => {
+    const kept = values.filter((v): v is string => Boolean(v))
+    return kept.length > 0 ? kept.join(separator) : undefined
+  }
+  return {
+    layout: join(
+      places.map((p) => (isPageLayout(p.pageLayout) ? PAGE_LAYOUT_LABELS[p.pageLayout] : null)),
+      ' + ',
+    ),
+    issue: join(
+      [...new Set(places.map((p) => (p.issue !== null ? (titles.get(p.issue) ?? null) : null)))],
+      ' + ',
+    ),
+    page: join(
+      places.map((p) => p.page),
+      '; ',
+    ),
   }
 }

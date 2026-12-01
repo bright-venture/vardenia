@@ -85,6 +85,7 @@ export interface Config {
     issues: Issue;
     templates: Template;
     'listing-ranges': ListingRange;
+    'magazine-places': MagazinePlace;
     editions: Edition;
     media: Media;
     'business-users': BusinessUser;
@@ -104,6 +105,7 @@ export interface Config {
     businesses: {
       roomTypeList: 'room-types';
       roomDateList: 'room-availability';
+      magazinePlaces: 'magazine-places';
     };
     'room-types': {
       openDates: 'room-availability';
@@ -126,6 +128,7 @@ export interface Config {
     issues: IssuesSelect<false> | IssuesSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>;
+    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>;
     editions: EditionsSelect<false> | EditionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>;
@@ -700,6 +703,14 @@ export interface Business {
     x?: string | null;
     linkedin?: string | null;
   };
+  /**
+   * The places reserved in the magazine with this form, all paid on its one reference. Open a place to change its printed text or photo.
+   */
+  magazinePlaces?: {
+    docs?: (number | MagazinePlace)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   submission?: {
     /**
      * Changed only by the actions on this page (payments, accept, reject).
@@ -758,7 +769,8 @@ export interface Business {
             | 'downpayment_waived'
             | 'payment_undone'
             | 'deadline_extended'
-            | 'email_resent';
+            | 'email_resent'
+            | 'place_removed';
           at: string;
           by?: (number | null) | User;
           note?: string | null;
@@ -1373,6 +1385,79 @@ export interface Edition {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Every place a business reserved in the printed magazine through the form. A business can hold several places, in one issue or in several, all paid on its one reference. Staff can change the printed text and photo of a place here; everything else is set by the form and the payment buttons on the listing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "magazine-places".
+ */
+export interface MagazinePlace {
+  id: number;
+  label?: string | null;
+  business: number | Business;
+  issue: number | Issue;
+  governorate: 'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn';
+  city?:
+    | (
+        | 'beirut'
+        | 'dbayeh'
+        | 'broummana'
+        | 'bikfaya'
+        | 'baabda'
+        | 'hammana'
+        | 'aley'
+        | 'bassour'
+        | 'jounieh'
+        | 'harissa'
+        | 'kaslik'
+        | 'ghazir'
+        | 'tabarja'
+        | 'faqra-faraya'
+        | 'jbeil'
+        | 'batroun'
+        | 'chekka'
+        | 'koura'
+        | 'tripoli'
+        | 'zgharta'
+        | 'bsharri'
+        | 'akkar'
+        | 'deir-el-qamar'
+        | 'beiteddine'
+        | 'baakline'
+        | 'moukhtara'
+        | 'barouk'
+        | 'jiyeh'
+        | 'damour'
+        | 'zahle'
+        | 'baalbek'
+        | 'western-beqaa'
+        | 'hermel'
+        | 'chtoura'
+        | 'saghbine'
+        | 'masnaa'
+        | 'sidon'
+        | 'tyre'
+        | 'jezzine'
+      )
+    | null;
+  /**
+   * The number in the printed magazine. Empty once given back (the form was rejected, abandoned or lapsed).
+   */
+  listingNumber?: number | null;
+  releasedNumber?: number | null;
+  pageLayout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page';
+  page?: string | null;
+  price?: number | null;
+  downpaymentAmount?: number | null;
+  position?: number | null;
+  description?: string | null;
+  /**
+   * Leave empty to print the listing's main photo.
+   */
+  photo?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2011,6 +2096,10 @@ export interface PayloadLockedDocument {
         value: number | ListingRange;
       } | null)
     | ({
+        relationTo: 'magazine-places';
+        value: number | MagazinePlace;
+      } | null)
+    | ({
         relationTo: 'editions';
         value: number | Edition;
       } | null)
@@ -2253,6 +2342,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         x?: T;
         linkedin?: T;
       };
+  magazinePlaces?: T;
   submission?:
     | T
     | {
@@ -2725,6 +2815,28 @@ export interface ListingRangesSelect<T extends boolean = true> {
   from?: T;
   to?: T;
   slotSummary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "magazine-places_select".
+ */
+export interface MagazinePlacesSelect<T extends boolean = true> {
+  label?: T;
+  business?: T;
+  issue?: T;
+  governorate?: T;
+  city?: T;
+  listingNumber?: T;
+  releasedNumber?: T;
+  pageLayout?: T;
+  page?: T;
+  price?: T;
+  downpaymentAmount?: T;
+  position?: T;
+  description?: T;
+  photo?: T;
   updatedAt?: T;
   createdAt?: T;
 }

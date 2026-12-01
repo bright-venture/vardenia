@@ -1,3 +1,4 @@
+import { PAGE_LAYOUT_LABELS, isPageLayout } from '@vardenia/core'
 import type { Payload, PayloadRequest } from 'payload'
 import type { Locale } from '@vardenia/i18n'
 
@@ -9,6 +10,7 @@ import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { paymentEmail, unpaidTeamEmail, type EmailLocale } from './place-payment-email'
 import { hasLiveDownpayment, summarise, type PaymentEntry } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
+import { findPlaces, issueTitles } from './magazine-places'
 import { teamAlertAddress } from './place-submission-email'
 import { reportError } from './report'
 
@@ -221,13 +223,34 @@ export async function sendPaymentEmail(
 
       const ownerName = String(submission.ownerName ?? '')
       const price = num(payment.price, num(submission.terms?.priceAtAcceptance))
+      // The form's magazine places (1 December 2026). One place reads as
+      // before; several are listed one by one.
+      const places = await findPlaces(payload, businessId, req as PayloadRequest)
+      const titles =
+        places.length > 1 ? await issueTitles(payload, places, req as PayloadRequest) : null
       const money = summarise(submission.payments ?? [], price)
       const facts = {
         locale: emailLocaleFor(ctx.locale, ownerName),
         ownerName,
         businessName: String(b.name ?? ''),
         reference: String(submission.reference ?? ''),
-        pageNumber: pageNumberOf(b, ctx.listingNumber),
+        pageNumber:
+          places.length > 1
+            ? null
+            : places.length === 1
+              ? (places[0]!.listingNumber ?? places[0]!.releasedNumber)
+              : pageNumberOf(b, ctx.listingNumber),
+        places:
+          places.length > 1
+            ? places.map((place) => ({
+                issue: place.issue !== null ? (titles?.get(place.issue) ?? null) : null,
+                layout: isPageLayout(place.pageLayout)
+                  ? PAGE_LAYOUT_LABELS[place.pageLayout]
+                  : null,
+                page: place.page,
+                number: place.listingNumber ?? place.releasedNumber,
+              }))
+            : null,
         // The labels the owner agreed to, copied into the terms at finish.
         layout: submission.terms?.layout || null,
         issue: submission.terms?.issue || null,

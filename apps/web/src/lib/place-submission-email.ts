@@ -28,6 +28,12 @@ export interface PlaceSubmissionEmailArgs {
   governorate: string
   listingNumber: number
   issueTitle: string
+  /**
+   * Every place of the form as one line each ("All Lebanon 2026 · Half page ·
+   * Page 62, position 3 · No. 362"), when it has more than one (1 December
+   * 2026); then they replace the single number and issue rows.
+   */
+  places?: string[]
   ownerName: string
   ownerEmail: string
   ownerPhone: string
@@ -156,8 +162,12 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
       ['Reference', args.reference],
       ['Business', args.businessName],
       ['Governorate', governorateLabel(args.governorate, 'en')],
-      ['Listing number', String(args.listingNumber)],
-      ['Issue', args.issueTitle],
+      ...((args.places?.length ?? 0) > 1
+        ? (args.places ?? []).map((line, i): [string, string] => [`Place ${i + 1}`, line])
+        : ([
+            ['Listing number', String(args.listingNumber)],
+            ['Issue', args.issueTitle],
+          ] as [string, string][])),
       ['Owner', args.ownerName],
       ['Email', args.ownerEmail],
       ['Phone', args.ownerPhone],

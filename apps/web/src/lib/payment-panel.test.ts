@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { downpaymentFor } from './place-payment-rules'
 import {
+  canRemovePlace,
+  panelPlaces,
+  placeLine,
   acceptBlocked,
   beirutLocalNow,
   beirutLocalToIso,
@@ -537,5 +540,62 @@ describe('layoutWords', () => {
   it('is the label alone without slots, and null for a legacy listing', () => {
     expect(layoutWords({ id: 1, pageLayout: 'full-page', issue: 1 })).toBe('Full page')
     expect(layoutWords({ id: 1 })).toBeNull()
+  })
+})
+
+describe('magazine places on the panel', () => {
+  const doc = (status: string, places: object[], payment: object = {}) =>
+    ({
+      id: 7,
+      _status: 'draft',
+      magazinePlaces: { docs: places },
+      submission: { status, payment: { stage: 'none', price: 1000, ...payment }, payments: [] },
+    }) as never
+  const two = [
+    {
+      id: 2,
+      label: 'South 2026 · No. 12',
+      listingNumber: 12,
+      pageLayout: 'full-page',
+      position: 2,
+    },
+    {
+      id: 1,
+      label: 'All Lebanon 2026 · No. 362',
+      listingNumber: 362,
+      pageLayout: 'half-page',
+      page: 'Page 62, position 3',
+      position: 1,
+    },
+  ]
+  const staffUser = { roles: ['staff'] }
+
+  it('lists the places in the form order, each in one line', () => {
+    const places = panelPlaces(doc('pending', two))
+    expect(places.map((p) => p.id)).toEqual([1, 2])
+    expect(placeLine(places[0]!)).toBe(
+      'All Lebanon 2026 · No. 362 · Half page · Page 62, position 3',
+    )
+    expect(placeLine({ id: 3, label: 'X · No. 4', releasedNumber: 4 })).toBe(
+      'X · No. 4 · No. 4 given back',
+    )
+  })
+
+  it('offers Remove this place to staff before acceptance, only with another place left', () => {
+    const view = (d: never) => panelView(d)
+    const pending = doc('pending', two)
+    expect(canRemovePlace(view(pending), staffUser, pending)).toBe(true)
+    expect(canRemovePlace(view(pending), { roles: [] }, pending)).toBe(false)
+    const accepted = doc('accepted', two)
+    expect(canRemovePlace(view(accepted), staffUser, accepted)).toBe(false)
+    const one = doc('pending', [two[0]!])
+    expect(canRemovePlace(view(one), staffUser, one)).toBe(false)
+  })
+
+  it('offers the re-open of a lapsed form whose places gave their numbers back', () => {
+    const lapsed = doc('lapsed', [{ id: 1, releasedNumber: 362, position: 1 }])
+    expect(panelActions(panelView(lapsed), staffUser, lapsed)).toContain('extend')
+    const none = doc('lapsed', [{ id: 1, position: 1 }])
+    expect(panelActions(panelView(none), staffUser, none)).not.toContain('extend')
   })
 })

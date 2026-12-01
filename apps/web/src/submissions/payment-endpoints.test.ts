@@ -61,6 +61,7 @@ describe('payment endpoints', () => {
       '/extend-deadline',
       '/refund-sent',
       '/reject-unpaid',
+      '/remove-place',
       '/undo-money-entry',
       '/waive-downpayment',
     ])

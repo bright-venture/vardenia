@@ -18,6 +18,8 @@ export interface ReviewValues {
   termMonths?: unknown
   termsAcceptedAt?: unknown
   listingNumber?: unknown
+  /** How many magazine places the form reserved (1 December 2026); 0 for older listings. */
+  placesCount?: unknown
   rejectionReason?: unknown
   rejectedAt?: unknown
   /** How the owner said they will pay Vardenia: 'whish' or 'cash'. */
@@ -56,7 +58,12 @@ export function reviewRows(values: ReviewValues): [string, string][] {
   const price = agreedPrice(values)
   const rows: [string, string][] = [
     ['Reference', text(values.reference)],
-    ['Page number', text(values.listingNumber)],
+    typeof values.placesCount === 'number' && values.placesCount > 0
+      ? [
+          'Magazine places',
+          `${values.placesCount} ${values.placesCount === 1 ? 'place' : 'places'}, listed under Payment and review`,
+        ]
+      : ['Page number', text(values.listingNumber)],
     ['Owner', text(values.ownerName)],
     ['Email', text(values.ownerEmail)],
     ['Phone', text(values.ownerPhone)],

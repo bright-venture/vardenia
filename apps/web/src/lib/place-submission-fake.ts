@@ -128,6 +128,9 @@ export function fakePayload(initial: Record<string, Doc[]> = {}): FakePayload {
       const docs = table(collection).filter((d) => matches(d, where))
       return { docs: structuredClone(docs), totalDocs: docs.length }
     },
+    count: async ({ collection, where }: { collection: string; where?: never }) => ({
+      totalDocs: table(collection).filter((d) => matches(d, where)).length,
+    }),
     findByID: async ({ collection, id }: { collection: string; id: number }) => {
       f.log.push(`read:${collection}`)
       const doc = table(collection).find((d) => d.id === id)

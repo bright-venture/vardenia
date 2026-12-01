@@ -811,6 +811,100 @@ describe('PlaceSubmissionForm, the four steps', () => {
     })
   })
 
+  describe('step 1: more than one place', () => {
+    const addButton = () => q<HTMLButtonElement>('button[data-add-place]')
+    const rows = () => [...container.querySelectorAll('[data-place-row]')]
+
+    /** Fills the business, then adds full page 4 and quarter 7 of Keserwan. */
+    async function addTwo() {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await setValue(q('textarea[name="description"]'), 'Our rooftop')
+      await click(addButton())
+    }
+
+    it('keeps Add this place disabled until a place is complete', async () => {
+      expect(addButton().disabled).toBe(true)
+      await fillAndPick()
+      expect(addButton().disabled).toBe(false)
+    })
+
+    it('adds two places to the list, each with its text and price, and the total', async () => {
+      await addTwo()
+      expect(rows()).toHaveLength(2)
+      expect(rows()[0]!.textContent).toContain('No. 4')
+      expect(rows()[0]!.textContent).toContain('Our harbour terrace')
+      expect(rows()[1]!.textContent).toContain('No. 7')
+      expect(rows()[1]!.textContent).toContain('Our rooftop')
+      expect(q('[data-places-total]').textContent).toContain('$1,200')
+      // The size, number and text are cleared for the next place; the issue stays.
+      expect(q<HTMLSelectElement>('select[name="issue"]').value).toBe('1')
+      expect(container.querySelector('input[name="layout"]:checked')).toBeNull()
+      expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe('')
+      expect(nextButton().disabled).toBe(false)
+    })
+
+    it('no longer offers a number already chosen', async () => {
+      await addTwo()
+      await click(layoutRadio('full-page'))
+      expect(container.querySelector('button[data-number="4"]')).toBeNull()
+      expect(numberButton(5).disabled).toBe(false)
+    })
+
+    it('copies the first place text on request', async () => {
+      await addTwo()
+      await click(q('button[data-same-as-first]'))
+      expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe(
+        'Our harbour terrace',
+      )
+    })
+
+    it('removes one place and gives its number back to the picker', async () => {
+      await addTwo()
+      await click(rows()[0]!.querySelector('button')!)
+      expect(rows()).toHaveLength(1)
+      expect(rows()[0]!.textContent).toContain('No. 7')
+      await click(layoutRadio('full-page'))
+      expect(numberButton(4).disabled).toBe(false)
+    })
+
+    it('sends the first place in the top-level fields and the others in morePlaces', async () => {
+      await addTwo()
+      await pressNext()
+      const body = bodyOf(calls('/place-submissions')[0]!)
+      expect(body.data).toMatchObject({
+        issue: 1,
+        listingNumber: 4,
+        layout: 'full-page',
+        description: 'Our harbour terrace',
+        morePlaces: [
+          {
+            issue: 1,
+            governorate: 'keserwan',
+            layout: 'quarter-page',
+            listingNumber: 7,
+            description: 'Our rooftop',
+          },
+        ],
+      })
+      expect(q('[data-step]').textContent).toBe('Step 2 of 4')
+    })
+
+    it('on a refusal of the second place takes it off the list and says which', async () => {
+      await addTwo()
+      routes['/place-submissions'] = () =>
+        json({ ok: false, code: 'number-unavailable', message: 'x', place: 1 }, 409)
+      await pressNext()
+      expect(rows()).toHaveLength(1)
+      expect(rows()[0]!.textContent).toContain('No. 4')
+      expect(container.textContent).toContain(m.places.refused.replace('{n}', '2'))
+      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+    })
+  })
+
   describe('step 2: phone upload', () => {
     it('moves to step 2 and draws a QR code of the upload link', async () => {
       await toStep2()

@@ -57,6 +57,7 @@ export type PaymentAction =
   | 'waiveDownpayment'
   | 'undoMoneyEntry'
   | 'extendDeadline'
+  | 'removePlace'
 
 /**
  * Actions only an admin may take (spec item 12). The rest are for staff and
@@ -398,6 +399,13 @@ export function refusalFor(action: PaymentAction, view: SubmissionView): Refusal
             'This listing is published, so its money lines can no longer be undone.',
           )
         : null
+    case 'removePlace':
+      return s === 'awaiting_downpayment' || s === 'pending'
+        ? null
+        : wrong(
+            view,
+            'A place can be removed only while the downpayment is awaited or the form is in review, before it is accepted.',
+          )
     case 'extendDeadline':
       return s === 'awaiting_downpayment' || s === 'lapsed' || s === 'accepted'
         ? null

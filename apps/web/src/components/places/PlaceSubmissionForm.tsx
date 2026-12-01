@@ -21,12 +21,21 @@ import {
 } from '../formStyles'
 import { formatMoney, postFinish, type FinishResult } from './flow-client'
 import {
+  MAX_PLACES_PER_SUBMISSION,
+  addPlace,
+  canAddMore,
   checkSubmission,
+  chosenNumbers,
+  editorPlace,
   errorKind,
   initialFormState,
   normaliseErrors,
+  placesToSend,
+  placesTotal,
+  removePlace,
   withIssue,
   withPlace,
+  type AddedPlace,
   type FormState,
   type NumberPick,
 } from './form-model'
@@ -286,6 +295,41 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     })
   }
 
+  /**
+   * The place being chosen goes into the list of places (1 December 2026):
+   * its price as the picker shows it, for the total. The issue and its place
+   * stay for the next one; the size, number and description are cleared.
+   */
+  function addThisPlace() {
+    const offer =
+      state.layout && pick && numbers.state === 'ready'
+        ? issuesForLayout(numbers.issues, state.layout).find((i) => i.issueId === pick.issue)
+        : undefined
+    const place = editorPlace(
+      state,
+      pick,
+      offer ? { amount: offer.price, currency: offer.currency } : null,
+    )
+    if (!place || !canAddMore(state)) return
+    setState((current) => addPlace(current, place))
+    setPick(null)
+    setNumberNotice(null)
+    setErrors((current) => {
+      const next = { ...current }
+      for (const key of ['layout', 'number', 'description', 'places']) delete next[key]
+      return next
+    })
+  }
+
+  function dropPlace(index: number) {
+    setState((current) => removePlace(current, index))
+    setErrors((current) => {
+      const next = { ...current }
+      delete next.places
+      return next
+    })
+  }
+
   function message(key: string): string | null {
     const raw = errors[key]
     return raw ? t(`errors.${errorKind(raw)}`) : null
@@ -327,11 +371,13 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       return
     }
     setErrors({})
-    if (!pick) return
+    if (!pick && state.places.length === 0) return
 
     submitting.current = true
     setBusy(true)
     const mine = generation.current
+    // What was sent, in order: a refusal names a place by its index here.
+    const sent = placesToSend(state, pick)
     try {
       const result = await postSubmission({ data: checked.data, turnstileToken })
       if (!mounted.current || mine !== generation.current) return
@@ -354,9 +400,27 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         return
       }
       if (result.kind === 'number-taken' || result.kind === 'no-range') {
-        setPick(null)
         numbers.reload()
         issuePlaces.reload()
+        const refused = result.place !== undefined ? sent[result.place] : undefined
+        if (sent.length > 1 && refused && result.place !== undefined) {
+          // One place of several: it leaves the list (or the place being
+          // chosen loses its number), the others stay.
+          const n = result.place + 1
+          const index = state.places.findIndex(
+            (p) => p.issue.issueId === refused.issue.issueId && p.number === refused.number,
+          )
+          if (index >= 0) setState((current) => removePlace(current, index))
+          else setPick(null)
+          const text =
+            result.kind === 'number-taken'
+              ? t('places.refused', { n })
+              : t('places.refusedNoRange', { n })
+          setNumberNotice(text)
+          setProblem(text)
+          return
+        }
+        setPick(null)
         if (result.kind === 'number-taken') setNumberNotice(t('numbers.justTaken'))
       }
       setProblem(failure(result))
@@ -524,7 +588,13 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     photoUrl: null,
   }
 
-  const canNext = Boolean(pick) && !busy
+  const hasPlaces = state.places.length > 0
+  const canNext = (Boolean(pick) || hasPlaces) && !busy
+  // The place being chosen, complete and ready to add (null otherwise).
+  const ready = editorPlace(state, pick)
+  const full = !canAddMore(state)
+  const mineHere = chosenNumbers(state, state.issue?.issueId ?? null)
+  const total = placesTotal(state.places)
 
   /** Props shared by every text input, select and textarea. */
   const control = (key: string, hint = false) => {
@@ -565,6 +635,18 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         : t('form.allLebanon')
     return issue.title ? `${issue.title} · ${where}` : where
   }
+  /** One added place in a line: issue, its place, size and number. */
+  const placeText = (place: AddedPlace) =>
+    t('places.line', {
+      issue: place.issue.title || t('form.allLebanon'),
+      place:
+        place.issue.coverage === 'governorate'
+          ? cityLabel(place.city, locale)
+          : governorateLabel(place.governorate, locale),
+      layout: t(`form.layouts.${place.layout}`),
+      n: place.number,
+    })
+  const firstLine = (text: string) => text.trim().split(/\n/)[0] ?? ''
 
   return (
     <div
@@ -806,6 +888,8 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                   issues={issuesForLayout(numbers.issues, state.layout).map((issue) => ({
                     ...issue,
                     issueTitle: '',
+                    // A number already among this form's places is not offered again.
+                    slots: issue.slots.filter((slot) => !mineHere.includes(slot.number)),
                   }))}
                   value={pick?.number ?? null}
                   selectedIssue={pick?.issue ?? null}
@@ -842,7 +926,110 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 />
               </a>
             ) : null}
+
+            {/* What the magazine prints with this place (1 December 2026). */}
+            <div className="mt-6">
+              <label className={LABEL} htmlFor={fid('description')}>
+                {t('places.description')}
+              </label>
+              <textarea
+                {...control('description', true)}
+                rows={6}
+                maxLength={DESCRIPTION_MAX}
+                dir="auto"
+                value={state.description}
+                onChange={(e) => set({ description: e.target.value })}
+              />
+              <p id={`${fid('description')}-hint`} className={HINT}>
+                {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+              </p>
+              {errorLine('description')}
+              {hasPlaces ? (
+                <button
+                  type="button"
+                  className={`${SECONDARY_BUTTON} mt-2`}
+                  data-same-as-first
+                  onClick={() => set({ description: state.places[0]!.description })}
+                >
+                  {t('places.sameAsFirst')}
+                </button>
+              ) : null}
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2">
+              <div>
+                <button
+                  type="button"
+                  className={SECONDARY_BUTTON}
+                  data-add-place
+                  disabled={!ready || full}
+                  onClick={addThisPlace}
+                >
+                  {t('places.add')}
+                </button>
+              </div>
+              <p className={HINT}>
+                {full ? t('places.full', { max: MAX_PLACES_PER_SUBMISSION }) : t('places.addHint')}
+              </p>
+            </div>
           </fieldset>
+
+          {/* The places already added: each paid with the others on one reference. */}
+          {hasPlaces ? (
+            <section
+              aria-labelledby={fid('places-title')}
+              data-places
+              className="border-ink-100 bg-surface-raised flex flex-col gap-3 border p-4"
+            >
+              <h3 id={fid('places-title')} className={legend}>
+                {t('places.title', { count: state.places.length })}
+              </h3>
+              <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                {state.places.map((place, index) => (
+                  <li
+                    key={`${place.issue.issueId}-${place.number}`}
+                    data-place-row
+                    className="border-ink-100 flex flex-wrap items-start justify-between gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <p className="text-ink-900 text-sm font-semibold">
+                        <span className="text-ink-500">{index + 1}. </span>
+                        {placeText(place)}
+                      </p>
+                      {place.price !== null ? (
+                        <p className="text-ink-700 text-sm">
+                          {t('numbers.price', {
+                            amount: formatMoney(place.price, place.currency, locale),
+                          })}
+                        </p>
+                      ) : null}
+                      <p className="text-ink-500 text-sm" dir="auto">
+                        {firstLine(place.description) || t('places.noDescription')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={SECONDARY_BUTTON}
+                      aria-label={t('places.removeLabel', { n: index + 1 })}
+                      onClick={() => dropPlace(index)}
+                    >
+                      {t('places.remove')}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {total ? (
+                <p className="text-ink-900 text-sm font-semibold" data-places-total>
+                  {t('places.total', {
+                    count: state.places.length,
+                    amount: formatMoney(total.amount, total.currency, locale),
+                  })}
+                </p>
+              ) : null}
+              <p className={HINT}>{t('places.together')}</p>
+              {errorLine('places')}
+            </section>
+          ) : null}
 
           {/* The business */}
           <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
@@ -884,24 +1071,6 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
               </p>
               {errorLine('tagline')}
-            </div>
-
-            <div>
-              <label className={LABEL} htmlFor={fid('description')}>
-                {t('form.description')}
-              </label>
-              <textarea
-                {...control('description', true)}
-                rows={6}
-                maxLength={DESCRIPTION_MAX}
-                dir="auto"
-                value={state.description}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-              <p id={`${fid('description')}-hint`} className={HINT}>
-                {t('form.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
-              </p>
-              {errorLine('description')}
             </div>
 
             <div>
@@ -1122,13 +1291,13 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               <button
                 type="submit"
                 disabled={!canNext}
-                aria-describedby={canNext ? undefined : fid('next-needs')}
+                aria-describedby={canNext || hasPlaces ? undefined : fid('next-needs')}
                 className={PRIMARY_BUTTON}
               >
                 {busy ? t('form.sending') : t('flow.next')}
               </button>
             </div>
-            {!pick ? (
+            {!pick && !hasPlaces ? (
               <p id={fid('next-needs')} className={HINT}>
                 {t('flow.nextNeeds')}
               </p>

@@ -47,6 +47,7 @@ import {
 } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
 import { isListingNumberTaken } from './place-submission'
+import { findPlaces, takenReleasedNumbers } from './magazine-places'
 import { reportError } from './report'
 
 /**
@@ -210,6 +211,18 @@ interface Plan {
   submission?: Record<string, unknown>
   /** Top-level business fields (the page number on a re-open). */
   business?: Record<string, unknown>
+  /**
+   * The new full price, when the action changes it (a place removed). The
+   * money totals are worked out against it.
+   */
+  price?: number
+  /** Whether the write gives magazine places their numbers back (a re-open). */
+  givesPlaces?: boolean
+  /**
+   * Run inside the transaction after the claimed write succeeded (removing a
+   * place's row), so a refused or lost write never leaves it half done.
+   */
+  inTransaction?: () => Promise<void>
   history: { step: HistoryStep; note?: string }[]
   events?: PaymentEvent[]
   /** Run after the commit, never throws into the action (the plain rejection email). */
@@ -280,10 +293,10 @@ async function runAction(
 
       const decided = await plan({ payload, req: req as PayloadRequest, business, view, now, by })
       if (isRefusal(decided)) return decided
-      givesNumber = decided.business?.listingNumber !== undefined
+      givesNumber = decided.business?.listingNumber !== undefined || decided.givesPlaces === true
 
       const entries = decided.entries ?? [...view.entries]
-      const money = summarise(entries, view.price)
+      const money = summarise(entries, decided.price ?? view.price)
       const status = decided.status ?? (view.status as SubmissionStatus)
       const stage = decided.stage ?? view.stage
       const history: EngineHistory = { entries: decided.history, by }
@@ -306,6 +319,7 @@ async function runAction(
             ...(decided.entries ? { payments: entries } : {}),
             payment: {
               ...decided.payment,
+              ...(decided.price !== undefined ? { price: decided.price } : {}),
               stage,
               received: money.received,
               refunded: money.refunded,
@@ -335,6 +349,7 @@ async function runAction(
           'This submission changed while you were looking at it. Reload and check it.',
         )
       }
+      if (decided.inTransaction) await decided.inTransaction()
       const listingNumber =
         typeof business.listingNumber === 'number' ? business.listingNumber : null
       return { decided, status, stage, money, listingNumber }
@@ -955,6 +970,49 @@ export async function extendDeadline(
       return refuse('wrong-state', 'The downpayment deadline runs only while it is awaited.')
     }
 
+    // Re-open a lapsed submission made with magazine places (1 December
+    // 2026): every place gets its number back (hooks/syncMagazinePlaces), if
+    // nobody took one since.
+    const places = await findPlaces(ctx.payload, ctx.business.id, ctx.req)
+    if (places.length > 0) {
+      if (!places.some((place) => place.releasedNumber !== null)) {
+        return refuse(
+          'number-taken',
+          'This submission no longer has page numbers to give back. The owner must send a new form.',
+        )
+      }
+      const taken = await takenReleasedNumbers(ctx.payload, ctx.business.id, ctx.req)
+      if (taken.length > 0) {
+        return refuse(
+          'number-taken',
+          `${taken.length === 1 ? 'Number' : 'Numbers'} ${taken.join(', ')} ${taken.length === 1 ? 'was' : 'were'} taken by another business since. The owner must send a new form.`,
+        )
+      }
+      const due = addDays(ctx.now, days).toISOString()
+      const numbers = places
+        .map((place) => place.releasedNumber)
+        .filter((n): n is number => n !== null)
+      return {
+        status: 'awaiting_downpayment',
+        stage: hasLiveDownpayment(ctx.view.entries) ? ctx.view.stage : 'none',
+        givesPlaces: true,
+        payment: {
+          downpaymentDueAt: due,
+          downpaymentReminderSentAt: ctx.now.toISOString(),
+          submittedEmailSentAt: null,
+          lapsedEmailSentAt: null,
+          lapsedListingNumber: null,
+        },
+        history: [
+          {
+            step: 'deadline_extended',
+            note: `Re-opened with ${numbers.length === 1 ? 'number' : 'numbers'} ${numbers.join(', ')}: downpayment now due ${dayLabel(due)}. ${reason}`,
+          },
+        ],
+        events: ['E1'],
+      }
+    }
+
     // Re-open a lapsed submission: its old number, if nobody took it since.
     const number = p.lapsedListingNumber
     const issue = idOf(ctx.business.issue)
@@ -1008,6 +1066,76 @@ export async function extendDeadline(
         },
       ],
       events: ['E1'],
+    }
+  })
+}
+
+/**
+ * Remove one magazine place from a form (staff, reason; 1 December 2026):
+ * staff do not accept one place of several (its content, or the number is
+ * wanted elsewhere) and keep the others. Only before acceptance, while the
+ * downpayment is awaited or the form is in review, and never the last place:
+ * a form with nothing left is rejected instead.
+ *
+ * The place's row goes (its number is free at once) and its price and
+ * downpayment come off the form's total, in the same transaction as the
+ * history line. Refused when the money already received is more than the new
+ * total: that needs a refund, which is the Reject path. The owner is not
+ * emailed: staff tell them, and the next payment email shows the new total.
+ */
+export async function removePlace(args: ActionArgs & { placeId?: unknown; reason?: unknown }) {
+  const denied = roleRefusal(args.actor, 'removePlace')
+  if (denied) return denied
+  const reason = parseReason(args.reason)
+  if (isRefusal(reason)) return fail(reason)
+  const placeId = Number(args.placeId)
+  if (!Number.isInteger(placeId) || placeId <= 0) {
+    return fail(refuse('bad-input', 'Choose the place to remove.'))
+  }
+  return runAction({ ...args, action: 'removePlace' }, async (ctx) => {
+    const places = await findPlaces(ctx.payload, ctx.business.id, ctx.req)
+    const target = places.find((place) => place.id === placeId)
+    if (!target) return refuse('not-found', "That place is not one of this form's places.")
+    if (places.length < 2) {
+      return refuse('wrong-state', 'This is the only place of the form. Reject the form instead.')
+    }
+    const placePrice = toCents(target.price ?? 0)
+    const newPrice = toCents(ctx.view.price) - placePrice
+    const oldDown = toCents(Number(ctx.business.submission?.payment?.downpaymentAmount ?? 0))
+    const newDown = Math.max(0, oldDown - toCents(target.downpaymentAmount ?? 0))
+    const received = toCents(summarise(ctx.view.entries, ctx.view.price).received)
+    if (newPrice <= 0) {
+      return refuse(
+        'no-price',
+        'Removing this place would leave nothing to pay. Reject the form instead.',
+      )
+    }
+    if (received > newPrice) {
+      return refuse(
+        'wrong-state',
+        `The owner already paid ${formatMoney(received / 100)}, more than the ${formatMoney(newPrice / 100)} left without this place. Reject the form and refund instead.`,
+      )
+    }
+    const what = `${target.page ?? 'Place'}${target.listingNumber !== null ? `, No. ${target.listingNumber}` : ''}`
+    return {
+      price: newPrice / 100,
+      payment: { downpaymentAmount: newDown / 100 },
+      history: [
+        {
+          step: 'place_removed',
+          note: `${what} (${formatMoney(placePrice / 100)}) removed, total now ${formatMoney(newPrice / 100)}. ${reason}`,
+        },
+      ],
+      inTransaction: async () => {
+        await ctx.payload.delete({
+          collection: 'magazine-places',
+          id: placeId,
+          depth: 0,
+          overrideAccess: true,
+          req: ctx.req,
+        } as never)
+      },
+      answer: { removedPlace: placeId, price: newPrice / 100 },
     }
   })
 }

@@ -1119,7 +1119,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "Ce numéro fait déjà partie de vos emplacements."
     },
     "upload": {
       "title": "Send your photos",
@@ -1182,6 +1183,23 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "Vos emplacements ({count})",
+      "description": "Description de cet emplacement (imprimée dans le magazine)",
+      "descriptionHint": "Imprimée avec cet emplacement, sous le nom de votre établissement.",
+      "sameAsFirst": "Identique à mon premier emplacement",
+      "add": "Ajouter cet emplacement",
+      "addHint": "Vous pouvez réserver plusieurs emplacements, dans un numéro ou dans plusieurs. Ajoutez celui-ci, puis choisissez le suivant ci-dessus.",
+      "full": "Un formulaire peut contenir jusqu’à {max} emplacements.",
+      "line": "{issue} · {place} · {layout} · N° {n}",
+      "noDescription": "Aucune description pour cet emplacement.",
+      "remove": "Retirer",
+      "removeLabel": "Retirer l’emplacement {n}",
+      "total": "Total pour {count} emplacements : {amount} par an",
+      "together": "Tous vos emplacements sont payés ensemble, sous une seule référence.",
+      "refused": "L’emplacement {n} vient d’être pris et a été retiré de votre liste. Veuillez en choisir un autre.",
+      "refusedNoRange": "L’emplacement {n} n’est plus ouvert dans ce numéro et a été retiré de votre liste."
     }
   },
   "partnerDetails": {

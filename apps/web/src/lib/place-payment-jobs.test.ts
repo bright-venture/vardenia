@@ -341,13 +341,16 @@ describe('(e) E8 sweep: published, never emailed', () => {
     })
   })
 
+  /** The E8 sweep's list query (the others are the payment steps and their emails). */
+  const isSweep = (args: unknown) =>
+    JSON.stringify((args as { where?: unknown }).where ?? {}).includes('publishedEmailSentAt')
+
   it('one listing throwing does not stop the others, nor the payment steps before it', async () => {
     world(published(1), awaiting(3))
     const find = f.payload.find.bind(f.payload)
-    let calls = 0
     f.payload.find = (async (args: never) => {
       const out = await find(args)
-      return calls++ === 1 ? { ...out, docs: [null, ...out.docs] } : out
+      return isSweep(args) ? { ...out, docs: [null, ...out.docs] } : out
     }) as never
     expect(await run(ms(PUBLISHED_AT, DAY))).toEqual({
       ...ZERO,
@@ -361,9 +364,8 @@ describe('(e) E8 sweep: published, never emailed', () => {
   it('a failed sweep query is reported and counted, and keeps the payment steps', async () => {
     world(awaiting(3))
     const find = f.payload.find.bind(f.payload)
-    let calls = 0
     f.payload.find = (async (args: never) => {
-      if (calls++ === 1) throw new Error('db down')
+      if (isSweep(args)) throw new Error('db down')
       return find(args)
     }) as never
     expect(await run(DOWN_DUE)).toEqual({ ...ZERO, lapsed: 1, failed: 1 })
