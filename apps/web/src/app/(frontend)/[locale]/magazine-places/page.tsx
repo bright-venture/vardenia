@@ -24,6 +24,7 @@ import { ButtonLink } from '../../../../components/ui'
 
 interface Props {
   params: Promise<{ locale: string }>
+  searchParams: Promise<{ view?: string }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t('title'), robots: { index: false, follow: false } }
 }
 
-export default async function MagazinePlacesPage({ params }: Props) {
+export default async function MagazinePlacesPage({ params, searchParams }: Props) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
@@ -61,6 +62,18 @@ export default async function MagazinePlacesPage({ params }: Props) {
       {tNav('moreInfo')}
     </ButtonLink>
   )
+
+  if (locale === 'en' && (await searchParams).view === 'sales') {
+    return (
+      <main className={styles.sales}>
+        <header className={styles.salesTitle}>
+          <h1>{t('title')}</h1>
+          <p>Choose a page, build the listing, then add the owner’s details.</p>
+        </header>
+        <PlaceSubmissionForm locale={locale} salesView />
+      </main>
+    )
+  }
 
   return (
     <main className={locale === 'en' ? styles.page : undefined}>

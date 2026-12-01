@@ -12,11 +12,13 @@ export function ListingCard({
   layout,
   business,
   highlighted,
+  draftPhotoLabel,
   labels,
 }: {
   number: number
   layout: PageLayout
   business: MagazineBusiness | undefined
+  draftPhotoLabel?: string
   highlighted: boolean
   labels: MagazineLabels
 }) {
@@ -48,8 +50,17 @@ export function ListingCard({
       data-photo
     />
   ) : (
-    <div data-photo-placeholder className="bg-ink-100 h-full w-full" aria-hidden />
+    <div
+      data-photo-placeholder
+      className="bg-ink-100 text-ink-700 grid h-full w-full place-items-center"
+      aria-hidden
+    >
+      {draftPhotoLabel && <span style={{ fontSize: u(style.body) }}>{draftPhotoLabel}</span>}
+    </div>
   )
+  const contact = draftPhotoLabel
+    ? [business.address, business.phone, business.hours].filter(Boolean)
+    : []
   const wide = style.kind === 'wide'
   return (
     <article
@@ -87,6 +98,16 @@ export function ListingCard({
             {description}
           </p>
         ) : null}
+        {contact.length > 0 && (
+          <p className="text-ink-500 mt-auto" style={clampStyle(2)}>
+            {contact.map((part, i) => (
+              <span key={i}>
+                {i > 0 && ' · '}
+                {part === business.phone ? <bdi dir="ltr">{part}</bdi> : part}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
       {highlighted ? <YouBadge labels={labels} /> : null}
     </article>

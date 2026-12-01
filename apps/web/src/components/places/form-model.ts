@@ -34,6 +34,7 @@ export interface AddedPlace {
   layout: PageLayout
   number: number
   description: string
+  requestDescription?: boolean
   /** The layout's price in this block when added; null when the picker had none. */
   price: number | null
   currency: string
@@ -59,6 +60,7 @@ export interface FormState {
   name: string
   tagline: string
   description: string
+  requestDescription: boolean
   kind: string
   governorate: string
   city: string
@@ -87,6 +89,7 @@ export function initialFormState(): FormState {
     name: '',
     tagline: '',
     description: '',
+    requestDescription: false,
     kind: '',
     governorate: '',
     city: '',
@@ -150,7 +153,8 @@ export function editorPlace(
     city: byCity ? state.city : '',
     layout: state.layout,
     number: pick.number,
-    description: state.description,
+    description: state.requestDescription ? '' : state.description,
+    ...(state.requestDescription && { requestDescription: true }),
     price: price?.amount ?? null,
     currency: price?.currency ?? '',
   }
@@ -177,7 +181,13 @@ export const canAddMore = (state: FormState) => state.places.length < MAX_PLACES
 export function addPlace(state: FormState, place: AddedPlace | null): FormState {
   if (!place || !canAddMore(state)) return state
   if (state.places.some((p) => samePlace(p, place.issue.issueId, place.number))) return state
-  return { ...state, places: [...state.places, place], layout: null, description: '' }
+  return {
+    ...state,
+    places: [...state.places, place],
+    layout: null,
+    description: '',
+    requestDescription: false,
+  }
 }
 
 /** A place taken off the list (the owner's Remove, or a refusal from the server). */
@@ -219,7 +229,9 @@ function placeData(place: AddedPlace): Record<string, unknown> {
     ...(place.issue.coverage === 'governorate' && place.city ? { city: place.city } : {}),
     layout: place.layout,
     listingNumber: place.number,
-    description: place.description,
+    ...(place.requestDescription
+      ? { requestDescription: true }
+      : { description: place.description }),
   }
 }
 
@@ -242,7 +254,9 @@ export function buildSubmission(
   const data: Record<string, unknown> = {
     name: state.name,
     tagline: state.tagline,
-    description: first ? first.description : state.description,
+    ...((first ?? state).requestDescription
+      ? { requestDescription: true }
+      : { description: (first ?? state).description }),
     kind: state.kind,
     governorate: first ? first.governorate : state.governorate,
     // Only an issue for one governorate asks for the city.

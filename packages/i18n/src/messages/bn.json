@@ -1048,6 +1048,7 @@
       "tagline": "Short line",
       "taglineHint": "One sentence shown under the name.",
       "description": "Description",
+      "requestDescription": "আমি চাই ভার্দেনিয়া আমার ব্যবসার বিবরণ লিখুক",
       "descriptionHint": "Plain text. What makes your place worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",

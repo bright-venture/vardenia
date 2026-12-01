@@ -604,6 +604,16 @@ describe('startPlaceSubmission', () => {
     }
   })
 
+  it('records a private editorial request and leaves the printable description empty', async () => {
+    const s = stub()
+    await startPlaceSubmission({ payload: s, input: input({ requestDescription: true }) })
+    const [listing] = created(s, 'businesses')
+    expect(listing.data.description).toBeUndefined()
+    expect(listing.context.placeSubmissionHistory.entries).toEqual([
+      { step: 'incomplete', note: 'The business asked Vardenia to write its listing description.' },
+    ])
+  })
+
   it('leaves the tier to its default (silver): it is never set', async () => {
     const s = stub()
     await startPlaceSubmission({

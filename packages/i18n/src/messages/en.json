@@ -1048,6 +1048,7 @@
       "tagline": "Short line",
       "taglineHint": "Shown under the name.",
       "description": "Description",
+      "requestDescription": "Have Vardenia write my listing description",
       "descriptionHint": "What makes it worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",

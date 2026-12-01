@@ -96,16 +96,6 @@
   }
 }
 /*
- * The Business menu needs the width of a laptop: below it the four titles push
- * the logo off centre in French and Spanish. Its pages stay in the footer's For
- * business column, and the phone menu has its own fold.
- */
-@media (max-width: 1199px) {
-  .vd-header .vd-nav-business {
-    display: none;
-  }
-}
-/*
  * Every page's header as on the home page (25 November 2026, the owner's
  * choice): the wordmark at the start, the menu centred, the tools at the end.
  * It used to be the menu at the start and the wordmark centred everywhere but
@@ -508,6 +498,10 @@
   align-items: flex-start;
   text-align: start;
 }
+.vd-auth[data-entry='sign-in'] .vd-auth-heading {
+  align-items: center;
+  text-align: center;
+}
 .vd-auth-card input:not([type='checkbox']) {
   min-height: 48px;
   border-radius: 6px; /* house corner, 29 Nov 2026 */
@@ -610,15 +604,50 @@
   .vd-header-tools {
     gap: 10px;
   }
-  .vd-header-tools .vd-account-link {
-    display: none;
-  }
   .vd-header nav.vd-desktop-nav {
     gap: 2px;
   }
   .vd-auth-card {
     padding: 45px 10%;
   }
+}
+/* Tablets keep all four menus and the account action within reach. */
+@media (min-width: 701px) and (max-width: 1199px) {
+  .vd-header-inner {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    padding-inline: clamp(12px, 2vw, 24px);
+  }
+  .vd-header .vd-brand {
+    grid-column: 1;
+    justify-self: start;
+    font-size: clamp(21px, 2.5vw, 29px);
+  }
+  .vd-header nav.vd-desktop-nav {
+    grid-column: 2;
+    justify-content: center;
+    gap: 0;
+  }
+  .vd-header .vd-desktop-nav > details > summary { padding-inline: 6px; }
+  .vd-header .vd-header-tools { gap: 6px; }
+  .vd-header .vd-account-link a:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 701px) and (max-width: 899px) {
+  .vd-header-inner {
+    height: auto;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    row-gap: 0;
+    padding-block-start: 4px;
+  }
+  .vd-header .vd-header-tools { grid-column: 2; min-height: 44px; }
+  .vd-header nav.vd-desktop-nav { grid-column: 1 / -1; grid-row: 2; }
+  .vd-header .vd-desktop-nav > details > summary { min-height: 44px; }
 }
 @media (max-width: 700px) {
   .vd-public {

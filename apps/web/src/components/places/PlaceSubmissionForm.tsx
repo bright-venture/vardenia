@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
-import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
+import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
@@ -40,6 +40,7 @@ import {
   type FormState,
   type NumberPick,
 } from './form-model'
+import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
 import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
@@ -119,7 +120,16 @@ const LAST = 6
 /** The sections that need an answer before Next: issue and region, size, page. */
 const NUMBER_PART = 2
 
-export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
+export function PlaceSubmissionForm({
+  locale,
+  salesView = false,
+}: {
+  locale: Locale
+  salesView?: boolean
+}) {
+  const stages = salesView ? [0, 0, 0, 1, 1, 2, 2] : [0, 1, 2, 3, 4, 5, 6]
+  const lastStage = stages[LAST]!
+  const numberStage = stages[NUMBER_PART]!
   const t = useTranslations('magazinePlaces')
   const ids = useId()
   const fid = (key: string) => `${ids}-${key}`
@@ -178,6 +188,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     )
     if (!stillFree) {
       setPick(null)
+      setPart(numberStage)
       setNumberNotice(t('numbers.justTaken'))
     }
   }
@@ -375,13 +386,14 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   function showFieldErrors(fieldErrors: Record<string, string>) {
     setErrors(fieldErrors)
     setProblem(t('errors.check'))
-    for (const field of formRef.current?.querySelectorAll<HTMLElement>('[name], [data-number]') ??
-      []) {
+    for (const field of formRef.current?.querySelectorAll<HTMLElement>(
+      '[name], [data-number], [data-number-select]',
+    ) ?? []) {
       const key = field.getAttribute('name') ?? 'number'
       if (!fieldErrors[key]) continue
       const section = field.closest<HTMLElement>('[data-part]')
       if (section) {
-        setPart(Number(section.dataset.part))
+        setPart(stages[Number(section.dataset.part)]!)
         break
       }
     }
@@ -391,6 +403,10 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   async function next(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
+    if (salesView && part < lastStage) {
+      if (part !== numberStage || pick || hasPlaces) goToPart(part + 1)
+      return
+    }
     setProblem(null)
 
     const checked = checkSubmission(state, pick, locale)
@@ -428,7 +444,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       }
       if (result.kind === 'number-taken' || result.kind === 'no-range') {
         setPick(null)
-        setPart(NUMBER_PART)
+        setPart(numberStage)
         numbers.reload()
         issuePlaces.reload()
         const refused = result.place !== undefined ? sent[result.place] : undefined
@@ -516,6 +532,19 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
 
   /** Moves between the sections of step 1, back to the top of the form. */
   function goToPart(to: number) {
+    if (salesView && part === stages[3] && to > part) {
+      const checked = checkSubmission(state, pick, locale)
+      if (!checked.ok) {
+        const listingFields = ['name', 'description', 'kind', 'address']
+        const errors = Object.fromEntries(
+          Object.entries(checked.errors).filter(([key]) => listingFields.includes(key)),
+        )
+        if (Object.keys(errors).length) {
+          showFieldErrors(errors)
+          return
+        }
+      }
+    }
     setPart(to)
     setProblem(null)
     const reduce =
@@ -608,29 +637,14 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     )
   }
 
-  // The owner's business as typed so far, placed on the picked number in the
-  // preview. No photos yet: they come from the phone in step 2.
-  const draft = {
-    number: pick?.number ?? 0,
-    name: state.name.trim(),
-    tagline: state.tagline.trim(),
-    category: categoryOfKind(state.kind) ?? '',
-    governorate: state.governorate,
-    address: state.address.trim(),
-    hours: '',
-    phone: state.publicPhone.trim(),
-    description: state.description.trim(),
-    photoUrl: null,
-  }
-
   const hasPlaces = state.places.length > 0
   const canNext = (Boolean(pick) || hasPlaces) && !busy
   // The place being chosen, complete and ready to add (null otherwise).
   const ready = editorPlace(state, pick)
+  const previewPlace = ready ?? state.places.at(-1)
   const full = !canAddMore(state)
   const mineHere = chosenNumbers(state, state.issue?.issueId ?? null)
   const total = placesTotal(state.places)
-  const canNext = Boolean(pick) && !busy
 
   /** Props shared by every text input, select and textarea. */
   const control = (key: string, hint = false) => {
@@ -690,6 +704,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     <div
       data-place-form
       data-listing-editor
+      data-sales={salesView || undefined}
       dir={dir}
       lang={locale}
       className="mt-4 flex flex-col gap-8"
@@ -700,18 +715,21 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           numbered mark on one line, done ones ticked and reachable again. */}
       <nav
         className="vd-place-stepper"
-        aria-label={t('flow.progress', { n: part + 1, total: LAST + 1 })}
+        aria-label={t('flow.progress', { n: part + 1, total: lastStage + 1 })}
       >
         <ol>
-          {[
-            t('form.magazineLegend'),
-            t('form.layoutLegend'),
-            t('numbers.legend'),
-            t('form.businessLegend'),
-            t('form.locationLegend'),
-            t('form.detailsLegend'),
-            t('form.ownerLegend'),
-          ].map((title, i) => (
+          {(salesView
+            ? ['Placement', 'Listing', 'Contact & payment']
+            : [
+                t('form.magazineLegend'),
+                t('form.layoutLegend'),
+                t('numbers.legend'),
+                t('form.businessLegend'),
+                t('form.locationLegend'),
+                t('form.detailsLegend'),
+                t('form.ownerLegend'),
+              ]
+          ).map((title, i) => (
             <li key={title} data-state={i < part ? 'done' : i === part ? 'current' : 'todo'}>
               <button
                 type="button"
@@ -727,14 +745,18 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
             </li>
           ))}
         </ol>
-        <p data-step={1}>{t('flow.progress', { n: part + 1, total: LAST + 1 })}</p>
+        <p data-step={1}>{t('flow.progress', { n: part + 1, total: lastStage + 1 })}</p>
       </nav>
 
       <form ref={formRef} onSubmit={next} noValidate aria-busy={busy}>
-        <p className="text-ink-700 text-sm" data-form-intro hidden={part !== 0}>
+        <p
+          className="text-ink-700 text-sm"
+          data-form-intro
+          hidden={salesView || part !== stages[0]}
+        >
           {t('form.intro')}
         </p>
-        {locale === 'en' && (
+        {locale === 'en' && !salesView && (
           <p hidden data-desktop-intro>
             Choose your place in the magazine, then fill in your page. In the next step, scan the
             code with your phone to send your logo and main photo.
@@ -746,7 +768,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               template is fixed and never shown or changed here. */}
           <fieldset
             data-part={0}
-            hidden={part !== 0}
+            hidden={part !== stages[0]}
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
           >
             <legend className={`${legend} mb-1`}>{t('form.magazineLegend')}</legend>
@@ -886,7 +908,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* How much of the magazine: plain radios with the price, once the place is chosen. */}
           <fieldset
             data-part={1}
-            hidden={part !== 1}
+            hidden={part !== stages[1] || (salesView && !placeValue)}
             className="m-0 min-w-0 border-0 p-0"
             aria-describedby={message('layout') ? `${fid('layout')}-error` : undefined}
           >
@@ -935,7 +957,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* The number */}
           <fieldset
             data-part={2}
-            hidden={part !== 2}
+            hidden={part !== stages[2] || (salesView && !state.layout)}
             className="m-0 min-w-0 border-0 p-0"
             aria-describedby={`${fid('number')}-hint${message('number') ? ` ${fid('number')}-error` : ''}`}
           >
@@ -978,6 +1000,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 <p className="text-ink-500 text-sm">{t('numbers.chooseLayout')}</p>
               ) : (
                 <NumberPicker
+                  compact={salesView}
                   // The issue is chosen above, in the page language: the
                   // picker does not repeat its title.
                   issues={issuesForLayout(numbers.issues, state.layout).map((issue) => ({
@@ -1000,55 +1023,52 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 {message('number')}
               </p>
             ) : null}
-            {state.issue ? (
-              <a
-                href={`/${locale}/magazine-places/view?issue=${state.issue.issueId}${pick ? `&number=${pick.number}` : ''}`}
-                target="_blank"
-                rel="noopener"
-                data-see-magazine
-                className="border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 hover:bg-surface-sunken focus-visible:outline-gold-300 group mt-4 flex min-h-11 items-center gap-3 border px-4 py-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <BookOpen aria-hidden className="text-gold-700 size-5 shrink-0" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-medium">
-                    {pick ? t('form.seeMagazinePage') : t('form.seeMagazine')}
-                  </span>
-                  <span className="text-ink-500 text-xs">{t('form.seeMagazineHint')}</span>
-                </span>
-                <ArrowUpRight
-                  aria-hidden
-                  className="text-ink-500 size-4 shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100"
-                />
-              </a>
-            ) : null}
-
             {/* What the magazine prints with this place (1 December 2026). */}
             <div className="mt-6">
-              <label className={LABEL} htmlFor={fid('description')}>
-                {t('places.description')}
+              <label className="text-ink-900 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="requestDescription"
+                  checked={state.requestDescription}
+                  onChange={(e) => set({ requestDescription: e.target.checked })}
+                  className="accent-cedar-900 size-4 shrink-0"
+                />
+                {t('form.requestDescription')}
               </label>
-              <textarea
-                {...control('description', true)}
-                rows={6}
-                maxLength={DESCRIPTION_MAX}
-                dir="auto"
-                value={state.description}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-              <p id={`${fid('description')}-hint`} className={HINT}>
-                {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
-              </p>
-              {errorLine('description')}
-              {hasPlaces ? (
-                <button
-                  type="button"
-                  className={`${SECONDARY_BUTTON} mt-2`}
-                  data-same-as-first
-                  onClick={() => set({ description: state.places[0]!.description })}
-                >
-                  {t('places.sameAsFirst')}
-                </button>
-              ) : null}
+              {!state.requestDescription && (
+                <>
+                  <label className={LABEL} htmlFor={fid('description')}>
+                    {t('places.description')}
+                  </label>
+                  <textarea
+                    {...control('description', true)}
+                    rows={6}
+                    maxLength={DESCRIPTION_MAX}
+                    dir="auto"
+                    value={state.description}
+                    onChange={(e) => set({ description: e.target.value })}
+                  />
+                  <p id={`${fid('description')}-hint`} className={HINT}>
+                    {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+                  </p>
+                  {errorLine('description')}
+                  {hasPlaces ? (
+                    <button
+                      type="button"
+                      className={`${SECONDARY_BUTTON} mt-2`}
+                      data-same-as-first
+                      onClick={() =>
+                        set({
+                          description: state.places[0]!.description,
+                          requestDescription: Boolean(state.places[0]!.requestDescription),
+                        })
+                      }
+                    >
+                      {t('places.sameAsFirst')}
+                    </button>
+                  ) : null}
+                </>
+              )}
             </div>
 
             <div className="mt-4 flex flex-col gap-2">
@@ -1100,7 +1120,9 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                         </p>
                       ) : null}
                       <p className="text-ink-500 text-sm" dir="auto">
-                        {firstLine(place.description) || t('places.noDescription')}
+                        {place.requestDescription
+                          ? t('form.requestDescription')
+                          : firstLine(place.description) || t('places.noDescription')}
                       </p>
                     </div>
                     <button
@@ -1130,7 +1152,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* The business */}
           <fieldset
             data-part={3}
-            hidden={part !== 3}
+            hidden={part !== stages[3]}
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
           >
             <legend className={`${legend} mb-1`}>{t('form.businessLegend')}</legend>
@@ -1155,23 +1177,25 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               {errorLine('name')}
             </div>
 
-            <div>
-              <label className={LABEL} htmlFor={fid('tagline')}>
-                {t('form.tagline')}
-              </label>
-              <input
-                {...control('tagline', true)}
-                type="text"
-                maxLength={TAGLINE_MAX}
-                dir="auto"
-                value={state.tagline}
-                onChange={(e) => set({ tagline: e.target.value })}
-              />
-              <p id={`${fid('tagline')}-hint`} className={HINT}>
-                {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
-              </p>
-              {errorLine('tagline')}
-            </div>
+            {!salesView && (
+              <div>
+                <label className={LABEL} htmlFor={fid('tagline')}>
+                  {t('form.tagline')}
+                </label>
+                <input
+                  {...control('tagline', true)}
+                  type="text"
+                  maxLength={TAGLINE_MAX}
+                  dir="auto"
+                  value={state.tagline}
+                  onChange={(e) => set({ tagline: e.target.value })}
+                />
+                <p id={`${fid('tagline')}-hint`} className={HINT}>
+                  {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
+                </p>
+                {errorLine('tagline')}
+              </div>
+            )}
 
             <div>
               <label className={LABEL} htmlFor={fid('kind')}>
@@ -1201,7 +1225,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* Where */}
           <fieldset
             data-part={4}
-            hidden={part !== 4}
+            hidden={part !== stages[4]}
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
           >
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
@@ -1227,7 +1251,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* Details */}
           <fieldset
             data-part={5}
-            hidden={part !== 5}
+            hidden={part !== stages[5]}
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
           >
             <legend className={`${legend} mb-1`}>{t('form.detailsLegend')}</legend>
@@ -1328,7 +1352,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           {/* The owner */}
           <fieldset
             data-part={6}
-            hidden={part !== 6}
+            hidden={part !== stages[6]}
             className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
           >
             <legend className={legend}>{t('form.ownerLegend')}</legend>
@@ -1406,14 +1430,14 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                   {t('form.back')}
                 </button>
               ) : null}
-              {part < LAST ? (
+              {part < lastStage ? (
                 <button
                   type="button"
                   className={PRIMARY_BUTTON}
                   disabled={
-                    (part === 0 && !placeValue) ||
-                    (part === 1 && !state.layout) ||
-                    (part === NUMBER_PART && !pick)
+                    (part === 0 && !placeValue && !hasPlaces) ||
+                    (part === stages[1] && !state.layout && !hasPlaces) ||
+                    (part === numberStage && !pick && !hasPlaces)
                   }
                   onClick={() => goToPart(part + 1)}
                 >
@@ -1430,7 +1454,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 </button>
               )}
             </div>
-            {part === NUMBER_PART && !pick && !hasPlaces ? (
+            {part === numberStage && !pick && !hasPlaces && (!salesView || state.layout) ? (
               <p id={fid('next-needs')} className={HINT}>
                 {t('flow.nextNeeds')}
               </p>
@@ -1438,6 +1462,43 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           </div>
         </fieldset>
       </form>
+      {salesView && (
+        <aside data-live-preview aria-labelledby={fid('preview-title')}>
+          <div data-preview-heading>
+            <h2 id={fid('preview-title')}>Page preview</h2>
+            {previewPlace && <span>{previewPlace.issue.title}</span>}
+          </div>
+          {previewPlace ? (
+            <IssuePagePreview
+              issueId={previewPlace.issue.issueId}
+              number={previewPlace.number}
+              locale={locale}
+              draft={{
+                number: previewPlace.number,
+                name: state.name.trim(),
+                tagline: '',
+                category: '',
+                governorate: previewPlace.governorate,
+                address: state.address.trim(),
+                hours: '',
+                phone: state.publicPhone.trim(),
+                description: previewPlace.description.trim(),
+                photoUrl: null,
+              }}
+            />
+          ) : (
+            <figure data-cover-sample>
+              <img
+                src="/magazine-pages/all-lebanon/001.webp"
+                width={925}
+                height={1313}
+                alt="All Lebanon magazine cover"
+              />
+              <figcaption>Choose a size and an available page to see your listing here.</figcaption>
+            </figure>
+          )}
+        </aside>
+      )}
     </div>
   )
 }
