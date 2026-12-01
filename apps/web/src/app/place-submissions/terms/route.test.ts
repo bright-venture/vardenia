@@ -59,6 +59,7 @@ describe('GET /place-submissions/terms', () => {
       downpaymentPercent: 50,
       downpaymentAmount: 500,
       downpaymentDeadlineHours: 168,
+      downpaymentDeadlineDays: 7,
       balanceDeadlineDays: 30,
       holdMinutes: 30,
     })

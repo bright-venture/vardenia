@@ -47,6 +47,10 @@ export const GET = withRateLimit(async (request?: Request) => {
       downpaymentAmount:
         draft?.downpaymentAmount ?? downpaymentFor(price, settings.downpaymentPercent),
       downpaymentDeadlineHours: settings.downpaymentDeadlineHours,
+      // The same in days, for a page loaded before the switch to hours (1
+      // December 2026): it reads only this, and without it says "We could not
+      // load the price" until reloaded.
+      downpaymentDeadlineDays: settings.downpaymentDeadlineHours / 24,
       balanceDeadlineDays: settings.balanceDeadlineDays,
       // The form's own idle reset follows the hold (1 December 2026).
       holdMinutes: settings.holdMinutes,
