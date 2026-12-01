@@ -1210,16 +1210,27 @@
       "descriptionHint": "Imprimée avec cet emplacement, sous le nom de votre établissement.",
       "sameAsFirst": "Identique à mon premier emplacement",
       "add": "Ajouter cet emplacement",
-      "addHint": "Vous pouvez réserver plusieurs emplacements, dans un numéro ou dans plusieurs. Ajoutez celui-ci, puis choisissez le suivant ci-dessus.",
+      "addHint": "Vous pouvez réserver plusieurs emplacements, dans un numéro ou dans plusieurs. Ajoutez celui-ci, puis choisissez le suivant.",
       "full": "Un formulaire peut contenir jusqu’à {max} emplacements.",
       "line": "{issue} · {place} · {layout} · N° {n}",
       "noDescription": "Aucune description pour cet emplacement.",
       "remove": "Retirer",
       "removeLabel": "Retirer l’emplacement {n}",
-      "total": "Total pour {count} emplacements : {amount} par an",
+      "total": "Total pour {count, plural, one {# emplacement} other {# emplacements}} : {amount} par an",
       "together": "Tous vos emplacements sont payés ensemble, sous une seule référence.",
       "refused": "L’emplacement {n} vient d’être pris et a été retiré de votre liste. Veuillez en choisir un autre.",
       "refusedNoRange": "L’emplacement {n} n’est plus ouvert dans ce numéro et a été retiré de votre liste."
+    },
+    "sales": {
+      "intro": "Choisissez une page, composez l’annonce, puis ajoutez les coordonnées du propriétaire.",
+      "steps": {
+        "placement": "Emplacement",
+        "listing": "Annonce",
+        "contact": "Contact et paiement"
+      },
+      "previewTitle": "Aperçu de la page",
+      "coverAlt": "Couverture du magazine All Lebanon",
+      "coverHint": "Choisissez une taille et une page disponible pour voir votre annonce ici."
     }
   },
   "partnerDetails": {

@@ -1210,16 +1210,27 @@
       "descriptionHint": "Se imprime con este espacio, bajo el nombre de su negocio.",
       "sameAsFirst": "Igual que mi primer espacio",
       "add": "Añadir este espacio",
-      "addHint": "Puede reservar más de un espacio, en un número o en varios. Añada este y luego elija el siguiente arriba.",
+      "addHint": "Puede reservar más de un espacio, en un número o en varios. Añada este y luego elija el siguiente.",
       "full": "Un formulario admite hasta {max} espacios.",
       "line": "{issue} · {place} · {layout} · N.º {n}",
       "noDescription": "Sin descripción para este espacio.",
       "remove": "Quitar",
       "removeLabel": "Quitar el espacio {n}",
-      "total": "Total de {count} espacios: {amount} al año",
+      "total": "Total de {count, plural, one {# espacio} other {# espacios}}: {amount} al año",
       "together": "Todos sus espacios se pagan juntos, con una sola referencia.",
       "refused": "El espacio {n} acaba de ser reservado y ya no está en su lista. Elija otro.",
       "refusedNoRange": "El espacio {n} ya no está abierto en este número y ya no está en su lista."
+    },
+    "sales": {
+      "intro": "Elija una página, cree el anuncio y luego añada los datos del propietario.",
+      "steps": {
+        "placement": "Ubicación",
+        "listing": "Anuncio",
+        "contact": "Contacto y pago"
+      },
+      "previewTitle": "Vista previa de la página",
+      "coverAlt": "Portada de la revista All Lebanon",
+      "coverHint": "Elija un tamaño y una página disponible para ver su anuncio aquí."
     }
   },
   "partnerDetails": {
