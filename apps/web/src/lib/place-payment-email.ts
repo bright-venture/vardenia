@@ -57,8 +57,15 @@ export interface PaymentEmailFacts {
   contractEndsAt?: string | null
   /** E5: the reason staff chose to share, already checked. */
   sharedReason?: string | null
-  /** Company number for Whish and WhatsApp (Settings). */
+  /** The company's Whish number (Settings): every "pay by Whish to" line. */
   whishNumber: string
+  /**
+   * The company's WhatsApp number, the site's own (NEXT_PUBLIC_WHATSAPP_NUMBER,
+   * the floating button's): every WhatsApp link in the emails (1 December
+   * 2026). Empty or unset falls back to the Whish number, so a link never
+   * points nowhere.
+   */
+  whatsappNumber?: string | null
   /**
    * How the owner said on the form they will pay the downpayment (28 November
    * 2026): Whish (the default, and for older rows) or cash at the office or
@@ -92,13 +99,14 @@ export function emailDate(iso: string | null | undefined, locale: EmailLocale): 
  * The owner types the number they paid from; nothing about the owner is in it.
  */
 export function whatsappLink(args: {
-  whishNumber: string
+  /** The company's WhatsApp number, any format ("+961 79 338 358", "0096179338358"). */
+  number: string
   businessName: string
   reference: string
   locale: EmailLocale
   cash?: boolean
 }): string {
-  const digits = args.whishNumber.replace(/\D/g, '')
+  const digits = args.number.replace(/\D/g, '').replace(/^00/, '')
   const paidFrom = args.cash ? '' : args.locale === 'ar' ? 'دفعت من الرقم:' : 'I paid from:'
   const text = `${oneLine(args.businessName)} - ${args.reference} - ${paidFrom} `
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
@@ -276,9 +284,12 @@ const applyLink = (f: PaymentEmailFacts, l: Labels) => ({
   label: l.apply,
 })
 
+/** The number WhatsApp links open: the site's WhatsApp, else the Whish number. */
+const chatNumber = (f: PaymentEmailFacts) => f.whatsappNumber?.trim() || f.whishNumber
+
 const waLink = (f: PaymentEmailFacts, l: Labels) => ({
   href: whatsappLink({
-    whishNumber: f.whishNumber,
+    number: chatNumber(f),
     businessName: f.businessName,
     reference: f.reference,
     locale: f.locale,
@@ -341,7 +352,7 @@ const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' 
 /** The chat with the company on WhatsApp, prefilled with the business and its reference. */
 const waHref = (f: PaymentEmailFacts) =>
   whatsappLink({
-    whishNumber: f.whishNumber,
+    number: chatNumber(f),
     businessName: f.businessName,
     reference: f.reference,
     locale: f.locale,
@@ -395,11 +406,9 @@ const kioskLine = (f: PaymentEmailFacts, locale: EmailLocale): string[] =>
       ]
     : []
 
-/** The company number row: for Whish, or to reach us on WhatsApp. */
-const numberRow = (f: PaymentEmailFacts, l: Labels): [string, string] => [
-  isCash(f) ? l.whatsappNumber : l.whish,
-  f.whishNumber,
-]
+/** The company number row: the Whish number to pay to, or (cash) the WhatsApp number to reach us. */
+const numberRow = (f: PaymentEmailFacts, l: Labels): [string, string] =>
+  isCash(f) ? [l.whatsappNumber, chatNumber(f)] : [l.whish, f.whishNumber]
 
 type Copy = (f: PaymentEmailFacts) => { subject: string } & Body
 

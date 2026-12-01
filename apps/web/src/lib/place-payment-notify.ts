@@ -253,6 +253,8 @@ export async function sendPaymentEmail(
             ? String(submission.rejectionReason ?? '').trim() || null
             : null,
         whishNumber: settings.whishNumber,
+        // WhatsApp links go to the site's WhatsApp number (the floating button's).
+        whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? null,
         paysBy: payment.method === 'cash' ? ('cash' as const) : ('whish' as const),
         origin: siteOrigin(),
         businessId,

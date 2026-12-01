@@ -366,12 +366,12 @@ export const Settings: GlobalConfig = {
                 },
                 {
                   name: 'whishNumber',
-                  label: 'Company Whish and WhatsApp number',
+                  label: 'Company Whish number',
                   type: 'text',
                   defaultValue: '+96179300350',
                   admin: {
                     description:
-                      'Owners send their payments here by Whish, and the WhatsApp link in the emails opens a chat with it. Write it with the country code, like +96179300350.',
+                      "Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.",
                   },
                 },
                 {

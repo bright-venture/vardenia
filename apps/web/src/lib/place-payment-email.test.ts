@@ -240,17 +240,18 @@ describe('E1: submitted, pay the downpayment', () => {
 
   it('has the WhatsApp link for owners who paid from another number', () => {
     const { en, ar } = both('E1')
-    const link = whatsappLink({ ...BASE, locale: 'en' })
+    // No WhatsApp number in BASE: the link falls back to the Whish number.
+    const link = whatsappLink({ ...BASE, number: BASE.whishNumber, locale: 'en' })
     expect(en.html).toContain(link.replace(/&/g, '&amp;'))
     expect(en.text).toContain(link)
-    expect(ar.text).toContain(whatsappLink({ ...BASE, locale: 'ar' }))
+    expect(ar.text).toContain(whatsappLink({ ...BASE, number: BASE.whishNumber, locale: 'ar' }))
   })
 })
 
 describe('the WhatsApp link', () => {
   it('goes to the company digits with the business, reference and "I paid from"', () => {
     const link = whatsappLink({
-      whishNumber: '+961 79 300-350',
+      number: '+961 79 300-350',
       businessName: 'Cafe & Cedar',
       reference: 'VD-42',
       locale: 'en',
@@ -266,13 +267,55 @@ describe('the WhatsApp link', () => {
   it('in Arabic, says it in Arabic', () => {
     const url = new URL(
       whatsappLink({
-        whishNumber: '+96179300350',
+        number: '+96179300350',
         businessName: 'X',
         reference: 'VD-1',
         locale: 'ar',
       }),
     )
     expect(url.searchParams.get('text')).toBe('X - VD-1 - دفعت من الرقم: ')
+  })
+
+  it('reads a number written with 00 instead of +', () => {
+    const url = new URL(
+      whatsappLink({
+        number: '00961 79 338 358',
+        businessName: 'X',
+        reference: 'VD-1',
+        locale: 'en',
+      }),
+    )
+    expect(url.pathname).toBe('/96179338358')
+  })
+
+  /**
+   * 1 December 2026: the emails' WhatsApp links go to the site's WhatsApp
+   * number (NEXT_PUBLIC_WHATSAPP_NUMBER), and only the Whish lines use the
+   * Settings Whish number.
+   */
+  it("opens the site's WhatsApp number, while Whish lines keep the Whish number", () => {
+    const facts = { ...BASE, whatsappNumber: '+961 79 338 358' }
+    for (const event of ['E1', 'E3', 'E4', 'E9'] as const) {
+      const mail = paymentEmail(event, event === 'E1' ? facts : { ...facts, ...AFTER_DOWN })
+      const links = mail.text.match(/https:\/\/wa\.me\/\d+/g) ?? []
+      expect([event, links.length > 0]).toEqual([event, true])
+      for (const l of links) expect(l).toBe('https://wa.me/96179338358')
+      expect(mail.text).toContain('Whish to +96179300350')
+      expect(mail.text).not.toContain('Whish to +961 79 338 358')
+    }
+  })
+
+  it('cash: the number row is the WhatsApp number, and no Whish number is shown', () => {
+    const mail = paymentEmail('E1', { ...BASE, paysBy: 'cash', whatsappNumber: '+96179338358' })
+    expect(mail.html).toContain('+96179338358')
+    expect(mail.html).not.toContain('+96179300350')
+  })
+
+  it('falls back to the Whish number when no WhatsApp number is set', () => {
+    for (const whatsappNumber of [undefined, null, '', '   ']) {
+      const mail = paymentEmail('E1', { ...BASE, whatsappNumber })
+      expect(mail.text).toContain('https://wa.me/96179300350')
+    }
   })
 
   it('never carries the owner phone or email', () => {
