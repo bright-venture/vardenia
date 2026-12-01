@@ -31,11 +31,19 @@ export interface Terms {
   /** Two-stage payment (spec v4): the part paid first, to keep the page number. */
   downpaymentPercent: number
   downpaymentAmount: number
-  /** Days to pay the downpayment after sending the form. */
-  downpaymentDeadlineDays: number
+  /** Hours to pay the downpayment after sending the form (168 = 7 days). */
+  downpaymentDeadlineHours: number
   /** Days to pay the rest after the business is accepted. */
   balanceDeadlineDays: number
+  /**
+   * Minutes an unfinished form is held while nobody touches it (Settings).
+   * The form resets itself after this long without input, like the server.
+   */
+  holdMinutes: number
 }
+
+/** The hold the form waits for while the Settings have not answered yet. */
+export const DEFAULT_HOLD_MINUTES = 30
 
 /**
  * 20 USD as "$20" in the page language; a currency code Intl does not know is
@@ -76,7 +84,7 @@ export async function fetchTerms(
       typeof body.termsVersion === 'string' &&
       isNumber(body.downpaymentPercent) &&
       isNumber(body.downpaymentAmount) &&
-      isNumber(body.downpaymentDeadlineDays) &&
+      isNumber(body.downpaymentDeadlineHours) &&
       isNumber(body.balanceDeadlineDays)
     ) {
       // Without the payment terms the step cannot say what is paid when: it
@@ -88,8 +96,12 @@ export async function fetchTerms(
         termsVersion: body.termsVersion,
         downpaymentPercent: body.downpaymentPercent,
         downpaymentAmount: body.downpaymentAmount,
-        downpaymentDeadlineDays: body.downpaymentDeadlineDays,
+        downpaymentDeadlineHours: body.downpaymentDeadlineHours,
         balanceDeadlineDays: body.balanceDeadlineDays,
+        holdMinutes:
+          isNumber(body.holdMinutes) && body.holdMinutes > 0
+            ? body.holdMinutes
+            : DEFAULT_HOLD_MINUTES,
       }
     }
     return null

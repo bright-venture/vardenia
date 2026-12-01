@@ -112,6 +112,22 @@ export function emailDate(iso: string | null | undefined, locale: EmailLocale): 
 }
 
 /**
+ * The downpayment deadline as the owner reads it: the date and the time, in
+ * Lebanon's time zone ("8 December 2026, 9:30 pm"). Since the deadline is set
+ * in hours (1 December 2026) it can fall within the same day, so the date
+ * alone is not enough.
+ */
+export function emailDueTime(iso: string | null | undefined, locale: EmailLocale): string {
+  const date = emailDate(iso, locale)
+  if (!date) return ''
+  const time = new Date(iso as string).toLocaleTimeString(
+    locale === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB',
+    { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Beirut' },
+  )
+  return `${date}, ${time}`
+}
+
+/**
  * https://wa.me/<company digits>?text=<business, reference, "I paid from">.
  * The owner types the number they paid from; nothing about the owner is in it.
  */
@@ -448,7 +464,7 @@ type Copy = (f: PaymentEmailFacts) => { subject: string } & Body
 const EN: Record<PaymentEvent, Copy> = {
   E1: (f) => {
     const l = LABELS.en
-    const due = emailDate(f.downpaymentDueAt, 'en')
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
     const rest = amount(f.price - f.downpaymentAmount, f.currency)
     return {
       subject: `Pay the downpayment for ${oneLine(f.businessName)}`,
@@ -477,7 +493,7 @@ const EN: Record<PaymentEvent, Copy> = {
   },
   E1c: (f) => {
     const l = LABELS.en
-    const due = emailDate(f.downpaymentDueAt, 'en')
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
     return {
       subject: `Reminder: the downpayment for ${oneLine(f.businessName)}`,
       heading: 'A reminder about your downpayment',
@@ -635,7 +651,7 @@ const EN: Record<PaymentEvent, Copy> = {
   },
   E7: (f) => {
     const l = LABELS.en
-    const due = emailDate(f.downpaymentDueAt, 'en')
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
     return {
       subject: 'The time to pay the downpayment is over',
       heading: 'The time to pay the downpayment is over',
@@ -680,7 +696,7 @@ const EN: Record<PaymentEvent, Copy> = {
     // The rest is due once accepted; before that, the downpayment.
     const rest = Boolean(f.balanceDueAt)
     const g = rest ? forTheRest(f) : f
-    const due = emailDate(rest ? f.balanceDueAt : f.downpaymentDueAt, 'en')
+    const due = rest ? emailDate(f.balanceDueAt, 'en') : emailDueTime(f.downpaymentDueAt, 'en')
     const what = rest
       ? `the rest of the price, ${amount(f.stillToPay, f.currency)},`
       : `the downpayment of ${amount(f.downpaymentAmount, f.currency)}`
@@ -734,7 +750,7 @@ const EN: Record<PaymentEvent, Copy> = {
 const AR: Record<PaymentEvent, Copy> = {
   E1: (f) => {
     const l = LABELS.ar
-    const due = emailDate(f.downpaymentDueAt, 'ar')
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
     const rest = amount(f.price - f.downpaymentAmount, f.currency)
     return {
       subject: `ادفع الدفعة الأولى لـ ${oneLine(f.businessName)}`,
@@ -763,7 +779,7 @@ const AR: Record<PaymentEvent, Copy> = {
   },
   E1c: (f) => {
     const l = LABELS.ar
-    const due = emailDate(f.downpaymentDueAt, 'ar')
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
     return {
       subject: `تذكير: الدفعة الأولى لـ ${oneLine(f.businessName)}`,
       heading: 'تذكير بالدفعة الأولى',
@@ -917,7 +933,7 @@ const AR: Record<PaymentEvent, Copy> = {
   },
   E7: (f) => {
     const l = LABELS.ar
-    const due = emailDate(f.downpaymentDueAt, 'ar')
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
     return {
       subject: 'انتهت مهلة دفع الدفعة الأولى',
       heading: 'انتهت مهلة دفع الدفعة الأولى',
@@ -961,7 +977,7 @@ const AR: Record<PaymentEvent, Copy> = {
     const l = LABELS.ar
     const rest = Boolean(f.balanceDueAt)
     const g = rest ? forTheRest(f) : f
-    const due = emailDate(rest ? f.balanceDueAt : f.downpaymentDueAt, 'ar')
+    const due = rest ? emailDate(f.balanceDueAt, 'ar') : emailDueTime(f.downpaymentDueAt, 'ar')
     const what = rest
       ? `المبلغ المتبقي وقدره ${amount(f.stillToPay, f.currency)}`
       : `الدفعة الأولى وقدرها ${amount(f.downpaymentAmount, f.currency)}`

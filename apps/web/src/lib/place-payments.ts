@@ -13,6 +13,7 @@ import { notifyAfterChange, type PaymentEvent } from './place-payment-notify'
 import {
   ADMIN_ONLY_ACTIONS,
   addDays,
+  addHours,
   afterAccept,
   afterBalance,
   afterUndo,
@@ -875,8 +876,8 @@ async function deadlineAfterUndo(
   }
   if (ctx.view.status === 'pending' && next === 'awaiting_downpayment') {
     if (!passed(p.downpaymentDueAt)) return null
-    const days = (await getPlaceSettings(ctx.payload, ctx.req)).downpaymentDeadlineDays
-    const due = addDays(ctx.now, days).toISOString()
+    const hours = (await getPlaceSettings(ctx.payload, ctx.req)).downpaymentDeadlineHours
+    const due = addHours(ctx.now, hours).toISOString()
     return {
       payment: { downpaymentDueAt: due, downpaymentReminderSentAt: null },
       line: {

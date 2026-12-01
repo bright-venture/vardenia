@@ -87,6 +87,7 @@ import * as migration_20261130_100000_qr_also_printed_in from './20261130_100000
 import * as migration_20261201_091143_magazine_places from './20261201_091143_magazine_places'
 import * as migration_20261201_100000_locales_parent_id_indexes from './20261201_100000_locales_parent_id_indexes'
 import * as migration_20261201_120000_magazine_places_write_description from './20261201_120000_magazine_places_write_description'
+import * as migration_20261201_140000_downpayment_deadline_hours from './20261201_140000_downpayment_deadline_hours'
 
 export const migrations = [
   {
@@ -533,5 +534,10 @@ export const migrations = [
     up: migration_20261201_120000_magazine_places_write_description.up,
     down: migration_20261201_120000_magazine_places_write_description.down,
     name: '20261201_120000_magazine_places_write_description',
+  },
+  {
+    up: migration_20261201_140000_downpayment_deadline_hours.up,
+    down: migration_20261201_140000_downpayment_deadline_hours.down,
+    name: '20261201_140000_downpayment_deadline_hours',
   },
 ]

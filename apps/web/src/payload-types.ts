@@ -3199,11 +3199,11 @@ export interface Setting {
      */
     downpaymentPercent?: number | null;
     /**
-     * Days after the form is sent to pay the downpayment. After that the number is released.
+     * Hours after the form is sent to pay the downpayment. After that the number is released. 168 = 7 days, 48 = 2 days, 24 = 1 day, 12 = half a day.
      */
-    downpaymentDeadlineDays?: number | null;
+    downpaymentDeadlineHours?: number | null;
     /**
-     * On which day after the form is sent the one downpayment reminder goes out. 0: no reminder.
+     * On which day after the form is sent the one downpayment reminder goes out. 0: no reminder. Only sent when that day comes before the deadline (none for a deadline of 24 hours or less).
      */
     downpaymentReminderDay?: number | null;
     /**
@@ -3251,7 +3251,7 @@ export interface SettingsSelect<T extends boolean = true> {
         currency?: T;
         termMonths?: T;
         downpaymentPercent?: T;
-        downpaymentDeadlineDays?: T;
+        downpaymentDeadlineHours?: T;
         downpaymentReminderDay?: T;
         balanceDeadlineDays?: T;
         balanceReminderDaysBefore?: T;

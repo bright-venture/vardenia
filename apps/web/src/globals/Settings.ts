@@ -310,14 +310,17 @@ export const Settings: GlobalConfig = {
                   },
                 },
                 {
-                  name: 'downpaymentDeadlineDays',
-                  label: 'Days to pay the downpayment',
+                  // Hours, not days (1 December 2026): staff may give less than
+                  // a day. 168 = 7 days, 24 = 1 day, 12 = half a day.
+                  name: 'downpaymentDeadlineHours',
+                  label: 'Hours to pay the downpayment',
                   type: 'number',
                   min: 1,
-                  defaultValue: 7,
+                  defaultValue: 168,
                   admin: {
+                    step: 1,
                     description:
-                      'Days after the form is sent to pay the downpayment. After that the number is released.',
+                      'Hours after the form is sent to pay the downpayment. After that the number is released. 168 = 7 days, 48 = 2 days, 24 = 1 day, 12 = half a day.',
                   },
                 },
                 {
@@ -328,7 +331,7 @@ export const Settings: GlobalConfig = {
                   defaultValue: 5,
                   admin: {
                     description:
-                      'On which day after the form is sent the one downpayment reminder goes out. 0: no reminder.',
+                      'On which day after the form is sent the one downpayment reminder goes out. 0: no reminder. Only sent when that day comes before the deadline (none for a deadline of 24 hours or less).',
                   },
                 },
                 {

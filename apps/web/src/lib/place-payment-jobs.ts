@@ -56,6 +56,7 @@ export interface PaymentJobsResult {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
 
 /** How far back the E8 sweep looks, from the contract start (the publish day). */
 export const E8_SWEEP_DAYS = 7
@@ -80,7 +81,7 @@ export function downpaymentReminderAt(b: NotifyBusiness, settings: PlaceSettings
   if (settings.downpaymentReminderDay <= 0) return null
   const due = timeOf(b.submission?.payment?.downpaymentDueAt)
   const sent = timeOf(b.submission?.submittedAt)
-  const from = sent ?? (due === null ? null : due - settings.downpaymentDeadlineDays * DAY_MS)
+  const from = sent ?? (due === null ? null : due - settings.downpaymentDeadlineHours * HOUR_MS)
   return from === null ? null : addDays(new Date(from), settings.downpaymentReminderDay).getTime()
 }
 

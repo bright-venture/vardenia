@@ -261,7 +261,7 @@ describe('Magazine places settings fields', () => {
       currency: 'USD',
       termMonths: 12,
       downpaymentPercent: 50,
-      downpaymentDeadlineDays: 7,
+      downpaymentDeadlineHours: 168,
       downpaymentReminderDay: 5,
       balanceDeadlineDays: 30,
       balanceReminderDaysBefore: 3,

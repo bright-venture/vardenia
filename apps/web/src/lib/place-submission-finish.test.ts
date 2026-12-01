@@ -303,7 +303,7 @@ describe('finishPlaceSubmission', () => {
       magazinePlaces: {
         pricePerYear: 999.99,
         downpaymentPercent: 50,
-        downpaymentDeadlineDays: 10,
+        downpaymentDeadlineHours: 240,
         balanceDeadlineDays: 45,
       },
     }

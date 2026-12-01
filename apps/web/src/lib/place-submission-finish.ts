@@ -9,7 +9,7 @@ import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { placeSessionLife, type SessionClock } from './place-session'
 import { placeSubmissionEmails, teamAlertAddress } from './place-submission-email'
 import { notifyAfterChange } from './place-payment-notify'
-import { addDays, downpaymentFor } from './place-payment-rules'
+import { addHours, downpaymentFor } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
 import { hashSessionToken } from './place-submission'
 import { findPlaces, issueTitles, placeWords, type PlaceRow } from './magazine-places'
@@ -268,7 +268,7 @@ export async function finishPlaceSubmission(args: {
               received: 0,
               refunded: 0,
               stillToPay: price,
-              downpaymentDueAt: addDays(now, settings.downpaymentDeadlineDays).toISOString(),
+              downpaymentDueAt: addHours(now, settings.downpaymentDeadlineHours).toISOString(),
               balanceDeadlineDays: settings.balanceDeadlineDays,
             },
           },

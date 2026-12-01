@@ -152,6 +152,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 export const addDays = (from: Date, days: number): Date => new Date(from.getTime() + days * DAY_MS)
 
+const HOUR_MS = 60 * 60 * 1000
+
+export const addHours = (from: Date, hours: number): Date =>
+  new Date(from.getTime() + hours * HOUR_MS)
+
 /** Calendar months later, same time of day; the 31st of a short month becomes its last day. */
 export function addMonths(from: Date, months: number): Date {
   const d = new Date(from.getTime())

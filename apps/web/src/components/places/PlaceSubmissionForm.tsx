@@ -20,7 +20,13 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../formStyles'
-import { formatMoney, postFinish, type FinishResult } from './flow-client'
+import {
+  DEFAULT_HOLD_MINUTES,
+  fetchTerms,
+  formatMoney,
+  postFinish,
+  type FinishResult,
+} from './flow-client'
 import {
   MAX_PLACES_PER_SUBMISSION,
   addPlace,
@@ -47,7 +53,7 @@ import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
-import { useKioskIdle } from './use-kiosk-idle'
+import { WARN_MS, useKioskIdle } from './use-kiosk-idle'
 import { useAddedPlaces } from './use-added-places'
 import { useIssuePlaces, useOpenIssues } from './use-place-issues'
 import {
@@ -80,7 +86,9 @@ import {
  * sessionStorage, the URL or a log. This screen is shared, so `reset` clears
  * EVERYTHING (the fields, the number, the session, the reference) on "Start a
  * new one", after the thank-you, when the session expires, and when the
- * kiosk has been idle (use-kiosk-idle). Nothing about the owner is left in the
+ * form has been idle for the Settings' hold ("Hold an unfinished form",
+ * use-kiosk-idle; it was a fixed 3 minutes until 1 December 2026, whatever the
+ * setting said). Nothing about the owner is left in the
  * DOM afterwards.
  *
  * The client check runs the same schema the route runs, so most mistakes are
@@ -255,9 +263,24 @@ export function PlaceSubmissionForm({
     setStep('expired')
   }, [])
 
+  // How long the form waits without input before it resets: the Settings'
+  // hold, the same time after which the server gives the numbers back. The
+  // "still there?" warning takes its last 30 seconds.
+  const [holdMinutes, setHoldMinutes] = useState(DEFAULT_HOLD_MINUTES)
+  useEffect(() => {
+    let live = true
+    void fetchTerms().then((terms) => {
+      if (live && terms) setHoldMinutes(terms.holdMinutes)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
   const idle = useKioskIdle({
     active: step === 1 || step === 2 || step === 3,
     onExpire: reset,
+    idleMs: Math.max(60_000, holdMinutes * 60_000 - WARN_MS),
   })
 
   const warningShown = idle.secondsLeft !== null

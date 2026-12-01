@@ -9,7 +9,7 @@ describe('placeSettingsFrom', () => {
       currency: 'USD',
       termMonths: 12,
       downpaymentPercent: 50,
-      downpaymentDeadlineDays: 7,
+      downpaymentDeadlineHours: 168,
       downpaymentReminderDay: 5,
       balanceDeadlineDays: 30,
       balanceReminderDaysBefore: 3,
@@ -33,7 +33,7 @@ describe('placeSettingsFrom', () => {
           currency: 'eur',
           termMonths: 6,
           downpaymentPercent: 25,
-          downpaymentDeadlineDays: 10,
+          downpaymentDeadlineHours: 240,
           downpaymentReminderDay: 8,
           balanceDeadlineDays: 60,
           balanceReminderDaysBefore: 5,
@@ -47,7 +47,7 @@ describe('placeSettingsFrom', () => {
       currency: 'EUR',
       termMonths: 6,
       downpaymentPercent: 25,
-      downpaymentDeadlineDays: 10,
+      downpaymentDeadlineHours: 240,
       downpaymentReminderDay: 8,
       balanceDeadlineDays: 60,
       balanceReminderDaysBefore: 5,
@@ -66,7 +66,7 @@ describe('placeSettingsFrom', () => {
         pricePerYear: -1,
         termMonths: 0,
         downpaymentPercent: 0,
-        downpaymentDeadlineDays: 2.5,
+        downpaymentDeadlineHours: 2.5,
         downpaymentReminderDay: -1,
         balanceDeadlineDays: '30',
         // 0 is valid ("no reminder"); a negative number is not.
@@ -98,7 +98,7 @@ describe('placeSettingsFrom: percent and reminders', () => {
   it('drops a reminder that would come on or after its deadline', () => {
     const s = placeSettingsFrom({
       magazinePlaces: {
-        downpaymentDeadlineDays: 4,
+        downpaymentDeadlineHours: 96,
         downpaymentReminderDay: 4,
         balanceDeadlineDays: 3,
         balanceReminderDaysBefore: 3,
@@ -110,10 +110,20 @@ describe('placeSettingsFrom: percent and reminders', () => {
     expect(s.balanceReminderDaysBefore).toBe(2)
     // A one-day deadline leaves no room for a reminder: 0 means none.
     const tight = placeSettingsFrom({
-      magazinePlaces: { downpaymentDeadlineDays: 1, balanceDeadlineDays: 1 },
+      magazinePlaces: { downpaymentDeadlineHours: 24, balanceDeadlineDays: 1 },
     })
     expect(tight.downpaymentReminderDay).toBe(0)
     expect(tight.balanceReminderDaysBefore).toBe(0)
+    // Less than a day (hours since 1 December 2026): no reminder either.
+    const hours = placeSettingsFrom({ magazinePlaces: { downpaymentDeadlineHours: 12 } })
+    expect(hours.downpaymentDeadlineHours).toBe(12)
+    expect(hours.downpaymentReminderDay).toBe(0)
+    // 36 hours: the day-1 reminder (24 hours in) still comes before it.
+    expect(
+      placeSettingsFrom({
+        magazinePlaces: { downpaymentDeadlineHours: 36, downpaymentReminderDay: 5 },
+      }).downpaymentReminderDay,
+    ).toBe(1)
   })
 
   it('keeps a reminder set to 0 (no reminder), as the admin help says', () => {

@@ -32,7 +32,10 @@ const paymentValues = (terms: Terms, locale: string) => ({
   percent: terms.downpaymentPercent,
   downpayment: formatMoney(terms.downpaymentAmount, terms.currency, locale),
   rest: formatMoney(restOf(terms), terms.currency, locale),
-  downpaymentDays: terms.downpaymentDeadlineDays,
+  // Whole days read as days ("7 days"), anything else as hours ("12 hours").
+  downpaymentUnit: terms.downpaymentDeadlineHours % 24 === 0 ? 'days' : 'hours',
+  downpaymentDays: terms.downpaymentDeadlineHours / 24,
+  downpaymentHours: terms.downpaymentDeadlineHours,
   balanceDays: terms.balanceDeadlineDays,
 })
 

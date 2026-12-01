@@ -263,18 +263,20 @@ describe('PlaceSubmissionForm, the four steps', () => {
     })
   const status = (logo: boolean, hero: boolean, live = true) =>
     json({ ok: true, logoReceived: logo, heroReceived: hero, live })
-  const termsReply = () =>
-    json({
-      ok: true,
-      price: 1000,
-      currency: 'USD',
-      termMonths: 12,
-      termsVersion: '2026-11-24',
-      downpaymentPercent: 50,
-      downpaymentAmount: 500,
-      downpaymentDeadlineDays: 7,
-      balanceDeadlineDays: 30,
-    })
+  const TERMS_BODY = {
+    ok: true,
+    price: 1000,
+    currency: 'USD',
+    termMonths: 12,
+    termsVersion: '2026-11-24',
+    downpaymentPercent: 50,
+    downpaymentAmount: 500,
+    downpaymentDeadlineHours: 168,
+    balanceDeadlineDays: 30,
+    // Settings "Hold an unfinished form": the idle reset below follows it.
+    holdMinutes: 3,
+  }
+  const termsReply = () => json(TERMS_BODY)
 
   const q = <T extends Element>(selector: string) => container.querySelector<T>(selector)!
   const nextButton = () => button(m.flow.next)
@@ -1234,7 +1236,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
           termsVersion: '2026-11-24',
           downpaymentPercent: 25,
           downpaymentAmount: 300,
-          downpaymentDeadlineDays: 1,
+          downpaymentDeadlineHours: 24,
           balanceDeadlineDays: 45,
         })
       await toStep3()
@@ -1374,7 +1376,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
   })
 
   describe('kiosk idle reset', () => {
-    const IDLE = 3 * 60 * 1000
+    // The Settings hold (3 minutes in termsReply), less the 30 second warning.
+    const IDLE = 3 * 60 * 1000 - 30_000
 
     it('drops a start answer that arrives after an idle reset', async () => {
       await fillAndPick()
@@ -1409,7 +1412,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(document.activeElement).toBe(button(m.flow.idleStay))
     })
 
-    it('warns after 3 idle minutes with a 30 second countdown and a Stay button', async () => {
+    it('warns 30 seconds before the hold runs out, with a countdown and a Stay button', async () => {
       await fillAndPick()
       await tick(IDLE - 1000)
       expect(container.querySelector('[role="alertdialog"]')).toBeNull()
@@ -1437,6 +1440,20 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(q<HTMLInputElement>('input[name="ownerEmail"]').value).toBe('')
       expect(container.innerHTML).not.toContain(TOKEN)
       expect(container.innerHTML).not.toContain('Rita')
+    })
+
+    it('follows the hold in the Settings, not a fixed 3 minutes', async () => {
+      routes['/place-submissions/terms'] = () => json({ ...TERMS_BODY, holdMinutes: 60 })
+      // The hold is read when the form mounts: mount it again with the new one.
+      await act(async () => root.render(<div />))
+      await act(async () => root.render(wrap('en')))
+      await fillAndPick()
+      await tick(30 * 60 * 1000)
+      expect(container.querySelector('[role="alertdialog"]')).toBeNull()
+      await tick(29.5 * 60 * 1000)
+      expect(q('[role="alertdialog"]').textContent).toContain('30 seconds')
+      await tick(31_000)
+      expect(q<HTMLInputElement>('input[name="name"]').value).toBe('')
     })
 
     it('counts input as activity before the warning', async () => {

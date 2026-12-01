@@ -6,8 +6,8 @@ import type { Payload, PayloadRequest } from 'payload'
  * Magazine Places form and by the payment engine (lib/place-payments).
  *
  * Two-stage payment (spec v4, 24 November 2026): the owner pays a downpayment
- * (a percent of the price) within `downpaymentDeadlineDays` of finishing the
- * form, and the rest within `balanceDeadlineDays` of being accepted. The single
+ * (a percent of the price) within `downpaymentDeadlineHours` of finishing the
+ * form (hours since 1 December 2026, so staff can give less than a day), and the rest within `balanceDeadlineDays` of being accepted. The single
  * `paymentDeadlineDays` of the first version is gone.
  */
 export interface PlaceSettings {
@@ -16,8 +16,8 @@ export interface PlaceSettings {
   termMonths: number
   /** Percent of the price paid first, above 0 and at most 100. */
   downpaymentPercent: number
-  /** Days after the form is finished to pay the downpayment. */
-  downpaymentDeadlineDays: number
+  /** Hours after the form is finished to pay the downpayment. */
+  downpaymentDeadlineHours: number
   /** Day (counted from the finish) of the one downpayment reminder; 0 = none. */
   downpaymentReminderDay: number
   /** Days after acceptance to pay the rest. */
@@ -35,7 +35,7 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   currency: 'USD',
   termMonths: 12,
   downpaymentPercent: 50,
-  downpaymentDeadlineDays: 7,
+  downpaymentDeadlineHours: 168,
   downpaymentReminderDay: 5,
   balanceDeadlineDays: 30,
   balanceReminderDaysBefore: 3,
@@ -54,7 +54,11 @@ const wholeDays = (value: unknown, fallback: number) =>
 const text = (value: unknown, fallback: string) =>
   typeof value === 'string' && value.trim() ? value.trim() : fallback
 
-/** A reminder must come before its deadline: at most deadline - 1, 0 = none. */
+/**
+ * A reminder must come before its deadline: at most deadline - 1, 0 = none.
+ * The downpayment deadline is in hours: a reminder on day N goes N x 24 hours
+ * after the finish, so it needs N x 24 below the deadline (none at 24 or less).
+ */
 const reminderBefore = (value: number, deadlineDays: number) =>
   Math.max(0, Math.min(value, deadlineDays - 1))
 
@@ -63,7 +67,10 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
   const g = ((raw as { magazinePlaces?: Record<string, unknown> } | null)?.magazinePlaces ??
     {}) as Record<string, unknown>
   const d = DEFAULT_PLACE_SETTINGS
-  const downpaymentDeadlineDays = positiveInt(g.downpaymentDeadlineDays, d.downpaymentDeadlineDays)
+  const downpaymentDeadlineHours = positiveInt(
+    g.downpaymentDeadlineHours,
+    d.downpaymentDeadlineHours,
+  )
   const balanceDeadlineDays = positiveInt(g.balanceDeadlineDays, d.balanceDeadlineDays)
   return {
     pricePerYear:
@@ -79,10 +86,10 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
       g.downpaymentPercent <= 100
         ? g.downpaymentPercent
         : d.downpaymentPercent,
-    downpaymentDeadlineDays,
+    downpaymentDeadlineHours,
     downpaymentReminderDay: reminderBefore(
       wholeDays(g.downpaymentReminderDay, d.downpaymentReminderDay),
-      downpaymentDeadlineDays,
+      Math.ceil(downpaymentDeadlineHours / 24),
     ),
     balanceDeadlineDays,
     balanceReminderDaysBefore: reminderBefore(

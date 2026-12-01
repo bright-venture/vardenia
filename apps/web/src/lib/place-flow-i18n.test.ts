@@ -83,7 +83,9 @@ describe('magazinePlaces flow messages', () => {
     percent: 50,
     downpayment: '$500',
     rest: '$500',
+    downpaymentUnit: 'days',
     downpaymentDays: 7,
+    downpaymentHours: 168,
     balanceDays: 30,
   }
 
@@ -117,6 +119,17 @@ describe('magazinePlaces flow messages', () => {
       'return the downpayment by Whish to the number it was paid from',
     )
     expect(say('en', { ...VALUES, downpaymentDays: 1, balanceDays: 45 })).toContain('within 1 day')
+    // Less than a whole day reads in hours (the setting is in hours since 1 December 2026).
+    const hours = {
+      ...VALUES,
+      downpaymentUnit: 'hours',
+      downpaymentDays: 0.5,
+      downpaymentHours: 12,
+    }
+    expect(say('en', hours)).toContain('within 12 hours')
+    expect(say('en', { ...hours, downpaymentHours: 1 })).toContain('within 1 hour')
+    expect(say('ar', hours)).toContain('12 ساعة')
+    expect(say('ar', { ...hours, downpaymentHours: 3 })).toContain('3 ساعات')
     expect(say('en', { ...VALUES, balanceDays: 45 })).toContain('within 45 days of acceptance')
     expect(say('ar', VALUES)).toContain('7 أيام')
     expect(say('ar', VALUES)).toContain('شهر واحد')

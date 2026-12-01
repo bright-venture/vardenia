@@ -21,14 +21,21 @@ describe('fetchTerms', () => {
     termsVersion: '2026-11-24',
     downpaymentPercent: 50,
     downpaymentAmount: 500,
-    downpaymentDeadlineDays: 7,
+    downpaymentDeadlineHours: 168,
     balanceDeadlineDays: 30,
+    holdMinutes: 60,
   }
 
   it('reads the price, term, version, downpayment and both deadlines from the route', async () => {
     const f = reply(200, { ok: true, ...TERMS, extra: 'ignored' })
     expect(await fetchTerms(f)).toEqual(TERMS)
     expect(f).toHaveBeenCalledWith(TERMS_URL, expect.objectContaining({ cache: 'no-store' }))
+  })
+
+  it('falls back to a 30 minute hold when the route does not say', async () => {
+    const older: Partial<typeof TERMS> = { ...TERMS }
+    delete older.holdMinutes
+    expect((await fetchTerms(reply(200, { ok: true, ...older })))?.holdMinutes).toBe(30)
   })
 
   it('is null when the payment terms are missing (an older server)', async () => {

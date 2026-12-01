@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   emailDate,
+  emailDueTime,
   paymentEmail,
   unpaidTeamEmail,
   whatsappLink,
@@ -87,7 +88,7 @@ describe('paying Vardenia in cash at the office', () => {
   it('E1 asks for the downpayment in cash at the office, with no Whish', () => {
     const { en, ar } = cash('E1')
     expect(en.text).toContain(
-      'pay the downpayment of $500 in cash at our office before 1 December 2026.',
+      'pay the downpayment of $500 in cash at our office before 1 December 2026, 2:00 pm.',
     )
     expect(en.text).toContain('Bring your reference VD-42 with you.')
     expect(en.text).toContain('we return your downpayment in cash at our office.')
@@ -180,9 +181,9 @@ describe('E9: deadline extended', () => {
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
       balanceDueAt: null,
     })
-    expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026')
+    expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026, 12:00 pm')
     expect(en.text).toContain('extended the deadline to pay the downpayment of $500')
-    expect(en.text).toContain('The new date is 10 December 2026.')
+    expect(en.text).toContain('The new date is 10 December 2026, 12:00 pm.')
     expect(en.text).toContain('This date replaces the one in our earlier emails.')
     expect(en.text).toContain('by Whish to +96179300350')
     expect(ar.text).toContain('مدّدنا مهلة دفع الدفعة الأولى')
@@ -202,7 +203,7 @@ describe('E9: deadline extended', () => {
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
       balanceDueAt: null,
     })
-    expect(en.text).toContain('Pay it in cash at our office before 10 December 2026.')
+    expect(en.text).toContain('Pay it in cash at our office before 10 December 2026, 12:00 pm.')
     expect(en.text).not.toMatch(/Whish/)
   })
 })
@@ -454,6 +455,13 @@ describe('E8: published', () => {
     expect(en.html).not.toMatch(/reset|set-password|token=/i)
     expect(en.html).not.toContain('<a ')
     expect(ar.html).toContain('مبروك')
+  })
+})
+
+describe('emailDueTime', () => {
+  it('gives the date and the time in Beirut, since the deadline can be hours away', () => {
+    expect(emailDueTime('2026-12-01T19:30:00.000Z', 'en')).toBe('1 December 2026, 9:30 pm')
+    expect(emailDueTime(null, 'en')).toBe('')
   })
 })
 

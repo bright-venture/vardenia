@@ -9,8 +9,8 @@ import { withRateLimit } from '../../../lib/rate-limit'
  * The price and the terms shown on step 3 of the "add your place" form: the
  * Settings values (Magazine places tab). Two-stage payment (spec v4): the
  * downpayment (percent and amount, rounded to the cent exactly as the finish
- * service and the payment engine copy it) and the days to pay it and, once
- * accepted, the rest. Public, no secrets (the company Whish number is NOT
+ * service and the payment engine copy it), the hours to pay it, the days to
+ * pay the rest once accepted, and how long an untouched form is held. Public, no secrets (the company Whish number is NOT
  * returned: the owner gets it by email), never cached.
  *
  * Rate limited in memory like the number picker: a read with no side effect.
@@ -46,8 +46,10 @@ export const GET = withRateLimit(async (request?: Request) => {
       downpaymentPercent: settings.downpaymentPercent,
       downpaymentAmount:
         draft?.downpaymentAmount ?? downpaymentFor(price, settings.downpaymentPercent),
-      downpaymentDeadlineDays: settings.downpaymentDeadlineDays,
+      downpaymentDeadlineHours: settings.downpaymentDeadlineHours,
       balanceDeadlineDays: settings.balanceDeadlineDays,
+      // The form's own idle reset follows the hold (1 December 2026).
+      holdMinutes: settings.holdMinutes,
     })
   } catch {
     return json({ ok: false, message: 'We could not load the price.' }, 500)
