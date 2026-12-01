@@ -260,11 +260,21 @@ export default buildConfig({
    * where `onRequestError` had already been proven to work on a route that
    * throws. The trigger was wrong, not the hook, and the real hole was this one.
    *
-   * Returns nothing, so Payload's own error response is unchanged. This only
-   * watches.
+   * The second hook returns nothing, so it only watches. The first puts back
+   * a refusal's own message when Payload lost it (lib/error-message).
    */
   hooks: {
     afterError: [
+      /**
+       * Gives staff the real refusal instead of "An unknown error occurred."
+       * (lib/error-message: production builds drop the name Payload needs to
+       * show the message). Returns the corrected answer, or nothing.
+       */
+      async ({ error, result }) => {
+        const { restoredErrorAnswer } = await import('./lib/error-message')
+        const response = restoredErrorAnswer(error, result)
+        return response ? { response } : undefined
+      },
       async ({ error, req, collection }) => {
         /**
          * Imported here rather than at the top of the file, because

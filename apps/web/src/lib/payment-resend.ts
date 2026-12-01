@@ -15,7 +15,8 @@ import { hasLiveDownpayment, type PaymentEntry } from './place-payment-rules'
  * (lib/place-payment-notify). Reminders (E1c, E4) and "new deadline" (E9) are
  * never resent on their own: E1 and E3 carry the same deadline and how to pay.
  */
-export type ResendEvent = 'E1' | 'E2' | 'E3' | 'E3paid' | 'E5' | 'E6' | 'E7' | 'E8' | 'E10' | 'R'
+export type ResendEvent =
+  'E1' | 'E2' | 'E3' | 'E3paid' | 'E5' | 'E6' | 'E7' | 'E8' | 'E10' | 'E11' | 'R'
 
 export const RESEND_EVENTS: readonly ResendEvent[] = [
   'E1',
@@ -27,6 +28,7 @@ export const RESEND_EVENTS: readonly ResendEvent[] = [
   'E7',
   'E8',
   'E10',
+  'E11',
   'R',
 ]
 
@@ -41,6 +43,7 @@ export const RESEND_LABELS: Record<ResendEvent, string> = {
   E7: 'the time to pay the downpayment is over',
   E8: 'your place is published',
   E10: 'payment received, fully paid',
+  E11: 'we returned your downpayment',
   R: 'not accepted',
 }
 
@@ -77,7 +80,11 @@ export function resendEventFor(state: ResendState): ResendEvent | null {
     case 'rejected':
       if (state.rejectionKind === 'unpaid') return 'E6'
       if (state.rejectionKind !== 'not_accepted') return null
-      if (state.stage === 'refund_due' || state.stage === 'refunded') return 'E5'
+      // Still to return: "not accepted, we will return $X" with what is left.
+      // All returned: "we returned your downpayment" with the real amount
+      // (E5 would read $0 then).
+      if (state.stage === 'refund_due') return 'E5'
+      if (state.stage === 'refunded') return 'E11'
       return state.submittedAt ? 'R' : null
     default:
       return null

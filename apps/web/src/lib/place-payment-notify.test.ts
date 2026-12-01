@@ -132,6 +132,13 @@ const STATE: Record<PaymentEvent, () => Row> = {
       DOWN,
       { ...DOWN, id: 'b1', type: 'balance' },
     ]),
+  E11: () =>
+    business(
+      'rejected',
+      { listingNumber: null, submission: { rejectionKind: 'not_accepted', rejectionReason: 'x' } },
+      { stage: 'refunded' },
+      [DOWN, { ...DOWN, id: 'r1', type: 'refund' }],
+    ),
 }
 
 /** The events sent once, each with its marker (E9 and E10 go out every time). */
@@ -167,6 +174,7 @@ describe('sendPaymentEmail', () => {
       'E8',
       'E9',
       'E10',
+      'E11',
     ])
     expect(new Set(ONCE.map((e) => EMAIL_MARKERS[e])).size).toBe(9)
     // Deadline extended has no marker: each extension gives a new date.
@@ -498,6 +506,7 @@ describe('resendPaymentEmail (the email of each step)', () => {
     ['E7', 'the time to pay the downpayment is over'],
     ['E8', 'your place is published'],
     ['E10', 'payment received, fully paid'],
+    ['E11', 'we returned your downpayment'],
   ] as const)(
     'resends %s in its own step, to the owner only, with a history line',
     async (event, words) => {

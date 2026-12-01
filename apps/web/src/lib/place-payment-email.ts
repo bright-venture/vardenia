@@ -208,6 +208,7 @@ type Labels = Record<
   | 'payBy'
   | 'whish'
   | 'toReturn'
+  | 'returned'
   | 'endsOn'
   | 'whatsapp'
   | 'whatsappCash'
@@ -230,6 +231,7 @@ const LABELS: Record<EmailLocale, Labels> = {
     payBy: 'Pay by',
     whish: 'Whish number',
     toReturn: 'To be returned',
+    returned: 'Returned',
     endsOn: 'Listed until',
     whatsapp: 'Paid from another number? Tell us on WhatsApp',
     whatsappCash: 'Tell us on WhatsApp when you will come',
@@ -249,6 +251,7 @@ const LABELS: Record<EmailLocale, Labels> = {
     payBy: 'آخر موعد للدفع',
     whish: 'رقم Whish',
     toReturn: 'المبلغ الذي سيُعاد',
+    returned: 'المبلغ المُعاد',
     endsOn: 'مُدرج حتى',
     whatsapp: 'دفعت من رقم آخر؟ أخبرنا على واتساب',
     whatsappCash: 'أخبرنا على واتساب متى ستأتي',
@@ -619,6 +622,29 @@ const EN: Record<PaymentEvent, Copy> = {
       ],
     }
   },
+  // The downpayment went back (1 December 2026): sent each time staff record
+  // "Refund sent", and the one to resend once it is all returned (E5 then
+  // reads $0 to return). Says the total returned and anything still to come.
+  E11: (f) => {
+    const l = LABELS.en
+    const left = toReturn(f)
+    return {
+      subject: 'Your downpayment has been returned',
+      heading: 'We returned your downpayment',
+      paragraphs: [
+        hello(f.ownerName, 'en'),
+        `We have returned ${amount(f.refunded, f.currency)} for ${f.businessName} ${refundTo(f, 'en', 'you')}.`,
+        ...(left > 0 ? [`The remaining ${amount(left, f.currency)} will follow soon.`] : []),
+        CLOSING.en,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l, true),
+        [l.returned, amount(f.refunded, f.currency)],
+        ...(left > 0 ? ([[l.toReturn, amount(left, f.currency)]] as [string, string][]) : []),
+      ],
+    }
+  },
   E6: (f) => {
     const l = LABELS.en
     const due = emailDate(f.balanceDueAt, 'en')
@@ -902,6 +928,26 @@ const AR: Record<PaymentEvent, Copy> = {
         [l.reference, f.reference],
         ...pageRow(f, l, true),
         [l.toReturn, amount(toReturn(f), f.currency)],
+      ],
+    }
+  },
+  E11: (f) => {
+    const l = LABELS.ar
+    const left = toReturn(f)
+    return {
+      subject: 'أعدنا إليك الدفعة الأولى',
+      heading: 'أعدنا إليك الدفعة الأولى',
+      paragraphs: [
+        hello(f.ownerName, 'ar'),
+        `أعدنا إليك ${amount(f.refunded, f.currency)} عن ${f.businessName} ${refundTo(f, 'ar', 'you')}.`,
+        ...(left > 0 ? [`وسنعيد المبلغ المتبقي ${amount(left, f.currency)} قريباً.`] : []),
+        CLOSING.ar,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l, true),
+        [l.returned, amount(f.refunded, f.currency)],
+        ...(left > 0 ? ([[l.toReturn, amount(left, f.currency)]] as [string, string][]) : []),
       ],
     }
   },

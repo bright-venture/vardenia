@@ -595,3 +595,24 @@ describe('several places', () => {
     expect(one.text).not.toContain('Place 1')
   })
 })
+
+describe('E11: refund sent', () => {
+  it('says what was returned, never "$0", and what is still to come', () => {
+    const all = both('E11', { received: 500, refunded: 500 })
+    expect(all.en.subject).toBe('Your downpayment has been returned')
+    expect(all.en.text).toContain(
+      'We have returned $500 for Cafe Cedar by Whish to the number you paid from.',
+    )
+    expect(all.en.text).not.toContain('$0')
+    expect(all.en.text).not.toContain('remaining')
+    expect(all.ar.text).toContain('أعدنا إليك')
+    const part = both('E11', { received: 500, refunded: 200 })
+    expect(part.en.text).toContain('We have returned $200')
+    expect(part.en.text).toContain('The remaining $300 will follow soon.')
+  })
+
+  it('follows a cash downpayment', () => {
+    const { en } = both('E11', { paysBy: 'cash', received: 500, refunded: 500 })
+    expect(en.text).toContain('We have returned $500 for Cafe Cedar in cash at our office.')
+  })
+})

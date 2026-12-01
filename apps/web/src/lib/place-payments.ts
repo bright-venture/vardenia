@@ -656,7 +656,7 @@ export async function rejectNotAccepted(
   })
 }
 
-/** Refund sent (staff): rejected with a refund due. Refunded once all went back. */
+/** Refund sent (staff): rejected with a refund due. Refunded once all went back. E11. */
 export async function recordRefundSent(args: ActionArgs & MoneyInput) {
   const now = args.now ?? new Date()
   return runAction({ ...args, now, action: 'recordRefundSent' }, async (ctx) => {
@@ -694,6 +694,8 @@ export async function recordRefundSent(args: ActionArgs & MoneyInput) {
           note: moneyNote(money, currency),
         },
       ],
+      // The owner is told the money went back (1 December 2026).
+      events: ['E11'],
     }
   })
 }

@@ -22,7 +22,8 @@ describe('resendEventFor: the email of each payment step', () => {
   it('names the email of each rejection', () => {
     expect(state('rejected', { rejectionKind: 'unpaid', stage: 'kept' })).toBe('E6')
     expect(state('rejected', { rejectionKind: 'not_accepted', stage: 'refund_due' })).toBe('E5')
-    expect(state('rejected', { rejectionKind: 'not_accepted', stage: 'refunded' })).toBe('E5')
+    // All returned: "we returned your downpayment", with the real amount.
+    expect(state('rejected', { rejectionKind: 'not_accepted', stage: 'refunded' })).toBe('E11')
     expect(
       state('rejected', {
         rejectionKind: 'not_accepted',
