@@ -719,7 +719,7 @@ export function PlaceSubmissionForm({
       >
         <ol>
           {(salesView
-            ? ['Placement', 'Listing', 'Contact & payment']
+            ? [t('sales.steps.placement'), t('sales.steps.listing'), t('sales.steps.contact')]
             : [
                 t('form.magazineLegend'),
                 t('form.layoutLegend'),
@@ -1465,7 +1465,7 @@ export function PlaceSubmissionForm({
       {salesView && (
         <aside data-live-preview aria-labelledby={fid('preview-title')}>
           <div data-preview-heading>
-            <h2 id={fid('preview-title')}>Page preview</h2>
+            <h2 id={fid('preview-title')}>{t('sales.previewTitle')}</h2>
             {previewPlace && <span>{previewPlace.issue.title}</span>}
           </div>
           {previewPlace ? (
@@ -1492,9 +1492,9 @@ export function PlaceSubmissionForm({
                 src="/magazine-pages/all-lebanon/001.webp"
                 width={925}
                 height={1313}
-                alt="All Lebanon magazine cover"
+                alt={t('sales.coverAlt')}
               />
-              <figcaption>Choose a size and an available page to see your listing here.</figcaption>
+              <figcaption>{t('sales.coverHint')}</figcaption>
             </figure>
           )}
         </aside>

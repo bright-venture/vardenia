@@ -1210,7 +1210,7 @@
       "descriptionHint": "与此版位一起印刷，位于您的商家名称下方。",
       "sameAsFirst": "与我的第一个版位相同",
       "add": "添加此版位",
-      "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再在上方选择下一个。",
+      "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再选择下一个。",
       "full": "一份表格最多可包含 {max} 个版位。",
       "line": "{issue} · {place} · {layout} · 第 {n} 号",
       "noDescription": "此版位暂无介绍。",
@@ -1220,6 +1220,17 @@
       "together": "您的所有版位使用同一个参考号一起付款。",
       "refused": "第 {n} 个版位刚被预订，已从您的列表中移除。请另选一个。",
       "refusedNoRange": "第 {n} 个版位在本期已不再开放，已从您的列表中移除。"
+    },
+    "sales": {
+      "intro": "选择一个版面，填写您的信息，然后添加业主资料。",
+      "steps": {
+        "placement": "版位",
+        "listing": "信息",
+        "contact": "联系与付款"
+      },
+      "previewTitle": "页面预览",
+      "coverAlt": "All Lebanon 杂志封面",
+      "coverHint": "选择尺寸和可用页面，即可在此查看您的信息。"
     }
   },
   "partnerDetails": {

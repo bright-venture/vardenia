@@ -1210,16 +1210,27 @@
       "descriptionHint": "Printed with this place, under your business name.",
       "sameAsFirst": "Same as my first place",
       "add": "Add this place",
-      "addHint": "You can reserve more than one place, in one issue or in several. Add this one, then choose the next above.",
+      "addHint": "You can reserve more than one place, in one issue or in several. Add this one, then choose the next.",
       "full": "One form can hold up to {max} places.",
       "line": "{issue} · {place} · {layout} · No. {n}",
       "noDescription": "No description for this place.",
       "remove": "Remove",
       "removeLabel": "Remove place {n}",
-      "total": "Total for {count} places: {amount} per year",
+      "total": "Total for {count, plural, one {# place} other {# places}}: {amount} per year",
       "together": "All your places are paid together, on one reference.",
       "refused": "Place {n} was just taken, so it is no longer on your list. Please choose another.",
       "refusedNoRange": "Place {n} is not open in this issue any more, so it is no longer on your list."
+    },
+    "sales": {
+      "intro": "Choose a page, build the listing, then add the owner’s details.",
+      "steps": {
+        "placement": "Placement",
+        "listing": "Listing",
+        "contact": "Contact & payment"
+      },
+      "previewTitle": "Page preview",
+      "coverAlt": "All Lebanon magazine cover",
+      "coverHint": "Choose a size and an available page to see your listing here."
     }
   },
   "partnerDetails": {
