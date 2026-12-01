@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildRecord,
+  emailFailureKind,
   fingerprint,
   normaliseMessage,
   readableMessage,
   redact,
+  sentryContext,
   topFrame,
 } from './report'
 
@@ -307,5 +309,57 @@ describe('a failed database query', () => {
     const record = buildRecord(new Error(LONG_SELECT), { source: 's' })
     expect(record.message.length).toBeGreaterThan(0)
     expect(record.message.length).toBeLessThanOrEqual(500)
+  })
+})
+
+describe('emails that did not go out, in Sentry', () => {
+  const record = (source: string, message: string, level: 'error' | 'warning' = 'warning') =>
+    buildRecord(new Error(message), { source, level })
+
+  it('names a refused, a blocked and a failed email, and nothing else', () => {
+    expect(emailFailureKind(record('place-payment.email', 'Error sending email: 422 bad'))).toBe(
+      'failed',
+    )
+    expect(emailFailureKind(record('anything', 'Error sending email: 500'))).toBe('failed')
+    expect(
+      emailFailureKind(
+        record('email.cap', 'Email refused by the send cap: a@b.co has had 5 messages'),
+      ),
+    ).toBe('blocked')
+    expect(emailFailureKind(record('partner.invite', 'fetch failed'))).toBe('failed')
+    expect(emailFailureKind(record('booking.expire', 'timeout exceeded'))).toBeNull()
+  })
+
+  it('sends a failed business email as an error, tagged with its code, listing and reference', () => {
+    const r = record('place-payment.email', 'Error sending email: 422')
+    const out = sentryContext(r, {
+      source: 'place-payment.email',
+      level: 'warning',
+      extra: { event: 'E3', listingId: 812, reference: 'VD-1042' },
+    })
+    expect(out.level).toBe('error')
+    expect(out.tags).toEqual({
+      source: 'place-payment.email',
+      email: 'failed',
+      email_event: 'E3',
+      listing_id: '812',
+      reference: 'VD-1042',
+    })
+  })
+
+  it('leaves other warnings as warnings, with only the source tag', () => {
+    const r = record('booking.expire', 'timeout exceeded')
+    const out = sentryContext(r, { source: 'booking.expire', level: 'warning' })
+    expect(out.level).toBe('warning')
+    expect(out.tags).toEqual({ source: 'booking.expire' })
+  })
+
+  it('never turns an address into a tag', () => {
+    const r = record('place-payment.email', 'Error sending email: 422')
+    const out = sentryContext(r, {
+      source: 'place-payment.email',
+      extra: { event: 'owner@example.com', listingId: 'a@b.co', reference: 'x@y.z' },
+    })
+    expect(JSON.stringify(out.tags)).not.toContain('@')
   })
 })

@@ -248,6 +248,66 @@ export function buildRecord(error: unknown, context: ReportContext): ErrorRecord
 }
 
 /**
+ * Whether this failure is an email that did not go out (1 December 2026), so
+ * Sentry can alert on it apart from everything else.
+ *
+ *  - 'blocked': the send cap stopped it (lib/email-cap).
+ *  - 'failed': the mail provider refused it ("Error sending email: 422"), or
+ *    a send in a place whose source names an email or an invitation threw.
+ *
+ * Null for every other error. Read from the source and the message, so the
+ * call sites stay as they are.
+ */
+export function emailFailureKind(
+  record: Pick<ErrorRecord, 'source' | 'message'>,
+): EmailFailure | null {
+  if (record.message.startsWith('Email refused by the send cap')) return 'blocked'
+  if (/error sending email/i.test(record.message)) return 'failed'
+  return /email|invite/i.test(record.source) ? 'failed' : null
+}
+
+export type EmailFailure = 'failed' | 'blocked'
+
+/**
+ * What Sentry gets besides the error itself: the source as a tag, and for an
+ * email that did not go out an `email` tag ('failed' or 'blocked'), the error
+ * level (a warning here would never alert), and the email's code, listing
+ * and reference as tags, so the team knows whom to send it to again. Values come from the
+ * redacted `extra`; addresses never travel.
+ */
+export function sentryContext(
+  record: ErrorRecord,
+  context: ReportContext,
+): {
+  level: 'error' | 'warning'
+  tags: Record<string, string>
+  extra: Record<string, unknown>
+} {
+  const email = emailFailureKind(record)
+  const tags: Record<string, string> = { source: record.source }
+  if (email) {
+    tags.email = email
+    const extra = context.extra ?? {}
+    const event = extra.event
+    const listing = extra.listingId ?? extra.businessId
+    if (typeof event === 'string' && /^[A-Za-z0-9]{1,12}$/.test(event)) tags.email_event = event
+    if (typeof listing === 'number' || (typeof listing === 'string' && /^\d+$/.test(listing))) {
+      tags.listing_id = String(listing)
+    }
+    // A form's or a booking's reference ("VD-1234"): what staff search by.
+    const reference = extra.reference
+    if (typeof reference === 'string' && /^[A-Z]{1,4}-[A-Z0-9-]{1,20}$/.test(reference)) {
+      tags.reference = reference
+    }
+  }
+  return {
+    level: email || record.level !== 'warning' ? 'error' : 'warning',
+    tags,
+    extra: { path: record.path, fingerprint: record.fingerprint, details: record.extra },
+  }
+}
+
+/**
  * Record an error. Never throws, never blocks anything important.
  *
  * The console line always happens and happens first, because it is the half that
@@ -273,11 +333,7 @@ export async function reportError(error: unknown, context: ReportContext): Promi
   // tags; cleaned by its beforeSend. Inert without a DSN.
   try {
     const Sentry = await import('@sentry/nextjs')
-    Sentry.captureException(error, {
-      level: record.level === 'warning' ? 'warning' : 'error',
-      tags: { source: record.source },
-      extra: { path: record.path, fingerprint: record.fingerprint },
-    })
+    Sentry.captureException(error, sentryContext(record, context))
   } catch {
     // Monitoring must never be the thing that fails.
   }
