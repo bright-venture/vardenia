@@ -16,6 +16,7 @@ import {
   type SubmissionStatus,
   type SubmissionView,
 } from './place-payment-rules'
+import { resendEventFor, type ResendEvent } from './payment-resend'
 
 /**
  * What the "Payment and review" panel on a business shows, as pure functions
@@ -81,6 +82,8 @@ export interface PanelDoc {
     ownerEmail?: string | null
     ownerPhone?: string | null
     rejectionKind?: string | null
+    /** When the owner sent the form (empty while it was still being filled in). */
+    submittedAt?: string | null
     payments?: PanelEntry[] | null
     history?: PanelHistoryLine[] | null
     terms?: { priceAtAcceptance?: number | null; currency?: string | null } | null
@@ -369,12 +372,20 @@ export const ACTION_LABELS: Record<PanelAction, string> = {
   waive: 'Waive downpayment',
 }
 
-/** Which "pay" email can be resent now (E1 or E3), or null. Same rule as the server. */
-export function resendEvent(view: SubmissionView): 'E1' | 'E3' | null {
-  if (view.published) return null
-  if (view.status === 'awaiting_downpayment') return 'E1'
-  if (view.status === 'accepted') return 'E3'
-  return null
+/**
+ * Which email can be resent now: the one of the step the form is in (E1, E2,
+ * E3, E3paid, E10, E8, E5, E6, E7, or R, the plain rejection), or null. Same
+ * rule as the server (lib/payment-resend).
+ */
+export function resendEvent(view: SubmissionView, doc?: PanelDoc): ResendEvent | null {
+  return resendEventFor({
+    status: view.status,
+    stage: view.stage,
+    published: view.published,
+    entries: view.entries,
+    rejectionKind: doc?.submission?.rejectionKind ?? null,
+    submittedAt: doc?.submission?.submittedAt ?? null,
+  })
 }
 
 /** Which deadline "Extend deadline" moves in this state, or null. */
@@ -417,7 +428,7 @@ export function panelActions(
   if (!isStaffRole(user) || !view.status) return []
   const admin = isAdminRole(user)
   return ORDER.filter(({ key, rule }) => {
-    if (key === 'resend') return resendEvent(view) !== null && hasOwnerEmail(doc)
+    if (key === 'resend') return resendEvent(view, doc) !== null && hasOwnerEmail(doc)
     if (!rule) return false
     if (ADMIN_ONLY_ACTIONS.has(rule) && !admin) return false
     if (key === 'extend') {

@@ -104,8 +104,8 @@ describe('panelActions: the PRD page 5 table, per status and role', () => {
     [
       'in review, downpayment paid',
       doc('pending', { stage: 'downpayment_paid', payments: [down()] }),
-      ['accept', 'rejectNotAccepted'],
-      ['accept', 'rejectNotAccepted'],
+      ['accept', 'resend', 'rejectNotAccepted'],
+      ['accept', 'resend', 'rejectNotAccepted'],
     ],
     [
       'in review, waived',
@@ -125,7 +125,7 @@ describe('panelActions: the PRD page 5 table, per status and role', () => {
       ['balance', 'resend', 'extend', 'rejectUnpaid'],
       ['balance', 'resend', 'extend', 'rejectUnpaid'],
     ],
-    ['fully paid', doc('paid', { stage: 'fully_paid' }), [], []],
+    ['fully paid', doc('paid', { stage: 'fully_paid' }), ['resend'], ['resend']],
     [
       'rejected, refund due',
       doc('rejected', { stage: 'refund_due', payments: [down()] }),
@@ -134,19 +134,38 @@ describe('panelActions: the PRD page 5 table, per status and role', () => {
     ],
     ['rejected, refunded', doc('rejected', { stage: 'refunded' }), [], []],
     ['rejected, kept', doc('rejected', { stage: 'kept' }), [], []],
+    // Each rejection's own email can be sent again (1 December 2026).
+    [
+      'rejected not accepted, refund due',
+      doc('rejected', { stage: 'refund_due', payments: [down()], rejectionKind: 'not_accepted' }),
+      ['refund', 'resend'],
+      ['refund', 'resend'],
+    ],
+    [
+      'rejected not accepted, refunded',
+      doc('rejected', { stage: 'refunded', rejectionKind: 'not_accepted' }),
+      ['resend'],
+      ['resend'],
+    ],
+    [
+      'rejected unpaid, kept',
+      doc('rejected', { stage: 'kept', rejectionKind: 'unpaid' }),
+      ['resend'],
+      ['resend'],
+    ],
     [
       'lapsed, its number on file',
       doc('lapsed', { payment: { lapsedListingNumber: 12 } }),
-      ['extend'],
-      ['extend'],
+      ['resend', 'extend'],
+      ['resend', 'extend'],
     ],
     // The server refuses a re-open with no number (or no issue) to give back.
-    ['lapsed, no number on file', doc('lapsed'), [], []],
+    ['lapsed, no number on file', doc('lapsed'), ['resend'], ['resend']],
     [
       'lapsed, no issue',
       doc('lapsed', { payment: { lapsedListingNumber: 12 }, issue: null }),
-      [],
-      [],
+      ['resend'],
+      ['resend'],
     ],
     // The server cannot resend to nobody.
     [
@@ -163,7 +182,8 @@ describe('panelActions: the PRD page 5 table, per status and role', () => {
     ],
     ['incomplete', doc('incomplete'), ['rejectNotAccepted'], ['rejectNotAccepted']],
     ['abandoned', doc('abandoned'), [], []],
-    ['approved', doc('approved', { published: true, stage: 'fully_paid' }), [], []],
+    // Published: only the "your place is published" email again.
+    ['approved', doc('approved', { published: true, stage: 'fully_paid' }), ['resend'], ['resend']],
     ['expired', doc('expired'), [], []],
     ['no status (staff-made listing)', doc(null), [], []],
   ]

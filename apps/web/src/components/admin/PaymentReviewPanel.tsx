@@ -40,6 +40,7 @@ import {
   whishTimeMax,
 } from '../../lib/payment-panel'
 import { RejectSubmission } from './RejectSubmission'
+import { RESEND_LABELS, type ResendEvent } from '../../lib/payment-resend'
 
 /**
  * "Payment and review" on a business that came from the Magazine Places form
@@ -286,7 +287,9 @@ export function PaymentReviewPanel() {
             >
               {key === 'extend' && view.status === 'lapsed'
                 ? 'Extend deadline (re-open)'
-                : ACTION_LABELS[key]}
+                : key === 'resend'
+                  ? resendButton(resendEvent(view, doc))
+                  : ACTION_LABELS[key]}
               {key === 'waive' ? ' (admin)' : ''}
             </button>
           ))}
@@ -309,14 +312,10 @@ export function PaymentReviewPanel() {
       {open === 'resend' ? (
         <ConfirmAction
           title="Resend email"
-          text={
-            resendEvent(view) === 'E1'
-              ? 'Sends the "pay the downpayment" email (E1) to the owner again.'
-              : 'Sends the "pay the rest" email (E3) to the owner again.'
-          }
+          text={resendText(resendEvent(view, doc))}
           confirm="Yes, send it again"
           path="/resend-payment-email"
-          body={{ businessId: doc.id, event: resendEvent(view) }}
+          body={{ businessId: doc.id, event: resendEvent(view, doc) }}
           onCancel={close}
         />
       ) : null}
@@ -850,4 +849,16 @@ const styles: Record<string, React.CSSProperties> = {
   mark: { fontSize: '0.8rem', color: 'var(--theme-elevation-700)' },
   history: { margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.35rem' },
   historyLine: { fontSize: '0.9rem' },
+}
+
+/** "Resend email: pay the rest (E3)", the button for the email of this step. */
+function resendButton(event: ResendEvent | null): string {
+  return event ? `Resend email: ${RESEND_LABELS[event]}` : ACTION_LABELS.resend
+}
+
+/** What the confirm box says the resend does. */
+function resendText(event: ResendEvent | null): string {
+  if (!event) return 'There is no email to resend at this step.'
+  const team = event === 'E6' ? ' The team is not emailed again.' : ''
+  return `Sends the "${RESEND_LABELS[event]}" email (${event === 'R' ? 'rejection' : event}) to the owner again, as it is now.${team} It is noted in the History.`
 }

@@ -28,10 +28,10 @@ import { json, readActionBody } from './action-body'
  *
  * Reject: not accepted stays at /api/reject-submission (reject-endpoint.ts).
  *
- * /resend-payment-email (staff and admin) sends the "pay the downpayment"
- * (E1) or "pay the rest" (E3) email again, while that payment is awaited. It
- * changes no status; the history says who resent which email. Answers
- * { ok: true } or { error, code }.
+ * /resend-payment-email (staff and admin) sends the email of the step the
+ * form is in again (E1, E2, E3, E3paid, E10, E8, E5, E6, E7 or R, the plain
+ * rejection; lib/payment-resend). It changes no status; the history says who
+ * resent which email. Answers { ok: true } or { error, code }.
  */
 
 const MONEY = ['businessId', 'amount', 'senderNumber', 'whishAt', 'method', 'note'] as const
@@ -118,7 +118,7 @@ export const paymentEndpoints: Endpoint[] = [
   ),
 ]
 
-/** Resend E1 or E3 (staff and admin). Body: { businessId, event: 'E1' | 'E3' }. */
+/** Resend the email of the form's step (staff and admin). Body: { businessId, event }. */
 export const resendPaymentEmailEndpoint: Endpoint = {
   path: '/resend-payment-email',
   method: 'post',
