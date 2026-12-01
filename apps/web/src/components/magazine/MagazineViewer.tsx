@@ -33,14 +33,14 @@ const covers = (entry: MagazinePage, page: number) =>
   page >= entry.page && page < entry.page + (entry.kind === 'listings' ? entry.span : 1)
 
 const button =
-  'focus-visible:outline-gold-300 border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 hover:bg-surface-sunken inline-flex min-h-11 min-w-11 items-center justify-center border px-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-40'
+  'focus-visible:outline-gold-300 border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 hover:bg-surface-sunken inline-flex min-h-11 min-w-11 items-center justify-center border rounded-md px-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:pointer-events-none aria-disabled:opacity-40'
 
 /** A region tab: navy when it holds the page shown, a hairline outline otherwise. */
 const tab = (active: boolean) =>
   `focus-visible:outline-gold-300 inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-4 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
     active
       ? 'bg-cedar-900 text-surface-base'
-      : 'border-ink-100 text-ink-900 hover:border-ink-300 hover:bg-surface-raised border'
+      : 'border-ink-100 text-ink-900 hover:border-ink-300 hover:bg-surface-raised border rounded-md'
   }`
 
 export function MagazineViewer({
@@ -237,7 +237,7 @@ export function MagazineViewer({
               placeholder={String(from)}
               aria-describedby="magazine-page-total"
               onChange={(event) => setJump(event.target.value)}
-              className="border-ink-100 bg-surface-base text-ink-900 placeholder:text-ink-500 focus-visible:outline-gold-300 min-h-11 w-16 border px-2 text-center text-base tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="border-ink-100 bg-surface-base text-ink-900 placeholder:text-ink-500 focus-visible:outline-gold-300 min-h-11 w-16 rounded-md border px-2 text-center text-base tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
             />
           </label>
           <span id="magazine-page-total" className="text-ink-500 tabular-nums">

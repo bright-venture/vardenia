@@ -219,9 +219,8 @@ export async function ContentPageView({
             {enquiryAction}
           </a>
         )}
-        <a href="#page-story" className={`vd-button ${slug === 'about' ? 'vd-button-paper' : ''}`}>
-          {page.sections[0]?.heading} <span aria-hidden>↓</span>
-        </a>
+        {/* The jump-down button to the first section was removed (designer,
+            29 Nov 2026): the story starts right below. */}
       </PageHero>
       <div className="vd-story-layout" id="page-story">
         <aside className="vd-story-index">

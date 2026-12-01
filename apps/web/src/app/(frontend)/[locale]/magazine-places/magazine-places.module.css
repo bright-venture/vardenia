@@ -8,14 +8,18 @@
   margin: 0;
 }
 
-.spread > div {
-  display: flex;
-  box-shadow: 0 8px 18px -12px var(--vd-ink);
+.spread img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
 }
 
-.spread img {
-  width: 50%;
-  height: auto;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
 }
 
 .spread figcaption {
@@ -128,4 +132,31 @@
   .page [data-template] {
     max-width: clamp(220px, calc((100dvh - 250px) * 0.707), 375px);
   }
+
+  /* Step by step (designer, 29 Nov 2026): one column, and the page preview
+     only on the review, above the send button instead of beside the fields. */
+  .page [data-listing-editor] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page [data-listing-editor] > section {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+  }
+
+  .page [data-listing-editor] > form {
+    grid-row: auto;
+  }
+}
+
+/* The form in the middle of the page, one readable column (designer, 29 Nov
+   2026), on every screen and in every language. */
+.workspace > section[aria-labelledby='places-form'] {
+  max-width: 960px;
+  margin-inline: auto;
+}
+
+.workspace h2[id='places-form'] {
+  text-align: center;
 }

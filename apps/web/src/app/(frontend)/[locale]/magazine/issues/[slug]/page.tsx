@@ -191,7 +191,7 @@ export default async function IssuePage({ params }: Params) {
           {edition ? (
             <a
               href={hasPdf ? '#digital-edition' : edition.src}
-              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 mt-8 inline-block px-5 py-3 text-sm font-semibold transition-colors"
+              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 mt-8 inline-block rounded-md px-5 py-3 text-sm font-semibold transition-colors"
             >
               {t('magazine.readDigital')}
             </a>

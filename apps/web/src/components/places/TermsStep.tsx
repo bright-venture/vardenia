@@ -109,7 +109,7 @@ export function TermsStep({
         id="place-step-terms"
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-ink-900 text-xl focus:outline-none"
+        className="font-display text-ink-900 text-[28px] leading-tight focus:outline-none"
       >
         {t('flow.termsTitle')}
       </h3>

@@ -489,7 +489,10 @@ export function ListingDetailsForm({
               <p className={HINT}>{t('packagesHint', { max: MAX_STAY_PACKAGES })}</p>
               <ul className="mt-3 space-y-4">
                 {draft.stay.packages.map((row, index) => (
-                  <li key={row.key} className="border-ink-100 grid gap-4 border p-4 sm:grid-cols-2">
+                  <li
+                    key={row.key}
+                    className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+                  >
                     <Field
                       fieldId={id(`package-${row.key}-label`)}
                       error={fieldErrors[`stay.packages.${index}.label`]}
@@ -635,7 +638,10 @@ export function ListingDetailsForm({
             <p className={HINT}>{t('seatingHint', { max: MAX_SEATING_AREAS })}</p>
             <ul className="mt-3 space-y-4">
               {draft.seatingAreas.map((row, index) => (
-                <li key={row.key} className="border-ink-100 grid gap-4 border p-4 sm:grid-cols-2">
+                <li
+                  key={row.key}
+                  className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+                >
                   <Field
                     fieldId={id(`area-${row.key}-setting`)}
                     error={fieldErrors[`seatingAreas.${index}.setting`]}

@@ -14,6 +14,10 @@ describe('listing hero sizing', () => {
     css.walkRules((rule) => {
       if (!rule.selector.startsWith('.vd-listing > header')) return
       rule.walkDecls('min-height', (declaration) => {
+        if (rule.selector === '.vd-listing > header[data-split]') {
+          expect(declaration.value).toBe('0')
+          return
+        }
         expect(rule.selector).toBe(".vd-listing > header[data-has-photograph='true']")
         minimums.push(declaration.value)
       })

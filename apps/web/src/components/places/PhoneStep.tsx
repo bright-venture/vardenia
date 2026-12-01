@@ -107,7 +107,7 @@ export function PhoneStep({
         id="place-step-photos"
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-ink-900 text-xl focus:outline-none"
+        className="font-display text-ink-900 text-[28px] leading-tight focus:outline-none"
       >
         {t('flow.photosTitle')}
       </h3>
@@ -118,20 +118,6 @@ export function PhoneStep({
         </p>
       ) : null}
 
-      <div className="flex flex-col items-center gap-4">
-        <PlaceQr value={uploadUrl} alt={t('flow.qrAlt')} />
-        <p className="text-ink-900 text-center text-lg font-semibold">{t('flow.qrInstruction')}</p>
-        <details className="w-full max-w-sm">
-          <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
-            {t('flow.cantScan')}
-          </summary>
-          <p className={HINT}>{t('flow.cantScanHint')}</p>
-          <p dir="ltr" className="text-ink-900 mt-1.5 select-all break-all text-sm">
-            {uploadUrl}
-          </p>
-        </details>
-      </div>
-
       <ul className="flex flex-col gap-2" aria-live="polite">
         {SLOTS.map(({ slot, row }) => {
           const got = status[slot]
@@ -140,7 +126,7 @@ export function PhoneStep({
               key={slot}
               data-slot={slot}
               data-received={got}
-              className="border-ink-100 flex items-center justify-between gap-3 border px-4 py-3 text-sm"
+              className="border-ink-100 flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm"
             >
               <span className="text-ink-900 font-semibold">{t(`flow.${row}`)}</span>
               <span className={got ? 'text-cedar-900 font-semibold' : 'text-ink-500'}>
@@ -151,11 +137,10 @@ export function PhoneStep({
         })}
       </ul>
 
-      <details className="w-full">
-        <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
-          {t('flow.computerButton')}
-        </summary>
-        <div className="mt-3 flex flex-col gap-5">
+      {/* Upload right here first (designer, 29 Nov 2026: the big code was in
+          the way); the phone code is still there for anyone who wants it. */}
+      <div>
+        <div className="grid gap-5 sm:grid-cols-2">
           {SLOTS.map(({ slot, row }) => {
             const id = `place-computer-${slot}`
             const error = problems[slot]
@@ -188,6 +173,30 @@ export function PhoneStep({
               </div>
             )
           })}
+        </div>
+      </div>
+      <details className="w-full">
+        <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
+          {t('flow.usePhone')}
+        </summary>
+        <div className="mt-4">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-48">
+              <PlaceQr value={uploadUrl} alt={t('flow.qrAlt')} />
+            </div>
+            <p className="text-ink-900 text-center text-lg font-semibold">
+              {t('flow.qrInstruction')}
+            </p>
+            <details className="w-full max-w-sm">
+              <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
+                {t('flow.cantScan')}
+              </summary>
+              <p className={HINT}>{t('flow.cantScanHint')}</p>
+              <p dir="ltr" className="text-ink-900 mt-1.5 select-all break-all text-sm">
+                {uploadUrl}
+              </p>
+            </details>
+          </div>
         </div>
       </details>
 

@@ -30,6 +30,8 @@ export interface DiscoveryCategory {
    * photograph crop cut off.
    */
   photo?: { src: string; alt: string; whole?: boolean }
+  /** Drawn inverted, navy, as the menu's one call to action (29 Nov 2026). */
+  solid?: boolean
 }
 
 /**
@@ -41,7 +43,6 @@ export interface DiscoveryCategory {
  */
 export function DiscoveryMenu({
   title,
-  body,
   items,
   footer,
   layout = 'editorial',
@@ -66,6 +67,9 @@ export function DiscoveryMenu({
   const currentState = (href: string) =>
     href === current ? (pathname === href ? 'page' : 'location') : undefined
   const [active, setActive] = useState<number | null>(null)
+  // Designer, 29 Nov 2026: in the link menus, ready sections sit in the left
+  // column and "Coming soon" ones in the right.
+  const split = desktop && layout === 'links' && items.some((e) => e.badge)
   // Three of these sit in the header at once, so the heading id is per menu.
   const headingId = useId()
   const currentItem = items.find((entry) => entry.href === current)
@@ -78,20 +82,28 @@ export function DiscoveryMenu({
       data-layout={desktop ? layout : 'editorial'}
       data-count={items.length}
     >
+      {/* Designer, 29 Nov 2026: no intro line under the title. `body` is still
+          passed in by SiteHeader so it can come back without new strings. */}
       <header className="vd-discovery-heading">
         <h2 id={headingId}>{title}</h2>
-        <p>{body}</p>
       </header>
       <div className="vd-discovery-composition">
         <nav aria-labelledby={headingId}>
-          <ul>
+          <ul data-split={split || undefined} onPointerLeave={() => setActive(null)}>
             {items.map((entry, index) => (
-              <li key={entry.href} data-active={entry === item}>
+              // Highlighted only while pointed at or focused, never by default.
+              <li
+                key={entry.href}
+                data-active={active === index}
+                data-soon={split && entry.badge ? true : undefined}
+                data-solid={entry.solid || undefined}
+              >
                 <Link
                   href={entry.href}
                   aria-current={currentState(entry.href)}
                   onPointerEnter={() => setActive(index)}
                   onFocus={() => setActive(index)}
+                  onBlur={() => setActive(null)}
                 >
                   <span>
                     <strong>

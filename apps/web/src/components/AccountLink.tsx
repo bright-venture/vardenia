@@ -153,7 +153,7 @@ function SignedOutLinks() {
           the only thing here we are asking a reader to do, rather than offering. */}
       <Link
         href="/account/signup"
-        className="bg-cedar-900 text-surface-base px-4 py-2 text-sm transition-opacity hover:opacity-90"
+        className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
       >
         {t('account.signUp')}
       </Link>

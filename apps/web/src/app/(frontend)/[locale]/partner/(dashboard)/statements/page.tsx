@@ -66,7 +66,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
         <AccountEmptyState kind="receipts" message={t('statementsNone')} />
       ) : (
         <div
-          className="border-ink-100 focus-visible:outline-gold-500 mt-8 overflow-x-auto border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="border-ink-100 focus-visible:outline-gold-500 mt-8 overflow-x-auto rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           role="region"
           aria-label={t('tabStatements')}
           tabIndex={0}

@@ -30,9 +30,10 @@ import { Link } from '../../i18n/routing'
  * dense rows on desktop and is deliberately unavailable to the touch-sized
  * layouts by convention rather than by type.
  *
- * # No corner radius, here or anywhere
+ * # 6px corners (`rounded-md`), here and everywhere
  *
- * These were `rounded-md` until the 2026 design landed, which sets every panel,
+ * Changed on 29 November 2026: the designer set 6px corners site-wide, as in
+ * the designer handover. The history: these were `rounded-md` until the 2026 design landed, which sets every panel,
  * control, input and badge as a plain rectangle with a hairline. It is not a
  * preference: it is the print convention the design is built on, and a rounded
  * button in a page of square rules reads as a web widget dropped into a
@@ -46,7 +47,7 @@ import { Link } from '../../i18n/routing'
  */
 
 const BASE =
-  'vd-ui-button inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45'
+  'vd-ui-button rounded-md inline-flex items-center justify-center gap-2 font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45'
 
 const VARIANTS = {
   solid: 'bg-cedar-900 text-surface-base hover:bg-cedar-700',

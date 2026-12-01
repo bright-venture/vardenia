@@ -92,7 +92,7 @@ export function NumberPicker({
                       data-number={slot.number}
                       aria-pressed={pressed}
                       onClick={() => onChange(issue.issueId, slot.number)}
-                      className={`focus-visible:outline-gold-500 flex min-h-11 items-center justify-center border px-2 text-sm tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      className={`focus-visible:outline-gold-500 flex min-h-11 items-center justify-center rounded-md border px-2 text-sm tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                         pressed
                           ? 'border-cedar-900 bg-cedar-900 text-surface-base font-semibold'
                           : 'border-ink-100 bg-surface-base text-ink-900 hover:border-ink-500'

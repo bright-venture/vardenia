@@ -9,7 +9,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type ReactNo
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../../i18n/routing'
-import { useDiscoveryRoute, useJourneyMotion } from './browser-state'
+import { useJourneyMotion } from './browser-state'
 import { Coordinates } from './Coordinates'
 import { GeographicMap } from './GeographicMap'
 import { mapPosition } from './map-projection'
@@ -23,7 +23,6 @@ import {
   sceneDirectoryFor,
   FEATURED_DESTINATIONS,
   matchesFeeling,
-  ROUTE_PLACES,
   type FeaturedDestination,
   routePath,
   SCENE_PHOTOS,
@@ -96,8 +95,7 @@ export function CinematicJourney({
     cityIndex,
   )
   const city = DESTINATIONS[cityIndex]!
-  const [trip, setTrip] = useDiscoveryRoute(),
-    [flipped, setFlipped] = useState<string[]>([]),
+  const [flipped, setFlipped] = useState<string[]>([]),
     [pointerMotion, setPointerMotion] = useState(true)
   // The photo face opens on hover or tap in the English edition.
   const desktopPostcards = englishHome
@@ -375,44 +373,6 @@ export function CinematicJourney({
     const next = available[(i + direction + available.length) % available.length]
     if (next) setActive(next.id)
   }
-  const move = (id: string, direction: number) =>
-    setTrip((old) => {
-      const i = old.indexOf(id),
-        j = i + direction
-      if (j < 0 || j >= old.length) return old
-      const next = [...old]
-      const previous = next[i]!
-      next[i] = next[j]!
-      next[j] = previous
-      return next
-    })
-  const exportRoute = () => {
-    const text = [
-      t('routeTitle'),
-      '',
-      ...trip.flatMap((id, i) => {
-        const p = ROUTE_PLACES.find((p) => p.id === id)!
-        return [
-          `${i + 1}. ${name(p)}`,
-          // Use the destination linked by the page's own buttons,
-          // unless the directory is hidden.
-          ...(directoryShown
-            ? [
-                `${location.origin}${locale === 'en' ? '' : '/' + locale}${destinationHref(p, locale)}`,
-              ]
-            : []),
-          '',
-        ]
-      }),
-      t('routeNote'),
-    ].join('\n')
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'My-Vardenia-Route.txt'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 0)
-  }
   /*
    * A postcard's picture from the start, held back by the browser's own lazy
    * loading: the postcards are far below the first screen. Waiting for
@@ -477,8 +437,9 @@ export function CinematicJourney({
       </figure>
     )
   }
+  // No "Everywhere" chip (designer, 29 Nov 2026): every place shows until a
+  // feeling is picked, and pressing the picked one again shows them all.
   const feelings = [
-    ['all', t('all')],
     ['coast', t('coast')],
     ['mountain', t('mountain')],
     ['heritage', t('heritage')],
@@ -593,11 +554,10 @@ export function CinematicJourney({
               {t('bridgeA')} <br />
               {t('bridgeB')}
             </h2>
+            {/* Designer, 29 Nov 2026: copy sits under the heading; the
+                "Let the coast lead you" button was removed. */}
             <div>
               <p>{t('bridgeBody')}</p>
-              <a className="vd-button vd-button-light" href="#ways">
-                {t('bridgeLink')} <LinkArrow />
-              </a>
             </div>
           </div>
           <details
@@ -662,7 +622,7 @@ export function CinematicJourney({
             <br />
             {t('introB')}
           </h2>
-          <p data-vd-reveal>{t('introBody')}</p>
+          {/* "Follow the shoreline…" removed at the designer's request, 29 Nov 2026. */}
         </div>
         <div className="vd-trip-scene vd-coast-scene">
           {scenePhoto('beirut-downtown', 'vd-photo-coast', 18)}
@@ -778,20 +738,9 @@ export function CinematicJourney({
         </section>
       )}
       <section className="vd-atlas" id="destinations">
-        <div className="vd-section-heading">
-          <h2 data-vd-reveal>
-            {t('atlasA')}
-            <br />
-            {t('atlasB')}
-          </h2>
-          <p data-vd-reveal>{t('atlasBody')}</p>
-        </div>
         {directoryShown && !englishHome ? (
           <EditionRegions title={t('editionRegions')} arabic={ar} />
         ) : null}
-        <h3 className="vd-featured-destinations-title" id="vd-featured-destinations-title">
-          {t('featuredDestinations')}
-        </h3>
         <div
           className="vd-destination-stage"
           role="group"
@@ -812,6 +761,19 @@ export function CinematicJourney({
           </div>
           <div className="vd-destination-shade" />
           <div className="vd-destination-toolbar">
+            {/* Designer, 29 Nov 2026: the heading lives inside the photo
+                section, with "Featured destinations" as its subtitle. The
+                "You've followed a feeling" line was removed. */}
+            <div className="vd-destination-heading">
+              <h2 data-vd-reveal>
+                {t('atlasA')}
+                <br />
+                {t('atlasB')}
+              </h2>
+              <h3 className="vd-featured-destinations-title" id="vd-featured-destinations-title">
+                {t('featuredDestinations')}
+              </h3>
+            </div>
             <div className="vd-feelings" role="group" aria-label={t('atlasB')}>
               {feelings.map(([key, label]) => (
                 <button
@@ -819,7 +781,7 @@ export function CinematicJourney({
                   aria-pressed={feeling === key}
                   onClick={(e) => {
                     setPointerMotion(e.detail > 0)
-                    setFeeling(key)
+                    setFeeling(feeling === key ? 'all' : key)
                   }}
                 >
                   {label}
@@ -867,10 +829,6 @@ export function CinematicJourney({
                 </button>
               ))}
             </div>
-            <p>{t('mapCaption')}</p>
-            <a href="#discovery-route">
-              {t('routeTitle')} · {trip.length} <LinkArrow />
-            </a>
           </div>
           {place && (
             <div className="vd-atlas-details" key={place.id} aria-live="polite">
@@ -899,15 +857,6 @@ export function CinematicJourney({
                     {t('explore')} <LinkArrow />
                   </Link>
                 ) : null}
-                <button
-                  className="vd-button vd-button-paper"
-                  disabled={trip.includes(place.id)}
-                  onClick={() =>
-                    setTrip((old) => (old.includes(place.id) ? old : [...old, place.id]))
-                  }
-                >
-                  {trip.includes(place.id) ? t('added') : t('add') + ' +'}
-                </button>
               </div>
             </div>
           )}
@@ -935,113 +884,15 @@ export function CinematicJourney({
             </div>
           </div>
         </div>
-        <section
-          className="vd-trip-panel"
-          data-empty={!trip.length}
-          id="discovery-route"
-          aria-labelledby="vd-route-title"
-        >
-          <div className="vd-trip-heading">
-            <h3 id="vd-route-title">{t('routeTitle')}</h3>
-            {trip.length || !englishHome ? <p>{t('routeBody')}</p> : null}
-            <span aria-live="polite">
-              {trip.length} {englishHome && trip.length === 1 ? 'stop' : t('stops')}
-            </span>
-          </div>
-          {trip.length ? (
-            <ol>
-              {trip.map((id, i) => {
-                const p = ROUTE_PLACES.find((p) => p.id === id)!
-                return (
-                  <li key={id}>
-                    {/* A 180x140 thumbnail (twice the drawn size, for sharp
-                        screens) rather than the 1600px photograph: six of
-                        those, ~1.8 MB, loaded at once for 90px buttons. */}
-                    <img
-                      src={`${assets}thumbs/${p.image}`}
-                      alt=""
-                      width="90"
-                      height="70"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    {directoryShown ? (
-                      <Link href={destinationHref(p, locale)}>{name(p)}</Link>
-                    ) : (
-                      <span>{name(p)}</span>
-                    )}
-                    <div>
-                      <button
-                        aria-label={`${t('earlier')} · ${name(p)}`}
-                        disabled={i === 0}
-                        onClick={() => move(id, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        aria-label={`${t('later')} · ${name(p)}`}
-                        disabled={i === trip.length - 1}
-                        onClick={() => move(id, 1)}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        aria-label={`${t('remove')} · ${name(p)}`}
-                        onClick={() => setTrip((old) => old.filter((x) => x !== id))}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          ) : (
-            <p className="vd-route-empty">{t('routeEmpty')}</p>
-          )}
-          {trip.length || !englishHome ? (
-            <div className="vd-trip-actions">
-              <button className="vd-button" disabled={!trip.length} onClick={exportRoute}>
-                {t('download')} ↓
-              </button>
-              <button
-                className="vd-text-button"
-                disabled={!trip.length}
-                onClick={() => setTrip([])}
-              >
-                {t('clear')}
-              </button>
-              <p>{t('routeNote')}</p>
-            </div>
-          ) : null}
-        </section>
       </section>
       <section className="vd-detours" id="discover" data-desktop-postcards={desktopPostcards}>
         <div className="vd-section-heading">
+          {/* One wide line instead of a forced break: the heading read as a
+              narrow four-line stack beside the copy. */}
           <h2 data-vd-reveal>
-            {t('detourA')}
-            <br />
-            {t('detourB')}
+            {t('detourA')} {t('detourB')}
           </h2>
-          <div>
-            <p data-vd-reveal>{t('detourBody')}</p>
-            <div className="vd-postcard-controls">
-              <button
-                type="button"
-                aria-label={t('previous')}
-                onClick={(event) => browsePostcards(-1, event.detail !== 0)}
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                aria-label={t('next')}
-                onClick={(event) => browsePostcards(1, event.detail !== 0)}
-              >
-                →
-              </button>
-            </div>
-          </div>
+          <p data-vd-reveal>{t('detourBody')}</p>
         </div>
         <div
           className="vd-postcards"
@@ -1144,6 +995,25 @@ export function CinematicJourney({
               </article>
             )
           })}
+        </div>
+        {/* Arrows sit under the postcards, centred (design note). */}
+        <div className="vd-detours-footer">
+          <div className="vd-postcard-controls">
+            <button
+              type="button"
+              aria-label={t('previous')}
+              onClick={(event) => browsePostcards(-1, event.detail !== 0)}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label={t('next')}
+              onClick={(event) => browsePostcards(1, event.detail !== 0)}
+            >
+              →
+            </button>
+          </div>
         </div>
       </section>
       {directory}

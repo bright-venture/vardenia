@@ -122,7 +122,7 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
   }
   .vd-header .vd-discovery-heading {
     align-items: start;
-    gap: 32px;
+    gap: 8px;
     margin-bottom: 24px;
   }
   .vd-header .vd-discovery-heading h2 {
@@ -202,7 +202,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     padding: 24px;
   }
   .vd-header .vd-discovery-heading {
-    gap: 20px;
+    gap: 8px;
   }
   .vd-header .vd-discovery-heading h2 {
     font-size: 28px;
@@ -509,18 +509,24 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     line-height: 1.02;
   }
 
+  /* Designer, 29 Nov 2026: the intro sits up beside the route's pin rather
+     than on the heading's last line. */
   .vd-atlas:lang(en) > .vd-section-heading > p {
     font-size: 18px;
     line-height: 1.6;
     max-width: 32ch;
+    align-self: start;
+    margin-block-start: 0;
   }
 
   .vd-atlas:lang(en) > .vd-edition-regions {
     display: none;
   }
 
+  /* Featured destinations: a subtitle under the heading, on the navy band. */
   .vd-atlas:lang(en) > .vd-featured-destinations-title {
-    margin-block-start: 12px;
+    font-size: clamp(26px, 2.2vw, 34px);
+    line-height: 1.2;
   }
 }
 
@@ -890,7 +896,8 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-links {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Discover gets two columns of its own (designer, 29 Nov 2026). */
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
     max-width: 1100px;
     gap: 24px;
   }
@@ -904,7 +911,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-link {
-    min-height: 32px;
+    min-height: 28px;
   }
 
   body.vd-public .vd-footer:lang(en) [data-directory-slot='desktop'] {
@@ -919,7 +926,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-word {
-    margin-block: 56px 32px;
+    margin-block: 40px 24px;
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-bottom {
@@ -1080,15 +1087,10 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-home .vd-detours { scroll-margin-block-start: 70px; }
   .vd-home .vd-detours .vd-section-heading { margin-bottom: 10px; padding-bottom: 0; }
   .vd-home .vd-detours .vd-section-heading h2 { font-size: clamp(38px, 11.6vw, 68px); }
-  .vd-home .vd-detours .vd-section-heading > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 16px;
-  }
-  .vd-home .vd-detours .vd-section-heading p { margin: 0; max-width: 28ch; text-wrap: pretty; }
-  .vd-home .vd-detours .vd-postcard-controls { flex: none; gap: 4px; margin: 0; }
+  .vd-home .vd-detours .vd-section-heading { gap: 12px; }
+  .vd-home .vd-detours .vd-section-heading p { max-width: 32ch; font-size: 16px; }
+  .vd-home .vd-detours-footer { margin-top: 20px; }
+  .vd-home .vd-detours .vd-postcard-controls { flex: none; gap: 8px; margin: 0; }
   .vd-home .vd-postcard-controls button {
     width: 44px;
     height: 44px;
@@ -1228,3 +1230,80 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 
 }
 }
+
+/* "Make it your journey" + "Featured destinations" sit inside the photo
+   section, above the filters (designer, 29 Nov 2026). The paper gap above
+   gives the route's pin room to land before the section starts.
+   .vd-atlas is doubled on purpose: these rules sit outside the @scope above
+   and need the extra weight to win over its spacing. */
+.vd-home .vd-atlas.vd-atlas { padding-top: 160px; }
+.vd-home .vd-atlas.vd-atlas .vd-destination-toolbar { flex-wrap: wrap; }
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading {
+  flex: 0 0 100%;
+  margin-block-end: 48px;
+  color: var(--vd-paper);
+}
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading h2 {
+  color: var(--vd-paper);
+  font-size: clamp(56px, 6.6vw, 104px);
+  line-height: 1.02;
+}
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading .vd-featured-destinations-title {
+  margin: 16px 0 0;
+  padding: 0;
+  color: color-mix(in srgb, var(--vd-paper) 85%, transparent);
+  font-size: clamp(24px, 2.2vw, 34px);
+  line-height: 1.2;
+}
+@media (max-width: 700px) {
+  .vd-home .vd-atlas.vd-atlas { padding-top: 96px; }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading { margin-block-end: 24px; }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading h2 { font-size: clamp(36px, 11.6vw, 72px); }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading .vd-featured-destinations-title { margin-top: 10px; }
+}
+
+/* Designer, 29 Nov 2026 (round 6). Doubled classes: these sit outside the
+   @scope above and need the extra weight. */
+
+/* "The places you'll carry" is removed from the homepage (designer, 29 Nov
+   2026, round 8: the whole section, saved places included). */
+.vd-home.vd-home .vd-trip-panel { display: none; }
+/* …and its "Add to my route +" button with it (designer, round 8): the route
+   list is gone from the homepage, so the button would add to nothing. */
+.vd-home.vd-home .vd-destination-actions > button.vd-button-paper { display: none; }
+
+/* No gold scrollbar under the postcards or the featured places: the arrows
+   and a swipe still move them. */
+.vd-home.vd-home :is(.vd-postcards, .vd-home-place-grid) { scrollbar-width: none; }
+.vd-home.vd-home :is(.vd-postcards, .vd-home-place-grid)::-webkit-scrollbar { display: none; }
+
+/* One paragraph style for the homepage's intros, the same as the hero's:
+   18px with 1.65 line spacing (17px on phones). */
+.vd-home.vd-home :is(.vd-hero-copy, .vd-hero-bridge, .vd-magazine-copy, .vd-scene-copy, .vd-detours .vd-section-heading) p {
+  font-size: 18px;
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  .vd-home.vd-home :is(.vd-hero-copy, .vd-hero-bridge, .vd-magazine-copy, .vd-scene-copy, .vd-detours .vd-section-heading) p {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+}
+
+/* Round 9 (designer, 29 Nov 2026): a bigger map of Lebanon, without the
+   caption and the route link under it. */
+.vd-home.vd-home .vd-atlas .vd-destination-map { width: min(460px, 100%); }
+@media (max-width: 700px) {
+  .vd-home.vd-home .vd-atlas .vd-destination-map { width: min(100%, 380px); }
+}
+
+/* No torn-paper edges on the homepage (designer, 29 Nov 2026): sections
+   meet on a straight line. */
+.vd-home.vd-home .vd-hero::after,
+.vd-home.vd-home .vd-stone::before,
+.vd-home.vd-home .vd-stone::after,
+.vd-home.vd-home .vd-magazine::before,
+.vd-home.vd-home .vd-magazine::after {
+  display: none;
+}
+.vd-home.vd-home .vd-hero { --vd-hero-paper-edge: 0px; }

@@ -64,6 +64,16 @@ export async function findArticles({
     depth: 1,
     page,
     limit: perPage,
+    // The magazine indexes render cards. Populating the full story here also
+    // loads every featured business and sponsor, which neither index displays.
+    select: {
+      slug: true,
+      title: true,
+      excerpt: true,
+      kind: true,
+      publishedAt: true,
+      heroImage: true,
+    },
     // Newest first, falling back to creation order for anything undated.
     sort: ['-publishedAt', '-createdAt'],
     overrideAccess: false,

@@ -65,13 +65,13 @@ export async function BookingPanel({
     return (
       <section
         id="book"
-        className="vd-booking-panel border-ink-100 bg-surface-raised border p-6 md:p-8"
+        className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8"
       >
         <h2 className="font-display text-ink-900 text-2xl">{tr('panelTitle')}</h2>
         <p className="text-ink-700 mt-3 text-sm">{tr('panelBody')}</p>
         <a
           href="#rooms"
-          className="bg-cedar-900 text-surface-base mt-5 inline-flex min-h-[44px] items-center px-5 text-sm font-semibold"
+          className="bg-cedar-900 text-surface-base mt-5 inline-flex min-h-[44px] items-center rounded-md px-5 text-sm font-semibold"
         >
           {tr('panelLink')}
         </a>
@@ -136,7 +136,7 @@ export async function BookingPanel({
   return (
     <section
       id="book"
-      className="vd-booking-panel border-ink-100 bg-surface-raised border p-6 md:p-8"
+      className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8"
     >
       <h2 className="font-display text-ink-900 text-2xl">
         {model.mode === 'nights' ? t('headingStay') : t('heading')}

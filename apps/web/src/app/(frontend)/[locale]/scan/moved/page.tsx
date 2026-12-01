@@ -66,13 +66,13 @@ export default async function ScanMovedPage({
       <div className="mt-10 flex flex-wrap gap-3">
         <Link
           href="/directory"
-          className="bg-cedar-900 text-surface-base hover:bg-cedar-700 px-5 py-3 text-sm font-semibold transition-colors"
+          className="bg-cedar-900 text-surface-base hover:bg-cedar-700 rounded-md px-5 py-3 text-sm font-semibold transition-colors"
         >
           {t('scan.browse')}
         </Link>
         <Link
           href="/"
-          className="border-ink-100 text-ink-900 hover:border-ink-300 border px-5 py-3 text-sm font-semibold transition-colors"
+          className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-5 py-3 text-sm font-semibold transition-colors"
         >
           {t('scan.homepage')}
         </Link>

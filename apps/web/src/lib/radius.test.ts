@@ -8,7 +8,17 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(here, '../../../..')
 
 /**
- * Corner radii, and the fact that the design does not have any.
+ * Corner radii: one size, 6px (`rounded-md`), everywhere.
+ *
+ * # 29 November 2026: square corners became 6px corners
+ *
+ * The designer chose 6px corners for every button, field, tile and panel,
+ * site-wide, matching the designer handover ("Buttons and filter chips use the
+ * approved 6 px corner"). The test below now asserts the new rule the same way
+ * it asserted the old one: `rounded-md` and `rounded-full` are allowed, any
+ * other radius fails. Printed objects (magazine pages, QR codes, passport
+ * stamps) stay square on purpose. The history below explains why this is a
+ * test at all.
  *
  * # Why this is a test and not a note in a style guide
  *
@@ -74,8 +84,8 @@ const RADIUS = /\brounded(?:-[a-z0-9]+)*\b/g
  */
 const ALLOWED: Record<string, readonly string[]> = {}
 
-/** `rounded`, `rounded-md`, `rounded-t-xl` - but never `rounded-full`. */
-const isSized = (token: string) => !token.endsWith('-full')
+/** `rounded`, `rounded-lg`, `rounded-t-xl` - but never `rounded-full` or the house `rounded-md`. */
+const isSized = (token: string) => !token.endsWith('-full') && token !== 'rounded-md'
 
 /** Comments explain what was removed and why. Prose must not fail the build. */
 const withoutComments = (source: string) =>
@@ -89,12 +99,16 @@ describe('corner radii', () => {
   const sizedIn = (source: string) => [...source.matchAll(RADIUS)].map((m) => m[0]).filter(isSized)
 
   it('would catch a radius if one were there', () => {
-    expect(sizedIn('inline-flex rounded-md px-4')).toEqual(['rounded-md'])
+    expect(sizedIn('inline-flex rounded-lg px-4')).toEqual(['rounded-lg'])
     expect(sizedIn('mt-2 rounded-t-xl bg-surface-base')).toEqual(['rounded-t-xl'])
   })
 
   it('catches bare `rounded`, which is the one the first version missed', () => {
     expect(sizedIn('bg-surface-sunken h-4 w-32 rounded')).toEqual(['rounded'])
+  })
+
+  it('allows the house 6px corner', () => {
+    expect(sizedIn('inline-flex rounded-md px-4')).toEqual([])
   })
 
   it('leaves rounded-full alone, because a dot has to be round', () => {
@@ -116,6 +130,9 @@ describe('corner radii', () => {
       }
     }
 
-    expect(strays, `the design has no rounded corners:\n  ${strays.join('\n  ')}`).toEqual([])
+    expect(
+      strays,
+      `the design uses 6px corners (rounded-md) only:\n  ${strays.join('\n  ')}`,
+    ).toEqual([])
   })
 })

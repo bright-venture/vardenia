@@ -177,7 +177,7 @@ export function ListingCard({
 
       {/*
         Below the plate rather than inside a bordered box. The card chrome it
-        replaces - border, radius, lift and shadow on hover - made every
+        replaces - border rounded-md, radius, lift and shadow on hover - made every
         listing look like a control to be clicked. The photograph is the card
         now, and the type sits under it the way a caption sits under a plate
         in print.

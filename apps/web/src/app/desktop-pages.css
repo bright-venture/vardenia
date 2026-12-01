@@ -108,9 +108,6 @@
     letter-spacing: 0;
   }
 
-  html:lang(en) .vd-category-page[data-section='getting-around'] .vd-subcategories ul:has(> li:nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   html:lang(en) .vd-directory .vd-directory-count {
     padding-top: 22px;
     border-top: 1px solid theme('colors.ink.100');
@@ -392,7 +389,7 @@
   }
   html:lang(en) .vd-header .vd-discovery-heading {
     align-items: start;
-    gap: 32px;
+    gap: 8px;
     margin-bottom: 24px;
   }
   html:lang(en) .vd-header .vd-discovery-heading h2 {
@@ -452,9 +449,9 @@
     min-height: 260px;
     max-height: 340px;
   }
-  html:lang(en) .vd-header .vd-discovery-composition a[aria-current] {
-    background: var(--vd-stone); box-shadow: inset 3px 0 var(--vd-gold);
-  }
+  /* The page you're on is no longer filled in: rows highlight on hover and
+     focus only (designer, 29 Nov 2026). The underline in the bar still shows
+     which menu you're in. */
   html:lang(en) .vd-header .vd-desktop-nav > details:has(.vd-discovery-composition a[aria-current]) > summary::after { opacity: 1; }
   html:lang(en) .vd-header .vd-discovery-menu[data-layout='links'][data-count='4'] ul { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

@@ -1,0 +1,106 @@
+.game {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 5rem) clamp(1.15rem, 4vw, 3rem);
+  color: #111d2d;
+  font-family: var(--font-manrope), Arial, sans-serif;
+}
+.game [lang='ar'] { font-family: var(--font-amiri), Georgia, serif; }
+.game .back, .resources a {
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+.game a:focus-visible, .game summary:focus-visible {
+  outline: 2px solid #886420;
+  outline-offset: 3px;
+}
+.pair, .clue {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 4vw, 3rem);
+}
+.game h1 {
+  margin: 1.5rem 0 .8rem;
+  font: 400 clamp(1.85rem, 6.5vw, 4.75rem)/1.12 var(--font-fraunces), Georgia, serif;
+  letter-spacing: -.045em;
+}
+.game h1 [lang='ar'] { letter-spacing: normal; }
+.game p { margin: 0; line-height: 1.55; }
+.game p[lang='ar'], .game [lang='ar'] p { font-size: 1.2em; }
+.specimen {
+  margin: 2rem 0 1rem;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  color: #faf8f3;
+  background: linear-gradient(#111d2df4, #111d2df4), url('/journey/natural-paper-grain-soft.webp') center / 28rem #111d2d;
+  container-type: inline-size;
+}
+.dateline, .resources {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.dateline { color: #d9c291; font-size: .92rem; }
+.game .name {
+  margin: clamp(1.8rem, 4vw, 3.5rem) 0;
+  text-align: center;
+  font: 400 min(12.2cqi, 6.5rem)/1.03 var(--font-fraunces), Georgia, serif;
+  letter-spacing: -.055em;
+}
+.name span, .name em { display: block; }
+.name em { color: #d9c291; font-family: Georgia, serif; }
+.clue { align-items: center; padding-top: 1rem; border-top: 1px solid #c7ae7c85; }
+.clue p { font: italic 1.25rem/1.4 Georgia, serif; }
+.clue p[lang='ar'] { font-style: normal; }
+.game details { border-bottom: 1px solid #bdb4a2; }
+.game summary {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .75rem;
+  min-height: 3.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.game summary::-webkit-details-marker { display: none; }
+.game summary [aria-hidden] { font-size: 1.25rem; }
+.game details[open] summary [aria-hidden] { transform: rotate(45deg); }
+.game details .pair { padding: .35rem 0 1.35rem; }
+.game h2 { font-size: 1.75rem; margin-bottom: .4rem; }
+.resources { flex-wrap: wrap; margin-top: 1.75rem; }
+.resources a { display: grid; align-content: center; min-height: 44px; font-size: .9rem; }
+@media (max-width: 36rem) {
+  .game h1 { row-gap: .1rem; }
+  .game > .pair, .game details .pair { grid-template-columns: 1fr; gap: .5rem; }
+  .game .clue { grid-template-columns: 1fr; gap: .5rem; }
+  .resources { gap: .85rem 2rem; }
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 4vw, 3rem);
+  padding-block: 1rem 1.5rem;
+  border-bottom: 1px solid #bdb4a2;
+}
+.compare h2 { font-size: 1.45rem; margin-bottom: .75rem; }
+.compare audio { display: block; width: 100%; max-width: 26rem; }
+.compare audio[inert] { opacity: .5; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.compare audio + .actions { margin-top: .6rem; }
+.actions button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  color: #faf8f3;
+  background: #111d2d;
+  border: 1px solid #111d2d;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.actions button + button { color: #111d2d; background: transparent; }
+.actions button:disabled { opacity: .6; cursor: default; }
+.actions button:focus-visible { outline: 2px solid #886420; outline-offset: 3px; }
+.compare [role='status'] { font-size: .875rem; margin-top: .55rem; }
+@media (max-width: 36rem) {
+  .compare { grid-template-columns: 1fr; }
+}
+.game .syllables { padding-bottom: .8rem; font-family: Georgia, serif; font-size: 1.3rem; }
