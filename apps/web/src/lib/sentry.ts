@@ -23,8 +23,17 @@ import { redact } from './redact'
  *  - no IP address, cookies or request headers (`sendDefaultPii: false`, and
  *    removed again here in case an integration adds them);
  *  - no request body or query string;
- *  - no screen recording (no Session Replay) and no performance tracing, which
- *    would also spend the free plan's quota.
+ *  - no screen recording (no Session Replay).
+ *
+ * # Performance tracing (1 December 2026)
+ *
+ * A share of requests is traced, so Sentry's Performance view shows each
+ * route's time and what it spent it on (database, storage, email, render),
+ * and in the browser each page load and its Web Vitals: 10% on production,
+ * every request on staging (`tracesSampleRate`), never locally.
+ * `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` (0 to 1) overrides it; it is read at
+ * build time, so a new value needs a deploy. A trace is cleaned like an error
+ * (`scrubTransaction`): no query string in its name, its request or any span.
  */
 
 export const SENTRY_DSN = (process.env.NEXT_PUBLIC_SENTRY_DSN ?? '').trim()
@@ -41,6 +50,22 @@ export function sentryEnabled(
   return Boolean(dsn) && nodeEnv === 'production' && environment !== 'development'
 }
 
+/**
+ * The share of requests traced for performance, by build: 10% of production
+ * (the free plan's quota), all of staging, none locally. A valid value of
+ * NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE between 0 and 1 replaces it.
+ */
+export function tracesSampleRate(
+  environment = SENTRY_ENVIRONMENT,
+  raw = process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
+): number {
+  const value = Number(raw)
+  if (raw?.trim() && Number.isFinite(value) && value >= 0 && value <= 1) return value
+  if (environment === 'production') return 0.1
+  if (environment === 'staging') return 1
+  return 0
+}
+
 /** The parts of a Sentry event that can carry text worth cleaning. */
 interface ScrubbableEvent {
   message?: string
@@ -55,6 +80,10 @@ interface ScrubbableEvent {
   }
   user?: unknown
   extra?: Record<string, unknown>
+  /** Performance traces only. */
+  transaction?: string
+  spans?: { description?: string; data?: Record<string, unknown> }[]
+  contexts?: { trace?: { data?: Record<string, unknown> } }
 }
 
 /** A URL without its query string, which can carry a reset or visit token. */
@@ -96,6 +125,36 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   return event
 }
 
+/** Span attributes that hold a query string on their own. */
+const QUERY_KEYS = ['url.query', 'http.query', 'query']
+/** Span attributes that hold a whole URL or path. */
+const URL_KEYS = ['url', 'url.full', 'http.url', 'http.target', 'url.path', 'http.route']
+
+function scrubSpanData(data: Record<string, unknown> | undefined) {
+  if (!data) return
+  for (const key of QUERY_KEYS) delete data[key]
+  for (const key of URL_KEYS) {
+    const value = data[key]
+    if (typeof value === 'string') data[key] = withoutQuery(value)
+  }
+}
+
+/**
+ * A performance trace as it may leave this site: the error cleaning, plus no
+ * query string in its name or in any span (an outgoing call's description is
+ * "GET https://...", and its attributes carry the URL and query apart).
+ */
+export function scrubTransaction<T extends ScrubbableEvent>(event: T): T {
+  scrubEvent(event)
+  if (event.transaction) event.transaction = withoutQuery(event.transaction)
+  scrubSpanData(event.contexts?.trace?.data)
+  for (const span of event.spans ?? []) {
+    if (span.description) span.description = redact(span.description.replace(/[?#]\S*/g, ''))
+    scrubSpanData(span.data)
+  }
+  return event
+}
+
 /** The settings every runtime shares. */
 export function sentryOptions() {
   return {
@@ -103,8 +162,9 @@ export function sentryOptions() {
     environment: SENTRY_ENVIRONMENT,
     enabled: sentryEnabled(),
     sendDefaultPii: false,
-    tracesSampleRate: 0,
+    tracesSampleRate: tracesSampleRate(),
     beforeSend: <T extends ScrubbableEvent>(event: T) => scrubEvent(event),
+    beforeSendTransaction: <T extends ScrubbableEvent>(event: T) => scrubTransaction(event),
   }
 }
 
