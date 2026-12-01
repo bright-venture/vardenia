@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "Placement",
         "listing": "Listing",
-        "contact": "Contact & payment"
+        "contact": "Contact & photos",
+        "payment": "Terms & payment"
       },
       "previewTitle": "Page preview",
       "coverAlt": "All Lebanon magazine cover",

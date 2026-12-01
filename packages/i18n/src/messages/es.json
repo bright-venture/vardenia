@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "Ubicación",
         "listing": "Anuncio",
-        "contact": "Contacto y pago"
+        "contact": "Contacto y fotos",
+        "payment": "Condiciones y pago"
       },
       "previewTitle": "Vista previa de la página",
       "coverAlt": "Portada de la revista All Lebanon",

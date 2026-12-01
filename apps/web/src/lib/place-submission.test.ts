@@ -445,6 +445,7 @@ describe('startPlaceSubmission', () => {
       downpaymentAmount: 250,
       position: 1,
       description: 'First line.\n\nSecond line.',
+      writeDescription: false,
     })
     // The follow-up write must not touch the layout (it is set once).
     expect(s.update.mock.calls[0]![0].data).not.toHaveProperty('pageLayout')
@@ -612,6 +613,13 @@ describe('startPlaceSubmission', () => {
     expect(listing.context.placeSubmissionHistory.entries).toEqual([
       { step: 'incomplete', note: 'The business asked Vardenia to write its listing description.' },
     ])
+  })
+
+  it('saves the request on the place row too, so staff can see which text they owe', async () => {
+    const s = stub()
+    await startPlaceSubmission({ payload: s, input: input({ requestDescription: true }) })
+    expect(created(s, 'magazine-places')[0].data).toMatchObject({ writeDescription: true })
+    expect(created(s, 'magazine-places')[0].data).not.toHaveProperty('description')
   })
 
   it('leaves the tier to its default (silver): it is never set', async () => {

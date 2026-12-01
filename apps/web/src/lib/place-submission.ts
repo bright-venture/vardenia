@@ -568,6 +568,8 @@ export interface CheckedPlace {
   price: number
   downpaymentAmount: number
   description: string | null
+  /** The owner asked Vardenia to write the description (it is empty on purpose). */
+  writeDescription: boolean
 }
 
 /** The magazine-places row of one checked place (collections/MagazinePlaces). */
@@ -585,6 +587,7 @@ export function placeData(place: CheckedPlace, businessId: number, position: num
     downpaymentAmount: place.downpaymentAmount,
     position,
     ...(place.description ? { description: place.description } : {}),
+    writeDescription: place.writeDescription,
   }
 }
 
@@ -678,6 +681,7 @@ async function checkPlace(
       price: layoutPrice,
       downpaymentAmount: downpaymentFor(layoutPrice, downpaymentPercent),
       description: wanted.requestDescription ? null : (wanted.description ?? null),
+      writeDescription: Boolean(wanted.requestDescription),
     },
   }
 }

@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "版位",
         "listing": "信息",
-        "contact": "联系与付款"
+        "contact": "联系与照片",
+        "payment": "条款与付款"
       },
       "previewTitle": "页面预览",
       "coverAlt": "All Lebanon 杂志封面",

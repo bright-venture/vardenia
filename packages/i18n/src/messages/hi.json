@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "जगह",
         "listing": "लिस्टिंग",
-        "contact": "संपर्क और भुगतान"
+        "contact": "संपर्क और फ़ोटो",
+        "payment": "शर्तें और भुगतान"
       },
       "previewTitle": "पेज का पूर्वावलोकन",
       "coverAlt": "All Lebanon पत्रिका का कवर",

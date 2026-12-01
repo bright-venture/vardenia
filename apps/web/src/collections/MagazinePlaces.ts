@@ -156,6 +156,17 @@ export const MagazinePlaces: CollectionConfig = {
       access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
     },
     {
+      // The business ticked "Have Vardenia write my listing description"
+      // (1 December 2026): the description above is empty on purpose. Staff
+      // untick it once the text is written.
+      name: 'writeDescription',
+      label: 'Vardenia writes the description',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
+      admin: { description: 'The business asked for the description to be written for it.' },
+    },
+    {
       // A photo for this place only. Empty prints the listing's main photo.
       name: 'photo',
       label: 'Printed photo',

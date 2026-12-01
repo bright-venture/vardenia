@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "জায়গা",
         "listing": "তালিকা",
-        "contact": "যোগাযোগ ও পেমেন্ট"
+        "contact": "যোগাযোগ ও ছবি",
+        "payment": "শর্ত ও পেমেন্ট"
       },
       "previewTitle": "পাতার প্রিভিউ",
       "coverAlt": "All Lebanon ম্যাগাজিনের প্রচ্ছদ",

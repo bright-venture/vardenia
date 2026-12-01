@@ -1226,7 +1226,8 @@
       "steps": {
         "placement": "Размещение",
         "listing": "Объявление",
-        "contact": "Контакты и оплата"
+        "contact": "Контакты и фото",
+        "payment": "Условия и оплата"
       },
       "previewTitle": "Предпросмотр страницы",
       "coverAlt": "Обложка журнала All Lebanon",

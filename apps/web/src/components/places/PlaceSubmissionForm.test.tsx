@@ -392,7 +392,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
     it('groups tablet sales entry into three steps and previews the selected slot as the name changes', async () => {
       await act(async () => root.render(wrap('en', true)))
       expect(container.querySelector('[name="tagline"]')).toBeNull()
-      expect(q('[data-step]').textContent).toBe('Step 1 of 3')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       await click(numberButton(4))
@@ -400,11 +400,11 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await setValue(q('input[name="name"]'), 'Le Petit Jardin')
       expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('Le Petit Jardin')
       await click(nextButton())
-      expect(q('[data-step]').textContent).toBe('Step 2 of 3')
+      expect(q('[data-step]').textContent).toBe('Step 2 of 4')
       await setValue(q('select[name="kind"]'), 'restaurants')
       await setValue(q('input[name="address"]'), 'Old Port, Byblos')
       await click(nextButton())
-      expect(q('[data-step]').textContent).toBe('Step 3 of 3')
+      expect(q('[data-step]').textContent).toBe('Step 3 of 4')
       await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
       await setValue(q('input[name="publicPhone"]'), '+961 1 000 000')
       await setValue(q('input[name="ownerEmail"]'), 'owner@example.com')
@@ -418,10 +418,29 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(calls('/place-submissions')).toHaveLength(0)
     })
 
+    it('shows the terms and payment as the fourth mark on the tablet form', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      const marks = [...container.querySelectorAll('.vd-place-stepper li')]
+      expect(marks.map((li) => li.textContent)).toEqual([
+        '1Placement',
+        '2Listing',
+        '3Contact & photos',
+        '4Terms & payment',
+      ])
+      expect(container.querySelector('.vd-place-stepper li:nth-child(4) button')).toHaveProperty(
+        'disabled',
+        true,
+      )
+    })
+
     it('keeps the listing in the form through all seven parts', async () => {
       await fillAndPick()
       expect(q('[data-step]').textContent).toBe('Step 7 of 7')
-      expect(container.querySelector('a[href*="/magazine-places/view"], [data-page]')).toBeNull()
+      // The whole magazine opens in a new tab, on the chosen number; the form
+      // itself never loads the issue's pages.
+      const see = container.querySelector<HTMLAnchorElement>('a[data-see-magazine]')
+      expect(see?.getAttribute('href')).toMatch(/\/magazine-places\/view\?issue=\d+&number=\d+$/)
+      expect(see?.getAttribute('target')).toBe('_blank')
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/magazine?'))).toBe(false)
     })
 

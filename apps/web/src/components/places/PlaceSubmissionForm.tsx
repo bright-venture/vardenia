@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
 import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
@@ -48,6 +48,7 @@ import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
 import { useKioskIdle } from './use-kiosk-idle'
+import { useAddedPlaces } from './use-added-places'
 import { useIssuePlaces, useOpenIssues } from './use-place-issues'
 import {
   issuesForLayout,
@@ -176,6 +177,28 @@ export function PlaceSubmissionForm({
   // place another owner just took disappears without a reload.
   const numbers = usePlaceNumbers(numbersQuery, step === 1 ? NUMBERS_REFRESH_MS : undefined)
   const reloadIssues = openIssues.reload
+
+  // The places already on the list are watched too (1 December 2026): one taken
+  // by another owner leaves the list at once, with the notice, not at Submit.
+  useAddedPlaces(step === 1 ? state.places : [], NUMBERS_REFRESH_MS, (taken) => {
+    const lines: string[] = []
+    for (const place of taken) {
+      const n = state.places.findIndex(
+        (p) => p.issue.issueId === place.issue.issueId && p.number === place.number,
+      )
+      if (n >= 0) lines.push(t('places.refused', { n: n + 1 }))
+    }
+    if (lines.length === 0) return
+    setState((current) => ({
+      ...current,
+      places: current.places.filter(
+        (p) => !taken.some((x) => x.issue.issueId === p.issue.issueId && x.number === p.number),
+      ),
+    }))
+    setNumberNotice(lines.join(' '))
+    numbers.reload()
+    issuePlaces.reload()
+  })
 
   // The place the owner picked was taken by someone else: drop it and say so.
   // Only while choosing: once Next has made the draft the number is held for
@@ -586,11 +609,60 @@ export function PlaceSubmissionForm({
       </p>
     ) : null
 
+  /**
+   * The numbered marks (designer, 29 Nov 2026), also on the phone-upload and
+   * terms screens of the tablet form (1 December 2026) so the owner sees the
+   * terms and payment as the last step. `current` is the mark the owner is on.
+   */
+  const stepper = (current: number) => {
+    const titles = salesView
+      ? [
+          t('sales.steps.placement'),
+          t('sales.steps.listing'),
+          t('sales.steps.contact'),
+          t('sales.steps.payment'),
+        ]
+      : [
+          t('form.magazineLegend'),
+          t('form.layoutLegend'),
+          t('numbers.legend'),
+          t('form.businessLegend'),
+          t('form.locationLegend'),
+          t('form.detailsLegend'),
+          t('form.ownerLegend'),
+        ]
+    return (
+      <nav
+        className="vd-place-stepper"
+        aria-label={t('flow.progress', { n: current + 1, total: titles.length })}
+      >
+        <ol>
+          {titles.map((title, i) => (
+            <li key={title} data-state={i < current ? 'done' : i === current ? 'current' : 'todo'}>
+              <button
+                type="button"
+                disabled={i > current || step !== 1}
+                aria-current={i === current ? 'step' : undefined}
+                onClick={() => goToPart(i)}
+              >
+                <span className="vd-place-stepper-mark" aria-hidden>
+                  {i < current ? <Check size={16} strokeWidth={2.5} /> : i + 1}
+                </span>
+                <span className="vd-place-stepper-label">{title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p data-step={1}>{t('flow.progress', { n: current + 1, total: titles.length })}</p>
+      </nav>
+    )
+  }
+
   if (step !== 1) {
     return (
       <div data-place-form dir={dir} lang={locale} className="mt-4 flex flex-col gap-6">
         {warning}
-        {progress}
+        {salesView && (step === 2 || step === 3) ? stepper(step === 2 ? 2 : 3) : progress}
         {step === 2 && session ? (
           <PhoneStep
             token={session.token}
@@ -711,42 +783,7 @@ export function PlaceSubmissionForm({
     >
       {warning}
 
-      {/* Where the owner is (designer, 29 Nov 2026): every section as a
-          numbered mark on one line, done ones ticked and reachable again. */}
-      <nav
-        className="vd-place-stepper"
-        aria-label={t('flow.progress', { n: part + 1, total: lastStage + 1 })}
-      >
-        <ol>
-          {(salesView
-            ? [t('sales.steps.placement'), t('sales.steps.listing'), t('sales.steps.contact')]
-            : [
-                t('form.magazineLegend'),
-                t('form.layoutLegend'),
-                t('numbers.legend'),
-                t('form.businessLegend'),
-                t('form.locationLegend'),
-                t('form.detailsLegend'),
-                t('form.ownerLegend'),
-              ]
-          ).map((title, i) => (
-            <li key={title} data-state={i < part ? 'done' : i === part ? 'current' : 'todo'}>
-              <button
-                type="button"
-                disabled={i > part}
-                aria-current={i === part ? 'step' : undefined}
-                onClick={() => goToPart(i)}
-              >
-                <span className="vd-place-stepper-mark" aria-hidden>
-                  {i < part ? <Check size={16} strokeWidth={2.5} /> : i + 1}
-                </span>
-                <span className="vd-place-stepper-label">{title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <p data-step={1}>{t('flow.progress', { n: part + 1, total: lastStage + 1 })}</p>
-      </nav>
+      {stepper(part)}
 
       <form ref={formRef} onSubmit={next} noValidate aria-busy={busy}>
         <p
@@ -1023,6 +1060,28 @@ export function PlaceSubmissionForm({
                 {message('number')}
               </p>
             ) : null}
+            {/* The whole issue as a flipbook, opened on the chosen number. */}
+            {state.issue ? (
+              <a
+                href={`/${locale}/magazine-places/view?issue=${state.issue.issueId}${pick ? `&number=${pick.number}` : ''}`}
+                target="_blank"
+                rel="noopener"
+                data-see-magazine
+                className="border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 hover:bg-surface-sunken focus-visible:outline-gold-300 group mt-4 flex min-h-11 items-center gap-3 border px-4 py-3 text-sm transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <BookOpen aria-hidden className="text-gold-700 size-5 shrink-0" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-medium">
+                    {pick ? t('form.seeMagazinePage') : t('form.seeMagazine')}
+                  </span>
+                  <span className="text-ink-500 text-xs">{t('form.seeMagazineHint')}</span>
+                </span>
+                <ArrowUpRight
+                  aria-hidden
+                  className="text-ink-500 size-4 shrink-0 rtl:-scale-x-100"
+                />
+              </a>
+            ) : null}
             {/* What the magazine prints with this place (1 December 2026). */}
             <div className="mt-6">
               <label className="text-ink-900 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
@@ -1087,7 +1146,6 @@ export function PlaceSubmissionForm({
                 {full ? t('places.full', { max: MAX_PLACES_PER_SUBMISSION }) : t('places.addHint')}
               </p>
             </div>
-            {/* "See the magazine" removed (designer, 29 Nov 2026). */}
           </fieldset>
 
           {/* The places already added: each paid with the others on one reference. */}

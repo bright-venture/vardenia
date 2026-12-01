@@ -1453,6 +1453,10 @@ export interface MagazinePlace {
   position?: number | null;
   description?: string | null;
   /**
+   * The business asked for the description to be written for it.
+   */
+  writeDescription?: boolean | null;
+  /**
    * Leave empty to print the listing's main photo.
    */
   photo?: (number | null) | Media;
@@ -2836,6 +2840,7 @@ export interface MagazinePlacesSelect<T extends boolean = true> {
   downpaymentAmount?: T;
   position?: T;
   description?: T;
+  writeDescription?: T;
   photo?: T;
   updatedAt?: T;
   createdAt?: T;
