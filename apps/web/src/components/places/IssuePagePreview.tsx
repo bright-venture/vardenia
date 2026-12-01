@@ -90,6 +90,7 @@ export function IssuePagePreview({
       highlight={number}
       labels={labels}
       dir={dir}
+      draftPhotoLabel={draft ? formT('flow.heroRow') : undefined}
       imageFor={imageFor}
     />
   )

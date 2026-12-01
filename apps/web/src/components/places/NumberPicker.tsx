@@ -26,9 +26,11 @@ export function NumberPicker({
   issues,
   value,
   selectedIssue = null,
+  compact = false,
   onChange,
 }: {
   issues: LayoutIssue[]
+  compact?: boolean
   value: number | null
   /** The issue `value` belongs to; null matches the first issue that lists it. */
   selectedIssue?: number | null
@@ -81,7 +83,24 @@ export function NumberPicker({
               {' · '}
               {t('free', { free: issue.slots.length })}
             </p>
-            {issue.slots.length > 0 ? (
+            {compact && issue.slots.length > 6 ? (
+              <select
+                aria-label={t('legend')}
+                data-number-select
+                className="border-ink-100 mt-2 min-h-11 w-full rounded-md border px-3"
+                value={pressedIssue === issue.issueId ? (value ?? '') : ''}
+                onChange={(event) => onChange(issue.issueId, Number(event.target.value))}
+              >
+                <option value="" disabled>
+                  {t('legend')}
+                </option>
+                {issue.slots.map((slot) => (
+                  <option key={slot.number} value={slot.number}>
+                    {slotText(slot)}
+                  </option>
+                ))}
+              </select>
+            ) : issue.slots.length > 0 ? (
               <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                 {issue.slots.map((slot) => {
                   const pressed = pressedIssue === issue.issueId && value === slot.number

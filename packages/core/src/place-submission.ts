@@ -144,6 +144,7 @@ export const extraPlaceSchema = z
     layout: z.enum(PAGE_LAYOUTS),
     listingNumber: z.coerce.number().int().positive(),
     description: optionalText(2000),
+    requestDescription: z.boolean().optional(),
   })
   .superRefine((value, ctx) => checkCity(value, ctx, ['city']))
 
@@ -154,6 +155,7 @@ export const placeSubmissionSchema = z
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
     tagline: optionalText(120),
     description: optionalText(2000),
+    requestDescription: z.boolean().optional(),
     // One kind of place. The server derives the category from it (categoryOfKind).
     kind: z.custom<SubmittableKindSlug>(isSubmittableKind, UNAVAILABLE_KIND_MESSAGE),
     // The form is issue first (27 November 2026). For an issue that covers one

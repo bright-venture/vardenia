@@ -201,8 +201,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               </DropdownNav>
             ) : null}
             {businessItems.length > 0 ? (
-              // Hidden on narrow desktops, where four titles push the logo
-              // off centre (redesign.css); the footer lists the same pages.
               <DropdownNav
                 preserveInitialOpen={locale === 'en'}
                 label={t('nav.business')}

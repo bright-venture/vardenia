@@ -23,6 +23,7 @@ export function MagazinePageView({
   labels,
   dir,
   imageFor = null,
+  draftPhotoLabel,
 }: {
   page: MagazinePage
   businesses: Map<number, MagazineBusiness>
@@ -31,6 +32,7 @@ export function MagazinePageView({
   labels: MagazineLabels
   dir: 'ltr' | 'rtl'
   /** The printed page images (a template with a built-in design), or null to draw the page. */
+  draftPhotoLabel?: string
   imageFor?: ((page: number) => string | null) | null
 }) {
   const span = page.kind === 'listings' ? page.span : 1
@@ -40,6 +42,7 @@ export function MagazinePageView({
       <PrintedPage
         page={page}
         span={span}
+        draftPhotoLabel={draftPhotoLabel}
         images={images as string[]}
         businesses={businesses}
         highlight={highlight}
@@ -85,6 +88,7 @@ export function MagazinePageView({
                 number={slot.number}
                 layout={page.layout}
                 business={businesses.get(slot.number)}
+                draftPhotoLabel={highlight === slot.number ? draftPhotoLabel : undefined}
                 highlighted={highlight === slot.number}
                 labels={labels}
               />
@@ -120,6 +124,7 @@ function PrintedPage({
   span,
   images,
   businesses,
+  draftPhotoLabel,
   highlight,
   labels,
   dir,
@@ -128,6 +133,7 @@ function PrintedPage({
   span: 1 | 2
   images: string[]
   businesses: Map<number, MagazineBusiness>
+  draftPhotoLabel?: string
   highlight: number | null
   labels: MagazineLabels
   dir: 'ltr' | 'rtl'
@@ -175,6 +181,19 @@ function PrintedPage({
           {slots.map((slot, index) => {
             const business = businesses.get(slot.number)
             const mine = highlight === slot.number
+            if (draftPhotoLabel && mine && page.kind === 'listings' && business) {
+              return (
+                <ListingCard
+                  key={slot.number}
+                  number={slot.number}
+                  layout={page.layout}
+                  business={business}
+                  highlighted
+                  labels={labels}
+                  draftPhotoLabel={draftPhotoLabel}
+                />
+              )
+            }
             return (
               <div
                 key={slot.number}

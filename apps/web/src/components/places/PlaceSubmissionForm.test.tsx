@@ -53,9 +53,9 @@ vi.mock('qrcode', () => ({
 import QRCode from 'qrcode'
 import { PlaceSubmissionForm } from './PlaceSubmissionForm'
 
-const wrap = (locale: Locale) => (
+const wrap = (locale: Locale, salesView = false) => (
   <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
-    <PlaceSubmissionForm locale={locale} />
+    <PlaceSubmissionForm locale={locale} salesView={salesView} />
   </NextIntlClientProvider>
 )
 
@@ -389,6 +389,35 @@ describe('PlaceSubmissionForm, the four steps', () => {
   }
 
   describe('step 1: details', () => {
+    it('groups tablet sales entry into three steps and previews the selected slot as the name changes', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      expect(container.querySelector('[name="tagline"]')).toBeNull()
+      expect(q('[data-step]').textContent).toBe('Step 1 of 3')
+      await chooseKeserwan()
+      await click(layoutRadio('full-page'))
+      await click(numberButton(4))
+      await click(nextButton())
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('Le Petit Jardin')
+      await click(nextButton())
+      expect(q('[data-step]').textContent).toBe('Step 2 of 3')
+      await setValue(q('select[name="kind"]'), 'restaurants')
+      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
+      await click(nextButton())
+      expect(q('[data-step]').textContent).toBe('Step 3 of 3')
+      await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
+      await setValue(q('input[name="publicPhone"]'), '+961 1 000 000')
+      await setValue(q('input[name="ownerEmail"]'), 'owner@example.com')
+      const listing = q('[data-live-preview] article')
+      expect(listing.querySelector('h3')?.textContent).toBe('Le Petit Jardin')
+      expect(listing.textContent).toContain('Seasonal Lebanese cooking.')
+      expect(listing.textContent).toContain('Old Port, Byblos')
+      expect(listing.textContent).toContain('+961 1 000 000')
+      expect(listing.textContent).not.toContain('owner@example.com')
+      expect(listing.querySelector('.uppercase')).toBeNull()
+      expect(calls('/place-submissions')).toHaveLength(0)
+    })
+
     it('keeps the listing in the form through all seven parts', async () => {
       await fillAndPick()
       expect(q('[data-step]').textContent).toBe('Step 7 of 7')
@@ -779,6 +808,22 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(container.textContent).toContain(m.errors.botCheck)
     })
 
+    it('restores typed copy when unchecked and submits only the editorial request when checked', async () => {
+      await fillAndPick()
+      const field = () => q<HTMLTextAreaElement>('textarea[name="description"]')
+      const checkbox = q<HTMLInputElement>('input[name="requestDescription"]')
+      await setValue(field(), 'A draft to keep.')
+      await click(checkbox)
+      expect(container.querySelector('textarea[name="description"]')).toBeNull()
+      await click(checkbox)
+      expect(field().value).toBe('A draft to keep.')
+      await click(checkbox)
+      await pressNext()
+      const [call] = calls('/place-submissions')
+      expect(bodyOf(call!).data).toMatchObject({ requestDescription: true })
+      expect(bodyOf(call!).data).not.toHaveProperty('description')
+    })
+
     it('posts the typed description', async () => {
       await fillAndPick()
       await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
@@ -842,7 +887,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(q<HTMLSelectElement>('select[name="issue"]').value).toBe('1')
       expect(container.querySelector('input[name="layout"]:checked')).toBeNull()
       expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe('')
-      expect(nextButton().disabled).toBe(false)
+      expect(q<HTMLButtonElement>('button[type="submit"]').disabled).toBe(false)
     })
 
     it('no longer offers a number already chosen', async () => {
@@ -850,6 +895,21 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await click(layoutRadio('full-page'))
       expect(container.querySelector('button[data-number="4"]')).toBeNull()
       expect(numberButton(5).disabled).toBe(false)
+    })
+
+    it('keeps an editorial request specific to the placement that needs it', async () => {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await click(q('input[name="requestDescription"]'))
+      await click(addButton())
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.description).toBe('Our harbour terrace')
+      expect(data.morePlaces[0]).toMatchObject({ listingNumber: 7, requestDescription: true })
+      expect(data.morePlaces[0]).not.toHaveProperty('description')
     })
 
     it('copies the first place text on request', async () => {
@@ -899,7 +959,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(rows()).toHaveLength(1)
       expect(rows()[0]!.textContent).toContain('No. 4')
       expect(container.textContent).toContain(m.places.refused.replace('{n}', '2'))
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 3 of 7')
     })
   })
 

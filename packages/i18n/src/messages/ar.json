@@ -1048,6 +1048,7 @@
       "tagline": "سطر قصير",
       "taglineHint": "جملة واحدة تظهر تحت الاسم.",
       "description": "الوصف",
+      "requestDescription": "أرغب في أن يكتب فريق فاردينيا وصف نشاطي التجاري",
       "descriptionHint": "نص عادي. ما الذي يجعل مكانكم يستحق الزيارة.",
       "counter": "{count} من {max}",
       "category": "الفئة",

@@ -26,6 +26,7 @@ import {
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { toPriceRows, toSlots } from '../collections/Issues'
 import { heldNumbers } from '../collections/ListingRanges'
+import { ENGINE_HISTORY_KEY } from '../hooks/recordSubmissionHistory'
 import { slugify } from '../fields/slug'
 import { runInTransaction } from './branches'
 import { advisoryLock } from './partner-lock'
@@ -551,6 +552,7 @@ interface AskedPlace {
   layout: PageLayout
   listingNumber: number
   description?: string | undefined
+  requestDescription?: boolean | undefined
 }
 
 /** One place checked against its issue as it is now: what the start reserves. */
@@ -675,7 +677,7 @@ async function checkPlace(
       page: slotLabel(slot),
       price: layoutPrice,
       downpaymentAmount: downpaymentFor(layoutPrice, downpaymentPercent),
-      description: wanted.description ?? null,
+      description: wanted.requestDescription ? null : (wanted.description ?? null),
     },
   }
 }
@@ -711,6 +713,7 @@ export async function startPlaceSubmission(args: {
         layout: input.layout,
         listingNumber: input.listingNumber,
         description: input.description,
+        requestDescription: input.requestDescription,
       },
       ...(input.morePlaces ?? []),
     ]
@@ -722,6 +725,7 @@ export async function startPlaceSubmission(args: {
       if (!verdict.ok) return { ...verdict, place: index }
       checked.push(verdict.place)
     }
+    const writingRequests = asked.filter((place) => place.requestDescription)
     const first = checked[0]!
 
     // The price snapshot: what each layout costs in its issue NOW, stored on
@@ -748,7 +752,10 @@ export async function startPlaceSubmission(args: {
     const data = {
       name: input.name,
       tagline: input.tagline,
-      description: input.description ? richText(paragraphs(input.description)) : undefined,
+      description:
+        input.description && !input.requestDescription
+          ? richText(paragraphs(input.description))
+          : undefined,
       category: categoryOfKind(input.kind),
       subcategories: [input.kind],
       // As the issue decided them: no city for an All Lebanon listing.
@@ -811,7 +818,22 @@ export async function startPlaceSubmission(args: {
             // publish. skipAutoTranslate: an anonymous request must not call
             // the translation engine (cost, abuse), and staff review the
             // owner's text first.
-            context: { skipQrGeneration: true, skipAutoTranslate: true },
+            context: {
+              skipQrGeneration: true,
+              skipAutoTranslate: true,
+              ...(writingRequests.length > 0 && {
+                [ENGINE_HISTORY_KEY]: {
+                  by: null,
+                  entries: writingRequests.map((place) => ({
+                    step: 'incomplete',
+                    note:
+                      asked.length === 1
+                        ? 'The business asked Vardenia to write its listing description.'
+                        : `The business asked Vardenia to write its description for issue ${place.issue}, listing ${place.listingNumber}.`,
+                  })),
+                },
+              }),
+            },
           })
           const id = listing.id as number
 

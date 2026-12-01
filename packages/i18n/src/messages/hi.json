@@ -1048,6 +1048,7 @@
       "tagline": "Short line",
       "taglineHint": "One sentence shown under the name.",
       "description": "Description",
+      "requestDescription": "मैं चाहता/चाहती हूँ कि वार्डेनिया मेरे व्यवसाय का विवरण लिखे",
       "descriptionHint": "Plain text. What makes your place worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",
