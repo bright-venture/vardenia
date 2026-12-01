@@ -2017,25 +2017,25 @@ html[data-vd-motion='off'] .vd-destination-images img {
 :lang(ar) .vd-print-card {
   transform: rotate(calc(7deg - var(--vd-print-progress) * 5deg));
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-sticky {
     grid-template-columns: 1fr 1.05fr;
     gap: 28px;
     padding-block: 50px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-connection {
     min-height: auto;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-sticky {
     position: static;
     grid-template-columns: 1fr;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-stage {
     width: 620px;
     max-width: 100%;
@@ -2043,41 +2043,41 @@ html[data-vd-motion='off'] .vd-destination-images img {
     min-height: 540px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-copy {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px 40px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-steps {
     grid-column: 1 / -1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-copy > p {
     margin-top: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid {
     grid-template-columns: 1.2fr 1fr;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid > :nth-child(3) {
     grid-column: 2;
     margin-top: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid > :first-child {
     grid-row: span 2;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid .vd-listing-card .vd-plate {
     aspect-ratio: 1.4;
   }

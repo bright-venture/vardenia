@@ -43,6 +43,7 @@ import {
 import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
+import { PhoneWithCountry } from './PhoneWithCountry'
 import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
@@ -1354,15 +1355,20 @@ export function PlaceSubmissionForm({
               <label className={LABEL} htmlFor={fid('publicPhone')}>
                 {t('form.publicPhone')}
               </label>
-              <input
-                {...control('publicPhone')}
-                type="tel"
-                dir="ltr"
-                maxLength={20}
-                autoComplete="tel"
+              <PhoneWithCountry
+                id={fid('publicPhone')}
+                name="publicPhone"
                 value={state.publicPhone}
-                onChange={(e) => set({ publicPhone: e.target.value })}
+                onChange={(publicPhone) => set({ publicPhone })}
+                invalid={Boolean(message('publicPhone'))}
+                describedBy={control('publicPhone', true)['aria-describedby']}
+                maxLength={20}
+                countryLabel={t('form.phoneCountry')}
+                locale={locale}
               />
+              <p id={`${fid('publicPhone')}-hint`} className={HINT}>
+                {t('form.publicPhoneHint')}
+              </p>
               {errorLine('publicPhone')}
             </div>
 
@@ -1454,16 +1460,21 @@ export function PlaceSubmissionForm({
               <label className={LABEL} htmlFor={fid('ownerPhone')}>
                 {t('form.ownerPhone')}
               </label>
-              <input
-                {...control('ownerPhone')}
-                type="tel"
-                required
-                dir="ltr"
-                maxLength={40}
-                autoComplete="tel"
+              <PhoneWithCountry
+                id={fid('ownerPhone')}
+                name="ownerPhone"
                 value={state.ownerPhone}
-                onChange={(e) => set({ ownerPhone: e.target.value })}
+                onChange={(ownerPhone) => set({ ownerPhone })}
+                invalid={Boolean(message('ownerPhone'))}
+                describedBy={control('ownerPhone', true)['aria-describedby']}
+                required
+                maxLength={40}
+                countryLabel={t('form.phoneCountry')}
+                locale={locale}
               />
+              <p id={`${fid('ownerPhone')}-hint`} className={HINT}>
+                {t('form.ownerPhoneHint')}
+              </p>
               {errorLine('ownerPhone')}
             </div>
           </fieldset>
@@ -1524,7 +1535,9 @@ export function PlaceSubmissionForm({
         <aside data-live-preview aria-labelledby={fid('preview-title')}>
           <div data-preview-heading>
             <h2 id={fid('preview-title')}>{t('sales.previewTitle')}</h2>
-            {previewPlace && <span>{previewPlace.issue.title}</span>}
+            {(previewPlace?.issue ?? state.issue) && (
+              <span>{(previewPlace?.issue ?? state.issue)?.title}</span>
+            )}
           </div>
           {previewPlace ? (
             <IssuePagePreview
@@ -1537,7 +1550,8 @@ export function PlaceSubmissionForm({
                 tagline: '',
                 category: '',
                 governorate: previewPlace.governorate,
-                address: state.address.trim(),
+                // No street address on the preview (team feedback, 1 Dec 2026).
+                address: '',
                 hours: '',
                 phone: state.publicPhone.trim(),
                 description: previewPlace.description.trim(),
@@ -1545,15 +1559,14 @@ export function PlaceSubmissionForm({
               }}
             />
           ) : (
-            <figure data-cover-sample>
-              <img
-                src="/magazine-pages/all-lebanon/001.webp"
-                width={925}
-                height={1313}
-                alt={t('sales.coverAlt')}
-              />
-              <figcaption>{t('sales.coverHint')}</figcaption>
-            </figure>
+            // Team feedback, 1 Dec 2026: no All Lebanon cover by default. The
+            // chosen issue's page, or a blank page asking for an issue.
+            <IssuePagePreview
+              issueId={state.issue?.issueId ?? null}
+              number={null}
+              locale={locale}
+              draft={null}
+            />
           )}
         </aside>
       )}

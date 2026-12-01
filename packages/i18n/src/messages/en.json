@@ -31,10 +31,10 @@
     "businessMenuBody": "Bring your place to readers in print and online, and take bookings.",
     "beInMagazine": "Be Part of The Magazine",
     "beInMagazineNote": "Book a place in the printed magazine",
-    "moreInfo": "More info",
+    "moreInfo": "How it works",
     "language": "Language",
     "magazinePlacesNote": "Book a place in the printed magazine",
-    "applyMagazine": "Apply for the magazine"
+    "applyMagazine": "Apply to be in the magazine"
   },
   "home": {
     "eyebrow": "Discover Lebanon",
@@ -158,7 +158,7 @@
     "phone": "Phone",
     "phoneHint": "Optional. The business calls this number if anything changes.",
     "notes": "Anything we should pass on",
-    "notesHint": "Optional, and your booking is the same without it. A dietary need, an anniversary, a wheelchair. It goes only to the place and to Vardenia, to arrange your visit.",
+    "notesHint": "Optional: for anniversaries, dietary restrictions, etc.",
     "notesConsent": "I agree that the place and Vardenia may use what I write here, including any health details such as an allergy or a wheelchair, only to arrange this visit.",
     "notesConsentRequired": "Tick the box to send your notes, or leave them blank.",
     "submit": "Request booking",
@@ -1018,12 +1018,39 @@
     "error": "That could not be sent. Please check the form and try again.",
     "tooMany": "Too many messages in a short time. Please try again in a few minutes."
   },
+  "businessTerms": {
+    "title": "Business listing terms",
+    "authority": {
+      "heading": "Who can apply",
+      "body": "You must be the owner or have the owner’s permission to act for the business. Give accurate details for each location. Add another location as a branch only if it belongs to the same business. Vardenia reviews each application before confirming a listing."
+    },
+    "contacts": {
+      "heading": "What readers will see",
+      "body": "Use a phone number and contact details you want readers to use. We use the separate owner contact details to discuss the application, payment and approvals."
+    },
+    "materials": {
+      "heading": "Photos, logo and wording",
+      "body": "You keep the rights you hold in your materials. By submitting them, you give Vardenia permission to edit, crop and reproduce them for your agreed print and online listing. Obtain permission from the photographer, other rights holders and anyone whose consent is needed before uploading."
+    },
+    "proof": {
+      "heading": "Before the magazine goes to print",
+      "body": "Check names, branch details, reader contacts and images carefully. The page preview shows the proposed layout. If Vardenia writes your description, we will send the wording for your written approval before printing. Tell us promptly if anything needs correcting. Copies already printed cannot be updated."
+    },
+    "payment": {
+      "heading": "Price, payment and renewal",
+      "body": "For a magazine placement, review the issue, size, price, duration and payment deadlines in the final step. The downpayment holds your selected place under the conditions shown there. If Vardenia declines the application, we return the downpayment. If accepted, the balance is due as shown. You decide whether to continue the website listing after the included first year."
+    },
+    "changes": {
+      "heading": "Changes or questions",
+      "body": "Contact Vardenia about corrections, cancellation or a change of issue, and include your business name and placement details. Any separate written agreement for your business continues to apply."
+    }
+  },
   "magazinePlaces": {
     "title": "Your place in the magazine",
     "intro": "See the magazine and request a place for your business.",
     "formTitle": "Request a place",
     "form": {
-      "intro": "Pick your place in the magazine, tell us about your business, then check your answers.",
+      "intro": "Pick your place in the magazine, tell us about your business, add your photos, then read the price and terms.",
       "previewTitle": "Your page",
       "previewNote": "Not public until our team approves it.",
       "previewChooseIssue": "Choose a magazine issue to see your page.",
@@ -1079,7 +1106,10 @@
       "payWhishHint": "By Whish transfer.",
       "payCash": "Cash",
       "payCashHint": "At our office or the kiosk.",
-      "publicPhone": "Phone for readers",
+      "publicPhone": "Phone number in the magazine",
+      "publicPhoneHint": "Printed on your page so readers can call or book. Usually your business line.",
+      "ownerPhoneHint": "For the Vardenia team only. Never printed.",
+      "phoneCountry": "Country",
       "instagram": "Instagram (optional)",
       "instagramHint": "Handle or link",
       "facebook": "Facebook (optional)",
@@ -1089,7 +1119,7 @@
       "ownerHint": "Not printed.",
       "ownerName": "Your name",
       "ownerEmail": "Email",
-      "ownerPhone": "Phone",
+      "ownerPhone": "Your phone",
       "sending": "Sending...",
       "layoutLegend": "Size",
       "layouts": {
@@ -1175,7 +1205,7 @@
       "waiting": "Waiting for your phone",
       "continue": "Continue",
       "continueNeeds": "Add both photos to continue.",
-      "computerButton": "Upload from this computer instead",
+      "computerButton": "Or upload from this computer",
       "expired": "This session expired, start again",
       "startAgain": "Start again",
       "tooManyOpen": "You already have unfinished forms open. Finish one, or wait about 30 minutes and try again.",
@@ -1192,8 +1222,10 @@
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
       "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
       "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "accept": "I accept the business listing terms and the price and payment conditions shown above.",
       "submit": "Submit",
+      "acceptLead": "I accept the",
+      "agreementLink": "terms and agreement",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",
@@ -1205,12 +1237,12 @@
       "idleStay": "Stay"
     },
     "places": {
-      "title": "Your places ({count})",
+      "title": "Your places, one business ({count})",
       "description": "Description for this place (printed in the magazine)",
       "descriptionHint": "Printed with this place, under your business name.",
       "sameAsFirst": "Same as my first place",
       "add": "Add this place",
-      "addHint": "You can reserve more than one place, in one issue or in several. Add this one, then choose the next.",
+      "addHint": "Have more than one branch? Each extra place is a branch of the same business: same name and contact details, its own place in the magazine. Add this one, then choose the next.",
       "full": "One form can hold up to {max} places.",
       "line": "{issue} · {place} · {layout} · No. {n}",
       "noDescription": "No description for this place.",

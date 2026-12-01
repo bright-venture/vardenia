@@ -102,3 +102,11 @@
     justify-content: space-between;
   }
 }
+
+.vd-business-steps {
+  list-style: decimal;
+  padding-inline-start: 2rem;
+}
+.vd-business-steps > li { padding-inline-start: .5rem; }
+.vd-business-steps > li::marker { font-weight: 600; color: theme('colors.gold.900'); }
+.vd-business-steps button[aria-haspopup='dialog'] { margin-block-start: 1rem; }

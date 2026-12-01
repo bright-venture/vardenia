@@ -89,6 +89,13 @@ export function ListingCarousel({
           >
             <ChevronRight size={20} aria-hidden className="rtl:-scale-x-100" />
           </button>
+          {/* "1 / 17" in the corner, as on the travel apps (1 Dec 2026). */}
+          <span
+            className="vd-listing-carousel-count bg-ink-900/70 text-surface-base absolute bottom-3 end-3 rounded-md px-2.5 py-1 font-mono text-xs tabular-nums"
+            aria-hidden
+          >
+            {index + 1} / {count}
+          </span>
           <div className="vd-listing-carousel-dots" aria-hidden>
             {images.map((image, i) => (
               <span key={image.src} data-on={i === index || undefined} />

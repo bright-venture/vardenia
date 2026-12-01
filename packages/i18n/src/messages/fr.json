@@ -1018,6 +1018,33 @@
     "error": "L'envoi a échoué. Vérifiez le formulaire et réessayez.",
     "tooMany": "Trop de messages en peu de temps. Réessayez dans quelques minutes."
   },
+  "businessTerms": {
+    "title": "Conditions de référencement des entreprises",
+    "authority": {
+      "heading": "Qui peut faire la demande",
+      "body": "Vous devez être propriétaire ou avoir son autorisation. Donnez des renseignements exacts sur chaque adresse. Ajoutez une succursale uniquement si elle appartient à la même entreprise. Vardenia examine chaque demande avant de confirmer le référencement."
+    },
+    "contacts": {
+      "heading": "Coordonnées publiques",
+      "body": "Indiquez les coordonnées que les lecteurs peuvent utiliser. Les coordonnées distinctes du propriétaire servent au suivi de la demande, des paiements et des validations."
+    },
+    "materials": {
+      "heading": "Photos, logo et texte",
+      "body": "Vous conservez vos droits. Vous autorisez Vardenia à adapter, recadrer et reproduire vos contenus pour la parution papier et en ligne convenue. Avant l’envoi, obtenez les autorisations nécessaires du photographe, des titulaires de droits et des personnes concernées."
+    },
+    "proof": {
+      "heading": "Avant l’impression",
+      "body": "Vérifiez les noms, les succursales, les coordonnées publiques et les images. L’aperçu présente la mise en page proposée. Si Vardenia rédige votre description, nous vous la soumettons pour accord écrit avant impression. Signalez rapidement toute erreur. Les exemplaires imprimés ne peuvent plus être modifiés."
+    },
+    "payment": {
+      "heading": "Prix, paiement et renouvellement",
+      "body": "Vérifiez le numéro du magazine, le format, le prix, la durée et les échéances à la dernière étape. L’acompte réserve votre emplacement selon les conditions affichées. Il est remboursé si Vardenia refuse la demande. En cas d’acceptation, le solde est dû à l’échéance indiquée. Après la première année incluse, vous décidez de renouveler ou non la fiche en ligne."
+    },
+    "changes": {
+      "heading": "Modifications et questions",
+      "body": "Pour une correction, une annulation ou un changement de numéro, contactez Vardenia en précisant le nom de l’entreprise et l’emplacement. Tout accord écrit distinct avec votre entreprise reste applicable."
+    }
+  },
   "magazinePlaces": {
     "title": "Votre place dans le magazine",
     "intro": "Découvrez le magazine et demandez une place pour votre établissement.",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "Imprimé sur votre page pour que les lecteurs appellent ou réservent. En général, la ligne de l’établissement.",
+      "ownerPhoneHint": "Pour l’équipe Vardenia uniquement. Jamais imprimé.",
+      "phoneCountry": "Pays",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1192,8 +1222,10 @@
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
       "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
       "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "accept": "J’accepte les conditions de référencement ainsi que le prix et les modalités de paiement indiqués ci-dessus.",
       "submit": "Submit",
+      "acceptLead": "J’accepte les",
+      "agreementLink": "conditions de l’accord",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",

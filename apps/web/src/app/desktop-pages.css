@@ -1,11 +1,11 @@
 .vd-weddings-empty { display: none; }
 .vd-weddings-standard { display: contents; }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) {
     --vd-stone: theme('colors.surface.sunken');
     --vd-radius-control: 6px;
-    --vd-radius-photo: 10px;
+    --vd-radius-photo: 6px;
     --vd-radius-print: 16px;
     --vd-print-border: clamp(10px, 1.4vw, 20px);
   }
@@ -61,7 +61,7 @@
   html:lang(en) .vd-issue-header > .relative { align-self: start; }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-category-page:is([data-section='weddings'], [data-section='lifestyle']) .vd-inner-hero h1 {
     font-size: clamp(62px, 6.5vw, 104px);
     overflow-wrap: normal;
@@ -69,7 +69,7 @@
 }
 
 /* English desktop interiors, using the homepage's paper, ink and photo captions. */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-inner-hero-immersive .vd-inner-hero-media img {
     transform: var(--vd-immersive-photo-transform, none);
   }
@@ -292,7 +292,7 @@
   html:lang(en) .vd-credits-page .vd-credit-content { max-width: 72ch; }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-magazine-index .vd-inner-hero-actions:has(.vd-desktop-archive-link) {
     display: flex;
     flex-wrap: wrap;
@@ -314,11 +314,11 @@
   }
 }
 
-@media (min-width: 1051px) and (prefers-reduced-motion: reduce) {
+@media (min-width: 701px) and (prefers-reduced-motion: reduce) {
   html:lang(en) .vd-inner-hero-immersive .vd-inner-hero-media img { transform: none; }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-header nav.vd-desktop-nav {
     align-items: center;
   }
@@ -459,10 +459,10 @@
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@media (min-width: 1051px) and (prefers-reduced-motion: reduce) {
+@media (min-width: 701px) and (prefers-reduced-motion: reduce) {
   html:lang(en) .vd-header .vd-discovery-dropdown[open] .vd-discovery-panel { animation: none; }
   html:lang(en) .vd-header::after { transition: none; }
 }
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-panel { animation: none; }
 }

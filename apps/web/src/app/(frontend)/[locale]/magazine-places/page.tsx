@@ -1,3 +1,4 @@
+import { BUSINESS_GUIDE_HREF, businessGuide } from '../../../../lib/business-guide'
 import type { Metadata } from 'next'
 import styles from './magazine-places.module.css'
 import { notFound } from 'next/navigation'
@@ -37,13 +38,12 @@ export default async function MagazinePlacesPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
-  const tNav = await getTranslations('nav')
 
   // "More info" sits here, not in the menu (designer, 29 Nov 2026): the page
   // for a business that wants to know more before booking.
   const moreInfo = (await hiddenPages()).includes('add-your-business') ? null : (
-    <ButtonLink href="/add-your-business" variant="outline">
-      {tNav('moreInfo')}
+    <ButtonLink href={BUSINESS_GUIDE_HREF} variant="outline">
+      {businessGuide[locale].title}
     </ButtonLink>
   )
 

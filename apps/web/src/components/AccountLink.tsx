@@ -99,8 +99,9 @@ export function AccountIconLink() {
         ? { href: '/partner', label: t('account.bookings') }
         : { href: '/account/login', label: t('account.signIn') }
   return (
-    <Link href={target.href} aria-label={target.label} className="vd-header-account">
-      <CircleUserRound aria-hidden className="size-6" strokeWidth={1.5} />
+    // Words, not a person icon (designer, 1 Dec 2026): "Sign in", underlined.
+    <Link href={target.href} className="vd-header-account" data-text>
+      <span>{target.label}</span>
       {audience ? <span className="vd-header-account-dot" aria-hidden /> : null}
     </Link>
   )

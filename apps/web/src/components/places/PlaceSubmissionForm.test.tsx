@@ -128,10 +128,10 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(page.querySelectorAll('select[name="kind"] optgroup').length).toBeGreaterThan(1)
   })
 
-  it('lets the owner phone take 40 characters (the schema limit) and the public phone 20', () => {
+  it('reserves room for the default +961 prefix and space within the 40 and 20 character limits', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
-    expect(page.querySelector('input[name="ownerPhone"]')!.getAttribute('maxlength')).toBe('40')
-    expect(page.querySelector('input[name="publicPhone"]')!.getAttribute('maxlength')).toBe('20')
+    expect(page.querySelector('input[name="ownerPhone"]')!.getAttribute('maxlength')).toBe('35')
+    expect(page.querySelector('input[name="publicPhone"]')!.getAttribute('maxlength')).toBe('15')
   })
 
   it('has no visible string left as a raw key', () => {
@@ -411,7 +411,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       const listing = q('[data-live-preview] article')
       expect(listing.querySelector('h3')?.textContent).toBe('Le Petit Jardin')
       expect(listing.textContent).toContain('Seasonal Lebanese cooking.')
-      expect(listing.textContent).toContain('Old Port, Byblos')
+      expect(listing.textContent).not.toContain('Old Port, Byblos')
       expect(listing.textContent).toContain('+961 1 000 000')
       expect(listing.textContent).not.toContain('owner@example.com')
       expect(listing.querySelector('.uppercase')).toBeNull()
@@ -995,10 +995,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
     it('shows the link as text only inside the collapsed "Can\'t scan?" block', async () => {
       await toStep2()
-      const phone = q<HTMLDetailsElement>('details')
-      expect(phone.open).toBe(false)
-      expect(phone.querySelector('summary')!.textContent).toBe(m.flow.usePhone)
-      const details = q<HTMLDetailsElement>('details details')
+      const details = q<HTMLDetailsElement>('details')
+      expect(container.querySelector('img')?.closest('details')).toBeNull()
       expect(details.open).toBe(false)
       expect(details.querySelector('summary')!.textContent).toBe(m.flow.cantScan)
       expect(details.textContent).toContain(UPLOAD_URL)

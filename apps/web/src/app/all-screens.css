@@ -1,0 +1,497 @@
+/*
+ * One look on every screen (designer, 1 Dec 2026).
+ *
+ * The desktop finish in desktop-pages.css and remaining-desktop.css only
+ * switched on above 701px, so tablets and phones still showed the older,
+ * square, flat pages. This file brings the same finish (rounded frames,
+ * paper panels with a gold top rule, rounded fields and buttons, hairline
+ * dividers) below 701px. Desktop-only layouts (side-by-side columns, large
+ * display sizes) stay in their own files on purpose: they do not fit a phone.
+ *
+ * Imported after those files so it wins where both apply.
+ */
+
+/* Shared radii on every screen and in every language. Photo frames use the
+   buttons' 6px so frames and controls read as one family. */
+:root {
+  --vd-radius-control: 6px;
+  --vd-radius-photo: 6px;
+  --vd-radius-print: 16px;
+  --vd-print-border: clamp(10px, 1.4vw, 20px);
+}
+
+/* Every photo frame: listing cards, article cards, saved places, the home
+   page sets. Plate already clips its image (overflow: hidden). */
+.vd-plate {
+  border-radius: var(--vd-radius-photo);
+}
+.vd-listing-card .vd-card-category {
+  border-radius: var(--vd-radius-control);
+}
+
+/* The rest of the site's photographs (designer, 1 Dec 2026: "not all images
+   are round"). Full-bleed backgrounds (the home hero, immersive page heroes)
+   stay square: they run to the screen's edges, where a corner would show the
+   page behind. */
+.vd-listing-top-photo,
+.vd-article-photo,
+.vd-stone-image,
+.vd-discovery-photo,
+.vd-story-photograph img,
+.vd-credit-thumb img,
+.vd-scene-image,
+.vd-page-intro > figure,
+.vd-inner-hero:not(.vd-inner-hero-immersive) .vd-inner-hero-media,
+.prose-vardenia img,
+.vd-destination-images img {
+  overflow: hidden;
+  border-radius: var(--vd-radius-photo);
+}
+
+/* "Sign in" as an underlined word in the phone header, not a person icon. */
+.vd-header .vd-header-account[data-text] {
+  width: auto;
+  padding-inline: 8px;
+  font: 500 15px/1 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  white-space: nowrap;
+}
+.vd-header .vd-header-account[data-text] .vd-header-account-dot {
+  top: 8px;
+  inset-inline-end: -2px;
+}
+
+/* The business menu's main call to action, navy, in the phone menu too. */
+.vd-mobile-list > li[data-solid] > .vd-mobile-link {
+  margin-block: 8px;
+  padding: 14px 18px;
+  border-radius: var(--vd-radius-control);
+  background: theme('colors.cedar.900');
+  color: theme('colors.surface.base');
+}
+.vd-mobile-list > li[data-solid] > .vd-mobile-link :is(strong, span) {
+  color: inherit;
+}
+.vd-mobile-list > li[data-solid] > .vd-mobile-link:is(:hover, :focus-visible) {
+  background: theme('colors.cedar.700');
+}
+.vd-mobile-list > li[data-solid] + li,
+.vd-mobile-list > li + li[data-solid] {
+  border-top: 0;
+}
+
+@media (max-width: 700px) {
+  html:lang(en) {
+    --vd-stone: theme('colors.surface.sunken');
+  }
+
+  /* Paper grain behind the inside pages, as on desktop. */
+  html:lang(en) .vd-public #vd-content:not(:has(.vd-main-home)) {
+    background: var(--vd-paper) url('/journey/natural-paper-grain.webp') center top / 1000px auto repeat-y;
+    background-blend-mode: soft-light;
+  }
+
+  /* Photographs */
+  html:lang(en) .vd-page-intro > figure img,
+  html:lang(en) .vd-story-photograph img,
+  html:lang(en) .vd-credit-thumb img,
+  html:lang(en) .vd-auth-image > img,
+  html:lang(en) .vd-standing-about .vd-inner-hero-media img {
+    border-radius: var(--vd-radius-photo);
+  }
+  html:lang(en) .vd-page-intro > figure {
+    overflow: hidden;
+    border-radius: var(--vd-radius-photo);
+  }
+  html:lang(en) .vd-story-photograph {
+    padding: var(--vd-print-border);
+    border: 1px solid theme('colors.ink.100');
+    border-radius: var(--vd-radius-print);
+    background: var(--vd-paper);
+  }
+  html:lang(en) .vd-auth-image {
+    overflow: hidden;
+    border-radius: var(--vd-radius-photo);
+  }
+
+  /* Fields, tabs and buttons: the 6px corner everywhere. */
+  html:lang(en) :is(
+      .vd-partner-tabs > a,
+      .vd-auth-card :is(input:not([type='checkbox']), select),
+      .vd-task-page :is(input, select),
+      .vd-enquiry :is(input, textarea),
+      .vd-issue-regions a,
+      .vd-booking-status-select select,
+      .vd-booking-filters > div > a,
+      .vd-account-page > header button,
+      .vd-partner-page > header button,
+      .vd-reservation
+    ) {
+    border-radius: var(--vd-radius-control);
+  }
+  html:lang(en) .vd-search-page form[role='search'] > div {
+    overflow: hidden;
+    border-radius: var(--vd-radius-control);
+  }
+  html:lang(en) .vd-search-page form[role='search'] > div:focus-within {
+    outline: 2px solid var(--vd-ink);
+    outline-offset: 3px;
+  }
+  html:lang(en) .vd-enquiry :is(input, textarea) {
+    background: theme('colors.surface.raised');
+  }
+
+  /* Paper panels with the gold top rule. */
+  html:lang(en) .vd-listing .vd-booking-panel {
+    background: var(--vd-paper);
+    border: 1px solid theme('colors.ink.100');
+    border-top: 3px solid var(--vd-gold);
+    border-radius: var(--vd-radius-control);
+  }
+  html:lang(en) .vd-enquiry {
+    scroll-margin-top: 80px;
+    padding: 24px 20px;
+    border: 1px solid theme('colors.ink.100');
+    border-top: 3px solid var(--vd-gold);
+    border-radius: var(--vd-radius-control);
+    background: var(--vd-paper);
+  }
+  html:lang(en) .vd-task-page {
+    background: var(--vd-paper);
+    border: 1px solid color-mix(in srgb, var(--vd-ink) 18%, transparent);
+    border-top: 3px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-auth-card {
+    border-block-start: 2px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-partner-page .vd-statement-summary {
+    padding: 20px;
+    background: var(--vd-paper);
+    border: 1px solid theme('colors.ink.100');
+    border-top: 3px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-partner-page [data-empty='scans'] {
+    background: var(--vd-paper);
+    border-block-start: 3px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-saved-page [data-empty] {
+    padding: 24px;
+    background: var(--vd-paper);
+    border-inline-start: 5px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-receipts-page > ul {
+    border-block-start: 3px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-receipts-page [data-empty] {
+    border-top: 3px solid var(--vd-gold);
+  }
+  /* A saved place without a photo is still a complete card. */
+  html:lang(en) .vd-saved-page .vd-listing-card:has(.vd-plate):not(:has(.vd-plate img)) {
+    padding: 16px 18px 20px;
+    background: var(--vd-paper);
+    border: 1px solid theme('colors.ink.100');
+    border-top: 2px solid var(--vd-gold);
+    border-radius: var(--vd-radius-photo);
+  }
+  html:lang(en) .vd-saved-page .vd-plate:not(:has(img)) {
+    display: none;
+  }
+  html:lang(en) .vd-saved-page .vd-listing-card > div:has(> .vd-plate):not(:has(img)) > .absolute {
+    position: relative;
+    inset: auto;
+  }
+
+  /* Hairline dividers between sections. */
+  html:lang(en) .vd-directory .vd-directory-count {
+    padding-top: 16px;
+    border-top: 1px solid theme('colors.ink.100');
+  }
+  html:lang(en) .vd-search-results,
+  html:lang(en) :is(.vd-editorial-grid, .vd-issue-grid) {
+    border-top: 1px solid theme('colors.ink.100');
+    padding-top: 20px;
+  }
+  html:lang(en) .vd-legal-page > section {
+    padding-top: 20px;
+    border-top: 1px solid theme('colors.ink.100');
+  }
+  html:lang(en) .vd-question {
+    margin: 0;
+    border-top: 1px solid theme('colors.ink.100');
+    background: transparent;
+  }
+  html:lang(en) .vd-question[open] {
+    background: theme('colors.surface.sunken');
+  }
+  html:lang(en) :is(.vd-account-page > header, .vd-personal-header, .vd-partner-page > header) {
+    color: var(--vd-ink);
+    background: transparent;
+    border-block: 1px solid theme('colors.ink.100');
+  }
+
+  /* Type details that are not desktop sizes. */
+  html:lang(en) .vd-listing-details :is(dt, summary > span:first-child) {
+    font: 500 .86rem/1.45 var(--font-body);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  html:lang(en) :is(.vd-current-issue h2, .vd-latest-articles h2) {
+    color: var(--vd-ink);
+    font: 400 34px/1.12 var(--font-display);
+    letter-spacing: -.03em;
+    text-transform: none;
+  }
+  html:lang(en) .vd-passport-page > h2 {
+    color: var(--vd-ink);
+    font: 400 26px/1.25 var(--font-display);
+    letter-spacing: -.02em;
+    text-transform: none;
+  }
+  html:lang(en) .vd-search-examples a,
+  html:lang(en) .vd-legal-contents a {
+    text-decoration: underline;
+    text-underline-offset: .25em;
+  }
+
+  /* Partner desk tabs: the underlined tab row, as on desktop. */
+  html:lang(en) .vd-partner-tabs > a[aria-current='page'] {
+    font-weight: 600;
+    border-block-end: 2px solid var(--vd-gold);
+  }
+  html:lang(en) .vd-scan-totals {
+    background: var(--vd-ink);
+    color: var(--vd-paper);
+  }
+  html:lang(en) .vd-scan-totals p {
+    color: inherit;
+  }
+}
+
+/* Phones and tablets (designer, 1 Dec 2026). */
+@media (max-width: 700px) {
+  /* Filters: one compact row of underlined words. The chosen one dark blue,
+     the rest beige. Scrolls sideways if it does not fit. */
+  html body :is(.vd-subcategories > ul, .vd-directory-categories) {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html body :is(.vd-subcategories li > a, .vd-subcategories li > div, .vd-directory-categories > a) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    min-height: 40px;
+    height: auto;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: theme('colors.ink.500');
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: .35em;
+    text-decoration-thickness: 2px;
+  }
+  html body :is(.vd-subcategories li > a, .vd-directory-categories > a)[aria-current] {
+    color: theme('colors.cedar.900');
+    font-weight: 600;
+    text-decoration-color: theme('colors.cedar.900');
+  }
+  html body :is(.vd-subcategories li span, .vd-directory-categories > a span) {
+    color: inherit;
+    font-size: 15px;
+  }
+  html body .vd-subcategories li span + span {
+    font-size: 11px;
+    opacity: .75;
+  }
+  html body .vd-directory-categories {
+    margin-top: 24px;
+    padding-block: 4px;
+  }
+
+  /* Subtitles: tighter leading. Long reading text keeps its own. */
+  html body :is(
+      .vd-inner-hero-copy p,
+      .vd-page-intro p,
+      .vd-auth-heading p,
+      .vd-home section :is(h1, h2) + p,
+      .vd-manifesto > p,
+      main :is(h1, h2) + p:not(.prose-vardenia p)
+    ) {
+    line-height: 1.45;
+  }
+}
+
+/* Phones: the home page's sections on one even rhythm (designer, 1 Dec
+   2026: "too much space on the homepage"). Every section gets 40px above and
+   below, so two neighbours sit 80px apart. The selectors are weighted
+   (.vd-home three times) to win over the @scope rules in approved-home.css,
+   which use doubled classes for the same reason. */
+@media (max-width: 700px) {
+  .vd-home.vd-home.vd-home :is(.vd-manifesto, .vd-landscape, .vd-atlas, .vd-detours, .vd-magazine, .vd-home-places, .vd-home-selection) {
+    min-height: 0;
+    padding-block: 40px;
+  }
+  .vd-home.vd-home.vd-home .vd-journey-outro {
+    padding: 24px 24px 0;
+  }
+  .vd-home.vd-home.vd-home :is(.vd-section-heading, .vd-destination-heading) {
+    margin-block: 0 24px;
+    padding-block: 0;
+  }
+  .vd-home.vd-home.vd-home .vd-magazine-copy > * + * {
+    margin-top: 16px;
+  }
+  /* A card per row: a landscape photo so it is not a whole screen tall. */
+  html body .vd-listing-grid .vd-plate {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* Listing page on phones and tablets (designer, 1 Dec 2026). */
+@media (max-width: 1023px) {
+  .vd-listing > header[data-split] > div:last-child { padding-bottom: 24px; }
+  /* The "1 / 17" counter replaces the dots. */
+  .vd-listing-carousel-dots { display: none; }
+  /* Room for the booking bar under the footer (not under the page, which
+     left a paper band between two navy grounds), and WhatsApp above it. */
+  body:has(.vd-book-bar) .vd-footer { padding-bottom: 106px; }
+  body:has(.vd-book-bar) .vd-whatsapp-contact { bottom: 84px; }
+}
+@media (min-width: 1024px) {
+  .vd-listing-carousel-count { display: none; }
+}
+
+/* Blue on blue (designer, 1 Dec 2026): a page that ends on a navy band runs
+   straight into the navy footer, one dark field with a hairline between them,
+   as the home page already does. No paper gap. */
+body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child) .vd-footer {
+  margin-top: 0;
+  padding-top: 0;
+}
+body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child) .vd-footer::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-bottom: 48px;
+  background: rgb(250 248 243 / 0.16);
+}
+
+/* Listing photo carousel: square on phones (designer, 1 Dec 2026). */
+@media (max-width: 700px) {
+  .vd-listing > header[data-split] .vd-listing-top-photo {
+    aspect-ratio: 1 / 1;
+    max-height: none;
+  }
+}
+
+/* Round 21 (designer, 1 Dec 2026). */
+.vd-dest-arrows { display: none; }
+@media (max-width: 700px) {
+  /* Plain arrows beside "Explore this region"; the old boxed pair goes. */
+  .vd-dest-arrows { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
+  .vd-dest-arrows button {
+    min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent;
+    color: var(--vd-paper); font-size: 26px; line-height: 1; cursor: pointer;
+  }
+  .vd-destination-navigation > div { display: none; }
+  /* The postcards already scroll: no arrows under them. */
+  .vd-detours-footer { display: none; }
+  /* The phone menu: one even gap between every row and every group. */
+  .vd-mobile-group + .vd-mobile-fold,
+  .vd-mobile-group + .vd-mobile-group { margin-top: 0; }
+  .vd-mobile-group + .vd-mobile-group { border-top: 1px solid rgb(17 29 45 / 0.14); }
+  .vd-mobile-group > .vd-mobile-list > li:last-child .vd-mobile-link { padding-bottom: 12px; }
+}
+/* Tablets (iPad, Galaxy Tab A11): the same notes at 701 to 1050px. */
+
+
+
+/* Section headings: a clear gap under the title, tight leading in the line
+   under it (designer, 1 Dec 2026: "weird spacing"). */
+@media (max-width: 700px) {
+  .vd-home.vd-home.vd-home .vd-section-heading h2 { margin: 0 0 16px; }
+  .vd-home.vd-home.vd-home .vd-section-heading p {
+    margin: 0;
+    line-height: 1.45 !important;
+  }
+}
+
+/* Round 23: the old arrows really go (the earlier rules lost to the home
+   page's more specific ones). Phones and tablets only. */
+@media (max-width: 700px) {
+  .vd-home .vd-detours .vd-detours-footer,
+  .vd-home .vd-detours .vd-postcard-controls,
+  .vd-home .vd-atlas .vd-destination-navigation > div,
+  .vd-home .vd-destination-navigation > div {
+    display: none !important;
+  }
+}
+
+/* Round 24: the destinations as a swipeable strip, every slide one shape
+   (designer, 1 Dec 2026). Desktop keeps the pinned photo and details. */
+.vd-dest-strip { display: none; }
+@media (max-width: 700px) {
+  .vd-atlas .vd-destination-stage {
+    grid-template-areas: "filters" "strip" "map" !important;
+    gap: 20px !important;
+  }
+  .vd-home .vd-atlas .vd-destination-images,
+  .vd-home .vd-atlas .vd-atlas-details,
+  .vd-home .vd-atlas .vd-destination-navigation { display: none !important; }
+  .vd-atlas .vd-dest-strip {
+    grid-area: strip;
+    display: flex;
+    gap: 12px;
+    min-width: 0;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--vd-gutter));
+    padding-inline: var(--vd-gutter);
+    scroll-padding-inline: var(--vd-gutter);
+  }
+  .vd-dest-strip::-webkit-scrollbar { display: none; }
+  .vd-dest-slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    min-width: 0;
+  }
+  .vd-dest-slide > img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .vd-dest-slide-text { display: grid; align-content: start; gap: 6px; }
+  .vd-dest-slide-text > .vd-destination-region { margin: 0; }
+  .vd-dest-slide-text > h3 {
+    margin: 0;
+    font-size: clamp(34px, 8vw, 48px);
+    line-height: 1.08;
+  }
+  /* Same height on every slide: the text is cut to three lines, so the
+     button never moves between places. */
+  .vd-dest-slide-body {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: calc(3 * 1.45em);
+  }
+  .vd-dest-slide-text > .vd-button { justify-self: start; margin-top: 8px; }
+}
+/* iPad and Galaxy Tab: photo beside the text, so it is less tall. */
+

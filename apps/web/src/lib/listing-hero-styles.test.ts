@@ -32,7 +32,7 @@ describe('listing hero sizing', () => {
       ),
       'utf8',
     )
-    expect(page).toContain('data-has-photograph={Boolean(hero)}')
+    expect(page).toContain('data-has-photograph={topImages.length > 0}')
     expect(page).toContain('const hero = resolvePhotograph(')
   })
 })
