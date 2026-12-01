@@ -19,13 +19,13 @@ vi.mock('./rate-limit-store', () => ({
   },
 }))
 
-const { checkSharedSendBudget } = await import('./email-cap')
+const { checkSharedSendBudget, SEND_CAP } = await import('./email-cap')
 const payload = {} as Payload
 
 describe('the shared send cap', () => {
-  it('allows five messages an hour to one address, across instances, and refuses the sixth', async () => {
+  it('allows the hourly number to one address, across instances, and refuses the next', async () => {
     counts.clear()
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < SEND_CAP.PER_RECIPIENT; i++) {
       expect(await checkSharedSendBudget(payload, ['Guest@Example.com'])).toEqual({ allowed: true })
     }
     expect(await checkSharedSendBudget(payload, ['guest@example.com'])).toMatchObject({

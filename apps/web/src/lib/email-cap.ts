@@ -48,11 +48,14 @@ const WINDOW_MS = 60 * 60_000
 /**
  * Messages one address may receive an hour.
  *
- * A person who has genuinely lost their password, asked for a new verification
- * mail, and made a booking in the same hour is at three or four. Five leaves
- * room for that and stops the sixth, which is where flooding starts.
+ * Five until 1 December 2026, which was too few in practice: the team address
+ * gets every new place, error and "did not pay" alert, a business owner going
+ * through the magazine form gets six emails from start to publish, and a
+ * tester running the flow hit five within minutes (the emails over it were
+ * dropped). Twenty covers all of that and still stops a flood of resets or a
+ * runaway loop at a number nobody's inbox is harmed by.
  */
-const PER_RECIPIENT = 5
+const PER_RECIPIENT = 20
 
 /**
  * Messages this application may send in total, per hour.
