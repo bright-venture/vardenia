@@ -97,7 +97,7 @@ describe('paying Vardenia in cash at the office', () => {
     // Cash comes first; Whish is offered once, for an owner who cannot come.
     expect(en.text.indexOf('Pay in cash at our office.')).toBeLessThan(en.text.indexOf('Whish'))
     expect(en.text).toContain(
-      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the amount and your phone number, and write your reference VD-42 in the Note field.",
+      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can.",
     )
     expect(ar.text).toContain('نقدًا في مكتبنا')
     expect(ar.text).toContain('لا تستطيع المجيء إلى المكتب؟')
@@ -115,7 +115,7 @@ describe('paying Vardenia in cash at the office', () => {
     const reminder = cash('E1c')
     expect(reminder.en.text).toContain('in cash at our office')
     expect(reminder.en.text).toContain(
-      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the amount and your phone number, and write your reference VD-42 in the Note field.",
+      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can.",
     )
     const refund = cash('E5')
     expect(refund.en.text).toContain('in cash at our office')
@@ -154,8 +154,28 @@ describe('paying Vardenia in cash at the office', () => {
       }
     }
     expect(both('E3').en.text).toContain(
-      'Write your reference VD-42 in the Note field, or bring it with you.',
+      'By Whish: in the app, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can. In cash: bring your reference with you.',
     )
+  })
+
+  it('gives every Whish payer the same steps, reminders included, with no number', () => {
+    const steps =
+      'In the app, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can.'
+    const stepsAr =
+      'أدخل في التطبيق رقم الهاتف الذي كتبته في النموذج، واكتب مرجعك VD-42 في خانة الملاحظة إن أمكن.'
+    for (const event of ['E1', 'E1c'] as const) {
+      const { en, ar } = both(event, { paysBy: 'whish' })
+      expect(en.text, event).toContain(steps)
+      expect(ar.text, event).toContain(stepsAr)
+      expect(en.text, event).not.toMatch(/enter the amount|wa\.me|\+961/i)
+    }
+    for (const event of ['E3', 'E4', 'E9'] as const) {
+      const { en } = both(event, { paysBy: 'whish', received: 500, stillToPay: 500 })
+      expect(en.text, event).toContain(
+        'enter the phone number you gave in the form, and write your reference VD-42 in the Note field',
+      )
+      expect(en.text, event).not.toMatch(/enter the amount|wa\.me|\+961/i)
+    }
   })
 
   it('tells a cash payer the kiosk payment needs nothing more', () => {
@@ -200,7 +220,7 @@ describe('E9: deadline extended', () => {
     })
     expect(en.text).toContain('Pay it in cash at our office by 10 December 2026, 12:00 pm.')
     expect(en.text).toContain(
-      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the amount and your phone number, and write your reference VD-42 in the Note field.",
+      "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can.",
     )
   })
 })

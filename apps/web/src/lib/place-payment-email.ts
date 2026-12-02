@@ -332,25 +332,23 @@ const payTo = (f: PaymentEmailFacts, locale: EmailLocale) =>
         ? 'عبر تطبيق Whish (افتح Vardenia)'
         : 'in the Whish app (open Vardenia)'
 
+/**
+ * How to pay, the same in every email that asks for money (2 December 2026):
+ * in the Whish app, the phone number from the form and the reference in the
+ * Note field (the reference, if they can: it helps find the payment); in cash, the reference brought along.
+ */
 const referenceNote = (f: PaymentEmailFacts, locale: EmailLocale) =>
   f.paysBy === 'either'
     ? locale === 'ar'
-      ? ` اكتب مرجعك ${f.reference} في خانة الملاحظة، أو أحضره معك.`
-      : ` Write your reference ${f.reference} in the Note field, or bring it with you.`
+      ? ` عبر Whish: أدخل في التطبيق رقم الهاتف الذي كتبته في النموذج، واكتب مرجعك ${f.reference} في خانة الملاحظة إن أمكن. نقدًا: أحضر مرجعك معك.`
+      : ` By Whish: in the app, enter the phone number you gave in the form, and write your reference ${f.reference} in the Note field if you can. In cash: bring your reference with you.`
     : isCash(f)
       ? locale === 'ar'
         ? ` أحضر مرجعك ${f.reference} معك.`
         : ` Bring your reference ${f.reference} with you.`
       : locale === 'ar'
-        ? ` اكتب مرجعك ${f.reference} في خانة الملاحظة إن أمكن.`
-        : ` Write your reference ${f.reference} in the Note field if you can.`
-
-const fromYourPhone = (f: PaymentEmailFacts, locale: EmailLocale) =>
-  isCash(f)
-    ? ''
-    : locale === 'ar'
-      ? '، وأدخل رقم الهاتف الذي كتبته في النموذج'
-      : ', and enter the phone number you gave in the form'
+        ? ` أدخل في التطبيق رقم الهاتف الذي كتبته في النموذج، واكتب مرجعك ${f.reference} في خانة الملاحظة إن أمكن.`
+        : ` In the app, enter the phone number you gave in the form, and write your reference ${f.reference} in the Note field if you can.`
 
 /** Where a returned downpayment goes. `paidFrom`: the wording of the sentence it sits in. */
 const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' | 'you') =>
@@ -376,8 +374,8 @@ const otherWay = (f: PaymentEmailFacts, locale: EmailLocale): EmailParagraph[] =
     : isCash(f)
       ? [
           locale === 'ar'
-            ? `لا تستطيع المجيء إلى المكتب؟ يمكنك أيضاً الدفع عبر تطبيق Whish: افتح Vardenia وأدخل المبلغ ورقم هاتفك، واكتب مرجعك ${f.reference} في خانة الملاحظة.`
-            : `Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the amount and your phone number, and write your reference ${f.reference} in the Note field.`,
+            ? `لا تستطيع المجيء إلى المكتب؟ يمكنك أيضاً الدفع عبر تطبيق Whish: افتح Vardenia وأدخل رقم الهاتف الذي كتبته في النموذج، واكتب مرجعك ${f.reference} في خانة الملاحظة إن أمكن.`
+            : `Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the phone number you gave in the form, and write your reference ${f.reference} in the Note field if you can.`,
         ]
       : [
           locale === 'ar'
@@ -440,8 +438,8 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
         : ` ${numberWord(f, locale, true)} ${f.pageNumber} is reserved for you.`
 
   const instructions = ar
-    ? `ادفع الدفعة الأولى ${payTo(f, locale)}${fromYourPhone(f, locale)}.${referenceNote(f, locale)}`
-    : `Pay ${payTo(f, locale)}${fromYourPhone(f, locale)}.${referenceNote(f, locale)}`
+    ? `ادفع الدفعة الأولى ${payTo(f, locale)}.${referenceNote(f, locale)}`
+    : `Pay ${payTo(f, locale)}.${referenceNote(f, locale)}`
 
   const content = renderMagazineEmail({
     locale,
@@ -537,7 +535,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       heading: 'A reminder about your downpayment',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the ${numberWord(f, 'en')} will be released.`,
+        `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the ${numberWord(f, 'en')} will be released.${referenceNote(f, 'en')}`,
         ...otherWay(f, 'en'),
         'Already paid? Thank you.',
       ],
@@ -615,7 +613,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       heading: 'A reminder about the rest of the price',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `The rest of the price for ${f.businessName}, ${amount(f.stillToPay, f.currency)}, is due on ${due}. Pay it ${payTo(f, 'en')}.`,
+        `The rest of the price for ${f.businessName}, ${amount(f.stillToPay, f.currency)}, is due on ${due}. Pay it ${payTo(f, 'en')}.${referenceNote(f, 'en')}`,
         `If it is not received by then, the application ends and the ${numberWord(f, 'en')} is released.`,
         'Already paid? Thank you.',
       ],
@@ -797,12 +795,12 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const next =
       state === 'awaiting_downpayment'
         ? [
-            `Your downpayment is now ${amount(f.downpaymentAmount, f.currency)}. Pay it ${payTo(f, 'en')}${fromYourPhone(f, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(f, 'en')}`,
+            `Your downpayment is now ${amount(f.downpaymentAmount, f.currency)}. Pay it ${payTo(f, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(f, 'en')}`,
             ...otherWay(f, 'en'),
           ]
         : state === 'accepted'
           ? [
-              `Please pay the rest, ${amount(f.stillToPay, f.currency)}, ${payTo(g, 'en')}${fromYourPhone(g, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(g, 'en')}`,
+              `Please pay the rest, ${amount(f.stillToPay, f.currency)}, ${payTo(g, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(g, 'en')}`,
               ...otherWay(g, 'en'),
             ]
           : f.stillToPay > 0
@@ -847,7 +845,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       heading: 'تذكير بالدفعة الأولى',
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
-        `لم تصلنا بعد الدفعة الأولى وقدرها ${arabicAmount(f.downpaymentAmount, f.currency)} لـ ${f.businessName}. ادفعها ${payTo(f, 'ar')} بحلول ${due || 'الموعد المحدد'}، وإلا يُحرَّر ${numberWord(f, 'ar')}.`,
+        `لم تصلنا بعد الدفعة الأولى وقدرها ${arabicAmount(f.downpaymentAmount, f.currency)} لـ ${f.businessName}. ادفعها ${payTo(f, 'ar')} بحلول ${due || 'الموعد المحدد'}، وإلا يُحرَّر ${numberWord(f, 'ar')}.${referenceNote(f, 'ar')}`,
         ...otherWay(f, 'ar'),
         'دفعت؟ شكراً لك.',
       ],
@@ -925,7 +923,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       heading: 'تذكير بالمبلغ المتبقي',
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
-        `المبلغ المتبقي لـ ${f.businessName}، وقدره ${arabicAmount(f.stillToPay, f.currency)}، مستحق في ${due}. ادفعه ${payTo(f, 'ar')}.`,
+        `المبلغ المتبقي لـ ${f.businessName}، وقدره ${arabicAmount(f.stillToPay, f.currency)}، مستحق في ${due}. ادفعه ${payTo(f, 'ar')}.${referenceNote(f, 'ar')}`,
         `إذا لم يصلنا قبل ذلك ينتهي الطلب ويُحرَّر ${numberWord(f, 'ar')}.`,
         'دفعت؟ شكراً لك.',
       ],
@@ -1099,12 +1097,12 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const next =
       state === 'awaiting_downpayment'
         ? [
-            `الدفعة الأولى أصبحت ${arabicAmount(f.downpaymentAmount, f.currency)}. ادفعها ${payTo(f, 'ar')}${fromYourPhone(f, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(f, 'ar')}`,
+            `الدفعة الأولى أصبحت ${arabicAmount(f.downpaymentAmount, f.currency)}. ادفعها ${payTo(f, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(f, 'ar')}`,
             ...otherWay(f, 'ar'),
           ]
         : state === 'accepted'
           ? [
-              `يرجى دفع المبلغ المتبقي وقدره ${arabicAmount(f.stillToPay, f.currency)} ${payTo(g, 'ar')}${fromYourPhone(g, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(g, 'ar')}`,
+              `يرجى دفع المبلغ المتبقي وقدره ${arabicAmount(f.stillToPay, f.currency)} ${payTo(g, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(g, 'ar')}`,
               ...otherWay(g, 'ar'),
             ]
           : f.stillToPay > 0
