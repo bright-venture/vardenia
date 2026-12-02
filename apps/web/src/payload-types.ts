@@ -293,7 +293,15 @@ export interface Business {
     whish?: boolean | null;
     omt?: boolean | null;
   };
-  category: 'hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation';
+  category:
+    | 'hospitality'
+    | 'food-and-beverage'
+    | 'tourism'
+    | 'weddings'
+    | 'lifestyle'
+    | 'transportation'
+    | 'services'
+    | 'other';
   /**
    * Only the subcategories of the category above are offered.
    */
@@ -315,6 +323,8 @@ export interface Business {
         | 'car-rental'
         | 'airport-transfers'
         | 'private-drivers'
+        | 'services'
+        | 'other'
       )[]
     | null;
   /**
@@ -1172,7 +1182,18 @@ export interface QrCode {
   /**
    * Opens the directory filtered to this category.
    */
-  category?: ('hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation') | null;
+  category?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
   /**
    * Full web address. A bare domain like leroyal.com.lb is fine.
    */
@@ -1241,7 +1262,18 @@ export interface Article {
    * Renders as linked cards, and drives "as seen in" on the listing.
    */
   featuredBusinesses?: (number | Business)[] | null;
-  category?: ('hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation') | null;
+  category?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
   governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   author?: (number | null) | User;
   /**
@@ -3173,6 +3205,8 @@ export interface Setting {
         | 'weddings'
         | 'lifestyle'
         | 'getting-around'
+        | 'services'
+        | 'other'
         | 'directory'
         | 'partner-sign-in'
         | 'sign-in'

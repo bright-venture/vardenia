@@ -69,8 +69,8 @@ describe('placeSubmissionSchema', () => {
       expect(placeSubmissionSchema.safeParse(without).success).toBe(false)
     })
 
-    it('offers the twelve magazine kinds, every one with a category', () => {
-      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(12)
+    it('offers the fourteen magazine kinds, every one with a category', () => {
+      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(14)
       for (const soon of ['guided-tours', 'activities']) {
         expect(SUBMITTABLE_KIND_SLUGS).toContain(soon)
       }

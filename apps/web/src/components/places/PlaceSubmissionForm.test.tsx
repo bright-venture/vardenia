@@ -104,7 +104,7 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(page.querySelector('input[type="file"]')).toBeNull()
   })
 
-  it('offers the twelve magazine kinds, grouped by category', () => {
+  it('offers the fourteen magazine kinds, grouped by category', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
     const options = [...page.querySelectorAll('select[name="kind"] option')]
       .map((o) => o.getAttribute('value'))
@@ -123,9 +123,19 @@ describe('PlaceSubmissionForm, first paint', () => {
         'nightlife',
         'pools',
         'restaurants',
+        'services',
+        'other',
       ].sort(),
     )
     expect(page.querySelectorAll('select[name="kind"] optgroup').length).toBeGreaterThan(1)
+    // A section that is its own kind is one choice, not a group of one.
+    for (const slug of ['services', 'other']) {
+      const option = page.querySelector(`select[name="kind"] option[value="${slug}"]`)!
+      expect(option.parentElement?.tagName.toLowerCase()).toBe('select')
+    }
+    expect(page.querySelector('select[name="kind"] option[value="services"]')!.textContent).toBe(
+      'Services',
+    )
   })
 
   it('reserves room for the default +961 prefix and space within the 40 and 20 character limits', () => {
@@ -551,9 +561,11 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       expect(container.querySelector('button[data-number]')).toBeNull()
-      expect([...container.querySelectorAll<HTMLInputElement>('input[name="layout"]')].every(
-        (radio) => radio.disabled && !radio.checked,
-      )).toBe(true)
+      expect(
+        [...container.querySelectorAll<HTMLInputElement>('input[name="layout"]')].every(
+          (radio) => radio.disabled && !radio.checked,
+        ),
+      ).toBe(true)
     })
 
     it('shows field errors next to their inputs without posting', async () => {

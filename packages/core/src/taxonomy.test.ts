@@ -18,7 +18,7 @@ const kinds = (category: string) =>
   CATEGORIES.find((c) => c.slug === category)!.children.map((child) => child.slug)
 
 describe('the October 2026 list', () => {
-  it('has the six categories, and no healthcare', () => {
+  it('has the eight categories, and no healthcare', () => {
     expect(CATEGORIES.map((c) => c.slug)).toEqual([
       'hospitality',
       'food-and-beverage',
@@ -26,7 +26,17 @@ describe('the October 2026 list', () => {
       'weddings',
       'lifestyle',
       'transportation',
+      'services',
+      'other',
     ])
+  })
+
+  it('gives Services and Other one kind each, named like the section, never booked', () => {
+    for (const slug of ['services', 'other']) {
+      const category = CATEGORIES.find((c) => c.slug === slug)!
+      expect(category.children.map((k) => k.slug)).toEqual([slug])
+      expect(category.children[0]!.bookable).toBeUndefined()
+    }
   })
 
   it('offers exactly the kinds of place the team chose, in their order', () => {
@@ -38,8 +48,8 @@ describe('the October 2026 list', () => {
     expect(kinds('transportation')).toEqual(['car-rental', 'airport-transfers', 'private-drivers'])
   })
 
-  it('has sixteen kinds of place, each under one category', () => {
-    expect(Object.keys(SUBCATEGORY_PARENT)).toHaveLength(16)
+  it('has eighteen kinds of place, each under one category', () => {
+    expect(Object.keys(SUBCATEGORY_PARENT)).toHaveLength(18)
   })
 
   it('carries nothing retired: the old slugs were deleted before launch', () => {

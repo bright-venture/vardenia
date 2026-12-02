@@ -48,9 +48,12 @@ describe('subcategories', () => {
     expect(offered).not.toContain('restaurants')
   })
 
-  it('holds only the sixteen kinds of place, the old ones deleted before launch', () => {
+  it('holds only the eighteen kinds of place, the old ones deleted before launch', () => {
     const values = optionsOf('subcategories').map((o) => o.value)
-    expect(values).toHaveLength(16)
+    expect(values).toHaveLength(18)
+    expect(optionsOf('category').map((o) => o.value)).toEqual(
+      expect.arrayContaining(['services', 'other']),
+    )
     expect(values).not.toContain('guest-houses')
     expect(values).not.toContain('hospitals')
     expect(optionsOf('category').map((o) => o.value)).not.toContain('healthcare')

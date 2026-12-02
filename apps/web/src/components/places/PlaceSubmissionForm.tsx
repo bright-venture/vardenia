@@ -225,9 +225,13 @@ export function PlaceSubmissionForm({
       setPick(null)
       setPart(stages[1]!)
       setNumberNotice(t('numbers.noneFree'))
-    } else if (pick && !issuesForLayout(numbers.issues, state.layout).some(
-      (issue) => issue.issueId === pick.issue && issue.slots.some((slot) => slot.number === pick.number),
-    )) {
+    } else if (
+      pick &&
+      !issuesForLayout(numbers.issues, state.layout).some(
+        (issue) =>
+          issue.issueId === pick.issue && issue.slots.some((slot) => slot.number === pick.number),
+      )
+    ) {
       setPick(null)
       setPart(numberStage)
       setNumberNotice(t('numbers.justTaken'))
@@ -989,7 +993,7 @@ export function PlaceSubmissionForm({
                 return (
                   <label
                     key={layout}
-                    className="border-ink-100 has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:bg-surface-sunken has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                    className="border-ink-100 has-[:disabled]:bg-surface-sunken has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
                   >
                     <input
                       type="radio"
@@ -1001,7 +1005,9 @@ export function PlaceSubmissionForm({
                       className={CHECK}
                     />
                     <span className="flex flex-col">
-                      <span className="text-ink-900 text-sm font-semibold">{t(`form.layouts.${layout}`)}</span>
+                      <span className="text-ink-900 text-sm font-semibold">
+                        {t(`form.layouts.${layout}`)}
+                      </span>
                       {unavailable && numbers.state === 'ready' ? (
                         <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
                       ) : price ? (
@@ -1017,7 +1023,9 @@ export function PlaceSubmissionForm({
               })}
             </div>
             {numbers.state === 'loading' ? (
-              <p className={HINT} role="status">{t('numbers.loading')}</p>
+              <p className={HINT} role="status">
+                {t('numbers.loading')}
+              </p>
             ) : numbers.state === 'error' ? (
               <div role="status">
                 <p className={ERROR_TEXT}>{t('numbers.error')}</p>
@@ -1027,7 +1035,9 @@ export function PlaceSubmissionForm({
               </div>
             ) : null}
             {!state.layout && numberNotice ? (
-              <p className={NOTICE_ERROR} role="alert">{numberNotice}</p>
+              <p className={NOTICE_ERROR} role="alert">
+                {numberNotice}
+              </p>
             ) : null}
             {message('layout') ? (
               <p id={`${fid('layout')}-error`} className={ERROR_TEXT}>
@@ -1311,15 +1321,23 @@ export function PlaceSubmissionForm({
                 onChange={(e) => set({ kind: e.target.value })}
               >
                 <option value="">{t('form.chooseCategory')}</option>
-                {kindGroups.map(({ category, kinds }) => (
-                  <optgroup key={category.slug} label={categoryLabel(category.slug, locale)}>
-                    {kinds.map((kind) => (
-                      <option key={kind.slug} value={kind.slug}>
-                        {subcategoryLabel(kind.slug, locale)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+                {kindGroups.map(({ category, kinds }) =>
+                  // A section whose only kind is itself (Services, Other: 2
+                  // December 2026) is one choice, not a group of one.
+                  kinds.length === 1 && kinds[0]!.slug === category.slug ? (
+                    <option key={category.slug} value={category.slug}>
+                      {categoryLabel(category.slug, locale)}
+                    </option>
+                  ) : (
+                    <optgroup key={category.slug} label={categoryLabel(category.slug, locale)}>
+                      {kinds.map((kind) => (
+                        <option key={kind.slug} value={kind.slug}>
+                          {subcategoryLabel(kind.slug, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
               </select>
               {errorLine('kind')}
             </div>

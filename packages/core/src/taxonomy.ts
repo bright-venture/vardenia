@@ -120,6 +120,23 @@ export const TAXONOMY = [
       { slug: 'private-drivers', en: 'Private Drivers', ar: 'سائقون خاصون', bookable: true },
     ],
   },
+  // Services and Other (2 December 2026): listed, never booked. One kind each,
+  // named like the section, so the form offers them as one choice; real kinds
+  // can be added under them later.
+  {
+    slug: 'services',
+    en: 'Services',
+    ar: 'خدمات',
+    icon: 'briefcase',
+    children: [{ slug: 'services', en: 'Services', ar: 'خدمات' }],
+  },
+  {
+    slug: 'other',
+    en: 'Other',
+    ar: 'أخرى',
+    icon: 'shapes',
+    children: [{ slug: 'other', en: 'Other', ar: 'أخرى' }],
+  },
 ] as const satisfies readonly Category[]
 
 export type CategorySlug = (typeof TAXONOMY)[number]['slug']
@@ -290,6 +307,9 @@ export const SUBMITTABLE_KIND_SLUGS = [
   // are basic details for now (a business has no real account yet).
   'guided-tours',
   'activities',
+  // The two sections without kinds of their own (2 December 2026).
+  'services',
+  'other',
 ] as const
 
 export type SubmittableKindSlug = (typeof SUBMITTABLE_KIND_SLUGS)[number]

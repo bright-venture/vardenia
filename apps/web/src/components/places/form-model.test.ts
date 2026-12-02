@@ -63,9 +63,12 @@ const filledByCity = (): FormState => ({
 const cityPick = { issue: 2, number: 5 }
 
 describe('choices', () => {
-  it('offers the twelve magazine kinds, grouped by category', () => {
+  it('offers the fourteen magazine kinds, grouped by category', () => {
     const slugs = submittableKindsByCategory().flatMap((g) => g.kinds.map((k) => k.slug))
-    expect(slugs).toHaveLength(12)
+    expect(slugs).toHaveLength(14)
+    // Services and Other (2 December 2026): one kind each, named like the section.
+    expect(slugs).toContain('services')
+    expect(slugs).toContain('other')
     expect(slugs).toContain('guided-tours')
     expect(slugs).not.toContain('car-rental')
   })

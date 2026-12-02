@@ -67,6 +67,7 @@ describe('hideable pages', () => {
       '20261111_120000_hidden_pages_more.ts',
       '20261111_160000_hidden_pages_sign_in.ts',
       '20261111_170000_hidden_pages_legal_links.ts',
+      '20261202_140000_services_other_sections.ts',
     ]
       .map((f) => readFileSync(path.join(dir, f), 'utf8'))
       .join('\n')

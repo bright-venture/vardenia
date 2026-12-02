@@ -101,6 +101,20 @@ const BY_CATEGORY: Record<CategorySlug, Omit<SiteSection, 'category'>> = {
     descriptionEn: 'Car rental, airport transfers and private drivers',
     descriptionAr: 'تأجير سيارات ونقل من المطار وسائقون خاصون',
   },
+  services: {
+    path: 'services',
+    en: 'Services',
+    ar: 'خدمات',
+    descriptionEn: 'Services for visitors and residents',
+    descriptionAr: 'خدمات للزوار والمقيمين',
+  },
+  other: {
+    path: 'other',
+    en: 'Other',
+    ar: 'أخرى',
+    descriptionEn: 'Places that fit no other section',
+    descriptionAr: 'أماكن لا تندرج في أي قسم آخر',
+  },
 }
 
 /**
@@ -118,6 +132,8 @@ const ORDER: readonly CategorySlug[] = [
   'weddings',
   'lifestyle',
   'transportation',
+  'services',
+  'other',
 ]
 
 export const SECTIONS: readonly SiteSection[] = ORDER.map((category) => ({

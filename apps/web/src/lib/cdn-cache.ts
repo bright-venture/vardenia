@@ -30,6 +30,8 @@ export const CACHED_SECTION_PATHS = [
   'weddings',
   'lifestyle',
   'getting-around',
+  'services',
+  'other',
 ] as const
 
 /** Every locale but English, which has no prefix. */

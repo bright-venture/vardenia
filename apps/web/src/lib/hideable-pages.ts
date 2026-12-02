@@ -29,6 +29,8 @@ export const SECTION_PAGES = [
   'weddings',
   'lifestyle',
   'getting-around',
+  'services',
+  'other',
 ] as const
 
 export const MAGAZINE_PAGES = ['magazine', 'magazine-issues', 'magazine-articles'] as const
@@ -72,6 +74,8 @@ export const HIDEABLE_PATH: Record<HideablePage, string> = {
   weddings: '/weddings',
   lifestyle: '/lifestyle',
   'getting-around': '/getting-around',
+  services: '/services',
+  other: '/other',
   directory: '/directory',
   'partner-sign-in': '/partner',
   'sign-in': '/account/login',
@@ -102,6 +106,8 @@ export const HIDEABLE_LABELS: Record<HideablePage, string> = {
   weddings: 'Section: Weddings',
   lifestyle: 'Section: Lifestyle',
   'getting-around': 'Section: Getting Around',
+  services: 'Section: Services',
+  other: 'Section: Other',
   directory: 'Directory (its listings stay up)',
   'partner-sign-in': 'Partner sign in (footer link only)',
   'sign-in': 'Sign in (header link only)',
