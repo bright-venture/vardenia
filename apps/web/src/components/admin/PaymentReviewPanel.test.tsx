@@ -386,6 +386,32 @@ describe('PaymentReviewPanel', () => {
     expect(posts()).toEqual([['/api/reject-unpaid', { businessId: 7 }]])
   })
 
+  it('shows when the business asked Vardenia to write a description', async () => {
+    business.magazinePlaces = {
+      docs: [
+        {
+          id: 1,
+          label: 'All Lebanon · No. 347',
+          listingNumber: 347,
+          position: 1,
+          writeDescription: true,
+        },
+        {
+          id: 2,
+          label: 'South · No. 11',
+          listingNumber: 11,
+          position: 2,
+          description: 'Saida branch',
+        },
+      ],
+    }
+    await render()
+    const asks = container.querySelectorAll('[data-write-description]')
+    expect(asks).toHaveLength(1)
+    expect(asks[0]!.textContent).toContain('The business asked Vardenia to write this description.')
+    expect(container.textContent).toContain('Saida branch')
+  })
+
   it('lists the money with the sender, and lets only an admin undo a line', async () => {
     business.submission!.status = 'pending'
     business.submission!.payment!.stage = 'downpayment_paid'

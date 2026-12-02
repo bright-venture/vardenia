@@ -73,15 +73,6 @@ export const recordSubmissionHistory: CollectionBeforeChangeHook = ({ data, orig
   const statusChanged = typeof next === 'string' && !!next && before !== next
   const extra = engine?.entries ?? []
 
-  if (!statusChanged && extra.length === 0) {
-    // No step happened. A history sent with the request is never kept: the
-    // stored one is left exactly as it is.
-    if (!('history' in submission)) return data
-    const rest = { ...submission }
-    delete rest.history
-    return { ...data, submission: rest }
-  }
-
   const past = ((originalDoc?.submission as { history?: Entry[] } | undefined)?.history ?? []).map(
     (line) => ({
       step: line.step,
@@ -90,6 +81,16 @@ export const recordSubmissionHistory: CollectionBeforeChangeHook = ({ data, orig
       ...(line.note ? { note: line.note } : {}),
     }),
   )
+
+  if (!statusChanged && extra.length === 0) {
+    // No step happened: the stored history is written back exactly as it is,
+    // and one sent with the request is never kept. Written back, not left
+    // out: Payload fills a missing array from the stored row before this hook
+    // runs, and removing it here made the save write an empty history. Until
+    // 2 December 2026 every save that was not a step (an email's "sent"
+    // stamp, an admin edit) wiped the history that way.
+    return { ...data, submission: { ...submission, history: past } }
+  }
   const user = req?.user as { collection?: string } | null | undefined
   const by = engine ? engine.by : user?.collection === 'users' ? idOf(user) : null
   const at = new Date().toISOString()

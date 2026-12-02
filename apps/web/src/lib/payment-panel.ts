@@ -64,6 +64,8 @@ export interface PanelPlace {
   price?: number | null
   position?: number | null
   description?: string | null
+  /** The business ticked "Have Vardenia write my listing description". */
+  writeDescription?: boolean | null
 }
 
 export interface PanelDoc {

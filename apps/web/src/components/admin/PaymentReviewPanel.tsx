@@ -227,7 +227,15 @@ export function PaymentReviewPanel() {
                     <span style={styles.muted}> · {money(place.price)}</span>
                   ) : null}
                 </div>
-                {place.description ? (
+                {place.writeDescription ? (
+                  // The business asked us to write it (2 December 2026): shown
+                  // here, not only on the place's own page.
+                  <div style={styles.notice} data-write-description>
+                    The business asked Vardenia to write this description. Write it with &ldquo;Edit
+                    printed text or photo&rdquo;, then untick &ldquo;Vardenia writes the
+                    description&rdquo; there.
+                  </div>
+                ) : place.description ? (
                   <div style={styles.placeText}>{place.description}</div>
                 ) : (
                   <div style={styles.muted}>No printed description: prints the listing&apos;s.</div>
