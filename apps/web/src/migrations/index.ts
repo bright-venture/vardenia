@@ -91,6 +91,7 @@ import * as migration_20261201_140000_downpayment_deadline_hours from './2026120
 import * as migration_20261202_100000_downpayment_reminder_minutes from './20261202_100000_downpayment_reminder_minutes'
 import * as migration_20261202_140000_services_other_sections from './20261202_140000_services_other_sections'
 import * as migration_20261202_160000_place_session_before_listing from './20261202_160000_place_session_before_listing'
+import * as migration_20261202_180000_remove_whish_number from './20261202_180000_remove_whish_number'
 
 export const migrations = [
   {
@@ -557,5 +558,10 @@ export const migrations = [
     up: migration_20261202_160000_place_session_before_listing.up,
     down: migration_20261202_160000_place_session_before_listing.down,
     name: '20261202_160000_place_session_before_listing',
+  },
+  {
+    up: migration_20261202_180000_remove_whish_number.up,
+    down: migration_20261202_180000_remove_whish_number.down,
+    name: '20261202_180000_remove_whish_number',
   },
 ]

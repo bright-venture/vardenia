@@ -3257,10 +3257,6 @@ export interface Setting {
      */
     holdMinutes?: number | null;
     /**
-     * Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.
-     */
-    whishNumber?: string | null;
-    /**
      * A label for the terms owners agree to, copied onto each form when it is sent. Change it whenever the terms text changes, for example to the date of the change.
      */
     termsVersion?: string | null;
@@ -3294,7 +3290,6 @@ export interface SettingsSelect<T extends boolean = true> {
         balanceDeadlineDays?: T;
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;
-        whishNumber?: T;
         termsVersion?: T;
       };
   signupsPaused?: T;

@@ -266,7 +266,6 @@ describe('Magazine places settings fields', () => {
       balanceDeadlineDays: 30,
       balanceReminderDaysBefore: 3,
       holdMinutes: 30,
-      whishNumber: '+96179300350',
       termsVersion: '2026-11-24',
     })
   })

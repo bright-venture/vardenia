@@ -25,8 +25,6 @@ export interface PlaceSettings {
   /** How many days before the balance deadline the reminder goes; 0 = none. */
   balanceReminderDaysBefore: number
   holdMinutes: number
-  /** Company number for Whish and WhatsApp, international format. */
-  whishNumber: string
   termsVersion: string
 }
 
@@ -40,7 +38,6 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   balanceDeadlineDays: 30,
   balanceReminderDaysBefore: 3,
   holdMinutes: 30,
-  whishNumber: '+96179300350',
   termsVersion: '2026-11-24',
 }
 
@@ -100,7 +97,6 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
       balanceDeadlineDays,
     ),
     holdMinutes: positiveInt(g.holdMinutes, d.holdMinutes),
-    whishNumber: text(g.whishNumber, d.whishNumber),
     termsVersion: text(g.termsVersion, d.termsVersion),
   }
 }

@@ -14,7 +14,6 @@ describe('placeSettingsFrom', () => {
       balanceDeadlineDays: 30,
       balanceReminderDaysBefore: 3,
       holdMinutes: 30,
-      whishNumber: '+96179300350',
       termsVersion: '2026-11-24',
     })
   })
@@ -38,7 +37,6 @@ describe('placeSettingsFrom', () => {
           balanceDeadlineDays: 60,
           balanceReminderDaysBefore: 5,
           holdMinutes: 15,
-          whishNumber: ' +96171000000 ',
           termsVersion: '2027-01',
         },
       }),
@@ -52,7 +50,6 @@ describe('placeSettingsFrom', () => {
       balanceDeadlineDays: 60,
       balanceReminderDaysBefore: 5,
       holdMinutes: 15,
-      whishNumber: '+96171000000',
       termsVersion: '2027-01',
     })
   })
@@ -72,7 +69,6 @@ describe('placeSettingsFrom', () => {
         // 0 is valid ("no reminder"); a negative number is not.
         balanceReminderDaysBefore: -3,
         holdMinutes: '30',
-        whishNumber: '  ',
         currency: '',
       },
     })

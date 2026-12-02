@@ -147,7 +147,7 @@ const ONCE = PAYMENT_EVENTS.filter((e) => EMAIL_MARKERS[e] !== null)
 
 const world = (doc: Row) => {
   f = fakePayload({ businesses: [doc as never] })
-  f.settings.value = { magazinePlaces: { whishNumber: '+961 79 300 350' } }
+  f.settings.value = { magazinePlaces: {} }
   return f
 }
 const sub = () => f.row('businesses').submission as Row & { payment: Row; history: Row[] }
@@ -362,12 +362,13 @@ describe('sendPaymentEmail', () => {
     expect(mail.text).toContain('Listing number 12 is reserved for you.')
   })
 
-  it('uses the company Whish number from the settings', async () => {
+  it('shows no Whish number and no WhatsApp link', async () => {
     world(STATE.E1())
     await send('E1')
     const mail = ownerMails()[0]!
-    expect(mail.html).toContain('+961 79 300 350')
-    expect(mail.text).toContain('https://wa.me/96179300350?text=')
+    expect(mail.html).not.toContain('+961 79 300 350')
+    expect(mail.html).toContain('Whish app (open Vardenia)')
+    expect(mail.text).not.toMatch(/wa\.me|WhatsApp/i)
     expect(mail.text).not.toContain('03123456')
     expect(mail.text).not.toContain('03 123 456')
   })
