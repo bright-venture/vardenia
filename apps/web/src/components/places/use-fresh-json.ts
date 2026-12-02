@@ -21,6 +21,8 @@ import { useCallback, useEffect, useState } from 'react'
 
 export type FreshState = 'idle' | 'loading' | 'ready' | 'error'
 
+const REQUEST_TIMEOUT_MS = 15_000
+
 interface Stored<T> {
   key: string
   value: T | null
@@ -41,6 +43,10 @@ export function useFreshJson<T>(
     const settle = (value: T | null) => {
       if (!controller.signal.aborted) setStored({ key, value })
     }
+    const timeout = setTimeout(() => {
+      settle(null)
+      controller.abort()
+    }, REQUEST_TIMEOUT_MS)
     fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
       .then(async (response) => {
         let body: unknown = null
@@ -52,7 +58,11 @@ export function useFreshJson<T>(
         settle(response.ok ? parse(body) : null)
       })
       .catch(() => settle(null))
-    return () => controller.abort()
+      .finally(() => clearTimeout(timeout))
+    return () => {
+      clearTimeout(timeout)
+      controller.abort()
+    }
     // `parse` must be a stable (module-level) function: a new one asks again.
   }, [url, key, parse])
 
@@ -68,6 +78,7 @@ export function useFreshJson<T>(
       if (controller || document.hidden) return
       const mine = new AbortController()
       controller = mine
+      const timeout = setTimeout(() => mine.abort(), REQUEST_TIMEOUT_MS)
       fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: mine.signal })
         .then(async (response) => {
           if (!response.ok) return
@@ -77,6 +88,7 @@ export function useFreshJson<T>(
         })
         .catch(() => {})
         .finally(() => {
+          clearTimeout(timeout)
           if (controller === mine) controller = null
         })
     }

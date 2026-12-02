@@ -139,6 +139,22 @@ describe('useOpenIssues and useIssuePlaces', () => {
     expect(init.cache).toBe('no-store')
   })
 
+  it('lets the visitor retry a stalled issue request', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = vi.fn(async (url: string) => reply(url))
+      fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}))
+      vi.stubGlobal('fetch', fetchMock)
+      await render(null)
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000) })
+      expect(issues.state).toBe('error')
+      await act(async () => issues.reload())
+      expect(issues.state).toBe('ready')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('reports an error, and fetches again on reload', async () => {
     const fetchMock = vi.fn(async () => new Response('Too many', { status: 429 }))
     vi.stubGlobal('fetch', fetchMock)

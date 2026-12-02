@@ -5,6 +5,7 @@
     "description": "Ведущий путеводитель по туризму и стилю жизни Ливана: отели, рестораны, впечатления и скрытые деревни, отобранные и проверенные."
   },
   "nav": {
+    "homepage": "Главная",
     "discover": "Обзор",
     "directory": "Каталог",
     "magazine": "Журнал",
@@ -1061,6 +1062,7 @@
       "submitRequest": "Отправить заявку",
       "reviewTitle": "Проверьте ответы",
       "edit": "Изменить",
+      "layoutUnavailable": "Недоступно",
       "placeFullShort": "Мест нет",
       "placeNotOpen": "Нет в этом выпуске",
       "templateLegend": "Page layout",

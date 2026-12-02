@@ -164,7 +164,7 @@ function PrintedPage({
           key={src}
           src={src}
           alt={labels.page(page.page + i)}
-          loading="lazy"
+          loading={draftPhotoLabel ? 'eager' : 'lazy'}
           decoding="async"
           className="h-full min-w-0 flex-1 object-cover"
         />
