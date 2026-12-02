@@ -32,6 +32,16 @@ import {
 } from './destinations'
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const assets = '/journey/'
+// The photographs on the "Leave room for a detour" postcards.
+const POSTCARD_PHOTOS: Record<string, { file: string; alt: string }> = {
+  byblos: { file: 'postcard-byblos.webp', alt: 'The old harbour and sea castle of Byblos' },
+  bsharri: { file: 'postcard-bsharri.webp', alt: 'Bsharri village on the mountainside' },
+  beirut: { file: 'postcard-beirut.webp', alt: 'Pigeon Rocks at Raouché in Beirut' },
+  baalbek: { file: 'postcard-baalbek.webp', alt: 'The Temple of Bacchus at Baalbek' },
+  tyre: { file: 'postcard-tyre.webp', alt: 'A colourful alley in Tyre' },
+  'deir-el-qamar': { file: 'postcard-deir-el-qamar.webp', alt: 'A stone church in Deir el Qamar' },
+  broummana: { file: 'postcard-broummana.webp', alt: 'A flowered stone house in Broummana' },
+}
 // The film from the media bucket when storage is configured; see lib/film.
 const FILM_SOURCES = filmSources(process.env.NEXT_PUBLIC_FILM_BASE)
 const captionFont = Caveat({
@@ -367,6 +377,31 @@ export function CinematicJourney({
       reveals.forEach((el) => el.classList.remove('vd-pending'))
     }
   }, [motion, citiesShown, locale])
+  // Phones and tablets (designer, 1 Dec 2026): the featured destinations as
+  // one strip you swipe, every slide the same shape. The map pins and the
+  // interest chips still drive it; swiping moves the active place.
+  const strip = useRef<HTMLDivElement>(null)
+  const stripLock = useRef(0)
+  useEffect(() => {
+    const el = strip.current
+    const i = available.findIndex((p) => p.id === place?.id)
+    const slide = el?.children[i] as HTMLElement | undefined
+    if (!el || !slide || Math.abs(el.scrollLeft - slide.offsetLeft) < 4) return
+    stripLock.current = Date.now()
+    el.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' })
+  }, [place?.id, feeling]) // eslint-disable-line react-hooks/exhaustive-deps
+  const onStripScroll = () => {
+    const el = strip.current
+    if (!el || el.clientWidth === 0 || Date.now() - stripLock.current < 700) return
+    const slide = el.children[0] as HTMLElement | undefined
+    const step = slide ? slide.offsetWidth + 12 : el.clientWidth
+    const at = Math.min(available.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)))
+    const next = available[at]
+    if (next && next.id !== place?.id) {
+      setPointerMotion(false)
+      setActive(next.id)
+    }
+  }
   const cycle = (direction: number, pointer: boolean) => {
     setPointerMotion(pointer)
     const i = available.findIndex((p) => p.id === place?.id)
@@ -382,14 +417,14 @@ export function CinematicJourney({
    * by the caller, unless the directory is hidden.
    */
   const postcardImage = (p: Destination) => {
-    const isBroummana = p.id === 'broummana'
-    const file = isBroummana ? 'broummana-street.webp' : p.image
+    const own = POSTCARD_PHOTOS[p.id]
+    const file = own ? own.file : p.image
     return (
       <img
         src={assets + file}
         srcSet={`${assets + file.replace('.webp', '-m.webp')} 640w, ${assets + file} 1600w`}
         sizes="(max-width:700px) calc(100vw - 72px), 31vw"
-        alt={isBroummana ? t('broummanaStreet') : p.alt}
+        alt={own ? own.alt : p.alt}
         width="1600"
         height="1200"
         loading="lazy"
@@ -830,6 +865,42 @@ export function CinematicJourney({
               ))}
             </div>
           </div>
+          <div
+            className="vd-dest-strip"
+            ref={strip}
+            onScroll={onStripScroll}
+            role="group"
+            aria-roledescription="carousel"
+            aria-label={t('featuredDestinations')}
+            tabIndex={0}
+          >
+            {available.map((p, index) => (
+              <article
+                key={p.id}
+                className="vd-dest-slide"
+                aria-roledescription="slide"
+                aria-label={`${index + 1} / ${available.length}`}
+              >
+                <img
+                  src={pageReady ? assets + p.image : undefined}
+                  alt=""
+                  width="1600"
+                  height="1200"
+                  loading="lazy"
+                />
+                <div className="vd-dest-slide-text">
+                  <p className="vd-destination-region">{region(p)}</p>
+                  <h3>{name(p)}</h3>
+                  <p className="vd-dest-slide-body">{t(`featuredPlaces.${p.id}.body`)}</p>
+                  {directoryShown ? (
+                    <Link className="vd-button vd-button-light" href={destinationHref(p, locale)}>
+                      {t('explore')} <LinkArrow />
+                    </Link>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
           {place && (
             <div className="vd-atlas-details" key={place.id} aria-live="polite">
               {englishHome ? (
@@ -856,6 +927,29 @@ export function CinematicJourney({
                   <Link className="vd-button vd-button-light" href={destinationHref(place, locale)}>
                     {t('explore')} <LinkArrow />
                   </Link>
+                ) : null}
+                {/* Phones and tablets (designer, 1 Dec 2026): plain arrows
+                    beside Explore. Only "next" at first; "previous" shows
+                    once the reader has moved on from the first place. */}
+                {available.length > 1 ? (
+                  <span className="vd-dest-arrows">
+                    {available.findIndex((p) => p.id === place.id) > 0 ? (
+                      <button
+                        type="button"
+                        aria-label={t('previous')}
+                        onClick={(e) => cycle(-1, e.detail > 0)}
+                      >
+                        ←
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      aria-label={t('next')}
+                      onClick={(e) => cycle(1, e.detail > 0)}
+                    >
+                      →
+                    </button>
+                  </span>
                 ) : null}
               </div>
             </div>

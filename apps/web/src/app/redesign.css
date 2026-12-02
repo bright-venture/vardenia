@@ -103,7 +103,7 @@
  * tablets keep their own header. In Arabic and Urdu the grid mirrors, so the
  * wordmark sits on the right.
  */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   .vd-header .vd-brand {
     grid-column: 1;
     justify-self: start;
@@ -1072,7 +1072,7 @@
 .vd-listing > header[data-split] { min-height: 0; }
 .vd-listing > header[data-split]::after { display: none; }
 .vd-listing > header[data-split] > div:last-child { padding-bottom: 56px; }
-.vd-listing > header[data-split] .vd-listing-top-photo { border-radius: 10px; }
+.vd-listing > header[data-split] .vd-listing-top-photo { border-radius: 6px; }
 .vd-listing > header[data-split] h1 {
   max-width: none;
   font-size: clamp(36px, 4vw, 60px);
@@ -1351,7 +1351,7 @@
 
 /* Business menu (29 Nov 2026): one item, as wide as one column of the other
    menus, beside the title rather than under it, so there is no empty half. */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   .vd-header .vd-discovery-menu[data-count='1'] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -1,4 +1,5 @@
 import type { Locale } from '@vardenia/i18n'
+import { BUSINESS_GUIDE_ID, businessGuide } from './business-guide'
 import type { LegalDocument } from './legal'
 import { TBD, contactEmail, contactPhone, contactPostal } from './placeholder'
 
@@ -67,7 +68,9 @@ import { TBD, contactEmail, contactPhone, contactPostal } from './placeholder'
  * lib/legal-translations, each saying that the English governs. See lib/legal.
  */
 
-export type ContentPage = LegalDocument
+export type ContentPage = Omit<LegalDocument, 'sections'> & {
+  sections: (LegalDocument['sections'][number] & { id?: string })[]
+}
 
 type Builder = (locale: Locale) => ContentPage
 
@@ -2058,34 +2061,14 @@ export function addYourBusinessPage(locale: Locale = 'en'): ContentPage {
       },
       ...listingSections(locale),
       {
-        heading: pick(locale, {
-          en: 'To Get Started',
-          ar: 'للبدء',
-          fr: 'Pour commencer',
-          es: 'Para empezar',
-          pt: 'Para começar',
-          ru: 'С чего начать',
-          zh: '如何开始',
-          hi: 'शुरुआत कैसे करें',
-          bn: 'যেভাবে শুরু করবেন',
-          ur: 'آغاز کیسے کریں',
-        }),
-        body: [
-          contactEmail(locale),
-          pick(locale, {
-            en: 'Simply share the following information:',
-            ar: 'يكفي أن ترسل إلينا المعلومات التالية:',
-            fr: 'Il suffit de nous transmettre les informations suivantes :',
-            es: 'Solo tienes que compartir la siguiente información:',
-            pt: 'Basta compartilhar as seguintes informações:',
-            ru: 'Просто пришлите нам следующую информацию:',
-            zh: '只需提供以下信息：',
-            hi: 'बस नीचे दी गई जानकारी हमें भेजें:',
-            bn: 'শুধু নিচের তথ্যগুলো আমাদের জানান:',
-            ur: 'بس درج ذیل معلومات ہمیں بھیجیں:',
-          }),
+        id: BUSINESS_GUIDE_ID,
+        heading: businessGuide[locale].title,
+        body: [businessGuide[locale].benefit, businessGuide[locale].summary, contactEmail(locale)],
+        subsections: [
+          ...steps.slice(0, 5).map(([heading, text]) => ({ heading, body: [text] })),
+          { heading: businessGuide[locale].contact, body: [steps[5]![1], steps[6]![1]] },
+          { heading: businessGuide[locale].agreement, body: [businessGuide[locale].review] },
         ],
-        subsections: steps.map(([heading, text]) => ({ heading, body: [text] })),
       },
       {
         heading: pick(locale, {

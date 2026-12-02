@@ -118,53 +118,70 @@ export function PhoneStep({
         </p>
       ) : null}
 
-      <ul className="flex flex-col gap-2" aria-live="polite">
-        {SLOTS.map(({ slot, row }) => {
-          const got = status[slot]
-          return (
-            <li
-              key={slot}
-              data-slot={slot}
-              data-received={got}
-              className="border-ink-100 flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm"
-            >
-              <span className="text-ink-900 font-semibold">{t(`flow.${row}`)}</span>
-              <span className={got ? 'text-cedar-900 font-semibold' : 'text-ink-500'}>
-                {got ? `✓ ${t('flow.received')}` : t('flow.waiting')}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      {/* Team feedback, 1 Dec 2026: the phone code shows straight away, and
+          the computer upload sits beside it as real buttons, with no browser
+          "No file chosen" text. */}
+      <div className="grid items-start gap-8 md:grid-cols-2">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-56 max-w-full">
+            <PlaceQr value={uploadUrl} alt={t('flow.qrAlt')} />
+          </div>
+          <p className="text-ink-900 text-center text-base font-semibold">
+            {t('flow.qrInstruction')}
+          </p>
+          <details className="w-full max-w-sm">
+            <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
+              {t('flow.cantScan')}
+            </summary>
+            <p className={HINT}>{t('flow.cantScanHint')}</p>
+            <p dir="ltr" className="text-ink-900 mt-1.5 select-all break-all text-sm">
+              {uploadUrl}
+            </p>
+          </details>
+        </div>
 
-      {/* Upload right here first (designer, 29 Nov 2026: the big code was in
-          the way); the phone code is still there for anyone who wants it. */}
-      <div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <p className="text-ink-900 text-base font-semibold">{t('flow.computerButton')}</p>
           {SLOTS.map(({ slot, row }) => {
             const id = `place-computer-${slot}`
             const error = problems[slot]
+            const got = status[slot]
             return (
-              <div key={slot}>
-                <label className={LABEL} htmlFor={id}>
+              <div key={slot} data-slot={slot} data-received={got}>
+                <p className={LABEL} id={`${id}-label`}>
                   {t(`flow.${row}`)}
-                </label>
-                <input
-                  id={id}
-                  name={`computer-${slot}`}
-                  type="file"
-                  accept={PHOTO_ACCEPT}
-                  disabled={sending !== null}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? `${id}-error` : undefined}
-                  onChange={(event) => void choose(slot, event)}
-                  className="text-ink-700 file:bg-cedar-900 file:text-surface-base hover:file:bg-cedar-700 mt-1.5 block w-full text-sm file:me-3 file:min-h-11 file:cursor-pointer file:border-0 file:px-4 file:text-sm file:font-semibold disabled:opacity-60"
-                />
-                {sending === slot ? (
-                  <p className={HINT} role="status">
-                    {t('upload.sending')}
-                  </p>
-                ) : null}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                  <input
+                    id={id}
+                    name={`computer-${slot}`}
+                    type="file"
+                    accept={PHOTO_ACCEPT}
+                    disabled={sending !== null}
+                    aria-labelledby={`${id}-label ${id}-button`}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                    onChange={(event) => void choose(slot, event)}
+                    className="peer sr-only"
+                  />
+                  <label
+                    id={`${id}-button`}
+                    htmlFor={id}
+                    className="border-cedar-900 text-cedar-900 hover:bg-cedar-900 hover:text-surface-base peer-focus-visible:outline-gold-300 inline-flex min-h-11 cursor-pointer items-center border rounded-md px-4 text-sm font-semibold transition-colors peer-disabled:cursor-not-allowed peer-disabled:opacity-60 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+                  >
+                    {got ? t('upload.replace') : t('upload.choose')}
+                  </label>
+                  <span
+                    aria-live="polite"
+                    className={got ? 'text-cedar-900 text-sm font-semibold' : 'text-ink-500 text-sm'}
+                  >
+                    {sending === slot
+                      ? t('upload.sending')
+                      : got
+                        ? `✓ ${t('flow.received')}`
+                        : t('upload.noFile')}
+                  </span>
+                </div>
                 {error ? (
                   <p id={`${id}-error`} className={ERROR_TEXT} role="alert">
                     {t(error)}
@@ -175,30 +192,6 @@ export function PhoneStep({
           })}
         </div>
       </div>
-      <details className="w-full">
-        <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
-          {t('flow.usePhone')}
-        </summary>
-        <div className="mt-4">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-48">
-              <PlaceQr value={uploadUrl} alt={t('flow.qrAlt')} />
-            </div>
-            <p className="text-ink-900 text-center text-lg font-semibold">
-              {t('flow.qrInstruction')}
-            </p>
-            <details className="w-full max-w-sm">
-              <summary className="text-ink-700 hover:text-ink-900 min-h-11 cursor-pointer text-sm underline underline-offset-4">
-                {t('flow.cantScan')}
-              </summary>
-              <p className={HINT}>{t('flow.cantScanHint')}</p>
-              <p dir="ltr" className="text-ink-900 mt-1.5 select-all break-all text-sm">
-                {uploadUrl}
-              </p>
-            </details>
-          </div>
-        </div>
-      </details>
 
       <div className="flex flex-col gap-3">
         <div>

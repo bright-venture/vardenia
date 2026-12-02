@@ -1,5 +1,6 @@
 'use client'
 
+import { BusinessListingTerms } from './BusinessListingTerms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Gift } from 'lucide-react'
@@ -172,17 +173,21 @@ export function TermsStep({
             )}
           </p>
 
-          <label className="text-ink-900 flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="acceptTerms"
-              required
-              checked={accepted}
-              onChange={(e) => setAccepted(e.target.checked)}
-              className={CHECK}
-            />
-            {t('flow.accept')}
-          </label>
+          <div className="text-ink-900 flex flex-wrap items-center gap-x-1 text-sm">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="acceptTerms"
+                required
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                aria-label={t('flow.accept')}
+                className={CHECK}
+              />
+              {t('flow.acceptLead')}
+            </label>
+            <BusinessListingTerms inline />
+          </div>
         </>
       ) : null}
 

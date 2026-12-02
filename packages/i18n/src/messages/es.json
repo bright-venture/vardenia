@@ -1018,6 +1018,33 @@
     "error": "No se pudo enviar. Revisa el formulario e inténtalo de nuevo.",
     "tooMany": "Demasiados mensajes en poco tiempo. Inténtalo en unos minutos."
   },
+  "businessTerms": {
+    "title": "Condiciones para anunciar un negocio",
+    "authority": {
+      "heading": "Quién puede solicitarlo",
+      "body": "Debes ser titular del negocio o tener autorización para representarlo. Facilita datos exactos de cada ubicación. Añade una sucursal solo si pertenece al mismo negocio. Vardenia revisa cada solicitud antes de confirmar la publicación."
+    },
+    "contacts": {
+      "heading": "Datos para los lectores",
+      "body": "Indica el teléfono y los datos de contacto que quieres que usen los lectores. Usamos los datos del titular, facilitados por separado, para la solicitud, los pagos y las aprobaciones."
+    },
+    "materials": {
+      "heading": "Fotos, logotipo y texto",
+      "body": "Conservas tus derechos sobre el material. Autorizas a Vardenia a editarlo, recortarlo y reproducirlo en la publicación impresa y digital acordada. Antes de subirlo, consigue los permisos necesarios del fotógrafo, los titulares de derechos y las personas afectadas."
+    },
+    "proof": {
+      "heading": "Antes de imprimir",
+      "body": "Revisa nombres, sucursales, contactos públicos e imágenes. La vista previa muestra la composición propuesta. Si Vardenia redacta la descripción, te la enviará para que la apruebes por escrito antes de imprimir. Comunica cualquier corrección cuanto antes. Los ejemplares impresos ya no se pueden modificar."
+    },
+    "payment": {
+      "heading": "Precio, pago y renovación",
+      "body": "Revisa la edición, el tamaño, el precio, la duración y los plazos en el último paso. El anticipo reserva tu espacio según las condiciones indicadas. Si Vardenia rechaza la solicitud, te devuelve el anticipo. Si la acepta, el saldo vence en el plazo indicado. Tú decides si renuevas la ficha digital después del primer año incluido."
+    },
+    "changes": {
+      "heading": "Cambios y consultas",
+      "body": "Para corregir, cancelar o cambiar de edición, contacta con Vardenia e indica el nombre del negocio y los datos del espacio. Sigue vigente cualquier acuerdo escrito independiente con el negocio."
+    }
+  },
   "magazinePlaces": {
     "title": "Tu lugar en la revista",
     "intro": "Mira la revista y solicita un lugar para tu negocio.",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "Se imprime en su página para que los lectores llamen o reserven. Normalmente, el teléfono del negocio.",
+      "ownerPhoneHint": "Solo para el equipo de Vardenia. Nunca se imprime.",
+      "phoneCountry": "País",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1190,10 +1220,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "Acepto las condiciones de publicación, el precio y las condiciones de pago indicados arriba.",
       "submit": "Submit",
+      "acceptLead": "Acepto los",
+      "agreementLink": "términos del acuerdo",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",

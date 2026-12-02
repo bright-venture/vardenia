@@ -1018,6 +1018,33 @@
     "error": "भेजा नहीं जा सका। फ़ॉर्म जाँचकर फिर कोशिश करें।",
     "tooMany": "कम समय में बहुत संदेश। कुछ मिनट बाद फिर कोशिश करें।"
   },
+  "businessTerms": {
+    "title": "व्यावसायिक लिस्टिंग की शर्तें",
+    "authority": {
+      "heading": "आवेदन कौन कर सकता है",
+      "body": "आप व्यवसाय के मालिक हों या आपको उनकी अनुमति प्राप्त हो। हर स्थान का सही विवरण दें। किसी दूसरे स्थान को शाखा तभी बताएँ जब वह उसी व्यवसाय का हो। पुष्टि से पहले Vardenia हर आवेदन की समीक्षा करती है।"
+    },
+    "contacts": {
+      "heading": "पाठकों के लिए संपर्क",
+      "body": "वही फ़ोन नंबर और संपर्क विवरण दें जिन्हें पाठक इस्तेमाल कर सकते हैं। मालिक का अलग से दिया गया संपर्क आवेदन, भुगतान और स्वीकृति के लिए इस्तेमाल होता है।"
+    },
+    "materials": {
+      "heading": "फ़ोटो, लोगो और पाठ",
+      "body": "अपनी सामग्री पर आपके अधिकार बने रहते हैं। आप तय प्रिंट और ऑनलाइन लिस्टिंग के लिए Vardenia को सामग्री संपादित करने, तस्वीरें काटने और उन्हें प्रकाशित करने की अनुमति देते हैं। अपलोड से पहले फ़ोटोग्राफ़र, अन्य अधिकारधारकों और संबंधित लोगों से ज़रूरी अनुमति लें।"
+    },
+    "proof": {
+      "heading": "छपाई से पहले",
+      "body": "नाम, शाखाएँ, पाठकों के संपर्क और तस्वीरें जाँचें। पूर्वावलोकन प्रस्तावित लेआउट दिखाता है। यदि Vardenia विवरण लिखती है, तो छपाई से पहले हम उसे आपकी लिखित स्वीकृति के लिए भेजेंगे। कोई सुधार हो तो तुरंत बताएँ। छपी प्रतियाँ बदली नहीं जा सकतीं।"
+    },
+    "payment": {
+      "heading": "कीमत, भुगतान और नवीनीकरण",
+      "body": "अंतिम चरण में अंक, आकार, कीमत, अवधि और भुगतान की तारीखें जाँचें। अग्रिम भुगतान दिखाई गई शर्तों पर आपका स्थान आरक्षित रखता है। आवेदन अस्वीकार होने पर Vardenia अग्रिम लौटाती है। मंज़ूरी पर शेष राशि दिखाई गई समय सीमा में देय है। शामिल पहले वर्ष के बाद वेबसाइट लिस्टिंग जारी रखने का निर्णय आपका है।"
+    },
+    "changes": {
+      "heading": "बदलाव या सवाल",
+      "body": "सुधार, रद्द करने या अंक बदलने के लिए व्यवसाय का नाम और स्थान का विवरण देकर Vardenia से संपर्क करें। व्यवसाय के साथ कोई अलग लिखित समझौता लागू रहता है।"
+    }
+  },
   "magazinePlaces": {
     "title": "पत्रिका में आपकी जगह",
     "intro": "पत्रिका देखें और अपने व्यवसाय के लिए जगह का अनुरोध करें।",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "आपके पेज पर छपता है ताकि पाठक कॉल या बुक कर सकें। आमतौर पर व्यवसाय का नंबर।",
+      "ownerPhoneHint": "केवल Vardenia टीम के लिए। कभी नहीं छपता।",
+      "phoneCountry": "देश",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1190,10 +1220,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "मैं व्यावसायिक लिस्टिंग की शर्तें और ऊपर दी गई कीमत व भुगतान की शर्तें स्वीकार करता/करती हूँ।",
       "submit": "Submit",
+      "acceptLead": "मैं सहमत हूँ",
+      "agreementLink": "नियमों और समझौते से",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",

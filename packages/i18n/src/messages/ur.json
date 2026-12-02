@@ -1018,6 +1018,33 @@
     "error": "بھیجا نہیں جا سکا۔ فارم دیکھ کر دوبارہ کوشش کریں۔",
     "tooMany": "کم وقت میں بہت پیغامات۔ چند منٹ بعد دوبارہ کوشش کریں۔"
   },
+  "businessTerms": {
+    "title": "کاروباری اندراج کی شرائط",
+    "authority": {
+      "heading": "درخواست کون دے سکتا ہے",
+      "body": "آپ کاروبار کے مالک ہوں یا مالک نے آپ کو اپنی نمائندگی کی اجازت دی ہو۔ ہر مقام کی درست تفصیلات دیں۔ دوسرے مقام کو شاخ کے طور پر صرف تب شامل کریں جب وہ اسی کاروبار کا ہو۔ واردینیا اندراج کی تصدیق سے پہلے ہر درخواست کا جائزہ لیتی ہے۔"
+    },
+    "contacts": {
+      "heading": "قارئین کے لیے رابطے کی تفصیلات",
+      "body": "وہ فون نمبر اور رابطے کی تفصیلات دیں جو قارئین استعمال کر سکتے ہیں۔ مالک کے الگ رابطے کو درخواست، ادائیگی اور منظوری کے لیے استعمال کیا جاتا ہے۔"
+    },
+    "materials": {
+      "heading": "تصاویر، لوگو اور تحریر",
+      "body": "مواد پر آپ کے موجودہ حقوق برقرار رہتے ہیں۔ آپ واردینیا کو طے شدہ مطبوعہ اور آن لائن اندراج کے لیے مواد میں ترمیم، تصاویر تراشنے اور اسے شائع کرنے کی اجازت دیتے ہیں۔ اپ لوڈ سے پہلے فوٹوگرافر، دیگر حقوق رکھنے والوں اور متعلقہ افراد سے ضروری اجازت لیں۔"
+    },
+    "proof": {
+      "heading": "چھپائی سے پہلے",
+      "body": "نام، شاخوں، قارئین کے رابطوں اور تصاویر کی جانچ کریں۔ پیش منظر مجوزہ ترتیب دکھاتا ہے۔ اگر واردینیا آپ کا تعارف لکھے تو چھپائی سے پہلے تحریری منظوری کے لیے آپ کو بھیجے گی۔ کسی تصحیح کی ضرورت ہو تو فوراً بتائیں۔ چھپی ہوئی کاپیاں تبدیل نہیں کی جا سکتیں۔"
+    },
+    "payment": {
+      "heading": "قیمت، ادائیگی اور تجدید",
+      "body": "آخری مرحلے میں شمارہ، سائز، قیمت، مدت اور ادائیگی کی آخری تاریخیں دیکھیں۔ پیشگی ادائیگی دکھائی گئی شرائط کے مطابق آپ کی جگہ محفوظ رکھتی ہے۔ درخواست مسترد ہونے پر واردینیا پیشگی رقم واپس کرتی ہے۔ منظوری پر باقی رقم مقررہ مدت میں ادا کرنا ہوگی۔ شامل پہلے سال کے بعد ویب سائٹ پر اندراج جاری رکھنے کا فیصلہ آپ کا ہے۔"
+    },
+    "changes": {
+      "heading": "تبدیلیاں یا سوالات",
+      "body": "تصحیح، منسوخی یا شمارہ بدلنے کے لیے کاروبار کا نام اور جگہ کی تفصیلات دے کر واردینیا سے رابطہ کریں۔ کاروبار کے ساتھ کوئی الگ تحریری معاہدہ بدستور لاگو رہتا ہے۔"
+    }
+  },
   "magazinePlaces": {
     "title": "میگزین میں آپ کی جگہ",
     "intro": "میگزین دیکھیں اور اپنے کاروبار کے لیے جگہ کی درخواست کریں۔",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "آپ کے صفحے پر چھپتا ہے تاکہ قارئین کال یا بکنگ کر سکیں۔ عموماً کاروبار کا نمبر۔",
+      "ownerPhoneHint": "صرف Vardenia ٹیم کے لیے۔ کبھی نہیں چھپتا۔",
+      "phoneCountry": "ملک",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1190,10 +1220,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "میں کاروباری اندراج کی شرائط اور اوپر درج قیمت اور ادائیگی کی شرائط قبول کرتا ہوں۔",
       "submit": "Submit",
+      "acceptLead": "میں متفق ہوں",
+      "agreementLink": "شرائط اور معاہدے سے",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",

@@ -1018,6 +1018,33 @@
     "error": "Не удалось отправить. Проверьте форму и попробуйте снова.",
     "tooMany": "Слишком много сообщений. Попробуйте через несколько минут."
   },
+  "businessTerms": {
+    "title": "Условия размещения для компаний",
+    "authority": {
+      "heading": "Кто может подать заявку",
+      "body": "Вы должны быть владельцем компании или действовать с его разрешения. Указывайте точные сведения о каждом месте. Добавляйте филиал, только если он принадлежит той же компании. Vardenia проверяет каждую заявку перед подтверждением размещения."
+    },
+    "contacts": {
+      "heading": "Контакты для читателей",
+      "body": "Укажите телефон и контакты, по которым могут обращаться читатели. Отдельные контакты владельца нужны для обсуждения заявки, оплаты и согласований."
+    },
+    "materials": {
+      "heading": "Фотографии, логотип и текст",
+      "body": "Права на материалы остаются у их правообладателей. Вы разрешаете Vardenia редактировать, кадрировать и воспроизводить материалы для согласованной публикации в печати и в интернете. До загрузки получите необходимые разрешения фотографа, других правообладателей и лиц, чьё согласие требуется."
+    },
+    "proof": {
+      "heading": "Перед печатью",
+      "body": "Проверьте названия, сведения о филиалах, контакты для читателей и изображения. Предпросмотр показывает предлагаемый макет. Если описание готовит Vardenia, мы пришлём текст на письменное согласование до печати. Сообщайте об ошибках как можно раньше. Отпечатанные экземпляры изменить нельзя."
+    },
+    "payment": {
+      "heading": "Стоимость, оплата и продление",
+      "body": "На последнем этапе проверьте выпуск, формат, стоимость, срок размещения и сроки оплаты. Предоплата закрепляет место на указанных условиях. При отклонении заявки Vardenia возвращает предоплату. При одобрении остаток оплачивается в указанный срок. После первого включённого года вы решаете, продлевать ли размещение на сайте."
+    },
+    "changes": {
+      "heading": "Изменения и вопросы",
+      "body": "Для исправления, отмены или смены выпуска свяжитесь с Vardenia и укажите название компании и сведения о размещении. Отдельное письменное соглашение с компанией сохраняет силу."
+    }
+  },
   "magazinePlaces": {
     "title": "Ваше место в журнале",
     "intro": "Посмотрите журнал и запросите место для своего бизнеса.",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "Печатается на вашей странице, чтобы читатели могли позвонить или забронировать. Обычно номер заведения.",
+      "ownerPhoneHint": "Только для команды Vardenia. Не печатается.",
+      "phoneCountry": "Страна",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1190,10 +1220,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "Я принимаю условия размещения, а также указанные выше цену и условия оплаты.",
       "submit": "Submit",
+      "acceptLead": "Я принимаю",
+      "agreementLink": "условия соглашения",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",

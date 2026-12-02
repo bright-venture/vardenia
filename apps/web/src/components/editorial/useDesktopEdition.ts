@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-const desktop = '(min-width: 1051px)'
+const desktop = '(min-width: 701px)'
 
 function viewportStore(query: string) {
   function subscribe(notify: () => void) {
@@ -14,7 +14,7 @@ function viewportStore(query: string) {
   return { subscribe, read: () => window.matchMedia?.(query).matches ?? false }
 }
 const desktopStore = viewportStore(desktop)
-const homeStore = viewportStore('(max-width: 700px), (min-width: 1051px)')
+const homeStore = viewportStore('(max-width: 700px), (min-width: 701px)')
 const getServerSnapshot = () => false
 
 export function useDesktopViewport() {

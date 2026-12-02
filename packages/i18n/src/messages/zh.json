@@ -1018,6 +1018,33 @@
     "error": "发送失败，请检查表单后重试。",
     "tooMany": "短时间内消息过多，请几分钟后再试。"
   },
+  "businessTerms": {
+    "title": "商家刊登条款",
+    "authority": {
+      "heading": "申请资格",
+      "body": "您须为商家所有者或已获其授权。请准确填写每个营业地点的信息，仅将属于同一商家的其他地点列为分店。Vardenia 审核申请后才会确认刊登。"
+    },
+    "contacts": {
+      "heading": "面向读者的联系方式",
+      "body": "请填写可供读者使用的电话和联系方式。我们使用单独填写的所有者联系方式处理申请、付款和确认事宜。"
+    },
+    "materials": {
+      "heading": "照片、标志和文字",
+      "body": "您保留对所交材料享有的权利，并授权 Vardenia 编辑、裁切和复制这些材料，用于双方约定的纸质及线上刊登。上传前请取得摄影师、其他权利人及相关人士的必要许可。"
+    },
+    "proof": {
+      "heading": "付印前核对",
+      "body": "请核对名称、分店信息、公开联系方式和图片。预览展示的是拟用版式。如果简介由 Vardenia 撰写，我们会在付印前发给您书面确认。请及时告知需要更正的内容。已印出的刊物无法修改。"
+    },
+    "payment": {
+      "heading": "价格、付款和续期",
+      "body": "请在最后一步核对期刊、版位大小、价格、期限及付款日期。预付款按所示条件保留所选版位。若 Vardenia 拒绝申请，将退还预付款。若申请获准，余款须按所示期限支付。首年线上刊登期满后，由您决定是否续期。"
+    },
+    "changes": {
+      "heading": "变更与咨询",
+      "body": "如需更正、取消或更换期刊，请联系 Vardenia 并注明商家名称和版位信息。与商家另行订立的书面协议继续适用。"
+    }
+  },
   "magazinePlaces": {
     "title": "您在杂志中的位置",
     "intro": "浏览杂志，为您的商家申请一个位置。",
@@ -1080,6 +1107,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "印在您的页面上，方便读者致电或预订。通常是商家电话。",
+      "ownerPhoneHint": "仅供 Vardenia 团队使用，不会印出。",
+      "phoneCountry": "国家/地区",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1190,10 +1220,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} other {{downpaymentHours, plural, one {# hour} other {# hours}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "我接受商家刊登条款以及上方列明的价格和付款条件。",
       "submit": "Submit",
+      "acceptLead": "我接受",
+      "agreementLink": "条款与协议",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",
