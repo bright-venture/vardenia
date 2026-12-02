@@ -120,6 +120,23 @@ export const TAXONOMY = [
       { slug: 'private-drivers', en: 'Private Drivers', ar: 'سائقون خاصون', bookable: true },
     ],
   },
+  // Services and Other (2 December 2026): listed, never booked. One kind each,
+  // named like the section, so the form offers them as one choice; real kinds
+  // can be added under them later.
+  {
+    slug: 'services',
+    en: 'Services',
+    ar: 'خدمات',
+    icon: 'briefcase',
+    children: [{ slug: 'services', en: 'Services', ar: 'خدمات' }],
+  },
+  {
+    slug: 'other',
+    en: 'Other',
+    ar: 'أخرى',
+    icon: 'shapes',
+    children: [{ slug: 'other', en: 'Other', ar: 'أخرى' }],
+  },
 ] as const satisfies readonly Category[]
 
 export type CategorySlug = (typeof TAXONOMY)[number]['slug']
@@ -180,6 +197,25 @@ export const COMING_SOON_CATEGORIES: readonly CategorySlug[] = ['weddings', 'tra
 export function isComingSoonCategory(slug: string | null | undefined): boolean {
   return Boolean(slug) && (COMING_SOON_CATEGORIES as readonly string[]).includes(slug as string)
 }
+
+/**
+ * Sections seen only by the team for now (2 December 2026: Other). A business
+ * can still choose it on the magazine form, and staff see its listings in the
+ * admin, but the public site shows neither the section (menus, home page, its
+ * page, the sitemap: lib/hidden-pages treats it as hidden) nor its listings
+ * (access/index, PUBLISHED_SQL). To open it, take it out of this list.
+ */
+export const ADMIN_ONLY_CATEGORIES: readonly CategorySlug[] = ['other']
+
+export function isAdminOnlyCategory(slug: string | null | undefined): boolean {
+  return Boolean(slug) && (ADMIN_ONLY_CATEGORIES as readonly string[]).includes(slug as string)
+}
+
+/** Categories whose listings the public never sees: coming soon, or admin only. */
+export const NOT_PUBLIC_CATEGORIES: readonly CategorySlug[] = [
+  ...COMING_SOON_CATEGORIES,
+  ...ADMIN_ONLY_CATEGORIES,
+]
 
 /** A listing with a kind whose booking is coming soon and no kind that books today. */
 export function hasBookingComingSoon(
@@ -290,6 +326,9 @@ export const SUBMITTABLE_KIND_SLUGS = [
   // are basic details for now (a business has no real account yet).
   'guided-tours',
   'activities',
+  // The two sections without kinds of their own (2 December 2026).
+  'services',
+  'other',
 ] as const
 
 export type SubmittableKindSlug = (typeof SUBMITTABLE_KIND_SLUGS)[number]

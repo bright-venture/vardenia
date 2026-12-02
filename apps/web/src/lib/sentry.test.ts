@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { scrubEvent, sentryEnabled, sentryIngestOrigin } from './sentry'
+import {
+  scrubEvent,
+  scrubTransaction,
+  sentryEnabled,
+  sentryIngestOrigin,
+  sentryOptions,
+  tracesSampleRate,
+} from './sentry'
 import { publicCsp, adminCsp } from './security-headers'
 
 const DSN = 'https://abc123@o456.ingest.de.sentry.io/789'
@@ -11,6 +18,68 @@ describe('sentryEnabled', () => {
     expect(sentryEnabled('', 'production', 'production')).toBe(false)
     expect(sentryEnabled(DSN, 'development', 'production')).toBe(false)
     expect(sentryEnabled(DSN, 'production', 'development')).toBe(false)
+  })
+})
+
+describe('tracesSampleRate', () => {
+  it('traces 10% of production, all of staging, nothing locally', () => {
+    expect(tracesSampleRate('production', undefined)).toBe(0.1)
+    expect(tracesSampleRate('staging', undefined)).toBe(1)
+    expect(tracesSampleRate('development', undefined)).toBe(0)
+  })
+
+  it('takes a valid override between 0 and 1, and ignores anything else', () => {
+    expect(tracesSampleRate('production', '0.25')).toBe(0.25)
+    expect(tracesSampleRate('production', '0')).toBe(0)
+    expect(tracesSampleRate('staging', '1')).toBe(1)
+    for (const bad of ['', '  ', 'abc', '-0.1', '1.5', 'NaN']) {
+      expect([bad, tracesSampleRate('production', bad)]).toEqual([bad, 0.1])
+    }
+  })
+
+  it('is wired into the options with a trace cleaner', () => {
+    const options = sentryOptions()
+    expect(typeof options.tracesSampleRate).toBe('number')
+    expect(options.beforeSendTransaction).toBeTypeOf('function')
+  })
+})
+
+describe('scrubTransaction', () => {
+  it('drops query strings from the name, the request and every span', () => {
+    const event = scrubTransaction({
+      transaction: '/booking/receipt?token=abc123',
+      request: {
+        url: 'https://vardenia.com/visit/1.tok?x=1',
+        query_string: 'x=1',
+        headers: { a: 'b' },
+      },
+      contexts: {
+        trace: { data: { 'url.full': 'https://vardenia.com/a?t=1', 'url.query': 't=1' } },
+      },
+      spans: [
+        {
+          description: 'GET https://storage.example/editions/a.pdf?X-Amz-Signature=secret',
+          data: {
+            'http.url': 'https://storage.example/editions/a.pdf?X-Amz-Signature=secret',
+            'http.query': 'X-Amz-Signature=secret',
+            'db.system': 'postgresql',
+          },
+        },
+        { description: 'select 1' },
+      ],
+    })
+    expect(event.transaction).toBe('/booking/receipt')
+    expect(event.request?.url).toBe('https://vardenia.com/visit/1.tok')
+    expect(event.request?.query_string).toBeUndefined()
+    expect(event.request?.headers).toBeUndefined()
+    expect(event.contexts?.trace?.data).toEqual({ 'url.full': 'https://vardenia.com/a' })
+    expect(event.spans?.[0]?.description).toBe('GET https://storage.example/editions/a.pdf')
+    expect(event.spans?.[0]?.data).toEqual({
+      'http.url': 'https://storage.example/editions/a.pdf',
+      'db.system': 'postgresql',
+    })
+    expect(event.spans?.[1]?.description).toBe('select 1')
+    expect(JSON.stringify(event)).not.toContain('secret')
   })
 })
 

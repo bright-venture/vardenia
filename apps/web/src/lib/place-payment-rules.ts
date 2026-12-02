@@ -57,6 +57,7 @@ export type PaymentAction =
   | 'waiveDownpayment'
   | 'undoMoneyEntry'
   | 'extendDeadline'
+  | 'removePlace'
 
 /**
  * Actions only an admin may take (spec item 12). The rest are for staff and
@@ -150,6 +151,11 @@ export const hasLiveDownpayment = (entries: readonly PaymentEntry[]) =>
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const addDays = (from: Date, days: number): Date => new Date(from.getTime() + days * DAY_MS)
+
+const HOUR_MS = 60 * 60 * 1000
+
+export const addHours = (from: Date, hours: number): Date =>
+  new Date(from.getTime() + hours * HOUR_MS)
 
 /** Calendar months later, same time of day; the 31st of a short month becomes its last day. */
 export function addMonths(from: Date, months: number): Date {
@@ -398,6 +404,13 @@ export function refusalFor(action: PaymentAction, view: SubmissionView): Refusal
             'This listing is published, so its money lines can no longer be undone.',
           )
         : null
+    case 'removePlace':
+      return s === 'awaiting_downpayment' || s === 'pending'
+        ? null
+        : wrong(
+            view,
+            'A place can be removed only while the downpayment is awaited or the form is in review, before it is accepted.',
+          )
     case 'extendDeadline':
       return s === 'awaiting_downpayment' || s === 'lapsed' || s === 'accepted'
         ? null

@@ -40,6 +40,8 @@ const WORDING: Record<string, Wording> = {
   },
   weddings: { title: 'weddings', date: 'date', time: 'time', party: 'guests', apply: 'showFree' },
   lifestyle: { title: 'other', date: 'date', time: 'time', party: 'people', apply: 'showFree' },
+  services: { title: 'other', date: 'date', time: 'time', party: 'people', apply: 'showFree' },
+  other: { title: 'other', date: 'date', time: 'time', party: 'people', apply: 'showFree' },
   'getting-around': {
     title: 'transport',
     date: 'date',
@@ -115,7 +117,7 @@ export async function TripBar({
   return (
     <section
       aria-labelledby="trip-bar-title"
-      className="vd-trip-bar border-ink-100 bg-surface-raised mt-8 border p-4 sm:p-5"
+      className="vd-trip-bar border-ink-100 bg-surface-raised mt-8 rounded-md border p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="trip-bar-title" className="font-display text-ink-900 text-xl">
@@ -241,35 +243,50 @@ export async function TripBar({
             </div>
             {/* Room filters: met by the same room type at a hotel with room types. */}
             {nights ? (
-              <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 text-sm sm:order-last sm:col-span-6">
-                <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="breakfast"
-                    value="1"
-                    defaultChecked={trip?.breakfast === true}
-                  />
-                  {t('rooms.filterBreakfast')}
-                </label>
-                <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="cancel"
-                    value="1"
-                    defaultChecked={trip?.freeCancellation === true}
-                  />
-                  {t('rooms.filterFreeCancel')}
-                </label>
-                <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
-                  <input
-                    type="checkbox"
-                    name="view"
-                    value="sea"
-                    defaultChecked={trip?.view === 'sea'}
-                  />
-                  {t('rooms.filterSeaView')}
-                </label>
-              </div>
+              // Tucked into a "Room options" fold instead of three loose
+              // checkboxes across the bar (designer, 29 Nov 2026). Same fields,
+              // same names: only what they look like changed.
+              <details
+                className="vd-trip-options col-span-2 text-sm sm:order-last sm:col-span-6"
+                open={
+                  trip?.breakfast === true ||
+                  trip?.freeCancellation === true ||
+                  trip?.view === 'sea'
+                }
+              >
+                <summary className="text-ink-900 inline-flex min-h-[44px] cursor-pointer items-center gap-2 underline underline-offset-4">
+                  {t('rooms.optionsTitle')}
+                </summary>
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
+                  <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name="breakfast"
+                      value="1"
+                      defaultChecked={trip?.breakfast === true}
+                    />
+                    {t('rooms.filterBreakfast')}
+                  </label>
+                  <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name="cancel"
+                      value="1"
+                      defaultChecked={trip?.freeCancellation === true}
+                    />
+                    {t('rooms.filterFreeCancel')}
+                  </label>
+                  <label className="text-ink-900 flex min-h-[44px] items-center gap-2">
+                    <input
+                      type="checkbox"
+                      name="view"
+                      value="sea"
+                      defaultChecked={trip?.view === 'sea'}
+                    />
+                    {t('rooms.filterSeaView')}
+                  </label>
+                </div>
+              </details>
             ) : null}
           </>
         ) : null}

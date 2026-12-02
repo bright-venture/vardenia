@@ -86,7 +86,7 @@ export default async function ReceiptsPage({ params }: { params: Promise<{ local
           {receipts.map((receipt) => (
             <li
               key={receipt.id}
-              className="border-ink-100 bg-surface-raised flex flex-wrap items-start justify-between gap-4 border p-4"
+              className="border-ink-100 bg-surface-raised flex flex-wrap items-start justify-between gap-4 rounded-md border p-4"
             >
               <div>
                 {receipt.slug ? (

@@ -48,9 +48,12 @@ describe('subcategories', () => {
     expect(offered).not.toContain('restaurants')
   })
 
-  it('holds only the sixteen kinds of place, the old ones deleted before launch', () => {
+  it('holds only the eighteen kinds of place, the old ones deleted before launch', () => {
     const values = optionsOf('subcategories').map((o) => o.value)
-    expect(values).toHaveLength(16)
+    expect(values).toHaveLength(18)
+    expect(optionsOf('category').map((o) => o.value)).toEqual(
+      expect.arrayContaining(['services', 'other']),
+    )
     expect(values).not.toContain('guest-houses')
     expect(values).not.toContain('hospitals')
     expect(optionsOf('category').map((o) => o.value)).not.toContain('healthcare')
@@ -224,17 +227,20 @@ describe('listing number', () => {
     range: object | object[] | null,
     holders: object[] = [],
     issue: object = {},
+    places: object[] = [],
   ) => ({
     payload: {
       find: vi.fn(async ({ collection }: { collection: string }) => ({
         docs:
           collection === 'businesses'
             ? holders
-            : Array.isArray(range)
-              ? range
-              : range
-                ? [range]
-                : [],
+            : collection === 'magazine-places'
+              ? places
+              : Array.isArray(range)
+                ? range
+                : range
+                  ? [range]
+                  : [],
       })),
       findByID: vi.fn<(args: unknown) => Promise<object>>(async () => ({ id: 4, ...issue })),
     },
@@ -245,6 +251,14 @@ describe('listing number', () => {
   it('accepts a number inside the range of its governorate', async () => {
     const req = withRange(beirut)
     expect(await number.validate!(120, { data, req })).toBe(true)
+  })
+
+  it('refuses a number a magazine place holds in the issue, naming its listing', async () => {
+    const req = withRange(beirut, [], {}, [{ id: 9, business: 31 }])
+    const result = await number.validate!(120, { data, req })
+    expect(result).toBe(
+      'Number 120 is already a magazine place of listing 31 in this issue. Choose another number.',
+    )
   })
 
   it('refuses a number outside it, naming the range', async () => {

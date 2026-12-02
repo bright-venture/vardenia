@@ -222,3 +222,50 @@ describe('hoursLine', () => {
     expect(hoursLine([])).toBe('')
   })
 })
+
+/** Magazine places (1 December 2026): one card per place, with its own text and photo. */
+describe('loadMagazine: magazine places', () => {
+  const withPlaces = (places: unknown[], businesses: unknown[], media: unknown[] = []) => {
+    const { payload, find } = fake()
+    const base = find.getMockImplementation()!
+    find.mockImplementation(async (args: { collection: string; where?: unknown }) => {
+      if (args.collection === 'magazine-places') return { docs: places }
+      if (args.collection === 'media') return { docs: media }
+      if (args.collection === 'businesses' && JSON.stringify(args.where).includes('"in"'))
+        return { docs: businesses }
+      if (args.collection === 'businesses') return { docs: [] }
+      return base(args as never)
+    })
+    return payload
+  }
+
+  it("shows each place of a business at its number, with the place's own text and photo", async () => {
+    const payload = withPlaces(
+      [
+        { business: 99, listingNumber: 2, description: 'Printed for the south', photo: 5 },
+        { business: 99, listingNumber: 3, description: '' },
+      ],
+      [business({ listingNumber: undefined })],
+      [{ id: 5, url: '/p.jpg', sizes: { card: { url: '/p-card.webp', width: 800, height: 600 } } }],
+    )
+    const data = await loadMagazine(payload, 7, 'en')
+    if ('problem' in data) throw new Error('unexpected')
+    expect(data.businesses.map((b) => [b.number, b.name, b.description])).toEqual([
+      [2, 'Cafe Nour', 'Printed for the south'],
+      // No text of its own: the listing's description.
+      [3, 'Cafe Nour', 'Hello world'],
+    ])
+    expect(data.businesses[0]!.photoUrl).toContain('p-card')
+    expect(data.businesses[1]!.photoUrl).toContain('a-card')
+  })
+
+  it('leaves out the places of a sample, or of a form not sent or ended', async () => {
+    const payload = withPlaces(
+      [{ business: 99, listingNumber: 2 }],
+      [business({ submission: { status: 'incomplete' } })],
+    )
+    const data = await loadMagazine(payload, 7, 'en')
+    if ('problem' in data) throw new Error('unexpected')
+    expect(data.businesses).toEqual([])
+  })
+})

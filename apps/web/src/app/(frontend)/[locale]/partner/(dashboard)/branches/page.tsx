@@ -71,7 +71,7 @@ export default async function PartnerBranchesPage({ params }: Props) {
                 <p className="text-ink-900 text-sm font-semibold">
                   {group.brand?.name || t('noBrand')}
                 </p>
-                <ul className="border-ink-100 mt-2 divide-y border">
+                <ul className="border-ink-100 mt-2 divide-y rounded-md border">
                   {group.listings.map((listing) => (
                     <li
                       key={listing.id}

@@ -65,13 +65,13 @@ export async function BookingPanel({
     return (
       <section
         id="book"
-        className="vd-booking-panel border-ink-100 bg-surface-raised border p-6 md:p-8"
+        className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8"
       >
         <h2 className="font-display text-ink-900 text-2xl">{tr('panelTitle')}</h2>
         <p className="text-ink-700 mt-3 text-sm">{tr('panelBody')}</p>
         <a
           href="#rooms"
-          className="bg-cedar-900 text-surface-base mt-5 inline-flex min-h-[44px] items-center px-5 text-sm font-semibold"
+          className="bg-cedar-900 text-surface-base mt-5 inline-flex min-h-[44px] items-center rounded-md px-5 text-sm font-semibold"
         >
           {tr('panelLink')}
         </a>
@@ -134,9 +134,9 @@ export async function BookingPanel({
    * without fighting it.
    */
   return (
+    <>
     <section
-      id="book"
-      className="vd-booking-panel border-ink-100 bg-surface-raised border p-6 md:p-8"
+      className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8"
     >
       <h2 className="font-display text-ink-900 text-2xl">
         {model.mode === 'nights' ? t('headingStay') : t('heading')}
@@ -146,7 +146,12 @@ export async function BookingPanel({
         <BookingForm businessId={businessId} model={model} locale={locale} extras={extras} />
       </div>
 
-      <ul className="border-ink-100 text-ink-700 mt-6 space-y-2 border-t pt-4 text-sm">
+    </section>
+
+    {/* The promises and the cancellation policy stand on their own under the
+        box (designer, 1 Dec 2026). */}
+    <div className="vd-booking-promises mt-5 space-y-5 px-1">
+      <ul className="text-ink-700 space-y-2 text-sm">
         <li className="flex gap-2">
           <span aria-hidden className="text-gold-700">
             ✓
@@ -177,7 +182,7 @@ export async function BookingPanel({
       </ul>
 
       {cancellationPolicy ? (
-        <div className="border-ink-100 mt-6 border-t pt-4">
+        <div className="border-ink-100 border-t pt-4">
           <h3 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
             {t('cancellationPolicy')}
           </h3>
@@ -186,6 +191,7 @@ export async function BookingPanel({
           </p>
         </div>
       ) : null}
-    </section>
+    </div>
+    </>
   )
 }

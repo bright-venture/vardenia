@@ -47,11 +47,12 @@ export async function SubcategoryTiles({
   // Nothing to choose between is not a choice.
   if (offered.length < 2) return null
 
+  // A compact sort bar, not a row of big tiles (designer, 29 Nov 2026).
   const TAB =
-    'flex min-h-[64px] items-baseline justify-between gap-4 border px-5 py-4 transition-colors'
+    'inline-flex min-h-[44px] items-center gap-2 border rounded-md px-4 py-2 text-sm transition-colors'
   const ACTIVE = 'border-cedar-900 bg-cedar-900 text-surface-base'
   const IDLE =
-    'border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 focus-visible:outline-gold-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
+    'border-ink-100 bg-surface-base text-ink-900 hover:border-ink-300 focus-visible:outline-gold-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
 
   const tab = (key: string, label: string, count: number | null, active: boolean, href: string) => (
     <li key={key}>
@@ -65,7 +66,7 @@ export async function SubcategoryTiles({
           aria-current={active ? 'true' : undefined}
           className={`${TAB} ${active ? ACTIVE : IDLE}`}
         >
-          <span className="font-display text-xl">{label}</span>
+          <span>{label}</span>
           {count === null ? null : (
             <span
               className={`font-mono text-xs tabular-nums ${active ? 'text-surface-base' : 'text-ink-500'}`}
@@ -76,7 +77,7 @@ export async function SubcategoryTiles({
         </Link>
       ) : (
         <div className={`${TAB} border-ink-100`} aria-disabled="true">
-          <span className="font-display text-ink-500 text-xl">{label}</span>
+          <span className="text-ink-500">{label}</span>
           <span className="text-ink-500 font-mono text-xs tabular-nums">{count}</span>
         </div>
       )}
@@ -84,11 +85,9 @@ export async function SubcategoryTiles({
   )
 
   return (
-    <nav className="vd-subcategories mt-8" aria-label={t('chooseType')}>
-      <h2 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.2em]">
-        {t('chooseType')}
-      </h2>
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    // The "What kind of place" heading was dropped; it stays as the label.
+    <nav className="vd-subcategories mt-6" aria-label={t('chooseType')}>
+      <ul className="flex flex-wrap gap-2">
         {tab(
           'all',
           t('all'),

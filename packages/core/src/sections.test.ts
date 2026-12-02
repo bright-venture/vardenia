@@ -25,7 +25,9 @@ describe('SECTIONS', () => {
   it('has no section for a retired category', () => {
     expect(sectionForCategory('healthcare')).toBeNull()
     expect(sectionForPath('health')).toBeNull()
-    expect(SECTIONS).toHaveLength(6)
+    expect(SECTIONS).toHaveLength(8)
+    // Services and Other come last (2 December 2026).
+    expect(SECTIONS.slice(-2).map((s) => s.path)).toEqual(['services', 'other'])
   })
 
   it('has no section for a category that does not exist', () => {

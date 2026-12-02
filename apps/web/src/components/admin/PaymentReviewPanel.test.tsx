@@ -122,7 +122,7 @@ describe('PaymentReviewPanel', () => {
     expect(text).toContain('Publish: Cannot publish until fully paid.')
     expect(buttons()).toEqual([
       'Downpayment received',
-      'Resend email',
+      'Resend email: pay the downpayment',
       'Extend deadline',
       'Reject: not accepted',
     ])
@@ -197,12 +197,15 @@ describe('PaymentReviewPanel', () => {
     })
     business = lapsed(12)
     await render()
-    expect(buttons()).toEqual(['Extend deadline (re-open)'])
+    expect(buttons()).toEqual([
+      'Resend email: the time to pay the downpayment is over',
+      'Extend deadline (re-open)',
+    ])
     act(() => root.unmount())
     root = createRoot(container)
     business = lapsed(null)
     await render()
-    expect(buttons()).toEqual([])
+    expect(buttons()).toEqual(['Resend email: the time to pay the downpayment is over'])
   })
 
   it('on an older row with no copied downpayment, expects the Settings percent like the server', async () => {
@@ -278,7 +281,11 @@ describe('PaymentReviewPanel', () => {
       },
     ]
     await render()
-    expect(buttons()).toEqual(['Accept', 'Reject: not accepted'])
+    expect(buttons()).toEqual([
+      'Accept',
+      'Resend email: we received your downpayment',
+      'Reject: not accepted',
+    ])
     await act(async () => button('Accept')!.click())
     expect(posts()).toEqual([])
     await act(async () => button('Yes, accept it')!.click())
@@ -297,12 +304,19 @@ describe('PaymentReviewPanel', () => {
       'A downpayment of $500 was recorded, so a refund will be due',
     )
     await act(async () => button('Cancel')!.click())
-    expect(buttons()).toEqual(['Accept', 'Reject: not accepted'])
+    expect(buttons()).toEqual([
+      'Accept',
+      'Resend email: we received your downpayment',
+      'Reject: not accepted',
+    ])
   })
 
   it('resends the pay email (E1) after a confirmation', async () => {
     await render()
-    await act(async () => button('Resend email')!.click())
+    await act(async () => button('Resend email: pay the downpayment')!.click())
+    expect(container.textContent).toContain(
+      'Sends the "pay the downpayment" email (E1) to the owner again',
+    )
     await act(async () => button('Yes, send it again')!.click())
     await flush()
     expect(posts()).toEqual([['/api/resend-payment-email', { businessId: 7, event: 'E1' }]])
@@ -360,7 +374,7 @@ describe('PaymentReviewPanel', () => {
     await render()
     expect(buttons()).toEqual([
       'Balance received',
-      'Resend email',
+      'Resend email: accepted: pay the rest',
       'Extend deadline',
       'Reject: did not pay the rest',
     ])
@@ -370,6 +384,32 @@ describe('PaymentReviewPanel', () => {
     await act(async () => button('Yes, reject it')!.click())
     await flush()
     expect(posts()).toEqual([['/api/reject-unpaid', { businessId: 7 }]])
+  })
+
+  it('shows when the business asked Vardenia to write a description', async () => {
+    business.magazinePlaces = {
+      docs: [
+        {
+          id: 1,
+          label: 'All Lebanon · No. 347',
+          listingNumber: 347,
+          position: 1,
+          writeDescription: true,
+        },
+        {
+          id: 2,
+          label: 'South · No. 11',
+          listingNumber: 11,
+          position: 2,
+          description: 'Saida branch',
+        },
+      ],
+    }
+    await render()
+    const asks = container.querySelectorAll('[data-write-description]')
+    expect(asks).toHaveLength(1)
+    expect(asks[0]!.textContent).toContain('The business asked Vardenia to write this description.')
+    expect(container.textContent).toContain('Saida branch')
   })
 
   it('lists the money with the sender, and lets only an admin undo a line', async () => {
@@ -408,11 +448,12 @@ describe('PaymentReviewPanel', () => {
     ])
   })
 
-  it('says fully paid is ready to publish, with no buttons', async () => {
+  it('says fully paid is ready to publish, with only the resend of its email', async () => {
     business.submission!.status = 'paid'
     business.submission!.payment!.stage = 'fully_paid'
     await render()
     expect(container.textContent).toContain('Publish: Fully paid: ready to publish.')
-    expect(buttons()).toEqual([])
+    // Nothing recorded as the rest: accepted with the downpayment covering it.
+    expect(buttons()).toEqual(['Resend email: accepted, nothing more to pay'])
   })
 })

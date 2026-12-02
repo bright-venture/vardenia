@@ -13,6 +13,7 @@ import {
   placeInIssue,
   placeRanges,
   rangeForPlace,
+  slotLabel,
   slotLastPage,
   type IssueCoverage,
   type IssueCoverageFields,
@@ -25,10 +26,11 @@ import {
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { toPriceRows, toSlots } from '../collections/Issues'
 import { heldNumbers } from '../collections/ListingRanges'
+import { ENGINE_HISTORY_KEY } from '../hooks/recordSubmissionHistory'
 import { slugify } from '../fields/slug'
 import { runInTransaction } from './branches'
 import { advisoryLock } from './partner-lock'
-import { downpaymentFor } from './place-payment-rules'
+import { downpaymentFor, fromCents, toCents } from './place-payment-rules'
 import { hardCapFrom } from './place-session'
 import { uniqueViolation } from './db-errors'
 import { getPlaceSettings } from './place-settings'
@@ -89,6 +91,11 @@ export type SubmissionOutcome =
         | 'too-many-open'
         | 'error'
       message: string
+      /**
+       * Which place was refused, 0 for the first (top-level fields) and 1 on
+       * for morePlaces, when the refusal is about one place.
+       */
+      place?: number
     }
 
 /**
@@ -351,7 +358,19 @@ export async function issuePlaces(payload: Payload, issueId: number): Promise<Is
     depth: 0,
     overrideAccess: true,
   })
-  const held = holders.docs as unknown as {
+  // And the places the form reserved (1 December 2026), held in magazine-places.
+  const placeHolders = await payload.find({
+    collection: 'magazine-places',
+    where: {
+      and: [{ issue: { equals: issueId } }, { listingNumber: { exists: true } }],
+    },
+    select: { governorate: true, city: true, listingNumber: true },
+    limit: 0,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  } as never)
+  const held = [...holders.docs, ...placeHolders.docs] as unknown as {
     governorate?: string | null
     city?: string | null
     listingNumber?: number | null
@@ -454,7 +473,13 @@ export async function listNumbersFor(
  */
 export function isListingNumberTaken(error: unknown): boolean {
   const named = uniqueViolation(error)
-  if (named === 'issue_id, listing_number' || named === 'issue_listingNumber_idx') return true
+  if (
+    named === 'issue_id, listing_number' ||
+    named === 'issue_listingNumber_idx' ||
+    // The same index on magazine places (migration 20261201_091143).
+    named === 'issue_listingNumber_1_idx'
+  )
+    return true
   return isListingNumberFieldRefusal(error)
 }
 
@@ -472,7 +497,9 @@ function isListingNumberFieldRefusal(error: unknown): boolean {
       data?: { errors?: { path?: unknown }[] }
       cause?: unknown
     }
-    if (value.name === 'ValidationError' && Array.isArray(value.data?.errors)) {
+    // By its shape, not its name, which the production build shortens (see
+    // lib/db-errors).
+    if (Array.isArray(value.data?.errors)) {
       return value.data.errors.some((entry) => entry?.path === 'listingNumber')
     }
     current = value.cause
@@ -519,6 +546,148 @@ export function followUpData(input: PlaceSubmission, reference: string) {
   }
 }
 
+/** One place as the form asks for it. */
+interface AskedPlace {
+  issue: number
+  governorate: string
+  city?: string | undefined
+  layout: PageLayout
+  listingNumber: number
+  description?: string | undefined
+  requestDescription?: boolean | undefined
+}
+
+/** One place checked against its issue as it is now: what the start reserves. */
+export interface CheckedPlace {
+  issue: number
+  issueTitle: string
+  governorate: string
+  city: string | null
+  layout: PageLayout
+  listingNumber: number
+  /** Where it prints ("Page 62, position 3"). */
+  page: string | null
+  price: number
+  downpaymentAmount: number
+  description: string | null
+  /** The owner asked Vardenia to write the description (it is empty on purpose). */
+  writeDescription: boolean
+}
+
+/** The magazine-places row of one checked place (collections/MagazinePlaces). */
+export function placeData(place: CheckedPlace, businessId: number, position: number) {
+  return {
+    label: `${place.issueTitle || `Issue ${place.issue}`} · No. ${place.listingNumber}`,
+    business: businessId,
+    issue: place.issue,
+    governorate: place.governorate,
+    ...(place.city ? { city: place.city } : {}),
+    listingNumber: place.listingNumber,
+    pageLayout: place.layout,
+    ...(place.page ? { page: place.page } : {}),
+    price: place.price,
+    downpaymentAmount: place.downpaymentAmount,
+    position,
+    ...(place.description ? { description: place.description } : {}),
+    writeDescription: place.writeDescription,
+  }
+}
+
+type PlaceVerdict =
+  | { ok: true; place: CheckedPlace }
+  | {
+      ok: false
+      code: 'number-unavailable' | 'layout-unavailable' | 'no-range'
+      message: string
+    }
+
+/**
+ * Checks one place as the start always checked its one place. The form checks
+ * all of this too; the server does not trust that. The issue decides the
+ * place (core placeInIssue): an issue for one governorate takes its own
+ * governorate, never the browser's, and needs one of its cities; an All
+ * Lebanon issue takes the governorate and drops any city. A missing issue, a
+ * place that does not fit it, and a place with no block in it are all
+ * 'no-range'. The layout must be on sale in this issue, and the number one of
+ * its slots inside the place's block, free. Slots and price are read here,
+ * from the issue as it is now, never from the browser or an earlier answer.
+ * The layout is checked before the number, so a layout that is not on sale is
+ * refused as such whatever number came with it (LP-ST2).
+ */
+async function checkPlace(
+  payload: Payload,
+  wanted: AskedPlace,
+  issues: Map<number, IssueRead>,
+  downpaymentPercent: number,
+): Promise<PlaceVerdict> {
+  let issue = issues.get(wanted.issue)
+  if (!issue) {
+    issue = await issueLayouts(payload, wanted.issue)
+    issues.set(wanted.issue, issue)
+  }
+  const place = issue.found ? placeInIssue(issue.coverage, wanted) : null
+  const found = place
+    ? await payload.find({
+        collection: 'listing-ranges',
+        where: {
+          and: [
+            { issue: { equals: wanted.issue } },
+            { governorate: { equals: place.governorate } },
+          ],
+        },
+        limit: 0,
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+      })
+    : null
+  const range = place
+    ? rangeForPlace((found?.docs ?? []) as unknown as NumberRange[], issue.coverage, place)
+    : null
+  if (!place || !range) {
+    return {
+      ok: false,
+      code: 'no-range',
+      message: 'Listings in that region are not open for this issue yet.',
+    }
+  }
+  const { slots, prices } = issue
+  const layoutPrice = offeredPrice(prices, slots, wanted.layout)
+  if (layoutPrice === null) {
+    return { ok: false, code: 'layout-unavailable', message: LAYOUT_UNAVAILABLE }
+  }
+  if (!isInRange(wanted.listingNumber, range)) {
+    return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
+  }
+  const slot = layoutSlots(slots, wanted.layout, range).find(
+    (s) => s.number === wanted.listingNumber,
+  )
+  if (!slot) return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
+  const held = await heldNumbers(payload, wanted.issue, {
+    governorate: place.governorate,
+    city: range.city,
+  })
+  if (held.includes(wanted.listingNumber)) {
+    return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
+  }
+  return {
+    ok: true,
+    place: {
+      issue: wanted.issue,
+      issueTitle: issue.title,
+      governorate: place.governorate,
+      city: place.city ?? null,
+      layout: wanted.layout,
+      listingNumber: wanted.listingNumber,
+      page: slotLabel(slot),
+      price: layoutPrice,
+      downpaymentAmount: downpaymentFor(layoutPrice, downpaymentPercent),
+      description: wanted.requestDescription ? null : (wanted.description ?? null),
+      writeDescription: Boolean(wanted.requestDescription),
+    },
+  }
+}
+
 /**
  * Starts a submission. The plain session token is in the result exactly once;
  * only its hash is stored. Never log or report the result.
@@ -539,74 +708,41 @@ export async function startPlaceSubmission(args: {
       }
     }
 
-    // The form checks all of this too; the server does not trust that. The
-    // issue decides the place (core placeInIssue): an issue for one
-    // governorate takes its own governorate, never the browser's, and needs
-    // one of its cities; an All Lebanon issue takes the governorate and drops
-    // any city. A missing issue, a place that does not fit it, and a place
-    // with no block in it are all 'no-range'.
-    const issue = await issueLayouts(payload, input.issue)
-    const place = issue.found ? placeInIssue(issue.coverage, input) : null
-    const found = place
-      ? await payload.find({
-          collection: 'listing-ranges',
-          where: {
-            and: [
-              { issue: { equals: input.issue } },
-              { governorate: { equals: place.governorate } },
-            ],
-          },
-          limit: 0,
-          pagination: false,
-          depth: 0,
-          overrideAccess: true,
-        })
-      : null
-    const range = place
-      ? rangeForPlace((found?.docs ?? []) as unknown as NumberRange[], issue.coverage, place)
-      : null
-    if (!place || !range) {
-      return {
-        ok: false,
-        code: 'no-range',
-        message: 'Listings in that region are not open for this issue yet.',
-      }
-    }
-    // The layout must be on sale in this issue, and the number one of its
-    // slots inside the place's block. Slots and price are read here, from the
-    // issue as it is now, never from the browser or an earlier answer. The
-    // layout is checked before the number, so a layout that is not on sale is
-    // refused as such whatever number came with it (LP-ST2).
-    const { slots, prices } = issue
-    const layoutPrice = offeredPrice(prices, slots, input.layout)
-    if (layoutPrice === null) {
-      return { ok: false, code: 'layout-unavailable', message: LAYOUT_UNAVAILABLE }
-    }
-    if (!isInRange(input.listingNumber, range)) {
-      return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
-    }
-    const isSlot = layoutSlots(slots, input.layout, range).some(
-      (slot) => slot.number === input.listingNumber,
-    )
-    if (!isSlot) {
-      return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
-    }
-    const held = await heldNumbers(payload, input.issue, {
-      governorate: place.governorate,
-      city: range.city,
-    })
-    if (held.includes(input.listingNumber)) {
-      return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
-    }
-
+    // The places asked for: the first in the top-level fields, the others in
+    // morePlaces (1 December 2026). Each is checked on its own exactly as one
+    // place always was, and all of them are reserved in one transaction.
+    const asked: AskedPlace[] = [
+      {
+        issue: input.issue,
+        governorate: input.governorate,
+        city: input.city,
+        layout: input.layout,
+        listingNumber: input.listingNumber,
+        description: input.description,
+        requestDescription: input.requestDescription,
+      },
+      ...(input.morePlaces ?? []),
+    ]
     const settings = await getPlaceSettings(payload)
-    // The price snapshot: what this layout costs in this issue NOW, stored on
-    // the draft (submission.payment.price / downpaymentAmount). The finish step
-    // copies it into the terms and payment records instead of reading Settings,
-    // so a later price change in the admin cannot change what this owner was
-    // shown. Drafts made before layouts have none and fall back to Settings.
-    const price = layoutPrice
-    const downpaymentAmount = downpaymentFor(price, settings.downpaymentPercent)
+    const issues = new Map<number, IssueRead>()
+    const checked: CheckedPlace[] = []
+    for (const [index, wanted] of asked.entries()) {
+      const verdict = await checkPlace(payload, wanted, issues, settings.downpaymentPercent)
+      if (!verdict.ok) return { ...verdict, place: index }
+      checked.push(verdict.place)
+    }
+    const writingRequests = asked.filter((place) => place.requestDescription)
+    const first = checked[0]!
+
+    // The price snapshot: what each layout costs in its issue NOW, stored on
+    // each place and, added up, on the draft (submission.payment.price /
+    // downpaymentAmount). The finish step copies the total into the terms and
+    // payment records instead of reading Settings, so a later price change in
+    // the admin cannot change what this owner was shown.
+    const price = fromCents(checked.reduce((sum, p) => sum + toCents(p.price), 0))
+    const downpaymentAmount = fromCents(
+      checked.reduce((sum, p) => sum + toCents(p.downpaymentAmount), 0),
+    )
     const sessionToken = randomBytes(32).toString('base64url')
     // The absolute end of the session (see lib/place-session): what the browser
     // is shown as expiresAt. The idle time-out (holdMinutes) is separate and
@@ -616,22 +752,23 @@ export async function startPlaceSubmission(args: {
     // The allow-list. Tier is left to its default (silver); nothing
     // commercial, verified, contract, payment, QR or staff-only is ever set
     // here, and the slug only when the automatic one clashes. submittedAt is
-    // set when the owner finishes, not now.
+    // set when the owner finishes, not now. The listing holds no number of its
+    // own: its places do (collections/MagazinePlaces). Its location is the
+    // first place's, as the issue decided it.
     const data = {
       name: input.name,
       tagline: input.tagline,
-      description: input.description ? richText(paragraphs(input.description)) : undefined,
+      description:
+        input.description && !input.requestDescription
+          ? richText(paragraphs(input.description))
+          : undefined,
       category: categoryOfKind(input.kind),
       subcategories: [input.kind],
       // As the issue decided them: no city for an All Lebanon listing.
-      governorate: place.governorate,
-      city: place.city ?? undefined,
+      governorate: first.governorate,
+      city: first.city ?? undefined,
       address: input.address,
       payments: { cash: false, card: false, whish: false, omt: false },
-      issue: input.issue,
-      listingNumber: input.listingNumber,
-      // Written once, here; hooks/guardPageLayout refuses any later change.
-      pageLayout: input.layout,
       _status: 'draft',
       // Public contact: shown on the listing page. Only these three come from
       // the form; the owner adds the rest later in the partner area.
@@ -652,7 +789,7 @@ export async function startPlaceSubmission(args: {
     // A slug clash aborts the whole transaction (Payload ends the one it is
     // given when a write fails), so each attempt is a transaction of its own.
     // Any other failure, or the last clash, goes to the catch below.
-    const attempts = slugAttempts(input.name, input.listingNumber)
+    const attempts = slugAttempts(input.name, first.listingNumber)
     for (const [i, slug] of attempts.entries()) {
       try {
         const started = await runInTransaction(payload, async (req) => {
@@ -687,7 +824,22 @@ export async function startPlaceSubmission(args: {
             // publish. skipAutoTranslate: an anonymous request must not call
             // the translation engine (cost, abuse), and staff review the
             // owner's text first.
-            context: { skipQrGeneration: true, skipAutoTranslate: true },
+            context: {
+              skipQrGeneration: true,
+              skipAutoTranslate: true,
+              ...(writingRequests.length > 0 && {
+                [ENGINE_HISTORY_KEY]: {
+                  by: null,
+                  entries: writingRequests.map((place) => ({
+                    step: 'incomplete',
+                    note:
+                      asked.length === 1
+                        ? 'The business asked Vardenia to write its listing description.'
+                        : `The business asked Vardenia to write its description for issue ${place.issue}, listing ${place.listingNumber}.`,
+                  })),
+                },
+              }),
+            },
           })
           const id = listing.id as number
 
@@ -714,6 +866,19 @@ export async function startPlaceSubmission(args: {
             overrideAccess: true,
             context: { skipAutoTranslate: true, skipQrGeneration: true },
           })
+
+          // Every place, in the form's order, in the same transaction: a
+          // number another form took meanwhile is refused by the unique index
+          // on (issue, number) and rolls the whole start back.
+          for (const [i, place] of checked.entries()) {
+            await payload.create({
+              collection: 'magazine-places',
+              data: placeData(place, id, i + 1),
+              depth: 0,
+              req,
+              overrideAccess: true,
+            } as never)
+          }
 
           await payload.create({
             collection: 'place-upload-sessions',

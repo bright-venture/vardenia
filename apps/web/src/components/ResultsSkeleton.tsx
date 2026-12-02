@@ -25,7 +25,7 @@ export function ResultsSkeleton({ kind = 'directory' }: { kind?: 'directory' | '
             data-results-kind={kind}
             className={
               directory
-                ? 'mt-10 grid grid-cols-2 gap-x-5 gap-y-10 xl:grid-cols-3 xl:gap-x-8'
+                ? 'mt-10 grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3 xl:gap-x-8'
                 : 'mt-10 grid gap-[45px] sm:grid-cols-2 min-[701px]:gap-x-[50px] min-[701px]:gap-y-[65px]'
             }
           >

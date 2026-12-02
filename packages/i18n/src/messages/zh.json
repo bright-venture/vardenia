@@ -5,6 +5,7 @@
     "description": "黎巴嫩高端旅游与生活方式指南：酒店、餐厅、体验与隐秘村庄，皆经精选与核实。"
   },
   "nav": {
+    "homepage": "首页",
     "discover": "探索",
     "directory": "名录",
     "magazine": "杂志",
@@ -29,6 +30,9 @@
     "business": "商户",
     "businessMenuTitle": "与 Vardenia 一起成长。",
     "businessMenuBody": "在印刷版和网站上向读者介绍您的商户，并接受预订。",
+    "beInMagazine": "加入杂志",
+    "beInMagazineNote": "在印刷版杂志中预订版面",
+    "moreInfo": "了解更多",
     "language": "语言",
     "magazinePlacesNote": "在印刷版杂志中预订位置",
     "applyMagazine": "申请登上杂志"
@@ -138,7 +142,9 @@
       "experiences": "跟随当地向导走上山间步道，探访历史遗迹和文化节庆，了解黎巴嫩的自然与文化遗产。",
       "weddings": "无论是浪漫的海滨婚礼，还是优雅的山间聚会，专业活动策划师都能帮您实现庆典构想。",
       "lifestyle": "购物街、商场与健身房，留给旅途之间的日子：早晨的一堂课、午后的闲逛，按城市自己的节奏生活。",
-      "getting-around": "通过租车、机场接送或私人司机服务，按自己的节奏探索黎巴嫩的滨海道路和蜿蜒山路。"
+      "getting-around": "通过租车、机场接送或私人司机服务，按自己的节奏探索黎巴嫩的滨海道路和蜿蜒山路。",
+      "services": "在黎巴嫩停留或出游时的实用帮助，从日常所需到个人服务。",
+      "other": "值得了解、但不属于其他栏目的地点。"
     }
   },
   "booking": {
@@ -206,6 +212,10 @@
     "password": "密码",
     "passwordHint": "至少 10 个字符。长度比标点更重要。",
     "signInSubtitle": "查看您的预订和已收藏的地点。",
+    "audienceLabel": "登录身份",
+    "audienceCustomer": "顾客",
+    "audienceBusiness": "商家",
+    "skip": "暂时跳过",
     "signUpSubtitle": "预订餐位或客房，把所有预订集中在一处。",
     "signUpPaused": "即将上线",
     "strengthLabel": "密码强度",
@@ -484,6 +494,10 @@
     "clearFilters": "清除筛选"
   },
   "magazine": {
+    "frontCover": "封面",
+    "backCover": "封底",
+    "pagesLabel": "页码",
+    "sneakPeek": "本期预览",
     "title": "杂志",
     "discoverLebanon": "探索黎巴嫩",
     "articles": "文章",
@@ -818,6 +832,7 @@
     "receiptLink": "添加您的收据"
   },
   "rooms": {
+    "optionsTitle": "房型选择",
     "heading": "选择客房",
     "checkIn": "入住",
     "guests": "客人",
@@ -1006,6 +1021,33 @@
     "error": "发送失败，请检查表单后重试。",
     "tooMany": "短时间内消息过多，请几分钟后再试。"
   },
+  "businessTerms": {
+    "title": "商家刊登条款",
+    "authority": {
+      "heading": "申请资格",
+      "body": "您须为商家所有者或已获其授权。请准确填写每个营业地点的信息，仅将属于同一商家的其他地点列为分店。Vardenia 审核申请后才会确认刊登。"
+    },
+    "contacts": {
+      "heading": "面向读者的联系方式",
+      "body": "请填写可供读者使用的电话和联系方式。我们使用单独填写的所有者联系方式处理申请、付款和确认事宜。"
+    },
+    "materials": {
+      "heading": "照片、标志和文字",
+      "body": "您保留对所交材料享有的权利，并授权 Vardenia 编辑、裁切和复制这些材料，用于双方约定的纸质及线上刊登。上传前请取得摄影师、其他权利人及相关人士的必要许可。"
+    },
+    "proof": {
+      "heading": "付印前核对",
+      "body": "请核对名称、分店信息、公开联系方式和图片。预览展示的是拟用版式。如果简介由 Vardenia 撰写，我们会在付印前发给您书面确认。请及时告知需要更正的内容。已印出的刊物无法修改。"
+    },
+    "payment": {
+      "heading": "价格、付款和续期",
+      "body": "请在最后一步核对期刊、版位大小、价格、期限及付款日期。预付款按所示条件保留所选版位。若 Vardenia 拒绝申请，将退还预付款。若申请获准，余款须按所示期限支付。首年线上刊登期满后，由您决定是否续期。"
+    },
+    "changes": {
+      "heading": "变更与咨询",
+      "body": "如需更正、取消或更换期刊，请联系 Vardenia 并注明商家名称和版位信息。与商家另行订立的书面协议继续适用。"
+    }
+  },
   "magazinePlaces": {
     "title": "您在杂志中的位置",
     "intro": "浏览杂志，为您的商家申请一个位置。",
@@ -1018,6 +1060,13 @@
       "previewChoosePage": "Pick a page number to see your place on the page.",
       "previewSpread": "The two pages of the spread",
       "previewButton": "See my page",
+      "back": "返回",
+      "submitRequest": "提交申请",
+      "reviewTitle": "核对您的回答",
+      "edit": "修改",
+      "layoutUnavailable": "不可用",
+      "placeFullShort": "已满",
+      "placeNotOpen": "不在本期",
       "templateLegend": "Page layout",
       "templateA": "Hero",
       "templateAHint": "A large photo above the text",
@@ -1030,6 +1079,7 @@
       "tagline": "Short line",
       "taglineHint": "One sentence shown under the name.",
       "description": "Description",
+      "requestDescription": "请 Vardenia 为我的商家撰写简介",
       "descriptionHint": "Plain text. What makes your place worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",
@@ -1061,6 +1111,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "印在您的页面上，方便读者致电或预订。通常是商家电话。",
+      "ownerPhoneHint": "仅供 Vardenia 团队使用，不会印出。",
+      "phoneCountry": "国家/地区",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1119,7 +1172,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "此号码已在您的版位中。"
     },
     "upload": {
       "title": "Send your photos",
@@ -1147,6 +1201,7 @@
       "qrInstruction": "Scan with your phone to add your logo and main photo",
       "qrAlt": "QR code. Scan it with your phone to open the page where you add your logo and main photo.",
       "cantScan": "Can't scan?",
+      "usePhone": "改用手机",
       "cantScanHint": "Open this link on your phone:",
       "logoRow": "Logo",
       "heroRow": "Main photo",
@@ -1169,10 +1224,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "我接受商家刊登条款以及上方列明的价格和付款条件。",
       "submit": "Submit",
+      "acceptLead": "我接受",
+      "agreementLink": "条款与协议",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",
@@ -1182,6 +1239,35 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "您的版位（{count}）",
+      "description": "此版位的介绍（印在杂志上）",
+      "descriptionHint": "与此版位一起印刷，位于您的商家名称下方。",
+      "sameAsFirst": "与我的第一个版位相同",
+      "add": "添加此版位",
+      "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再选择下一个。",
+      "full": "一份表格最多可包含 {max} 个版位。",
+      "line": "{issue} · {place} · {layout} · 第 {n} 号",
+      "noDescription": "此版位暂无介绍。",
+      "remove": "移除",
+      "removeLabel": "移除第 {n} 个版位",
+      "total": "{count} 个版位合计：每年 {amount}",
+      "together": "您的所有版位使用同一个参考号一起付款。",
+      "refused": "第 {n} 个版位刚被预订，已从您的列表中移除。请另选一个。",
+      "refusedNoRange": "第 {n} 个版位在本期已不再开放，已从您的列表中移除。"
+    },
+    "sales": {
+      "intro": "选择一个版面，填写您的信息，然后添加业主资料。",
+      "steps": {
+        "placement": "版位",
+        "listing": "信息",
+        "contact": "联系与照片",
+        "payment": "条款与付款"
+      },
+      "previewTitle": "页面预览",
+      "coverAlt": "All Lebanon 杂志封面",
+      "coverHint": "选择尺寸和可用页面，即可在此查看您的信息。"
     }
   },
   "partnerDetails": {

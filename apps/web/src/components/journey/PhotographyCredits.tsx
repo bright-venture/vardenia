@@ -62,7 +62,7 @@ export async function PhotographyCredits({
               {thumbnails && locale === 'en' && place && (
                 <picture hidden className="vd-credit-thumb">
                   <source
-                    media="(min-width: 1051px)"
+                    media="(min-width: 701px)"
                     srcSet={`/journey/${place.image.replace('.webp', '-m.webp')}`}
                   />
                   <img alt="" width={128} height={90} loading="lazy" />

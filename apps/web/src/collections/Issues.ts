@@ -4,6 +4,7 @@ import {
   type CollectionBeforeValidateHook,
   type CollectionConfig,
   type PayloadRequest,
+  type Where,
 } from 'payload'
 import { anyone, isAdmin, isStaff, isStaffFieldLevel } from '../access/index'
 import {
@@ -163,20 +164,37 @@ const defaultLookups: IssueLookups = {
       overrideAccess: true,
       req,
     })
+    // And the places the form reserved (1 December 2026), in magazine-places.
+    const places = await req.payload.find({
+      collection: 'magazine-places',
+      where: { and: [{ issue: { equals: issueId } }, { listingNumber: { exists: true } }] },
+      select: { pageLayout: true },
+      limit: 0,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    } as never)
     const held: Record<string, number> = {}
-    for (const doc of found.docs as unknown as { pageLayout?: unknown }[]) {
+    for (const doc of [...found.docs, ...places.docs] as unknown as { pageLayout?: unknown }[]) {
       if (isPageLayout(doc.pageLayout)) held[doc.pageLayout] = (held[doc.pageLayout] ?? 0) + 1
     }
     return held
   },
   heldCount: async (issueId, req) => {
-    const { totalDocs } = await req.payload.count({
-      collection: 'businesses',
-      where: { and: [{ issue: { equals: issueId } }, { listingNumber: { exists: true } }] },
-      overrideAccess: true,
-      req,
-    })
-    return totalDocs
+    const where: Where = {
+      and: [{ issue: { equals: issueId } }, { listingNumber: { exists: true } }],
+    }
+    const [own, places] = await Promise.all([
+      req.payload.count({ collection: 'businesses', where, overrideAccess: true, req }),
+      req.payload.count({
+        collection: 'magazine-places',
+        where,
+        overrideAccess: true,
+        req,
+      } as never),
+    ])
+    return own.totalDocs + places.totalDocs
   },
   templatePages: async (templateId, req) => {
     const template = await req.payload.findByID({

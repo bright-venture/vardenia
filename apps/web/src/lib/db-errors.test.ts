@@ -45,3 +45,27 @@ describe('uniqueViolation', () => {
     expect(uniqueViolation(payloadRefusal('business_id, period'))).toBe('business_id, period')
   })
 })
+
+describe('a Payload refusal in a production build', () => {
+  // The production build shortens class names, and Payload names the error
+  // after its class, so on staging and the live site it arrives as "o"
+  // (Sentry JAVASCRIPT-NEXTJS-B, 1 December 2026).
+  it('is recognised by its content, whatever its name', () => {
+    const minified = Object.assign(new Error('The following field is invalid: slug'), {
+      name: 'o',
+      data: {
+        errors: [{ message: 'Value must be unique', path: 'slug', tableName: 'businesses' }],
+      },
+    })
+    expect(uniqueViolation(minified)).toBe('slug')
+    expect(isUniqueViolation(minified)).toBe(true)
+  })
+
+  it('still ignores a field validation error, which carries no table', () => {
+    const field = Object.assign(new Error('The following field is invalid: name'), {
+      name: 'o',
+      data: { errors: [{ message: 'Required', path: 'name' }] },
+    })
+    expect(uniqueViolation(field)).toBeNull()
+  })
+})

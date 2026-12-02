@@ -91,18 +91,8 @@
  * as before.
  */
 @media (min-width: 900px) {
-  .vd-header nav.vd-desktop-nav summary {
+  .vd-header nav.vd-desktop-nav :is(summary, .vd-nav-home) {
     white-space: nowrap;
-  }
-}
-/*
- * The Business menu needs the width of a laptop: below it the four titles push
- * the logo off centre in French and Spanish. Its pages stay in the footer's For
- * business column, and the phone menu has its own fold.
- */
-@media (max-width: 1199px) {
-  .vd-header .vd-nav-business {
-    display: none;
   }
 }
 /*
@@ -113,7 +103,7 @@
  * tablets keep their own header. In Arabic and Urdu the grid mirrors, so the
  * wordmark sits on the right.
  */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   .vd-header .vd-brand {
     grid-column: 1;
     justify-self: start;
@@ -182,7 +172,7 @@
   gap: 14px;
   min-height: 48px;
   padding: 14px 24px;
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   background: var(--vd-ink);
   color: var(--vd-paper);
   font-size: 15px;
@@ -206,10 +196,10 @@
   color: var(--vd-ink);
 }
 .vd-button-paper {
-  border-radius: 0;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
 }
 .vd-public .vd-ui-button {
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   min-height: 46px;
   font-size: 14px;
 }
@@ -409,7 +399,9 @@
   mask-size: 100% 260%;
   mask-position: 50% 40%;
 }
-.vd-listing > header > div:last-child {
+/* The content sits inside a display:contents wrapper since 29 Nov 2026 (see
+   the split header for bookable listings). */
+.vd-listing > header > .contents > div:last-child {
   padding-bottom: 100px;
 }
 .vd-listing > header h1 {
@@ -506,12 +498,16 @@
   align-items: flex-start;
   text-align: start;
 }
+.vd-auth[data-entry='sign-in'] .vd-auth-heading {
+  align-items: center;
+  text-align: center;
+}
 .vd-auth-card input:not([type='checkbox']) {
   min-height: 48px;
-  border-radius: 0;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
 }
 .vd-auth-card button[type='submit'] {
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   min-height: 48px;
 }
 .vd-public input,
@@ -526,7 +522,8 @@
   margin-top: 50px;
   background: var(--vd-ink);
   color: var(--vd-paper);
-  padding: 100px var(--vd-gutter) 35px;
+  /* Was 100px on top; the footer was far too tall (designer, 29 Nov 2026). */
+  padding: 56px var(--vd-gutter) 35px;
   overflow: hidden;
 }
 .vd-footer-top {
@@ -555,15 +552,25 @@
 }
 .vd-footer .vd-footer-links {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 2fr repeat(3, 1fr);
   gap: 35px;
 }
 .vd-footer .vd-footer-links li {
-  margin-top: 12px;
+  margin-top: 8px;
+}
+/* Discover's links in two columns, so it is no taller than the others. */
+.vd-footer .vd-footer-links > .vd-footer-column:first-child > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  column-gap: 40px;
+}
+.vd-footer .vd-footer-links > .vd-footer-column:first-child > ul > li {
+  margin-top: 8px;
 }
 .vd-footer-word {
   font-family: var(--font-display);
-  font-size: 17.3vw;
+  /* Was 17.3vw, edge to edge. Made much smaller on 29 Nov 2026 (designer). */
+  font-size: clamp(40px, 5.5vw, 80px);
   letter-spacing: -0.05em;
   line-height: 0.9;
   text-transform: uppercase;
@@ -597,15 +604,50 @@
   .vd-header-tools {
     gap: 10px;
   }
-  .vd-header-tools .vd-account-link {
-    display: none;
-  }
   .vd-header nav.vd-desktop-nav {
     gap: 2px;
   }
   .vd-auth-card {
     padding: 45px 10%;
   }
+}
+/* Tablets keep all four menus and the account action within reach. */
+@media (min-width: 701px) and (max-width: 1199px) {
+  .vd-header-inner {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    padding-inline: clamp(12px, 2vw, 24px);
+  }
+  .vd-header .vd-brand {
+    grid-column: 1;
+    justify-self: start;
+    font-size: clamp(21px, 2.5vw, 29px);
+  }
+  .vd-header nav.vd-desktop-nav {
+    grid-column: 2;
+    justify-content: center;
+    gap: 0;
+  }
+  .vd-header .vd-desktop-nav > details > summary { padding-inline: 6px; }
+  .vd-header .vd-header-tools { gap: 6px; }
+  .vd-header .vd-account-link a:first-child {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 701px) and (max-width: 899px) {
+  .vd-header-inner {
+    height: auto;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    row-gap: 0;
+    padding-block-start: 4px;
+  }
+  .vd-header .vd-header-tools { grid-column: 2; min-height: 44px; }
+  .vd-header nav.vd-desktop-nav { grid-column: 1 / -1; grid-row: 2; }
+  .vd-header .vd-desktop-nav > details > summary { min-height: 44px; }
 }
 @media (max-width: 700px) {
   .vd-public {
@@ -771,7 +813,7 @@
     font-size: 36px;
   }
   .vd-footer {
-    padding: 80px 24px 30px;
+    padding: 48px 24px 30px;
     margin-top: 35px;
   }
   .vd-footer-top {
@@ -786,11 +828,12 @@
   }
   .vd-footer .vd-footer-links {
     grid-template-columns: 1fr 1fr;
-    gap: 35px 25px;
+    gap: 28px 25px;
   }
+  .vd-footer .vd-footer-links > .vd-footer-column:first-child { grid-column: 1 / -1; }
   .vd-footer-word {
-    font-size: 17vw;
-    margin: 60px 0 35px;
+    font-size: 11vw;
+    margin: 40px 0 24px;
   }
   .vd-footer-bottom {
     display: block;
@@ -812,7 +855,7 @@
 }
 .vd-filter-chip {
   border: 0 !important;
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   background: #eee9df;
   min-height: 44px;
   font-size: 14px !important;
@@ -1001,3 +1044,344 @@
   vertical-align: middle;
   white-space: nowrap;
 }
+
+/* House corner, everywhere on the public site (designer, 29 Nov 2026): every
+   field, panel and boxed notice gets the same 6px. Photos keep their own
+   radius; QR codes, magazine pages and stamps stay as they are. */
+.vd-public :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
+    select,
+    textarea
+  ) {
+  border-radius: 6px;
+}
+.vd-public :is(
+    .vd-booking-panel,
+    .vd-task-page,
+    .vd-issue-regions a,
+    .vd-lang-panel,
+    .vd-filter-dialog,
+    .vd-weddings-empty,
+    section[aria-labelledby='closed-dates']
+  ) {
+  border-radius: 6px;
+}
+
+/* Bookable listing: photo left, name + facts + booking right (designer,
+   29 Nov 2026). Ink on paper instead of ivory on navy. */
+.vd-listing > header[data-split] { min-height: 0; }
+.vd-listing > header[data-split]::after { display: none; }
+.vd-listing > header[data-split] > div:last-child { padding-bottom: 56px; }
+.vd-listing > header[data-split] .vd-listing-top-photo { border-radius: 6px; }
+.vd-listing > header[data-split] h1 {
+  max-width: none;
+  font-size: clamp(36px, 4vw, 60px);
+}
+.vd-listing > header[data-split] :is(.text-surface-base, [class*='text-cedar-100']) {
+  color: var(--vd-ink);
+}
+.vd-listing > header[data-split] [class*='text-cedar-100'] { opacity: 0.75; }
+.vd-listing > header[data-split] .vd-listing-top-copy .text-gold-300 { color: theme('colors.gold.700'); }
+@media (max-width: 1023px) {
+  .vd-listing > header[data-split] .vd-listing-top-photo { aspect-ratio: 4 / 3; }
+}
+
+/* Moved here from approved-home.css (29 Nov 2026) so the magazine page can
+   use the same booklet. */
+/* "Stories, to keep": a magazine you can page through (MagazineSpread.tsx).
+   Placeholder pages until the real artwork is added. */
+.vd-flipbook { margin: 0; }
+.vd-flip-stage { position: relative; aspect-ratio: 1.41; perspective: 2200px; }
+.vd-flip-book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--vd-ease);
+}
+/* Closed on a cover: slide the book so the single page sits in the middle. */
+.vd-flip-stage[data-state='front'] .vd-flip-book { transform: translateX(-25%); }
+.vd-flip-stage[data-state='back'] .vd-flip-book { transform: translateX(25%); }
+.vd-flip-leaf {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--vd-ease);
+  cursor: pointer;
+}
+.vd-flip-leaf[data-turned] { transform: rotateY(-180deg); }
+.vd-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow: 0 14px 24px rgb(0 0 0 / 0.25);
+}
+.vd-flip-front { border-radius: 0 6px 6px 0; }
+.vd-flip-back { transform: rotateY(180deg); border-radius: 6px 0 0 6px; }
+/* Soft shadow along the spine. */
+.vd-flip-front::after,
+.vd-flip-back::after {
+  position: absolute;
+  inset-block: 0;
+  width: 12%;
+  content: '';
+  pointer-events: none;
+}
+.vd-flip-front::after { left: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent); }
+.vd-flip-back::after { right: 0; background: linear-gradient(270deg, rgb(0 0 0 / 0.16), transparent); }
+.vd-flip-page { width: 100%; height: 100%; background: #f5f1e9; }
+.vd-flip-page img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vd-flip-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--vd-ink);
+  border: 1px dashed color-mix(in srgb, var(--vd-ink) 25%, transparent);
+}
+.vd-flip-placeholder[data-cover] { background: var(--vd-paper); }
+.vd-flip-mark { font-size: clamp(18px, 2vw, 28px); letter-spacing: 0.08em; text-transform: uppercase; }
+.vd-flip-label { font-size: 14px; }
+.vd-flip-note {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+.vd-flip-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 28px;
+  color: var(--vd-paper);
+}
+.vd-flip-controls p { min-width: 10ch; margin: 0; font-size: 14px; text-align: center; }
+.vd-flip-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
+  border: 1px solid color-mix(in srgb, var(--vd-paper) 45%, transparent);
+  color: var(--vd-paper);
+}
+.vd-flip-controls button:disabled { opacity: 0.35; cursor: default; }
+.vd-flip-controls button:focus-visible { outline: 2px solid var(--vd-gold, currentColor); outline-offset: 3px; }
+.vd-flip-caption { margin-top: 12px; text-align: center; color: var(--vd-paper); font-size: 16px; }
+.vd-flip-caption a { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .vd-flip-book,
+  .vd-flip-leaf { transition: none; }
+}
+
+
+/* Listing top, round 8 (designer, 29 Nov 2026): a shorter photograph that
+   pages through the hero and gallery, so the booking shows without a scroll. */
+.vd-listing > header[data-split] .vd-listing-top-photo {
+  aspect-ratio: 4 / 3;
+  max-height: min(62vh, 560px);
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .vd-listing > header[data-split] .vd-listing-top-photo { position: sticky; top: 96px; }
+  .vd-listing > header[data-split] h1 { font-size: clamp(32px, 3.2vw, 48px); }
+}
+.vd-listing > header[data-split] .vd-coordinates,
+.vd-listing > header[data-split] .vd-coordinates * { color: var(--vd-ink); }
+
+.vd-listing-carousel { position: absolute; inset: 0; }
+.vd-listing-carousel-strip {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.vd-listing-carousel-strip::-webkit-scrollbar { display: none; }
+.vd-listing-carousel-slide {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+}
+.vd-listing-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: rgb(250 248 243 / 0.92);
+  color: theme('colors.ink.900');
+  transition: background-color 150ms;
+}
+.vd-listing-carousel-arrow:hover { background: theme('colors.surface.base'); }
+.vd-listing-carousel-arrow:focus-visible { outline: 2px solid theme('colors.gold.300'); outline-offset: 2px; }
+.vd-listing-carousel-arrow[data-side='start'] { inset-inline-start: 12px; }
+.vd-listing-carousel-arrow[data-side='end'] { inset-inline-end: 12px; }
+.vd-listing-carousel-dots {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.vd-listing-carousel-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(250 248 243 / 0.55);
+}
+.vd-listing-carousel-dots span[data-on] { background: theme('colors.surface.base'); }
+@media (prefers-reduced-motion: reduce) {
+  .vd-listing-carousel-strip { scroll-behavior: auto; }
+}
+
+/* Playfair is never small (designer, 29 Nov 2026). A heading or display-face
+   element set at 20px or under reads in DM Sans instead, everywhere. */
+.vd-public
+  :is(h1, h2, h3, h4, .font-display):is(
+    .text-xs, .text-sm, .text-base, .text-lg, .text-xl,
+    .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\], .text-\[14px\],
+    .text-\[15px\], .text-\[16px\], .text-\[17px\], .text-\[18px\], .text-\[20px\]
+  ) {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+/* Request a place, step by step (designer, 29 Nov 2026). */
+
+/* `hidden` must win over the flex/grid utilities on the sections, or every
+   step shows at once. */
+[data-place-form] [hidden] { display: none !important; }
+
+.vd-place-stepper { display: flex; flex-direction: column; gap: 16px; margin-block: 8px 24px; }
+.vd-place-stepper ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vd-place-stepper li { position: relative; }
+/* The line between two marks. */
+.vd-place-stepper li + li::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  inset-inline: calc(-50% + 26px) calc(50% + 26px);
+  height: 1px;
+  background: theme('colors.ink.100');
+}
+.vd-place-stepper li[data-state='done'] + li::before,
+.vd-place-stepper li[data-state='current']::before { background: theme('colors.cedar.900'); }
+.vd-place-stepper button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  color: theme('colors.ink.500');
+  text-align: center;
+}
+.vd-place-stepper button:disabled { cursor: default; }
+.vd-place-stepper button:focus-visible { outline: 2px solid theme('colors.gold.300'); outline-offset: 4px; border-radius: 6px; }
+.vd-place-stepper-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid theme('colors.ink.100');
+  border-radius: 6px;
+  background: theme('colors.surface.base');
+  font-size: 14px;
+  font-weight: 600;
+}
+.vd-place-stepper li[data-state='done'] .vd-place-stepper-mark,
+.vd-place-stepper li[data-state='current'] .vd-place-stepper-mark {
+  border-color: theme('colors.cedar.900');
+  background: theme('colors.cedar.900');
+  color: theme('colors.surface.base');
+}
+.vd-place-stepper li[data-state='current'] button { color: theme('colors.ink.900'); }
+.vd-place-stepper-label { font-size: 13px; line-height: 1.3; }
+.vd-place-stepper > p { margin: 0; color: theme('colors.ink.900'); font-size: 14px; font-weight: 600; }
+/* On a phone the labels would crowd: only the current one shows. */
+@media (max-width: 700px) {
+  .vd-place-stepper li:not([data-state='current']) .vd-place-stepper-label { display: none; }
+  .vd-place-stepper li[data-state='current'] .vd-place-stepper-label {
+    position: absolute;
+    top: 46px;
+    white-space: nowrap;
+  }
+  .vd-place-stepper { margin-block-end: 40px; }
+}
+
+/* Each section: its title, then the short answers two to a row; long answers
+   (descriptions, choices, the page picker) take the whole row. */
+[data-place-form] fieldset[data-part] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+}
+[data-place-form] fieldset[data-part] > * { grid-column: 1 / -1; }
+[data-place-form] fieldset[data-part] > div:has(> :is(input:not([type='radio'], [type='checkbox']), select)):not(:has(textarea, [role='radiogroup'])) {
+  grid-column: auto;
+}
+[data-place-form] fieldset[data-part] > legend {
+  margin-block-end: 8px;
+  padding-block-end: 16px;
+  border-block-end: 1px solid theme('colors.ink.100');
+  width: 100%;
+}
+@media (max-width: 640px) {
+  [data-place-form] fieldset[data-part] { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Business menu (29 Nov 2026): one item, as wide as one column of the other
+   menus, beside the title rather than under it, so there is no empty half. */
+@media (min-width: 701px) {
+  .vd-header .vd-discovery-menu[data-count='1'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px;
+  }
+  .vd-header .vd-discovery-menu[data-count='1'] > .vd-discovery-heading { margin: 0; }
+}
+.vd-header .vd-discovery-menu[data-count='1'] ul { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* Sign in: customers or businesses (29 Nov 2026). */
+.vd-auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-block-end: 32px;
+  border: 1px solid theme('colors.ink.100');
+  border-radius: 6px;
+}
+.vd-auth-switch a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 6px;
+  color: theme('colors.ink.700');
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.vd-auth-switch a:hover { color: theme('colors.ink.900'); background: theme('colors.surface.raised'); }
+.vd-auth-switch a[aria-current='page'] { background: theme('colors.cedar.900'); color: theme('colors.surface.base'); }
+.vd-auth-switch a:focus-visible { outline: 2px solid theme('colors.gold.300'); outline-offset: 2px; }

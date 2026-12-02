@@ -16,6 +16,7 @@ import {
   PAYMENT_EVENTS,
   emailLocaleFor,
   notifyAfterChange,
+  refundMethod,
   resendPaymentEmail,
   sendPaymentEmail,
   type PaymentEvent,
@@ -132,6 +133,13 @@ const STATE: Record<PaymentEvent, () => Row> = {
       DOWN,
       { ...DOWN, id: 'b1', type: 'balance' },
     ]),
+  E11: () =>
+    business(
+      'rejected',
+      { listingNumber: null, submission: { rejectionKind: 'not_accepted', rejectionReason: 'x' } },
+      { stage: 'refunded' },
+      [DOWN, { ...DOWN, id: 'r1', type: 'refund' }],
+    ),
 }
 
 /** The events sent once, each with its marker (E9 and E10 go out every time). */
@@ -167,6 +175,7 @@ describe('sendPaymentEmail', () => {
       'E8',
       'E9',
       'E10',
+      'E11',
     ])
     expect(new Set(ONCE.map((e) => EMAIL_MARKERS[e])).size).toBe(9)
     // Deadline extended has no marker: each extension gives a new date.
@@ -458,7 +467,7 @@ describe('the engine asks for its emails after the change', () => {
   })
 })
 
-describe('resendPaymentEmail (E1, E3)', () => {
+describe('resendPaymentEmail (the email of each step)', () => {
   const resend = (user: unknown, body: Row) =>
     resendPaymentEmail({ payload: f.payload, user, now: NOW, ...body } as never)
 
@@ -475,15 +484,72 @@ describe('resendPaymentEmail (E1, E3)', () => {
     expect(await resend(admin, { businessId: 7, event: 'E1' })).toEqual({ ok: true })
   })
 
-  it('only E1 and E3, and a real business id', async () => {
+  it('only a known email, and a real business id', async () => {
     world(STATE.E1())
-    for (const event of ['E2', 'E8', 'e1', '', undefined, 1]) {
+    for (const event of ['E1c', 'E4', 'E9', 'e1', '', undefined, 1]) {
       expect(await resend(staff, { businessId: 7, event })).toMatchObject({
         status: 400,
         code: 'bad-input',
       })
     }
     expect(await resend(staff, { businessId: 'x', event: 'E1' })).toMatchObject({ status: 400 })
+    expect(f.emails).toHaveLength(0)
+  })
+
+  // The email of each step can be sent again (1 December 2026).
+  it.each([
+    ['E1', 'pay the downpayment'],
+    ['E2', 'we received your downpayment'],
+    ['E3', 'accepted: pay the rest'],
+    ['E3paid', 'accepted, nothing more to pay'],
+    ['E5', 'not accepted, the downpayment is returned'],
+    ['E6', 'did not pay the rest, the application has ended'],
+    ['E7', 'the time to pay the downpayment is over'],
+    ['E8', 'your place is published'],
+    ['E10', 'payment received, fully paid'],
+    ['E11', 'we returned your downpayment'],
+  ] as const)(
+    'resends %s in its own step, to the owner only, with a history line',
+    async (event, words) => {
+      world(STATE[event]())
+      const status = sub().status
+      expect(await resend(staff, { businessId: 7, event })).toEqual({ ok: true })
+      expect(ownerMails()).toHaveLength(1)
+      expect(f.emails.filter((e) => e.to === 'team@example.com')).toHaveLength(0)
+      expect(sub().status).toBe(status)
+      expect(sub().history).toMatchObject([
+        { step: 'email_resent', by: 2, note: `Email resent: ${words} (${event})` },
+      ])
+    },
+  )
+
+  it('resends the plain rejection of a form turned down before anything was paid', async () => {
+    world(
+      business('rejected', {
+        listingNumber: null,
+        submission: {
+          rejectionKind: 'not_accepted',
+          rejectionReason: 'Outside our area',
+          rejectionReasonShared: true,
+        },
+      }),
+    )
+    expect(await resend(staff, { businessId: 7, event: 'R' })).toEqual({ ok: true })
+    expect(ownerMails()).toHaveLength(1)
+    expect(ownerMails()[0]!.text).toContain('Outside our area')
+    expect(sub().history).toMatchObject([
+      { step: 'email_resent', by: 2, note: 'Email resent: not accepted (R)' },
+    ])
+  })
+
+  it("refuses an email that is not the one of the form's step now", async () => {
+    world(STATE.E3())
+    for (const event of ['E1', 'E2', 'E8', 'R']) {
+      expect(await resend(staff, { businessId: 7, event })).toMatchObject({
+        status: 409,
+        code: 'wrong-state',
+      })
+    }
     expect(f.emails).toHaveLength(0)
   })
 
@@ -495,7 +561,7 @@ describe('resendPaymentEmail (E1, E3)', () => {
     expect(sub().status).toBe('accepted')
     expect(sub().payment.stage).toBe('downpayment_paid')
     expect(sub().history).toMatchObject([
-      { step: 'email_resent', by: 2, note: 'Email resent: pay the rest (E3)' },
+      { step: 'email_resent', by: 2, note: 'Email resent: accepted: pay the rest (E3)' },
     ])
   })
 
@@ -579,5 +645,17 @@ describe('finish: the owner gets ONE email (E1), the team its alert', () => {
     // A replay of the finish sends nothing more.
     await finishPlaceSubmission({ payload: f.payload, token: TOKEN, acceptedTerms: true, now: NOW })
     expect(f.emails).toHaveLength(2)
+  })
+})
+
+describe('refundMethod: a refund goes back the way the downpayment came in', () => {
+  it('reads the recorded downpayment, not the form choice', () => {
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'whish' }])).toBe('whish')
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'cash' }])).toBe('cash')
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'desk' }])).toBe('cash')
+    expect(
+      refundMethod([{ type: 'downpayment', amount: 500, method: 'whish', voided: true }]),
+    ).toBeNull()
+    expect(refundMethod([])).toBeNull()
   })
 })

@@ -90,10 +90,11 @@
 .vd-hero-bridge {
   position: absolute;
   inset: 25% var(--vd-gutter) auto;
+  /* Designer, 29 Nov 2026: copy stacked under the heading, not beside it. */
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8vw;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
   opacity: var(--vd-bridge-in);
   transform: translateY(calc(35px * (1 - var(--vd-bridge-in))));
 }
@@ -514,7 +515,7 @@
   font-size: 14px;
   padding: 12px 18px;
   background: #111d2d7d;
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   min-height: 44px;
 }
 .vd-feelings > button[aria-pressed='true'] {
@@ -653,7 +654,7 @@
   background: var(--vd-paper);
   color: var(--vd-ink);
   font-size: 23px;
-  border-radius: 50%;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
 }
 .vd-trip-panel {
   margin: 65px var(--vd-gutter) 0;
@@ -1714,7 +1715,7 @@ html[data-vd-motion='off'] .vd-destination-images img {
 .vd-postcard-controls button {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   background: var(--vd-ink);
   color: var(--vd-paper);
   font-size: 22px;
@@ -2016,25 +2017,25 @@ html[data-vd-motion='off'] .vd-destination-images img {
 :lang(ar) .vd-print-card {
   transform: rotate(calc(7deg - var(--vd-print-progress) * 5deg));
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-sticky {
     grid-template-columns: 1fr 1.05fr;
     gap: 28px;
     padding-block: 50px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-connection {
     min-height: auto;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-sticky {
     position: static;
     grid-template-columns: 1fr;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-stage {
     width: 620px;
     max-width: 100%;
@@ -2042,41 +2043,41 @@ html[data-vd-motion='off'] .vd-destination-images img {
     min-height: 540px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-copy {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px 40px;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-steps {
     grid-column: 1 / -1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-print-copy > p {
     margin-top: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid {
     grid-template-columns: 1.2fr 1fr;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid > :nth-child(3) {
     grid-column: 2;
     margin-top: 0;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid > :first-child {
     grid-row: span 2;
   }
 }
-@media (min-width: 701px) and (max-width: 1050px) {
+@media (min-width: 99999px) {
   .vd-home-place-grid .vd-listing-card .vd-plate {
     aspect-ratio: 1.4;
   }
@@ -2401,6 +2402,35 @@ html[data-vd-motion='off'] .vd-destination-images img {
 .vd-home .vd-detours .vd-section-heading h2 {
   text-transform: none;
   font-size: clamp(44px, 5.6vw, 84px);
+  /* One wide line on desktop, wrapping only when the screen runs out. */
+  max-width: none;
+  text-wrap: balance;
+}
+/* Designer, 29 Nov 2026: the intro sits right under the heading. */
+.vd-home .vd-detours .vd-section-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.vd-home .vd-detours .vd-section-heading p {
+  max-width: 52ch;
+  margin: 0;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+/* Arrows under the postcards, centred. */
+.vd-home .vd-detours-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  margin-top: 40px;
+  padding-inline: var(--vd-gutter);
+  text-align: center;
+}
+.vd-home .vd-detours-footer .vd-postcard-controls {
+  justify-content: center;
+  margin-top: 0;
 }
 .vd-print-keyboard .vd-print-phone,
 .vd-print-keyboard .vd-print-card {
@@ -2984,7 +3014,7 @@ html[data-vd-motion='off'] .vd-destination-images img {
   min-height: 44px;
   padding: 10px 22px;
   border: 1px solid rgb(17 29 45 / 0.22);
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   background: transparent;
   color: var(--vd-ink);
   font-size: 14px;
@@ -3128,7 +3158,7 @@ html[data-vd-motion='off'] .vd-destination-images img {
   min-height: 46px;
   padding: 10px 16px;
   border: 1px solid color-mix(in srgb, var(--vd-ink) 25%, transparent);
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
   font-size: 14px;
   text-decoration: none;
 }

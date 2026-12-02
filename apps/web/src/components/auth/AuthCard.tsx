@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { getTranslations } from 'next-intl/server'
+import { Link } from '../../i18n/routing'
 
-/** Shared photographic shell; existing forms own authentication and validation. */
-export function AuthCard({
+/** Shared sign-in shell; existing forms own authentication and validation. */
+export async function AuthCard({
   mode,
   icon: Icon,
   title,
@@ -20,13 +22,24 @@ export function AuthCard({
   eyebrow?: string
   children: ReactNode
 }) {
+  const t = await getTranslations('account')
+  const partner = Boolean(eyebrow)
   return (
     <main className="vd-auth" data-entry={mode} data-audience={eyebrow ? 'partner' : 'reader'}>
-      <aside className="vd-auth-image" aria-hidden>
-        <img src="/journey/byblos.webp" alt="" width="1600" height="1200" loading="lazy" />
-        <span>Vardenia</span>
-      </aside>
+      {/* No photograph (designer, 29 Nov 2026): the form alone, centred. */}
       <div className="vd-auth-card">
+        {/* Two doors, one page (designer, 29 Nov 2026): readers and business
+            owners each have their own sign-in, chosen here. */}
+        {mode === 'sign-in' ? (
+          <nav className="vd-auth-switch" aria-label={t('audienceLabel')}>
+            <Link href="/account/login" aria-current={partner ? undefined : 'page'}>
+              {t('audienceCustomer')}
+            </Link>
+            <Link href="/partner/login" aria-current={partner ? 'page' : undefined}>
+              {t('audienceBusiness')}
+            </Link>
+          </nav>
+        ) : null}
         <div className="vd-auth-heading flex flex-col items-center text-center">
           {/*
             The badge is square with a hairline, like every other bounded thing
@@ -36,7 +49,7 @@ export function AuthCard({
           */}
           <span
             aria-hidden
-            className="vd-auth-icon border-ink-100 bg-surface-base text-gold-700 grid size-14 place-items-center border"
+            className="vd-auth-icon border-ink-100 bg-surface-base text-gold-700 grid size-14 place-items-center rounded-md border"
           >
             <Icon className="size-6" strokeWidth={1.5} />
           </span>
@@ -55,6 +68,18 @@ export function AuthCard({
         </div>
 
         <div className="mt-8">{children}</div>
+
+        {/* A reader can always carry on without an account (29 Nov 2026). */}
+        {!partner && (mode === 'sign-in' || mode === 'sign-up') ? (
+          <p className="mt-6 text-center">
+            <Link
+              href="/"
+              className="text-ink-500 hover:text-ink-900 text-sm underline underline-offset-4"
+            >
+              {t('skip')}
+            </Link>
+          </p>
+        ) : null}
       </div>
     </main>
   )

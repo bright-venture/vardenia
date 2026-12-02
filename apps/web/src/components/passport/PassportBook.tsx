@@ -99,7 +99,7 @@ export async function PassportBook({
         </div>
       ) : null}
 
-      <ul className="border-ink-100 bg-surface-raised mt-6 grid grid-cols-1 gap-x-4 gap-y-10 border p-6 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:p-10">
+      <ul className="border-ink-100 bg-surface-raised mt-6 grid grid-cols-1 gap-x-4 gap-y-10 rounded-md border p-6 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:p-10">
         {passport.stamps.map((stamp) => {
           const where = placeLabel(stamp.place.governorate, stamp.place.city, locale)
           const name = stamp.place.slug ? (
@@ -168,7 +168,7 @@ export async function PassportBook({
                     type="submit"
                     name="answer"
                     value="came"
-                    className="bg-cedar-900 text-surface-base hover:bg-cedar-700 px-3 py-1.5 text-xs font-semibold transition-colors"
+                    className="bg-cedar-900 text-surface-base hover:bg-cedar-700 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
                   >
                     {t('confirmYes')}
                   </button>
@@ -176,7 +176,7 @@ export async function PassportBook({
                     type="submit"
                     name="answer"
                     value="did-not-come"
-                    className="border-ink-100 text-ink-900 hover:border-ink-300 border px-3 py-1.5 text-xs font-semibold transition-colors"
+                    className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors"
                   >
                     {t('confirmNo')}
                   </button>
@@ -211,7 +211,7 @@ export async function PassportBook({
           <li
             key={milestone.key}
             className={[
-              'border p-5',
+              'rounded-md border p-5',
               milestone.reached ? 'border-gold-300 bg-gold-100/40' : 'border-ink-100',
             ].join(' ')}
           >

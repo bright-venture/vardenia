@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { placeSubmissionSchema } from './place-submission'
+import {
+  DUPLICATE_PLACE_MESSAGE,
+  MAX_PLACES_PER_SUBMISSION,
+  placeSubmissionSchema,
+} from './place-submission'
 import { GOVERNORATES } from './regions'
 import { LISTING_GOVERNORATES } from './listing-numbers'
 import { SUBMITTABLE_KIND_SLUGS, categoryOfKind, submittableKindsByCategory } from './taxonomy'
@@ -65,8 +69,8 @@ describe('placeSubmissionSchema', () => {
       expect(placeSubmissionSchema.safeParse(without).success).toBe(false)
     })
 
-    it('offers the twelve magazine kinds, every one with a category', () => {
-      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(12)
+    it('offers the fourteen magazine kinds, every one with a category', () => {
+      expect(SUBMITTABLE_KIND_SLUGS).toHaveLength(14)
       for (const soon of ['guided-tours', 'activities']) {
         expect(SUBMITTABLE_KIND_SLUGS).toContain(soon)
       }
@@ -288,5 +292,65 @@ describe('placeSubmissionSchema', () => {
       expect(parse({ address: '  ' }).success).toBe(false)
       expect(parse({ instagram: 'ftp://x' }).success).toBe(false)
     })
+  })
+})
+
+/**
+ * More than one magazine place on one form (1 December 2026): the top-level
+ * fields are the first place, `morePlaces` the others.
+ */
+describe('placeSubmissionSchema: more places', () => {
+  const extra = {
+    issue: 2,
+    governorate: 'south-lebanon',
+    layout: 'half-page',
+    listingNumber: 30,
+    description: 'Our Saida branch',
+  }
+
+  it('reads a form without more places as one place', () => {
+    const r = parse()
+    expect(r.success && r.data.morePlaces).toEqual([])
+  })
+
+  it('keeps each extra place with its own description', () => {
+    const r = parse({ morePlaces: [extra, { ...extra, listingNumber: 31, description: '' }] })
+    expect(r.success).toBe(true)
+    if (!r.success) return
+    expect(r.data.morePlaces).toEqual([
+      { ...extra, city: undefined },
+      { ...extra, listingNumber: 31, city: undefined, description: undefined },
+    ])
+  })
+
+  it('refuses the same number of the same issue twice', () => {
+    const r = parse({ morePlaces: [{ ...extra, issue: 1, listingNumber: 12 }] })
+    expect(r.success).toBe(false)
+    if (r.success) return
+    expect(r.error.issues[0]).toMatchObject({
+      path: ['morePlaces', 0, 'listingNumber'],
+      message: DUPLICATE_PLACE_MESSAGE,
+    })
+    const twice = parse({ morePlaces: [extra, extra] })
+    expect(twice.success).toBe(false)
+  })
+
+  it('allows the same number in two different issues', () => {
+    expect(parse({ morePlaces: [{ ...extra, listingNumber: 12 }] }).success).toBe(true)
+  })
+
+  it(`caps a form at ${MAX_PLACES_PER_SUBMISSION} places`, () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...extra, listingNumber: 100 + i }))
+    expect(parse({ morePlaces: many(MAX_PLACES_PER_SUBMISSION - 1) }).success).toBe(true)
+    expect(parse({ morePlaces: many(MAX_PLACES_PER_SUBMISSION) }).success).toBe(false)
+  })
+
+  it('checks an extra place like the first: layout, number and city', () => {
+    expect(parse({ morePlaces: [{ ...extra, layout: 'poster' }] }).success).toBe(false)
+    expect(parse({ morePlaces: [{ ...extra, listingNumber: 0 }] }).success).toBe(false)
+    const city = parse({ morePlaces: [{ ...extra, city: 'beirut' }] })
+    expect(city.success).toBe(false)
+    if (!city.success) expect(city.error.issues[0]?.path).toEqual(['morePlaces', 0, 'city'])
   })
 })

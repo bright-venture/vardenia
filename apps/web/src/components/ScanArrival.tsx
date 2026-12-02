@@ -52,7 +52,7 @@ export function ScanArrival() {
       came out as a rule across the whole screen. `inline-flex` governs what is
       inside the element; it does not stop the parent stretching it.
     */
-    <p className="border-gold-300/50 bg-cedar-900/60 text-gold-300 mb-6 inline-flex w-fit items-center gap-2 border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] backdrop-blur">
+    <p className="border-gold-300/50 bg-cedar-900/60 text-gold-300 mb-6 inline-flex w-fit items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] backdrop-blur">
       <QrCode className="size-3.5" strokeWidth={1.75} aria-hidden />
       {t('scanArrival')}
     </p>

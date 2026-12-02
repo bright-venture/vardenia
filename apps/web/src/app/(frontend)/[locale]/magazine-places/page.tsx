@@ -1,19 +1,21 @@
+import { BUSINESS_GUIDE_HREF, businessGuide } from '../../../../lib/business-guide'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import styles from './magazine-places.module.css'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
-import { PageHero } from '../../../../components/editorial/PageHero'
 import { PlaceSubmissionForm } from '../../../../components/places/PlaceSubmissionForm'
+import { hiddenPages } from '../../../../lib/hidden-pages'
+import { ButtonLink } from '../../../../components/ui'
 
 /**
  * Where businesses book a place in the printed magazine (19 November 2026).
  * Reached from its own QR code (target "The magazine places page").
  *
- * The English desktop edition opens with a printed spread. The form is
- * the "add your place" submission (components/places): it creates a draft
- * listing with a reserved page number, for the team to review. The team finds
+ * The page is the three-step form with the page preview beside it, in every
+ * language (1 December 2026). The form is the "add your place" submission
+ * (components/places): it creates a draft listing with a reserved page
+ * number, for the team to review. The team finds
  * them under Directory > Listings, where the State column reads Draft,
  * Published, Rejected or Expired (20 November 2026; the separate "magazine
  * place requests" it replaced were removed).
@@ -37,53 +39,25 @@ export default async function MagazinePlacesPage({ params }: Props) {
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
 
-  // The printed spread, on every screen (27 November 2026): in the page header
-  // on phones and in other languages, and in the English desktop opening.
-  // The pages keep their printed order whatever the reading direction.
-  const spread = (
-    <figure className={styles.spread}>
-      <div dir="ltr">
-        {[4, 5].map((page) => (
-          <Image
-            key={page}
-            src={`/journey/magazine-pages/all-lebanon-00${page}.webp`}
-            alt={`Beirut, All Lebanon magazine, page ${page}`}
-            width={1057}
-            height={1500}
-            sizes="(min-width: 1051px) 24vw, 50vw"
-          />
-        ))}
-      </div>
-      <figcaption>
-        <em>All Lebanon</em>
-        <span>Beirut, pages 4–5</span>
-      </figcaption>
-    </figure>
+  // "More info" sits here, not in the menu (designer, 29 Nov 2026): the page
+  // for a business that wants to know more before booking.
+  const moreInfo = (await hiddenPages()).includes('add-your-business') ? null : (
+    <ButtonLink href={BUSINESS_GUIDE_HREF} variant="outline">
+      {businessGuide[locale].title}
+    </ButtonLink>
   )
 
+  // The three-step form with the page preview beside it (designer, 1 December
+  // 2026) is the page, in every language. `?view=sales` (the tablet link
+  // printed on the stand) still opens it.
   return (
-    <main className={locale === 'en' ? styles.page : undefined}>
-      <PageHero title={t('title')} intro={t('intro')} locale={locale as Locale} media={spread} />
-      {locale === 'en' && (
-        <header className={styles.opening}>
-          <div>
-            <h1>{t('title')}</h1>
-            <p>{t('intro')}</p>
-            <a href="#places-form" className={styles.start}>
-              {t('formTitle')} <span aria-hidden>↓</span>
-            </a>
-          </div>
-          {spread}
-        </header>
-      )}
-      <div className={`${styles.workspace} mx-auto max-w-6xl px-6 py-12`}>
-        <section aria-labelledby="places-form">
-          <h2 id="places-form" className="font-display text-ink-900 text-2xl">
-            {t('formTitle')}
-          </h2>
-          <PlaceSubmissionForm locale={locale as Locale} />
-        </section>
-      </div>
+    <main className={styles.sales}>
+      <header className={styles.salesTitle}>
+        <h1>{t('title')}</h1>
+        <p>{t('sales.intro')}</p>
+        {moreInfo ? <p className="mt-4">{moreInfo}</p> : null}
+      </header>
+      <PlaceSubmissionForm locale={locale as Locale} salesView />
     </main>
   )
 }

@@ -44,6 +44,7 @@ import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
+import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
 import { guardPageLayout, refuseLayoutChange } from '../hooks/guardPageLayout'
@@ -64,6 +65,7 @@ import { blockBusinessWithBookings } from '../hooks/blockBusinessWithBookings'
 import { requireTrashFirst } from '../hooks/requireTrashFirst'
 import { cleanupSavedListings } from '../hooks/cleanupSavedListings'
 import { cleanupPlaceSessions } from '../hooks/cleanupPlaceSessions'
+import { deleteMagazinePlaces, syncMagazinePlaces } from '../hooks/syncMagazinePlaces'
 import { guardSort } from '../hooks/guardSort'
 import { LISTING_STATES, listingState } from '../lib/listing-state'
 import { guardPartnerListingWrite } from '../hooks/guardPartnerListingWrite'
@@ -270,9 +272,23 @@ export const validListingNumber = async (
     req,
   })
   const holder = held.docs[0] as unknown as { id: number | string; name?: unknown } | undefined
-  if (!holder) return true
-  const name = typeof holder.name === 'string' && holder.name ? holder.name : 'another listing'
-  return `Number ${n} is already held by "${name}" (listing ${holder.id}) in this issue. Choose another number.`
+  if (holder) {
+    const name = typeof holder.name === 'string' && holder.name ? holder.name : 'another listing'
+    return `Number ${n} is already held by "${name}" (listing ${holder.id}) in this issue. Choose another number.`
+  }
+  // A place reserved through the form holds its number in magazine-places.
+  const place = await req.payload.find({
+    collection: 'magazine-places',
+    where: { and: [{ issue: { equals: issueId } }, { listingNumber: { equals: n } }] },
+    select: { business: true },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  } as never)
+  const reserved = place.docs[0] as unknown as { business?: unknown } | undefined
+  if (!reserved) return true
+  return `Number ${n} is already a magazine place of listing ${String(idOf(reserved.business) ?? '')} in this issue. Choose another number.`
 }
 
 /**
@@ -421,7 +437,13 @@ export const Businesses: CollectionConfig = {
       recordSubmissionHistory,
     ],
     afterChange: [
+      // The form's magazine places give their numbers back with the form (and
+      // get them again on a re-open), in the same transaction. First, so a
+      // refusal (a number taken since) rolls everything back before any email.
+      syncMagazinePlaces,
       ensureQrCode,
+      // Its QR code is printed in every issue it holds a place in.
+      syncQrPrintedIssues,
       linkPartnerOnPublish,
       autoTranslateListing,
       // A partner's photo becomes public once it is on a listing. See
@@ -453,6 +475,8 @@ export const Businesses: CollectionConfig = {
       // Form-created businesses own upload sessions whose business_id is not
       // null; they must go before the row does (hooks/cleanupPlaceSessions).
       cleanupPlaceSessions,
+      // Its magazine places, for the same NOT NULL reason (hooks/syncMagazinePlaces).
+      deleteMagazinePlaces,
     ],
   },
   fields: [
@@ -1095,6 +1119,28 @@ export const Businesses: CollectionConfig = {
       name: 'contact',
       type: 'group',
       fields: CONTACT_FIELDS.map(contactField),
+    },
+    {
+      /**
+       * The places this business reserved in the printed magazine through the
+       * form (1 December 2026): one row per place, each with its issue,
+       * number, layout, price and printed text (collections/MagazinePlaces).
+       * Stored there, not here: a join reads them. Staff only.
+       */
+      name: 'magazinePlaces',
+      label: 'Magazine places',
+      type: 'join',
+      collection: 'magazine-places',
+      on: 'business',
+      defaultSort: 'position',
+      defaultLimit: 20,
+      admin: {
+        allowCreate: false,
+        defaultColumns: ['label', 'listingNumber', 'pageLayout', 'page', 'price', 'description'],
+        description:
+          'The places reserved in the magazine with this form, all paid on its one reference. Open a place to change its printed text or photo.',
+        condition: (_, __, { user }) => hasStaffRole(user),
+      },
     },
     {
       /**

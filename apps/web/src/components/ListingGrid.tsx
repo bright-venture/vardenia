@@ -72,9 +72,14 @@ const GRIDS: Record<GridKind, string> = {
     for. Three only at `xl`, because at `lg` a third column takes the cards
     below the width where a name and a place fit on one line each.
   */
-  directory: 'grid grid-cols-2 gap-x-5 gap-y-10 xl:grid-cols-3 xl:gap-x-8',
-  editorial: 'grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4 lg:gap-x-8',
-  related: 'grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-3 lg:gap-x-8',
+  /*
+    Phones (designer, 1 Dec 2026): one card per row, in the food-app pattern,
+    with a landscape photo (see all-screens.css) so a card is not a whole
+    screen tall. Two columns from `sm`, three on wide screens, as before.
+  */
+  directory: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3 xl:gap-x-8',
+  editorial: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8',
+  related: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-8',
 }
 /**
  * How wide a card's photo is in each grid, matching GRIDS above, so a phone
@@ -85,13 +90,13 @@ const GRIDS: Record<GridKind, string> = {
  * cards span different widths.
  */
 const PHOTO_SIZES: Partial<Record<GridKind, string>> = {
-  directory: '(max-width: 1279px) 50vw, 33vw',
-  related: '(max-width: 1023px) 50vw, 33vw',
+  directory: '(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 33vw',
+  related: '(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw',
 }
 
 /** What each card contributes to the editorial layout, by position. */
 const EDITORIAL_SPANS: Record<number, string> = {
-  0: 'col-span-2 lg:row-span-2',
+  0: 'sm:col-span-2 lg:row-span-2',
   3: 'lg:translate-y-12',
 }
 

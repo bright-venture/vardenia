@@ -1,6 +1,6 @@
-import { dirFor, type Locale } from '@vardenia/i18n'
+import type { Locale } from '@vardenia/i18n'
 import { formatWhen } from './booking-email'
-import { emailPalette } from './email-palette'
+import { renderSimpleEmail } from './magazine-email'
 
 /**
  * "Did you go?" - the email a guest gets a couple of hours after a visit.
@@ -116,9 +116,6 @@ const COPY: Record<Locale, AttendanceCopy> = {
   },
 }
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
 export interface AttendanceEmailArgs {
   name: string
   place: string
@@ -138,7 +135,6 @@ export function attendanceEmailContent({
   noUrl,
 }: AttendanceEmailArgs): { subject: string; html: string; text: string } {
   const copy = COPY[locale] ?? COPY.en
-  const rtl = dirFor(locale) === 'rtl'
   const when = formatWhen(start, locale)
   const intro = copy.intro(place, when)
 
@@ -158,27 +154,15 @@ export function attendanceEmailContent({
     'Vardenia',
   ].join('\n')
 
-  const button = (href: string, label: string, primary: boolean) =>
-    `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:6px;text-decoration:none;font-size:15px;${
-      primary
-        ? `background:${emailPalette.strong};color:${emailPalette.card};`
-        : `background:${emailPalette.card};color:${emailPalette.strong};border:1px solid ${emailPalette.edge};`
-    }">${escapeHtml(label)}</a>`
-
-  const html = `<!doctype html>
-<html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(copy.heading)}</h1>
-    <p style="margin:0 0 8px;font-size:15px;">${escapeHtml(name)},</p>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(intro)}</p>
-    <p style="margin:0 0 16px;">${button(yesUrl, copy.yes, true)}${button(noUrl, copy.no, false)}</p>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(copy.why)}</p>
-    <p style="margin:0;font-size:15px;color:${emailPalette.body};">${escapeHtml(copy.closing)}</p>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, like every other email (2 December 2026):
+  // "Yes" is the button, "No" the link right under it.
+  const { html } = renderSimpleEmail({
+    locale,
+    heading: copy.heading,
+    paragraphs: [`${name},`, intro],
+    link: { href: yesUrl, label: copy.yes },
+    after: [{ text: copy.no, link: { href: noUrl, word: copy.no } }, copy.why, copy.closing],
+  })
 
   return { subject: copy.subject(place), html, text }
 }

@@ -23,6 +23,7 @@ import {
   type PageBlock,
 } from '@vardenia/core'
 import { isStaff } from '../access/index'
+import { heldPlaceNumbers } from '../lib/magazine-places'
 import { GOVERNORATE_NAMES, issuePageCount, toSlots } from './Issues'
 import { cityOptions } from './options'
 
@@ -63,10 +64,10 @@ export function validateRangeAgainstIssue(args: {
 }
 
 /**
- * The numbers listings hold in one block of this issue: the listings of its
+ * The numbers held in one block of this issue: by the listings of its
  * governorate, and of its city when the block has one (an issue for one
- * governorate). A governorate-wide block (All Lebanon) looks at every listing
- * of the governorate, as before.
+ * governorate), and by the magazine places in that block. A governorate-wide
+ * block (All Lebanon) looks at every listing and place of the governorate.
  *
  * Injectable: the businesses fields that carry them (`issue`, `listingNumber`)
  * arrive after this collection, so the generated types do not know them yet.
@@ -97,9 +98,18 @@ export async function heldNumbers(
     overrideAccess: true,
     ...(req ? { req } : {}),
   })
-  return (found.docs as unknown as { listingNumber?: number | null }[])
+  const own = (found.docs as unknown as { listingNumber?: number | null }[])
     .map((d) => d.listingNumber)
     .filter((n): n is number => typeof n === 'number')
+  // And the places the form reserved (1 December 2026), which hold their
+  // numbers in magazine-places rather than on the listing.
+  const places = await heldPlaceNumbers(
+    payload,
+    issueId,
+    { governorate: place.governorate, city },
+    req,
+  )
+  return [...new Set([...own, ...places])].sort((a, b) => a - b)
 }
 
 /** The next free number in the latest issue's ranges; undefined without an issue. */

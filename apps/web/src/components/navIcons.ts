@@ -2,6 +2,7 @@ import {
   ConciergeBell,
   BedDouble,
   BookOpen,
+  Briefcase,
   CarFront,
   CircleHelp,
   FileText,
@@ -13,6 +14,7 @@ import {
   Newspaper,
   Scale,
   Search,
+  Shapes,
   ShieldCheck,
   Sparkles,
   Store,
@@ -41,6 +43,8 @@ export const SECTION_ICONS: Record<CategorySlug, LucideIcon> = {
   weddings: Heart,
   lifestyle: Sparkles,
   transportation: CarFront,
+  services: Briefcase,
+  other: Shapes,
 }
 
 /** The handful used outside the section list, by the header and the footer. */

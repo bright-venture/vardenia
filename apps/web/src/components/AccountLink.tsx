@@ -99,8 +99,9 @@ export function AccountIconLink() {
         ? { href: '/partner', label: t('account.bookings') }
         : { href: '/account/login', label: t('account.signIn') }
   return (
-    <Link href={target.href} aria-label={target.label} className="vd-header-account">
-      <CircleUserRound aria-hidden className="size-6" strokeWidth={1.5} />
+    // Words, not a person icon (designer, 1 Dec 2026): "Sign in", underlined.
+    <Link href={target.href} className="vd-header-account" data-text>
+      <span>{target.label}</span>
       {audience ? <span className="vd-header-account-dot" aria-hidden /> : null}
     </Link>
   )
@@ -153,7 +154,7 @@ function SignedOutLinks() {
           the only thing here we are asking a reader to do, rather than offering. */}
       <Link
         href="/account/signup"
-        className="bg-cedar-900 text-surface-base px-4 py-2 text-sm transition-opacity hover:opacity-90"
+        className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
       >
         {t('account.signUp')}
       </Link>

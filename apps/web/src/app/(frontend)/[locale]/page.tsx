@@ -1,26 +1,20 @@
-import { issueCover } from '../../../lib/issue-presentation'
 import type { Metadata } from 'next'
 // The homepage's own styles, out of the stylesheets every page loads.
 import '../../home.css'
 import '../../approved-home.css'
-import QRCode from 'qrcode'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { DEFAULT_LOCALE, isLocale } from '@vardenia/i18n'
 import { alternatesFor, buildMetadata } from '../../../lib/seo'
 import { requireLocale } from '../../../lib/require-locale'
-import { findListings, findFeaturedListings, printedCodes } from '../../../lib/listings'
+import { findFeaturedListings } from '../../../lib/listings'
 import { findHomeListings } from '../../../lib/home-listings'
 import { findIssues } from '../../../lib/issues'
-import { resolveImage, resolvePhotograph } from '../../../lib/media'
-import { getPathname } from '../../../i18n/routing'
-import { QR_LIGHT } from '../../../lib/qr-image'
 import { CinematicJourney } from '../../../components/journey/CinematicJourney'
 import { MagazineArt } from '../../../components/journey/MagazineArt'
 import { HomePlaces } from '../../../components/home/HomePlaces'
 import { HOME_PLACES_DESKTOP_LIMIT } from '../../../lib/home-selection'
 import { HomeSelection } from '../../../components/home/HomeSelection'
 import { Manifesto } from '../../../components/home/Manifesto'
-import { PrintConnection } from '../../../components/home/PrintConnection'
 import { hiddenPages } from '../../../lib/hidden-pages'
 
 export const revalidate = 3600
@@ -36,7 +30,8 @@ export async function generateMetadata({
       ...buildMetadata({
         seo: undefined,
         title,
-        description: 'Explore Lebanon with Vardenia’s travel magazine and local directory. Find coastal towns, mountain stays, restaurants and stories from across the country.',
+        description:
+          'Explore Lebanon with Vardenia’s travel magazine and local directory. Find coastal towns, mountain stays, restaurants and stories from across the country.',
         path: '/',
         locale,
       }),
@@ -52,8 +47,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale)
   const j = await getTranslations('journey')
   const t = await getTranslations('homeFinish')
-  const [listings, featured, issues, hidden] = await Promise.all([
-    findListings({ locale, perPage: 6 }),
+  const [featured, issues, hidden] = await Promise.all([
     findFeaturedListings({ locale }),
     findIssues(locale),
     hiddenPages(),
@@ -71,41 +65,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const issue = issues.docs[0]
   const allLebanon = issues.docs.find((edition) => edition.slug === 'all-lebanon')
   const desktopIssueHref = issuesShown && allLebanon ? '/magazine/issues/all-lebanon' : null
-  const cover = issue ? resolveImage(issueCover(issue, locale), 'portrait') : null
-  const pictured = [...featured, ...listings.docs].filter((doc) =>
-    resolvePhotograph(doc.heroImage as never),
-  )
-  const codes = await printedCodes(pictured.map((doc) => doc.id))
-  const connected = pictured.find((doc) => codes.has(doc.id))
-  const code = connected ? codes.get(connected.id) : null
-  const magazineHref = getPathname({ locale, href: '/magazine' })
-  /**
-   * The code and the link open the listing page itself, never /g/<code>.
-   *
-   * /g is the printed code's redirect, and every request to it is recorded as
-   * a magazine scan: the venue's scan count, the scan reports sold to
-   * advertisers, and the "already printed" lock on the code all read it. A
-   * reader clicking through from the homepage, or pointing a phone at this
-   * on-screen code, has not scanned the magazine, so neither may go through it.
-   * A fallback opens the magazine, never a fabricated venue.
-   */
-  const listingHref =
-    connected && code && connected.slug
-      ? getPathname({ locale, href: `/directory/${connected.slug}` })
-      : null
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://vardenia.com'
-  const targetUrl = new URL(listingHref ?? magazineHref, site).href
-  const qr = await QRCode.toDataURL(targetUrl, {
-    width: 360,
-    margin: 4,
-    color: { dark: '#111d2d', light: QR_LIGHT },
-  })
-  const target = {
-    title: listingHref && connected ? (connected.name ?? '') : t('magazineName'),
-    image: listingHref && connected ? resolvePhotograph(connected.heroImage as never) : cover,
-    href: listingHref ?? magazineHref,
-    liveCode: Boolean(listingHref),
-  }
   return (
     <main className="vd-main-home" id="homepage">
       <CinematicJourney
@@ -127,7 +86,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         connection={
           <>
             <Manifesto />
-            <PrintConnection qr={qr} target={target} />
+            {/* "From paper to place" (PrintConnection) was removed from the
+                homepage on 29 November 2026 at the designer's request. The
+                component and its tests are kept for reuse elsewhere. */}
           </>
         }
         magazine={

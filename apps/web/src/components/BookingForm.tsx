@@ -596,23 +596,20 @@ function BookingFormFields({
           {busy ? t('submitting') : t('submit')}
         </button>
       ) : (
-        <div className={NOTICE_INFO}>
-          <p className="font-medium">{t('accountRequired')}</p>
-          <p className="mt-1 text-sm">{t('accountRequiredWhy')}</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Link
-              href={{ pathname: '/account/signup', query: { next } }}
-              className={PRIMARY_BUTTON}
-            >
-              {t('accountCreate')}
-            </Link>
-            <Link
-              href={{ pathname: '/account/login', query: { next } }}
-              className={SECONDARY_BUTTON}
-            >
-              {t('accountSignIn')}
-            </Link>
-          </div>
+        // Just the two ways in (designer, 1 Dec 2026): no box, no text.
+        <div className="vd-account-gate-mini flex flex-wrap gap-2">
+          <Link
+            href={{ pathname: '/account/signup', query: { next } }}
+            className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
+          >
+            {t('accountCreate')}
+          </Link>
+          <Link
+            href={{ pathname: '/account/login', query: { next } }}
+            className="border-ink-300 text-ink-900 hover:border-ink-900 inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium"
+          >
+            {t('accountSignIn')}
+          </Link>
         </div>
       )}
 

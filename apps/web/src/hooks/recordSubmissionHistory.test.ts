@@ -67,7 +67,32 @@ describe('recordSubmissionHistory', () => {
       { submission: { status: 'pending', history: forged } },
       { submission: { status: 'pending' } },
     )
-    expect(out.submission).toEqual({ status: 'pending' })
+    expect(out.submission).toEqual({ status: 'pending', history: [] })
+  })
+
+  // 2 December 2026: an "email sent" stamp (no step) wiped the history,
+  // because the hook removed the stored lines Payload had filled in.
+  it('keeps the stored history on a save that is not a step', () => {
+    const stored = [
+      { step: 'awaiting_downpayment', at: '2026-12-02T08:00:00.000Z', by: null },
+      { step: 'downpayment_received', at: '2026-12-02T08:40:00.000Z', by: { id: 4 }, note: '$750' },
+    ]
+    const out = run(
+      // What Payload hands the hook: the marker, and the stored lines it filled in.
+      {
+        submission: {
+          status: 'pending',
+          history: stored,
+          payment: { downpaymentEmailSentAt: 'x' },
+        },
+      },
+      { submission: { status: 'pending', history: stored } },
+    )
+    expect(out.submission?.history?.map((h) => h.step)).toEqual([
+      'awaiting_downpayment',
+      'downpayment_received',
+    ])
+    expect(out.submission?.history?.[1]).toMatchObject({ by: 4, note: '$750' })
   })
 
   it('takes the past from the stored record, not from a forged one in the request', () => {

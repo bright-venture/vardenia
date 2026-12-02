@@ -40,8 +40,12 @@ export type SubmitResult =
       quote?: Quote
     }
   | { kind: 'field-errors'; errors: Record<string, string> }
-  | { kind: 'number-taken' }
-  | { kind: 'no-range' }
+  /**
+   * `place`: which of the form's places was refused when the route said (0 is
+   * the first place, 1 on the others in the order sent).
+   */
+  | { kind: 'number-taken'; place?: number }
+  | { kind: 'no-range'; place?: number }
   | { kind: 'too-large' }
   | { kind: 'rate-limited' }
   /** This person already has the most unfinished forms open (the hold is ~30 minutes). */
@@ -86,6 +90,12 @@ function stringErrors(value: unknown): Record<string, string> | null {
     if (typeof message === 'string') out[key] = message
   }
   return Object.keys(out).length > 0 ? out : null
+}
+
+/** The refused place's index from a refusal's body, when it names one. */
+async function placeOf(response: Response): Promise<{ place?: number }> {
+  const place = (await readJson(response))?.place
+  return typeof place === 'number' && Number.isInteger(place) && place >= 0 ? { place } : {}
 }
 
 export async function postSubmission(
@@ -135,11 +145,11 @@ export async function postSubmission(
     case 403:
       return { kind: 'turnstile' }
     case 409:
-      return { kind: 'number-taken' }
+      return { kind: 'number-taken', ...(await placeOf(response)) }
     case 413:
       return { kind: 'too-large' }
     case 422:
-      return { kind: 'no-range' }
+      return { kind: 'no-range', ...(await placeOf(response)) }
     case 429: {
       // The rate limiter answers plain text; the route's own "too many open
       // forms" refusal is JSON with a code.

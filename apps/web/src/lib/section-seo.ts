@@ -79,6 +79,29 @@ const COPY: Record<CategorySlug, Record<'en' | 'ar', Copy>> = {
         'اكتشف خدمات تأجير السيارات والنقل من وإلى المطار والسائقين الخاصين في لبنان. تصفّح مقدمي خدمات النقل في دليل فاردينيا.',
     },
   },
+  services: {
+    en: {
+      title: 'Services in Lebanon',
+      description:
+        'Practical services for visitors and residents in Lebanon. Browse service providers in the Vardenia directory.',
+    },
+    ar: {
+      title: 'خدمات في لبنان',
+      description: 'خدمات عملية للزوار والمقيمين في لبنان. تصفّح مقدمي الخدمات في دليل فاردينيا.',
+    },
+  },
+  other: {
+    en: {
+      title: 'More Places in Lebanon',
+      description:
+        'Places worth knowing in Lebanon that fit no other section. Browse them in the Vardenia directory.',
+    },
+    ar: {
+      title: 'أماكن أخرى في لبنان',
+      description:
+        'أماكن تستحق المعرفة في لبنان لا تندرج في الأقسام الأخرى. تصفّحها في دليل فاردينيا.',
+    },
+  },
 }
 
 export function sectionSeoCopy(section: SiteSection, locale: Locale): Copy {

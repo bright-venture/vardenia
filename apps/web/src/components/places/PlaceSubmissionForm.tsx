@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, BookOpen } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
-import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
+import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
+import { GOVERNORATES } from '@vardenia/core/regions'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
 import {
@@ -19,25 +20,42 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../formStyles'
-import { formatMoney, postFinish, type FinishResult } from './flow-client'
 import {
+  DEFAULT_HOLD_MINUTES,
+  fetchTerms,
+  formatMoney,
+  postFinish,
+  type FinishResult,
+} from './flow-client'
+import {
+  MAX_PLACES_PER_SUBMISSION,
+  addPlace,
+  canAddMore,
   checkSubmission,
+  chosenNumbers,
+  editorPlace,
   errorKind,
   initialFormState,
   normaliseErrors,
+  placesToSend,
+  placesTotal,
+  removePlace,
   withIssue,
   withPlace,
+  type AddedPlace,
   type FormState,
   type NumberPick,
 } from './form-model'
 import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
+import { PhoneWithCountry } from './PhoneWithCountry'
 import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
-import { useKioskIdle } from './use-kiosk-idle'
+import { WARN_MS, useKioskIdle } from './use-kiosk-idle'
+import { useAddedPlaces } from './use-added-places'
 import { useIssuePlaces, useOpenIssues } from './use-place-issues'
 import {
   issuesForLayout,
@@ -69,7 +87,9 @@ import {
  * sessionStorage, the URL or a log. This screen is shared, so `reset` clears
  * EVERYTHING (the fields, the number, the session, the reference) on "Start a
  * new one", after the thank-you, when the session expires, and when the
- * kiosk has been idle (use-kiosk-idle). Nothing about the owner is left in the
+ * form has been idle for the Settings' hold ("Hold an unfinished form",
+ * use-kiosk-idle; it was a fixed 3 minutes until 1 December 2026, whatever the
+ * setting said). Nothing about the owner is left in the
  * DOM afterwards.
  *
  * The client check runs the same schema the route runs, so most mistakes are
@@ -101,12 +121,34 @@ const CHECK = 'accent-cedar-900 size-4 shrink-0'
 /** How often the free places are asked again while the owner chooses. */
 const NUMBERS_REFRESH_MS = 8000
 
-export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
+/**
+ * Step 1's sections (designer, 29 Nov 2026): one per subtitle - the magazine,
+ * the size, the page number, the business, where it is, the details, the
+ * owner. The last one sends. No page preview and no summary page.
+ */
+const LAST = 6
+/** The sections that need an answer before Next: issue and region, size, page. */
+const NUMBER_PART = 2
+
+export function PlaceSubmissionForm({
+  locale,
+  salesView = false,
+}: {
+  locale: Locale
+  salesView?: boolean
+}) {
+  const stages = salesView ? [0, 0, 0, 1, 1, 2, 2] : [0, 1, 2, 3, 4, 5, 6]
+  const lastStage = stages[LAST]!
+  const numberStage = stages[NUMBER_PART]!
   const t = useTranslations('magazinePlaces')
   const ids = useId()
   const fid = (key: string) => `${ids}-${key}`
 
   const [step, setStep] = useState<Step>(1)
+  // Step 1 one section at a time (designer, 29 Nov 2026): seven groups of
+  // fields. Hidden, not unmounted, so the
+  // form keeps every answer and a Back keeps what was typed.
+  const [part, setPart] = useState(0)
   const [session, setSession] = useState<Session | null>(null)
   const [reference, setReference] = useState<string | null>(null)
   const [state, setState] = useState<FormState>(initialFormState)
@@ -122,7 +164,6 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   const turnstile = useRef<TurnstileHandle | null>(null)
   const submitting = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const previewRef = useRef<HTMLDivElement>(null)
   const mounted = useRef(false)
   /** Bumped by every reset: an answer that arrives for an older generation is dropped. */
   const generation = useRef(0)
@@ -146,17 +187,53 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   const numbers = usePlaceNumbers(numbersQuery, step === 1 ? NUMBERS_REFRESH_MS : undefined)
   const reloadIssues = openIssues.reload
 
-  // The place the owner picked was taken by someone else: drop it and say so.
-  // Only while choosing: once Next has made the draft the number is held for
-  // this owner, so it is rightly no longer in the free list. State is adjusted
-  // during render (React's pattern for state derived from other state), and the
-  // condition turns false at once, so it cannot loop.
-  if (step === 1 && !busy && pick && numbers.state === 'ready' && state.layout) {
-    const stillFree = issuesForLayout(numbers.issues, state.layout).some(
-      (issue) => issue.issueId === pick.issue && issue.slots.some((s) => s.number === pick.number),
-    )
-    if (!stillFree) {
+  // The places already on the list are watched too (1 December 2026): one taken
+  // by another owner leaves the list at once, with the notice, not at Submit.
+  useAddedPlaces(step === 1 ? state.places : [], NUMBERS_REFRESH_MS, (taken) => {
+    const lines: string[] = []
+    for (const place of taken) {
+      const n = state.places.findIndex(
+        (p) => p.issue.issueId === place.issue.issueId && p.number === place.number,
+      )
+      if (n >= 0) lines.push(t('places.refused', { n: n + 1 }))
+    }
+    if (lines.length === 0) return
+    setState((current) => ({
+      ...current,
+      places: current.places.filter(
+        (p) => !taken.some((x) => x.issue.issueId === p.issue.issueId && x.number === p.number),
+      ),
+    }))
+    setNumberNotice(lines.join(' '))
+    numbers.reload()
+    issuePlaces.reload()
+  })
+
+  const mineHere = chosenNumbers(state, state.issue?.issueId ?? null)
+  const availableLayouts = new Set(
+    numbers.issues.flatMap((issue) =>
+      issue.layouts
+        .filter((offer) => offer.slots.some((slot) => !mineHere.includes(slot.number)))
+        .map((offer) => offer.layout),
+    ),
+  )
+
+  // A refresh can sell out a size, or take just the chosen position.
+  if (step === 1 && !busy && state.layout && numbers.state === 'ready') {
+    if (!availableLayouts.has(state.layout)) {
+      setState((current) => ({ ...current, layout: null }))
       setPick(null)
+      setPart(stages[1]!)
+      setNumberNotice(t('numbers.noneFree'))
+    } else if (
+      pick &&
+      !issuesForLayout(numbers.issues, state.layout).some(
+        (issue) =>
+          issue.issueId === pick.issue && issue.slots.some((slot) => slot.number === pick.number),
+      )
+    ) {
+      setPick(null)
+      setPart(numberStage)
       setNumberNotice(t('numbers.justTaken'))
     }
   }
@@ -188,6 +265,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     setBusy(false)
     submitting.current = false
     setStep(1)
+    setPart(0)
     // The next owner sees the issues as they are now.
     reloadIssues()
   }, [reloadIssues])
@@ -199,9 +277,24 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     setStep('expired')
   }, [])
 
+  // How long the form waits without input before it resets: the Settings'
+  // hold, the same time after which the server gives the numbers back. The
+  // "still there?" warning takes its last 30 seconds.
+  const [holdMinutes, setHoldMinutes] = useState(DEFAULT_HOLD_MINUTES)
+  useEffect(() => {
+    let live = true
+    void fetchTerms().then((terms) => {
+      if (live && terms) setHoldMinutes(terms.holdMinutes)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
   const idle = useKioskIdle({
     active: step === 1 || step === 2 || step === 3,
     onExpire: reset,
+    idleMs: Math.max(60_000, holdMinutes * 60_000 - WARN_MS),
   })
 
   const warningShown = idle.secondsLeft !== null
@@ -267,6 +360,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       )
       if (!entry || entry.free === 0) {
         dropPick()
+        setPart(0)
         setState((now) => withPlace(now, ''))
       }
     }
@@ -282,6 +376,41 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       const next = { ...current }
       delete next.layout
       delete next.number
+      return next
+    })
+  }
+
+  /**
+   * The place being chosen goes into the list of places (1 December 2026):
+   * its price as the picker shows it, for the total. The issue and its place
+   * stay for the next one; the size, number and description are cleared.
+   */
+  function addThisPlace() {
+    const offer =
+      state.layout && pick && numbers.state === 'ready'
+        ? issuesForLayout(numbers.issues, state.layout).find((i) => i.issueId === pick.issue)
+        : undefined
+    const place = editorPlace(
+      state,
+      pick,
+      offer ? { amount: offer.price, currency: offer.currency } : null,
+    )
+    if (!place || !canAddMore(state)) return
+    setState((current) => addPlace(current, place))
+    setPick(null)
+    setNumberNotice(null)
+    setErrors((current) => {
+      const next = { ...current }
+      for (const key of ['layout', 'number', 'description', 'places']) delete next[key]
+      return next
+    })
+  }
+
+  function dropPlace(index: number) {
+    setState((current) => removePlace(current, index))
+    setErrors((current) => {
+      const next = { ...current }
+      delete next.places
       return next
     })
   }
@@ -314,24 +443,45 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     }
   }
 
+  function showFieldErrors(fieldErrors: Record<string, string>) {
+    setErrors(fieldErrors)
+    setProblem(t('errors.check'))
+    for (const field of formRef.current?.querySelectorAll<HTMLElement>(
+      '[name], [data-number], [data-number-select]',
+    ) ?? []) {
+      const key = field.getAttribute('name') ?? 'number'
+      if (!fieldErrors[key]) continue
+      const section = field.closest<HTMLElement>('[data-part]')
+      if (section) {
+        setPart(stages[Number(section.dataset.part)]!)
+        break
+      }
+    }
+  }
+
   /** Step 1 "Next": start the submission, keep the session in memory. */
   async function next(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current) return
+    if (salesView && part < lastStage) {
+      if (part !== numberStage || pick || hasPlaces) goToPart(part + 1)
+      return
+    }
     setProblem(null)
 
     const checked = checkSubmission(state, pick, locale)
     if (!checked.ok) {
-      setErrors(checked.errors)
-      setProblem(t('errors.check'))
+      showFieldErrors(checked.errors)
       return
     }
     setErrors({})
-    if (!pick) return
+    if (!pick && state.places.length === 0) return
 
     submitting.current = true
     setBusy(true)
     const mine = generation.current
+    // What was sent, in order: a refusal names a place by its index here.
+    const sent = placesToSend(state, pick)
     try {
       const result = await postSubmission({ data: checked.data, turnstileToken })
       if (!mounted.current || mine !== generation.current) return
@@ -349,14 +499,33 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         return
       }
       if (result.kind === 'field-errors') {
-        setErrors(normaliseErrors(result.errors))
-        setProblem(t('errors.check'))
+        showFieldErrors(normaliseErrors(result.errors))
         return
       }
       if (result.kind === 'number-taken' || result.kind === 'no-range') {
         setPick(null)
+        setPart(numberStage)
         numbers.reload()
         issuePlaces.reload()
+        const refused = result.place !== undefined ? sent[result.place] : undefined
+        if (sent.length > 1 && refused && result.place !== undefined) {
+          // One place of several: it leaves the list (or the place being
+          // chosen loses its number), the others stay.
+          const n = result.place + 1
+          const index = state.places.findIndex(
+            (p) => p.issue.issueId === refused.issue.issueId && p.number === refused.number,
+          )
+          if (index >= 0) setState((current) => removePlace(current, index))
+          else setPick(null)
+          const text =
+            result.kind === 'number-taken'
+              ? t('places.refused', { n })
+              : t('places.refusedNoRange', { n })
+          setNumberNotice(text)
+          setProblem(text)
+          return
+        }
+        setPick(null)
         if (result.kind === 'number-taken') setNumberNotice(t('numbers.justTaken'))
       }
       setProblem(failure(result))
@@ -421,12 +590,31 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     }
   }
 
-  function showPreview() {
+  /** Moves between the sections of step 1, back to the top of the form. */
+  function goToPart(to: number) {
+    if (salesView && part === stages[3] && to > part) {
+      const checked = checkSubmission(state, pick, locale)
+      if (!checked.ok) {
+        const listingFields = ['name', 'description', 'kind', 'address']
+        const errors = Object.fromEntries(
+          Object.entries(checked.errors).filter(([key]) => listingFields.includes(key)),
+        )
+        if (Object.keys(errors).length) {
+          showFieldErrors(errors)
+          return
+        }
+      }
+    }
+    setPart(to)
+    setProblem(null)
     const reduce =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    previewRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-    previewRef.current?.focus({ preventScroll: true })
+    requestAnimationFrame(() =>
+      formRef.current
+        ?.closest('[data-place-form]')
+        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
+    )
   }
 
   const dir = dirFor(locale)
@@ -458,11 +646,60 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
       </p>
     ) : null
 
+  /**
+   * The numbered marks (designer, 29 Nov 2026), also on the phone-upload and
+   * terms screens of the tablet form (1 December 2026) so the owner sees the
+   * terms and payment as the last step. `current` is the mark the owner is on.
+   */
+  const stepper = (current: number) => {
+    const titles = salesView
+      ? [
+          t('sales.steps.placement'),
+          t('sales.steps.listing'),
+          t('sales.steps.contact'),
+          t('sales.steps.payment'),
+        ]
+      : [
+          t('form.magazineLegend'),
+          t('form.layoutLegend'),
+          t('numbers.legend'),
+          t('form.businessLegend'),
+          t('form.locationLegend'),
+          t('form.detailsLegend'),
+          t('form.ownerLegend'),
+        ]
+    return (
+      <nav
+        className="vd-place-stepper"
+        aria-label={t('flow.progress', { n: current + 1, total: titles.length })}
+      >
+        <ol>
+          {titles.map((title, i) => (
+            <li key={title} data-state={i < current ? 'done' : i === current ? 'current' : 'todo'}>
+              <button
+                type="button"
+                disabled={i > current || step !== 1}
+                aria-current={i === current ? 'step' : undefined}
+                onClick={() => goToPart(i)}
+              >
+                <span className="vd-place-stepper-mark" aria-hidden>
+                  {i < current ? <Check size={16} strokeWidth={2.5} /> : i + 1}
+                </span>
+                <span className="vd-place-stepper-label">{title}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p data-step={1}>{t('flow.progress', { n: current + 1, total: titles.length })}</p>
+      </nav>
+    )
+  }
+
   if (step !== 1) {
     return (
       <div data-place-form dir={dir} lang={locale} className="mt-4 flex flex-col gap-6">
         {warning}
-        {progress}
+        {salesView && (step === 2 || step === 3) ? stepper(step === 2 ? 2 : 3) : progress}
         {step === 2 && session ? (
           <PhoneStep
             token={session.token}
@@ -509,22 +746,13 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
     )
   }
 
-  // The owner's business as typed so far, placed on the picked number in the
-  // preview. No photos yet: they come from the phone in step 2.
-  const draft = {
-    number: pick?.number ?? 0,
-    name: state.name.trim(),
-    tagline: state.tagline.trim(),
-    category: categoryOfKind(state.kind) ?? '',
-    governorate: state.governorate,
-    address: state.address.trim(),
-    hours: '',
-    phone: state.publicPhone.trim(),
-    description: state.description.trim(),
-    photoUrl: null,
-  }
-
-  const canNext = Boolean(pick) && !busy
+  const hasPlaces = state.places.length > 0
+  const canNext = (Boolean(pick) || hasPlaces) && !busy
+  // The place being chosen, complete and ready to add (null otherwise).
+  const ready = editorPlace(state, pick)
+  const previewPlace = ready ?? state.places.at(-1)
+  const full = !canAddMore(state)
+  const total = placesTotal(state.places)
 
   /** Props shared by every text input, select and textarea. */
   const control = (key: string, hint = false) => {
@@ -553,7 +781,9 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
   const counter = (value: string, max: number) =>
     t('form.counter', { count: Array.from(value).length, max })
 
-  const legend = 'font-display text-ink-900 text-xl'
+  // One section shows at a time, so its legend is the step's title: Playfair
+  // only at a size it reads well (designer, 29 Nov 2026: never small).
+  const legend = 'font-display text-ink-900 text-[28px] leading-tight'
   const kindGroups = submittableKindsByCategory()
   const byCity = state.issue?.coverage === 'governorate'
   const placeKey = byCity ? 'city' : 'governorate'
@@ -565,45 +795,41 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         : t('form.allLebanon')
     return issue.title ? `${issue.title} · ${where}` : where
   }
+  /** One added place in a line: issue, its place, size and number. */
+  const placeText = (place: AddedPlace) =>
+    t('places.line', {
+      issue: place.issue.title || t('form.allLebanon'),
+      place:
+        place.issue.coverage === 'governorate'
+          ? cityLabel(place.city, locale)
+          : governorateLabel(place.governorate, locale),
+      layout: t(`form.layouts.${place.layout}`),
+      n: place.number,
+    })
+  const firstLine = (text: string) => text.trim().split(/\n/)[0] ?? ''
 
   return (
     <div
       data-place-form
       data-listing-editor
+      data-sales={salesView || undefined}
       dir={dir}
       lang={locale}
       className="mt-4 flex flex-col gap-8"
     >
       {warning}
-      <section aria-labelledby={fid('preview-title')} className="flex flex-col gap-3">
-        <div>
-          <h3 id={fid('preview-title')} className={legend}>
-            {t('form.previewTitle')}
-          </h3>
-          <p className={HINT}>{t('form.previewNote')}</p>
-        </div>
-        <div
-          ref={previewRef}
-          tabIndex={-1}
-          aria-label={t('form.previewTitle')}
-          className={`mx-auto w-full max-w-sm scroll-mt-24 ${FOCUS_RING}`}
-        >
-          <IssuePagePreview
-            issueId={state.issue?.issueId ?? null}
-            number={pick?.number ?? null}
-            draft={draft}
-            locale={locale}
-          />
-        </div>
-      </section>
 
-      {progress}
+      {stepper(part)}
 
       <form ref={formRef} onSubmit={next} noValidate aria-busy={busy}>
-        <p className="text-ink-700 text-sm" data-form-intro>
+        <p
+          className="text-ink-700 text-sm"
+          data-form-intro
+          hidden={salesView || part !== stages[0]}
+        >
           {t('form.intro')}
         </p>
-        {locale === 'en' && (
+        {locale === 'en' && !salesView && (
           <p hidden data-desktop-intro>
             Choose your place in the magazine, then fill in your page. In the next step, scan the
             code with your phone to send your logo and main photo.
@@ -613,7 +839,11 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
         <fieldset disabled={busy} className="m-0 mt-6 flex min-w-0 flex-col gap-10 border-0 p-0">
           {/* The magazine: the issue first, then its place. The issue's own
               template is fixed and never shown or changed here. */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+          <fieldset
+            data-part={0}
+            hidden={part !== stages[0]}
+            className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          >
             <legend className={`${legend} mb-1`}>{t('form.magazineLegend')}</legend>
 
             <div>
@@ -655,9 +885,9 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
 
             {state.issue ? (
               <div>
-                <label className={LABEL} htmlFor={fid(placeKey)}>
+                <p id={`${fid(placeKey)}-label`} className={LABEL}>
                   {t(byCity ? 'form.city' : 'form.governorate')}
-                </label>
+                </p>
                 {byCity ? (
                   <p id={`${fid(placeKey)}-hint`} className={HINT}>
                     {t('form.issueCovers', {
@@ -665,30 +895,68 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                     })}
                   </p>
                 ) : null}
-                <select
-                  {...control(placeKey, byCity)}
-                  required
-                  disabled={issuePlaces.places.length === 0}
-                  value={placeValue}
-                  onChange={(e) => choosePlace(e.target.value)}
+                {/* Every region as a tile to tap (designer, 29 Nov 2026), the
+                    ones this issue has room in first-class, the rest shown but
+                    closed so the owner sees the whole map. Cities, for an issue
+                    that covers one region, come from the issue alone. */}
+                <div
+                  role="radiogroup"
+                  aria-labelledby={`${fid(placeKey)}-label`}
+                  aria-describedby={message(placeKey) ? `${fid(placeKey)}-error` : undefined}
+                  className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
                 >
-                  <option value="">
-                    {t(byCity ? 'form.chooseCity' : 'form.chooseGovernorate')}
-                  </option>
-                  {issuePlaces.places.map((place) => {
-                    const slug = byCity ? (place.city ?? '') : place.governorate
-                    const name = byCity
-                      ? cityLabel(place.city, locale)
-                      : governorateLabel(place.governorate, locale)
-                    // A full block is listed, so the owner knows it exists,
-                    // but cannot be chosen.
+                  {(byCity
+                    ? issuePlaces.places.map((place) => ({
+                        slug: place.city ?? '',
+                        name: cityLabel(place.city, locale),
+                        free: place.free,
+                        offered: true,
+                      }))
+                    : GOVERNORATES.map((g) => {
+                        const place = issuePlaces.places.find((p) => p.governorate === g.slug)
+                        return {
+                          slug: g.slug,
+                          name: governorateLabel(g.slug, locale),
+                          free: place?.free ?? 0,
+                          offered: Boolean(place),
+                        }
+                      })
+                  ).map((tile) => {
+                    const closed = !tile.offered || tile.free === 0
+                    const chosen = placeValue === tile.slug
                     return (
-                      <option key={slug} value={slug} disabled={place.free === 0}>
-                        {place.free === 0 ? t('form.placeFull', { place: name }) : name}
-                      </option>
+                      <label
+                        key={tile.slug}
+                        data-chosen={chosen || undefined}
+                        className={`flex min-h-[56px] cursor-pointer flex-col justify-center rounded-md border px-4 py-2 text-sm transition-colors ${
+                          chosen
+                            ? 'bg-cedar-900 border-cedar-900 text-surface-base'
+                            : closed
+                              ? 'border-ink-100 text-ink-500 cursor-not-allowed'
+                              : 'border-ink-100 bg-surface-base text-ink-900 hover:border-ink-300'
+                        } has-[:focus-visible]:outline-gold-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2`}
+                      >
+                        <input
+                          type="radio"
+                          aria-invalid={Boolean(message(placeKey))}
+                          name={placeKey}
+                          value={tile.slug}
+                          checked={chosen}
+                          disabled={closed}
+                          required
+                          className="sr-only"
+                          onChange={() => choosePlace(tile.slug)}
+                        />
+                        <span className="font-semibold">{tile.name}</span>
+                        {closed ? (
+                          <span className="text-xs">
+                            {tile.offered ? t('form.placeFullShort') : t('form.placeNotOpen')}
+                          </span>
+                        ) : null}
+                      </label>
                     )
                   })}
-                </select>
+                </div>
                 {issuePlaces.state === 'loading' ? (
                   <p className={HINT} role="status">
                     {t('form.placesLoading')}
@@ -712,44 +980,65 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
 
           {/* How much of the magazine: plain radios with the price, once the place is chosen. */}
           <fieldset
+            data-part={1}
+            hidden={part !== stages[1] || (salesView && !placeValue)}
             className="m-0 min-w-0 border-0 p-0"
             aria-describedby={message('layout') ? `${fid('layout')}-error` : undefined}
           >
             <legend className={legend}>{t('form.layoutLegend')}</legend>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {PAGE_LAYOUTS.map((layout) => (
-                <label
-                  key={layout}
-                  className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-                >
-                  <input
-                    type="radio"
-                    name="layout"
-                    value={layout}
-                    checked={state.layout === layout}
-                    onChange={() => chooseLayout(layout)}
-                    className={CHECK}
-                  />
-                  <span className="flex flex-col">
-                    <span className="text-ink-900 text-sm font-semibold">
-                      {t(`form.layouts.${layout}`)}
-                    </span>
-                    {/* The price beside each size (PRD v7 section 9), once the place is chosen. */}
-                    {(() => {
-                      const price =
-                        numbers.state === 'ready' ? layoutPrice(numbers.issues, layout) : null
-                      if (!price) return null
-                      const amount = formatMoney(price.amount, price.currency, locale)
-                      return (
+              {PAGE_LAYOUTS.map((layout) => {
+                const unavailable = !availableLayouts.has(layout)
+                const price = layoutPrice(numbers.issues, layout)
+                return (
+                  <label
+                    key={layout}
+                    className="border-ink-100 has-[:disabled]:bg-surface-sunken has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                  >
+                    <input
+                      type="radio"
+                      name="layout"
+                      value={layout}
+                      disabled={unavailable}
+                      checked={state.layout === layout}
+                      onChange={() => chooseLayout(layout)}
+                      className={CHECK}
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-ink-900 text-sm font-semibold">
+                        {t(`form.layouts.${layout}`)}
+                      </span>
+                      {unavailable && numbers.state === 'ready' ? (
+                        <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
+                      ) : price ? (
                         <span className="text-ink-700 text-sm">
-                          {t(price.from ? 'numbers.priceFrom' : 'numbers.price', { amount })}
+                          {t(price.from ? 'numbers.priceFrom' : 'numbers.price', {
+                            amount: formatMoney(price.amount, price.currency, locale),
+                          })}
                         </span>
-                      )
-                    })()}
-                  </span>
-                </label>
-              ))}
+                      ) : null}
+                    </span>
+                  </label>
+                )
+              })}
             </div>
+            {numbers.state === 'loading' ? (
+              <p className={HINT} role="status">
+                {t('numbers.loading')}
+              </p>
+            ) : numbers.state === 'error' ? (
+              <div role="status">
+                <p className={ERROR_TEXT}>{t('numbers.error')}</p>
+                <button type="button" className={SECONDARY_BUTTON} onClick={numbers.reload}>
+                  {t('numbers.retry')}
+                </button>
+              </div>
+            ) : null}
+            {!state.layout && numberNotice ? (
+              <p className={NOTICE_ERROR} role="alert">
+                {numberNotice}
+              </p>
+            ) : null}
             {message('layout') ? (
               <p id={`${fid('layout')}-error`} className={ERROR_TEXT}>
                 {message('layout')}
@@ -759,6 +1048,8 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
 
           {/* The number */}
           <fieldset
+            data-part={2}
+            hidden={part !== stages[2] || (salesView && !state.layout)}
             className="m-0 min-w-0 border-0 p-0"
             aria-describedby={`${fid('number')}-hint${message('number') ? ` ${fid('number')}-error` : ''}`}
           >
@@ -801,11 +1092,14 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 <p className="text-ink-500 text-sm">{t('numbers.chooseLayout')}</p>
               ) : (
                 <NumberPicker
+                  compact={salesView}
                   // The issue is chosen above, in the page language: the
                   // picker does not repeat its title.
                   issues={issuesForLayout(numbers.issues, state.layout).map((issue) => ({
                     ...issue,
                     issueTitle: '',
+                    // A number already among this form's places is not offered again.
+                    slots: issue.slots.filter((slot) => !mineHere.includes(slot.number)),
                   }))}
                   value={pick?.number ?? null}
                   selectedIssue={pick?.issue ?? null}
@@ -821,6 +1115,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 {message('number')}
               </p>
             ) : null}
+            {/* The whole issue as a flipbook, opened on the chosen number. */}
             {state.issue ? (
               <a
                 href={`/${locale}/magazine-places/view?issue=${state.issue.issueId}${pick ? `&number=${pick.number}` : ''}`}
@@ -838,14 +1133,141 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 </span>
                 <ArrowUpRight
                   aria-hidden
-                  className="text-ink-500 size-4 shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100"
+                  className="text-ink-500 size-4 shrink-0 rtl:-scale-x-100"
                 />
               </a>
             ) : null}
+            {/* What the magazine prints with this place (1 December 2026). */}
+            <div className="mt-6">
+              <label className="text-ink-900 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="requestDescription"
+                  checked={state.requestDescription}
+                  onChange={(e) => set({ requestDescription: e.target.checked })}
+                  className="accent-cedar-900 size-4 shrink-0"
+                />
+                {t('form.requestDescription')}
+              </label>
+              {!state.requestDescription && (
+                <>
+                  <label className={LABEL} htmlFor={fid('description')}>
+                    {t('places.description')}
+                  </label>
+                  <textarea
+                    {...control('description', true)}
+                    rows={6}
+                    maxLength={DESCRIPTION_MAX}
+                    dir="auto"
+                    value={state.description}
+                    onChange={(e) => set({ description: e.target.value })}
+                  />
+                  <p id={`${fid('description')}-hint`} className={HINT}>
+                    {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+                  </p>
+                  {errorLine('description')}
+                  {hasPlaces ? (
+                    <button
+                      type="button"
+                      className={`${SECONDARY_BUTTON} mt-2`}
+                      data-same-as-first
+                      onClick={() =>
+                        set({
+                          description: state.places[0]!.description,
+                          requestDescription: Boolean(state.places[0]!.requestDescription),
+                        })
+                      }
+                    >
+                      {t('places.sameAsFirst')}
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2">
+              <div>
+                <button
+                  type="button"
+                  className={SECONDARY_BUTTON}
+                  data-add-place
+                  disabled={!ready || full}
+                  onClick={addThisPlace}
+                >
+                  {t('places.add')}
+                </button>
+              </div>
+              <p className={HINT}>
+                {full ? t('places.full', { max: MAX_PLACES_PER_SUBMISSION }) : t('places.addHint')}
+              </p>
+            </div>
           </fieldset>
 
+          {/* The places already added: each paid with the others on one reference. */}
+          {hasPlaces ? (
+            <section
+              aria-labelledby={fid('places-title')}
+              data-places
+              className="border-ink-100 bg-surface-raised flex flex-col gap-3 border p-4"
+            >
+              <h3 id={fid('places-title')} className={legend}>
+                {t('places.title', { count: state.places.length })}
+              </h3>
+              <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                {state.places.map((place, index) => (
+                  <li
+                    key={`${place.issue.issueId}-${place.number}`}
+                    data-place-row
+                    className="border-ink-100 flex flex-wrap items-start justify-between gap-3 border-b pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <p className="text-ink-900 text-sm font-semibold">
+                        <span className="text-ink-500">{index + 1}. </span>
+                        {placeText(place)}
+                      </p>
+                      {place.price !== null ? (
+                        <p className="text-ink-700 text-sm">
+                          {t('numbers.price', {
+                            amount: formatMoney(place.price, place.currency, locale),
+                          })}
+                        </p>
+                      ) : null}
+                      <p className="text-ink-500 text-sm" dir="auto">
+                        {place.requestDescription
+                          ? t('form.requestDescription')
+                          : firstLine(place.description) || t('places.noDescription')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={SECONDARY_BUTTON}
+                      aria-label={t('places.removeLabel', { n: index + 1 })}
+                      onClick={() => dropPlace(index)}
+                    >
+                      {t('places.remove')}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {total ? (
+                <p className="text-ink-900 text-sm font-semibold" data-places-total>
+                  {t('places.total', {
+                    count: state.places.length,
+                    amount: formatMoney(total.amount, total.currency, locale),
+                  })}
+                </p>
+              ) : null}
+              <p className={HINT}>{t('places.together')}</p>
+              {errorLine('places')}
+            </section>
+          ) : null}
+
           {/* The business */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+          <fieldset
+            data-part={3}
+            hidden={part !== stages[3]}
+            className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          >
             <legend className={`${legend} mb-1`}>{t('form.businessLegend')}</legend>
 
             <div>
@@ -868,41 +1290,25 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               {errorLine('name')}
             </div>
 
-            <div>
-              <label className={LABEL} htmlFor={fid('tagline')}>
-                {t('form.tagline')}
-              </label>
-              <input
-                {...control('tagline', true)}
-                type="text"
-                maxLength={TAGLINE_MAX}
-                dir="auto"
-                value={state.tagline}
-                onChange={(e) => set({ tagline: e.target.value })}
-              />
-              <p id={`${fid('tagline')}-hint`} className={HINT}>
-                {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
-              </p>
-              {errorLine('tagline')}
-            </div>
-
-            <div>
-              <label className={LABEL} htmlFor={fid('description')}>
-                {t('form.description')}
-              </label>
-              <textarea
-                {...control('description', true)}
-                rows={6}
-                maxLength={DESCRIPTION_MAX}
-                dir="auto"
-                value={state.description}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-              <p id={`${fid('description')}-hint`} className={HINT}>
-                {t('form.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
-              </p>
-              {errorLine('description')}
-            </div>
+            {!salesView && (
+              <div>
+                <label className={LABEL} htmlFor={fid('tagline')}>
+                  {t('form.tagline')}
+                </label>
+                <input
+                  {...control('tagline', true)}
+                  type="text"
+                  maxLength={TAGLINE_MAX}
+                  dir="auto"
+                  value={state.tagline}
+                  onChange={(e) => set({ tagline: e.target.value })}
+                />
+                <p id={`${fid('tagline')}-hint`} className={HINT}>
+                  {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
+                </p>
+                {errorLine('tagline')}
+              </div>
+            )}
 
             <div>
               <label className={LABEL} htmlFor={fid('kind')}>
@@ -915,22 +1321,34 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 onChange={(e) => set({ kind: e.target.value })}
               >
                 <option value="">{t('form.chooseCategory')}</option>
-                {kindGroups.map(({ category, kinds }) => (
-                  <optgroup key={category.slug} label={categoryLabel(category.slug, locale)}>
-                    {kinds.map((kind) => (
-                      <option key={kind.slug} value={kind.slug}>
-                        {subcategoryLabel(kind.slug, locale)}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+                {kindGroups.map(({ category, kinds }) =>
+                  // A section whose only kind is itself (Services, Other: 2
+                  // December 2026) is one choice, not a group of one.
+                  kinds.length === 1 && kinds[0]!.slug === category.slug ? (
+                    <option key={category.slug} value={category.slug}>
+                      {categoryLabel(category.slug, locale)}
+                    </option>
+                  ) : (
+                    <optgroup key={category.slug} label={categoryLabel(category.slug, locale)}>
+                      {kinds.map((kind) => (
+                        <option key={kind.slug} value={kind.slug}>
+                          {subcategoryLabel(kind.slug, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ),
+                )}
               </select>
               {errorLine('kind')}
             </div>
           </fieldset>
 
           {/* Where */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+          <fieldset
+            data-part={4}
+            hidden={part !== stages[4]}
+            className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          >
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
             <div>
@@ -952,7 +1370,11 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           </fieldset>
 
           {/* Details */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+          <fieldset
+            data-part={5}
+            hidden={part !== stages[5]}
+            className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          >
             <legend className={`${legend} mb-1`}>{t('form.detailsLegend')}</legend>
 
             {/* How the owner pays Vardenia (28 November 2026), not what guests
@@ -967,7 +1389,7 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 {(['whish', 'cash'] as const).map((method) => (
                   <label
                     key={method}
-                    className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-start gap-2 border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                    className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-start gap-2 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
                   >
                     <input
                       type="radio"
@@ -995,15 +1417,20 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               <label className={LABEL} htmlFor={fid('publicPhone')}>
                 {t('form.publicPhone')}
               </label>
-              <input
-                {...control('publicPhone')}
-                type="tel"
-                dir="ltr"
-                maxLength={20}
-                autoComplete="tel"
+              <PhoneWithCountry
+                id={fid('publicPhone')}
+                name="publicPhone"
                 value={state.publicPhone}
-                onChange={(e) => set({ publicPhone: e.target.value })}
+                onChange={(publicPhone) => set({ publicPhone })}
+                invalid={Boolean(message('publicPhone'))}
+                describedBy={control('publicPhone', true)['aria-describedby']}
+                maxLength={20}
+                countryLabel={t('form.phoneCountry')}
+                locale={locale}
               />
+              <p id={`${fid('publicPhone')}-hint`} className={HINT}>
+                {t('form.publicPhoneHint')}
+              </p>
               {errorLine('publicPhone')}
             </div>
 
@@ -1049,7 +1476,11 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           </fieldset>
 
           {/* The owner */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
+          <fieldset
+            data-part={6}
+            hidden={part !== stages[6]}
+            className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          >
             <legend className={legend}>{t('form.ownerLegend')}</legend>
             <p className={`${HINT} -mt-4`}>{t('form.ownerHint')}</p>
 
@@ -1091,16 +1522,21 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
               <label className={LABEL} htmlFor={fid('ownerPhone')}>
                 {t('form.ownerPhone')}
               </label>
-              <input
-                {...control('ownerPhone')}
-                type="tel"
-                required
-                dir="ltr"
-                maxLength={40}
-                autoComplete="tel"
+              <PhoneWithCountry
+                id={fid('ownerPhone')}
+                name="ownerPhone"
                 value={state.ownerPhone}
-                onChange={(e) => set({ ownerPhone: e.target.value })}
+                onChange={(ownerPhone) => set({ ownerPhone })}
+                invalid={Boolean(message('ownerPhone'))}
+                describedBy={control('ownerPhone', true)['aria-describedby']}
+                required
+                maxLength={40}
+                countryLabel={t('form.phoneCountry')}
+                locale={locale}
               />
+              <p id={`${fid('ownerPhone')}-hint`} className={HINT}>
+                {t('form.ownerPhoneHint')}
+              </p>
               {errorLine('ownerPhone')}
             </div>
           </fieldset>
@@ -1115,20 +1551,41 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
                 {problem}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-3">
-              <button type="button" className={SECONDARY_BUTTON} onClick={showPreview}>
-                {t('form.previewButton')}
-              </button>
-              <button
-                type="submit"
-                disabled={!canNext}
-                aria-describedby={canNext ? undefined : fid('next-needs')}
-                className={PRIMARY_BUTTON}
-              >
-                {busy ? t('form.sending') : t('flow.next')}
-              </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {part > 0 ? (
+                <button
+                  type="button"
+                  className={SECONDARY_BUTTON}
+                  onClick={() => goToPart(part - 1)}
+                >
+                  {t('form.back')}
+                </button>
+              ) : null}
+              {part < lastStage ? (
+                <button
+                  type="button"
+                  className={PRIMARY_BUTTON}
+                  disabled={
+                    (part === 0 && !placeValue && !hasPlaces) ||
+                    (part === stages[1] && !state.layout && !hasPlaces) ||
+                    (part === numberStage && !pick && !hasPlaces)
+                  }
+                  onClick={() => goToPart(part + 1)}
+                >
+                  {t('flow.next')}
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!canNext}
+                  aria-describedby={canNext ? undefined : fid('next-needs')}
+                  className={PRIMARY_BUTTON}
+                >
+                  {busy ? t('form.sending') : t('form.submitRequest')}
+                </button>
+              )}
             </div>
-            {!pick ? (
+            {part === numberStage && !pick && !hasPlaces && (!salesView || state.layout) ? (
               <p id={fid('next-needs')} className={HINT}>
                 {t('flow.nextNeeds')}
               </p>
@@ -1136,6 +1593,45 @@ export function PlaceSubmissionForm({ locale }: { locale: Locale }) {
           </div>
         </fieldset>
       </form>
+      {salesView && (
+        <aside data-live-preview aria-labelledby={fid('preview-title')}>
+          <div data-preview-heading>
+            <h2 id={fid('preview-title')}>{t('sales.previewTitle')}</h2>
+            {(previewPlace?.issue ?? state.issue) && (
+              <span>{(previewPlace?.issue ?? state.issue)?.title}</span>
+            )}
+          </div>
+          {previewPlace ? (
+            <IssuePagePreview
+              issueId={previewPlace.issue.issueId}
+              number={previewPlace.number}
+              locale={locale}
+              draft={{
+                number: previewPlace.number,
+                name: state.name.trim(),
+                tagline: '',
+                category: '',
+                governorate: previewPlace.governorate,
+                // No street address on the preview (team feedback, 1 Dec 2026).
+                address: '',
+                hours: '',
+                phone: state.publicPhone.trim(),
+                description: previewPlace.description.trim(),
+                photoUrl: null,
+              }}
+            />
+          ) : (
+            // Team feedback, 1 Dec 2026: no All Lebanon cover by default. The
+            // chosen issue's page, or a blank page asking for an issue.
+            <IssuePagePreview
+              issueId={state.issue?.issueId ?? null}
+              number={null}
+              locale={locale}
+              draft={null}
+            />
+          )}
+        </aside>
+      )}
     </div>
   )
 }

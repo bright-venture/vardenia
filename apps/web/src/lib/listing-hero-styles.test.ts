@@ -14,6 +14,10 @@ describe('listing hero sizing', () => {
     css.walkRules((rule) => {
       if (!rule.selector.startsWith('.vd-listing > header')) return
       rule.walkDecls('min-height', (declaration) => {
+        if (rule.selector === '.vd-listing > header[data-split]') {
+          expect(declaration.value).toBe('0')
+          return
+        }
         expect(rule.selector).toBe(".vd-listing > header[data-has-photograph='true']")
         minimums.push(declaration.value)
       })
@@ -28,7 +32,7 @@ describe('listing hero sizing', () => {
       ),
       'utf8',
     )
-    expect(page).toContain('data-has-photograph={Boolean(hero)}')
+    expect(page).toContain('data-has-photograph={topImages.length > 0}')
     expect(page).toContain('const hero = resolvePhotograph(')
   })
 })

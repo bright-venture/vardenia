@@ -27,7 +27,7 @@ for (const kind of ['directory', 'editorial'] as const) {
         const grid = root.querySelector(`[data-results-kind="${kind}"]`)!
         expect(grid.children).toHaveLength(6)
         expect(
-          grid.classList.contains(kind === 'directory' ? 'grid-cols-2' : 'sm:grid-cols-2'),
+          grid.classList.contains('sm:grid-cols-2'),
         ).toBe(true)
         expect(
           grid.querySelector(

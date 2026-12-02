@@ -14,6 +14,7 @@ import { SavedProvider } from '../../../components/SavedProvider'
 import { getPathname } from '../../../i18n/routing'
 import { Analytics } from '../../../components/Analytics'
 import { ServiceWorker } from '../../../components/ServiceWorker'
+import { TitleFitter } from '../../../components/TitleFitter'
 import { JsonLd } from '../../../components/JsonLd'
 import { isIndexingAllowed } from '../../../lib/indexing'
 import { organizationSchema } from '../../../lib/structured-data'
@@ -25,6 +26,7 @@ import '../../home-finish.css'
 // English desktop design updates (designer, 19 November 2026).
 import '../../desktop-pages.css'
 import '../../remaining-desktop.css'
+import '../../all-screens.css'
 import '../../pinned-photos.css'
 
 /**
@@ -153,6 +155,8 @@ export default async function FrontendLayout({
             and preview builds stay out of the numbers. See lib/analytics. */}
         <Analytics />
         <ServiceWorker />
+        {/* Titles never run past two lines, in any language (29 Nov 2026). */}
+        <TitleFitter />
 
         {/* Messages are inherited, not passed.
 

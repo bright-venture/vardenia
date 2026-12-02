@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { placeSubmissionSchema } from '@vardenia/core/place-submission'
 import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import {
+  MAX_PLACES_PER_SUBMISSION,
+  addPlace,
   buildSubmission,
+  canAddMore,
   checkSubmission,
+  chosenNumbers,
+  editorPlace,
   errorKind,
   formErrorKey,
   initialFormState,
   normaliseErrors,
+  placesToSend,
+  placesTotal,
+  removePlace,
   withIssue,
   withPlace,
   type FormState,
@@ -55,9 +63,12 @@ const filledByCity = (): FormState => ({
 const cityPick = { issue: 2, number: 5 }
 
 describe('choices', () => {
-  it('offers the twelve magazine kinds, grouped by category', () => {
+  it('offers the fourteen magazine kinds, grouped by category', () => {
     const slugs = submittableKindsByCategory().flatMap((g) => g.kinds.map((k) => k.slug))
-    expect(slugs).toHaveLength(12)
+    expect(slugs).toHaveLength(14)
+    // Services and Other (2 December 2026): one kind each, named like the section.
+    expect(slugs).toContain('services')
+    expect(slugs).toContain('other')
     expect(slugs).toContain('guided-tours')
     expect(slugs).not.toContain('car-rental')
   })
@@ -272,5 +283,130 @@ describe('error keys and kinds', () => {
     expect(errorKind('Enter an https:// link on facebook.com or fb.com.')).toBe('link')
     expect(errorKind('Use 6 to 20 characters: digits, spaces, +, - and parentheses.')).toBe('phone')
     expect(errorKind('Invalid input: expected number, received undefined')).toBe('invalid')
+  })
+})
+
+/**
+ * Several magazine places on one form (1 December 2026): the first goes in
+ * the top-level fields, the others in morePlaces.
+ */
+describe('more than one place', () => {
+  const added = (state: FormState, p: { issue: number; number: number }, description = '') =>
+    addPlace(
+      { ...state, description },
+      editorPlace({ ...state, description }, p, {
+        amount: 1000,
+        currency: 'USD',
+      }),
+    )
+
+  it('adds the place being chosen, keeping the issue and place, clearing size and text', () => {
+    const next = added(filled(), pick, 'Our Byblos room')
+    expect(next.places).toHaveLength(1)
+    expect(next.places[0]).toMatchObject({
+      number: 47,
+      layout: 'full-page',
+      description: 'Our Byblos room',
+      price: 1000,
+    })
+    expect(next).toMatchObject({ issue: allLebanon, governorate: 'keserwan', layout: null })
+    expect(next.description).toBe('')
+  })
+
+  it('adds nothing while the place being chosen is incomplete, or twice', () => {
+    expect(editorPlace(filled(), null)).toBeNull()
+    expect(editorPlace({ ...filled(), layout: null }, pick)).toBeNull()
+    expect(editorPlace(filled(), { issue: 2, number: 47 })).toBeNull()
+    const once = added(filled(), pick)
+    expect(addPlace(once, editorPlace({ ...once, layout: 'full-page' }, pick)).places).toHaveLength(
+      1,
+    )
+  })
+
+  it('caps the list at the form limit', () => {
+    let state = filled()
+    for (let n = 1; n <= MAX_PLACES_PER_SUBMISSION + 2; n++) {
+      state = addPlace(
+        state,
+        editorPlace({ ...state, layout: 'full-page' }, { issue: 1, number: n }),
+      )
+    }
+    expect(state.places).toHaveLength(MAX_PLACES_PER_SUBMISSION)
+    expect(canAddMore(state)).toBe(false)
+  })
+
+  it('removes one place, keeping the others in order', () => {
+    const two = added({ ...added(filled(), pick), layout: 'full-page' }, { issue: 1, number: 48 })
+    const left = removePlace(two, 0)
+    expect(left.places.map((p) => p.number)).toEqual([48])
+    expect(removePlace(two, 5)).toBe(two)
+  })
+
+  it('lists the numbers already chosen in an issue, for the picker to leave out', () => {
+    const two = added({ ...added(filled(), pick), layout: 'full-page' }, { issue: 1, number: 48 })
+    expect(chosenNumbers(two, 1)).toEqual([47, 48])
+    expect(chosenNumbers(two, 2)).toEqual([])
+    expect(chosenNumbers(two, null)).toEqual([])
+  })
+
+  it('sends the first place in the top-level fields and the others in morePlaces', () => {
+    const one = added(filled(), pick, 'First text')
+    // The place being chosen now (Keserwan issue, Jbeil) goes too, though not added.
+    const editing = {
+      ...one,
+      issue: keserwanOnly,
+      governorate: 'keserwan',
+      city: 'jbeil',
+      layout: 'half-page' as const,
+      description: 'Second text',
+    }
+    const { data } = buildSubmission(editing, cityPick, 'en')
+    expect(data).toMatchObject({
+      issue: 1,
+      listingNumber: 47,
+      layout: 'full-page',
+      governorate: 'keserwan',
+      description: 'First text',
+      morePlaces: [
+        {
+          issue: 2,
+          governorate: 'keserwan',
+          city: 'jbeil',
+          layout: 'half-page',
+          listingNumber: 5,
+          description: 'Second text',
+        },
+      ],
+    })
+    expect(data).not.toHaveProperty('city')
+    expect(placeSubmissionSchema.safeParse(data).success).toBe(true)
+  })
+
+  it('sends no morePlaces for one place, and leaves an incomplete place being chosen out', () => {
+    const one = added(filled(), pick)
+    expect(buildSubmission(one, null, 'en').data).not.toHaveProperty('morePlaces')
+    expect(buildSubmission(filled(), pick, 'en').data).not.toHaveProperty('morePlaces')
+  })
+
+  it('passes with places added and nothing being chosen, without asking for the issue again', () => {
+    const one = added(filled(), pick)
+    const cleared = { ...one, issue: null, governorate: '', layout: null }
+    expect(checkSubmission(cleared, null, 'en').ok).toBe(true)
+  })
+
+  it('adds up the total of the places added', () => {
+    const two = added({ ...added(filled(), pick), layout: 'full-page' }, { issue: 1, number: 48 })
+    expect(placesTotal(two.places)).toEqual({ amount: 2000, currency: 'USD' })
+    expect(placesTotal([])).toBeNull()
+  })
+
+  it('shows a problem with an added place by the list, and names a repeated number', () => {
+    expect(formErrorKey('morePlaces.0.listingNumber')).toBe('places')
+    expect(errorKind('this number is already one of your places')).toBe('duplicatePlace')
+  })
+
+  it('sends the same place only once when it is also being chosen', () => {
+    const one = added(filled(), pick)
+    expect(placesToSend({ ...one, layout: 'full-page' }, pick)).toHaveLength(1)
   })
 })

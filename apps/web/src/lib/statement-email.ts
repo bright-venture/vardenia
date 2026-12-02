@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import { DISPUTE_DAYS, PAYMENT_DAYS } from '@vardenia/core'
 import { siteOrigin } from './auth-email'
 import { beirutCalendarDayLabel, beirutDate } from './beirut'
-import { emailPalette } from './email-palette'
+import { renderSimpleEmail } from './magazine-email'
 import { reportError } from './report'
 
 /**
@@ -16,9 +16,6 @@ import { reportError } from './report'
  * where each one can be questioned, and an email listing forty bookings is one
  * nobody scrolls to the bottom of.
  */
-
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 export interface StatementEmailInput {
   number: string
@@ -84,32 +81,19 @@ export function statementEmailContent(input: StatementEmailInput) {
     'Vardenia',
   ].join('\n')
 
-  const html = `<!doctype html>
-<html lang="en">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(`Statement for ${monthEn}`)}</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(leadEn)}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:15px;">
-      ${rows
-        .map(
-          ([label, value]) =>
-            `<tr><td style="padding:8px 0;color:${emailPalette.quiet};border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(label)}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(value)}</td></tr>`,
-        )
-        .join('\n      ')}
-    </table>
-    <p style="margin:24px 0 0;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(stepsEn)}</p>
-    <p style="margin:24px 0 0;font-size:13px;color:${emailPalette.quiet};">
-      <a href="${escapeHtml(input.url)}" style="color:${emailPalette.accent};">${escapeHtml(input.url)}</a>
-    </p>
-    <div dir="rtl" lang="ar" style="margin-top:24px;border-top:1px solid ${emailPalette.edge};padding-top:24px;text-align:right;font-family:'Segoe UI',Tahoma,sans-serif;">
-      <p style="margin:0 0 12px;font-size:15px;line-height:1.8;color:${emailPalette.body};">${escapeHtml(leadAr)}</p>
-      <p style="margin:0;font-size:15px;line-height:1.8;color:${emailPalette.body};">${escapeHtml(stepsAr)}</p>
-    </div>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, English then Arabic (2 December 2026).
+  const { html } = renderSimpleEmail({
+    locale: 'en',
+    heading: `Statement for ${monthEn}`,
+    paragraphs: [leadEn],
+    highlights: [
+      { label: 'Total', value: total, amount: true },
+      { label: 'Due', value: dueEn },
+    ],
+    rows: rows.filter(([label]) => label === 'Statement' || label === 'Month'),
+    link: { href: input.url, label: 'Open the statement · افتح الكشف' },
+    after: [stepsEn, { text: leadAr, dir: 'rtl' }, { text: stepsAr, dir: 'rtl' }],
+  })
 
   return { subject, html, text }
 }

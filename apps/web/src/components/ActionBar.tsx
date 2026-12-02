@@ -67,4 +67,4 @@ export async function ActionBar({ coordinates, name, address, place, mapUrl }: P
  * choice - the same reason ui/FilterChip stopped using two darks.
  */
 const PRIMARY =
-  'inline-flex items-center justify-center bg-cedar-900 px-6 py-3.5 text-sm font-semibold text-surface-base transition-colors hover:bg-gold-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500'
+  'inline-flex items-center justify-center rounded-md bg-cedar-900 px-6 py-3.5 text-sm font-semibold text-surface-base transition-colors hover:bg-gold-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500'

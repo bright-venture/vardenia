@@ -1,3 +1,5 @@
+import { BUSINESS_GUIDE_ID } from '../lib/business-guide'
+import { BusinessListingTerms } from './places/BusinessListingTerms'
 import { WebsitePhoto } from './editorial/WebsitePhoto'
 import { StoryIndex } from './editorial/StoryIndex'
 import { AskQuestionForm } from './AskQuestionForm'
@@ -219,9 +221,8 @@ export async function ContentPageView({
             {enquiryAction}
           </a>
         )}
-        <a href="#page-story" className={`vd-button ${slug === 'about' ? 'vd-button-paper' : ''}`}>
-          {page.sections[0]?.heading} <span aria-hidden>↓</span>
-        </a>
+        {/* The jump-down button to the first section was removed (designer,
+            29 Nov 2026): the story starts right below. */}
       </PageHero>
       <div className="vd-story-layout" id="page-story">
         <aside className="vd-story-index">
@@ -271,15 +272,29 @@ export async function ContentPageView({
                 <span className="vd-section-number" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <h2>{section.heading}</h2>
+                <h2 id={section.id} className={section.id ? 'scroll-mt-36' : undefined}>
+                  {section.heading}
+                </h2>
                 <div className="vd-story-body">{body(section, i)}</div>
                 {/* Smaller headed parts under the section's own paragraphs. */}
-                {section.subsections?.map((part, partIndex) => (
-                  <div className="vd-story-subsection" key={part.heading}>
-                    <h3>{part.heading}</h3>
-                    <div className="vd-story-body">{body(part, i * 100 + partIndex + 1)}</div>
-                  </div>
-                ))}
+                {section.id === BUSINESS_GUIDE_ID ? (
+                  <ol className="vd-business-steps">
+                    {section.subsections?.map((part, index, all) => (
+                      <li key={part.heading} className="vd-story-subsection">
+                        <h3>{part.heading}</h3>
+                        <div className="vd-story-body">{body(part, i * 100 + index + 1)}</div>
+                        {index === all.length - 1 && <BusinessListingTerms />}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  section.subsections?.map((part, partIndex) => (
+                    <div className="vd-story-subsection" key={part.heading}>
+                      <h3>{part.heading}</h3>
+                      <div className="vd-story-body">{body(part, i * 100 + partIndex + 1)}</div>
+                    </div>
+                  ))
+                )}
                 {/* After the subsections, so it closes the section. */}
                 {slug === 'about' && i === 0 ? (
                   <WebsitePhoto photo="more" locale={locale} className="vd-story-photograph" />

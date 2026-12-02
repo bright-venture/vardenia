@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   emailDate,
+  emailDueTime,
   paymentEmail,
   unpaidTeamEmail,
   whatsappLink,
@@ -44,6 +45,7 @@ describe('every payment email', () => {
   it.each(PAYMENT_EVENTS)('%s carries the reference and page number, in en and ar', (event) => {
     const { en, ar } = both(event, AFTER_DOWN)
     for (const mail of [en, ar]) {
+      expect(mail.html).toContain('/brand/tourism-magazine-wordmark.png')
       expect(mail.html).toContain('VD-42')
       expect(mail.text).toContain('VD-42')
       expect(mail.html).toContain('17')
@@ -84,28 +86,61 @@ describe('every payment email', () => {
 describe('paying Vardenia in cash at the office', () => {
   const cash = (event: Parameters<typeof both>[0]) => both(event, { paysBy: 'cash' })
 
-  it('E1 asks for the downpayment in cash at the office, with no Whish', () => {
+  it('E1 asks for the downpayment in cash at the office first, Whish only as the fallback', () => {
     const { en, ar } = cash('E1')
-    expect(en.text).toContain(
-      'pay the downpayment of $500 in cash at our office before 1 December 2026.',
-    )
+    expect(en.html).toContain('>Dear Sami,</p>')
+    expect(en.text).toContain('\nDear Sami,\n')
+    expect(en.text).toContain('Downpayment: $500')
+    expect(en.text).toContain('Pay by: 1 December 2026, 2:00 pm Beirut time')
+    expect(en.text).toContain('Pay in cash at our office.')
     expect(en.text).toContain('Bring your reference VD-42 with you.')
     expect(en.text).toContain('we return your downpayment in cash at our office.')
-    expect(en.text).toContain('Tell us on WhatsApp when you plan to come')
-    expect(en.text).not.toMatch(/Whish/)
+    expect(en.text).toContain('Please let us know on WhatsApp when you plan to visit our office.')
+    // Cash comes first; Whish is offered once, for an owner who cannot come.
+    expect(en.text.indexOf('Pay in cash at our office.')).toBeLessThan(en.text.indexOf('Whish'))
+    expect(en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
     expect(ar.text).toContain('نقدًا في مكتبنا')
-    expect(ar.text).not.toMatch(/Whish/)
+    expect(ar.text).toContain('لا تستطيع المجيء إلى المكتب؟')
   })
 
-  it('the reminders, the rest and the refund name cash too', () => {
-    // The downpayment's reminder and its refund follow the owner's choice.
-    for (const event of ['E1c', 'E5'] as const) {
-      const { en, ar } = cash(event)
-      expect(en.text, event).toContain('in cash at our office')
-      expect(en.text, event).not.toMatch(/Whish/)
-      expect(ar.text, event).toContain('نقدًا في مكتبنا')
-      expect(ar.text, event).not.toMatch(/Whish/)
-    }
+  it('E1 by Whish also offers cash at the office', () => {
+    const { en, ar } = both('E1')
+    expect(en.text).toContain(
+      'Prefer cash? You can also pay at our office; bring your reference VD-42 with you.',
+    )
+    expect(ar.text).toContain('تفضّل الدفع نقداً؟')
+  })
+
+  it('the reminder asks for cash first and offers Whish; the refund names cash', () => {
+    const reminder = cash('E1c')
+    expect(reminder.en.text).toContain('in cash at our office')
+    expect(reminder.en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
+    const refund = cash('E5')
+    expect(refund.en.text).toContain('in cash at our office')
+    expect(refund.en.text).not.toMatch(/Whish/)
+    expect(refund.ar.text).toContain('نقدًا في مكتبنا')
+  })
+
+  // One downpayment, one method: a refund goes back the way it came in,
+  // whatever the owner chose on the form (2 December 2026).
+  it('returns the downpayment the way it was recorded, not the way it was chosen', () => {
+    const cashChosenPaidByWhish = both('E5', { paysBy: 'cash', refundBy: 'whish' })
+    expect(cashChosenPaidByWhish.en.text).toContain('by Whish to the number you paid from')
+    expect(cashChosenPaidByWhish.en.text).not.toContain('in cash at our office')
+    const whishChosenPaidInCash = both('E11', {
+      paysBy: 'whish',
+      refundBy: 'cash',
+      received: 500,
+      refunded: 500,
+    })
+    expect(whishChosenPaidInCash.en.text).toContain(
+      'We have returned $500 for Cafe Cedar in cash at our office.',
+    )
+    expect(whishChosenPaidInCash.ar.text).toContain('نقدًا في مكتبنا')
   })
 
   it('offers the rest by Whish or in cash, whatever the downpayment was', () => {
@@ -116,7 +151,7 @@ describe('paying Vardenia in cash at the office', () => {
           'by Whish to +96179300350 or in cash at our office',
         )
         expect(ar.text, `${event} ${paysBy}`).toContain(
-          'عبر Whish إلى الرقم +96179300350 أو نقدًا في مكتبنا',
+          'عبر Whish إلى الرقم \u2066+96179300350\u2069 أو نقدًا في مكتبنا',
         )
       }
     }
@@ -126,17 +161,15 @@ describe('paying Vardenia in cash at the office', () => {
   })
 
   it('tells a cash payer the kiosk payment needs nothing more', () => {
-    expect(cash('E1').en.text).toContain('Already paid the downpayment at the kiosk? Thank you')
+    expect(cash('E1').en.text).toContain('Paid at the kiosk? We’ll review your submission.')
     expect(cash('E1').ar.text).toContain('دفعت الدفعة الأولى في الكشك؟')
     expect(both('E1').en.text).not.toContain('kiosk')
   })
 
-  it('keeps the company number as a WhatsApp contact, without "I paid from"', () => {
+  it('keeps the company number and the visit button in the cash email', () => {
     const { en } = cash('E1')
     expect(en.html).toContain('+96179300350')
-    expect(en.html).toContain('Tell us on WhatsApp when you will come')
-    expect(en.html).not.toContain(encodeURIComponent('I paid from'))
-    expect(both('E1').en.html).toContain(encodeURIComponent('I paid from'))
+    expect(en.html).toContain('Plan your visit on WhatsApp')
   })
 
   it('reads an owner with no choice (older rows) as Whish, as before', () => {
@@ -161,16 +194,31 @@ describe('the WhatsApp word in the sentences is a real link', () => {
     },
   )
 
-  it('links the "tell us when you come" of a cash payer too, without "I paid from"', () => {
+  it('links the office visit instruction for a cash payer', () => {
     const { en } = both('E1', { paysBy: 'cash' })
     const link = chat(en.html)
     expect(link).not.toBeNull()
-    expect(link?.[1]).not.toContain(encodeURIComponent('I paid from'))
+    expect(new URL(link![1]!).searchParams.get('text')).toContain('My proposed date and time: ')
   })
 
-  it('keeps the button at the bottom as well', () => {
+  it('keeps a dedicated WhatsApp button as well', () => {
     const { en } = both('E1')
     expect(en.html.match(/https:\/\/wa\.me\//g)?.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('prefills the same remaining-balance message in both links after acceptance', () => {
+    const { en, ar } = both('E3', AFTER_DOWN)
+    for (const [mail, message] of [
+      [en, 'I paid the remaining balance for Cafe Cedar (reference VD-42) via Whish.'],
+      [ar, 'دفعت المبلغ المتبقي الخاص بـ Cafe Cedar (المرجع: VD-42) عبر Whish.'],
+    ] as const) {
+      const links = [...mail.html.matchAll(/href="(https:\/\/wa\.me\/[^"\s]+)"/g)].map(
+        (match) => match[1]!,
+      )
+      expect(links).toHaveLength(2)
+      expect(links[0]).toBe(links[1])
+      expect(new URL(links[0]!).searchParams.get('text')).toContain(message)
+    }
   })
 })
 
@@ -180,9 +228,9 @@ describe('E9: deadline extended', () => {
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
       balanceDueAt: null,
     })
-    expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026')
+    expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026, 12:00 pm')
     expect(en.text).toContain('extended the deadline to pay the downpayment of $500')
-    expect(en.text).toContain('The new date is 10 December 2026.')
+    expect(en.text).toContain('The new date is 10 December 2026, 12:00 pm.')
     expect(en.text).toContain('This date replaces the one in our earlier emails.')
     expect(en.text).toContain('by Whish to +96179300350')
     expect(ar.text).toContain('مدّدنا مهلة دفع الدفعة الأولى')
@@ -202,8 +250,10 @@ describe('E9: deadline extended', () => {
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
       balanceDueAt: null,
     })
-    expect(en.text).toContain('Pay it in cash at our office before 10 December 2026.')
-    expect(en.text).not.toMatch(/Whish/)
+    expect(en.text).toContain('Pay it in cash at our office by 10 December 2026, 12:00 pm.')
+    expect(en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
   })
 })
 
@@ -222,6 +272,23 @@ describe('E10: fully paid', () => {
 })
 
 describe('E1: submitted, pay the downpayment', () => {
+  it('puts the amount, Beirut deadline and WhatsApp action before the reservation details', () => {
+    const { en, ar } = both('E1', { downpaymentDueAt: '2026-12-08T18:00:00.000Z' })
+    expect(en.html).toMatch(
+      /Downpayment.*?\$500.*?8 December 2026.*?8:00 pm Beirut time.*?Report a payment on WhatsApp.*?Reservation details/s,
+    )
+    expect(ar.html).toMatch(
+      /الدفعة الأولى.*?\$500.*?8:00 م بتوقيت بيروت.*?أبلغنا عن دفعتك عبر واتساب.*?تفاصيل الحجز/s,
+    )
+  })
+
+  it('avoids displaying an empty deadline for older reservations', () => {
+    const { en, ar } = both('E1', { downpaymentDueAt: null })
+    expect(en.text).not.toMatch(/Pay by:|the deadline|Invalid Date/)
+    expect(ar.html).not.toMatch(/آخر موعد للدفع|Invalid Date/)
+    expect(en.text).toContain('Downpayment: $500')
+  })
+
   it('asks for the downpayment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')
     expect(en.html).toContain('$500')
@@ -238,19 +305,50 @@ describe('E1: submitted, pay the downpayment', () => {
     expect(ar.html).toContain('2026')
   })
 
-  it('has the WhatsApp link for owners who paid from another number', () => {
-    const { en, ar } = both('E1')
-    const link = whatsappLink({ ...BASE, locale: 'en' })
-    expect(en.html).toContain(link.replace(/&/g, '&amp;'))
-    expect(en.text).toContain(link)
-    expect(ar.text).toContain(whatsappLink({ ...BASE, locale: 'ar' }))
-  })
+  it.each([
+    [
+      'en',
+      'cash',
+      'Dear Vardenia Team,\n\nI would like to visit your office to pay the downpayment for Cafe & Cedar (reference VD-42).\n\nMy proposed date and time: ',
+    ],
+    [
+      'en',
+      'whish',
+      'Dear Vardenia Team,\n\nI paid the downpayment for Cafe & Cedar (reference VD-42) via Whish.\n\nWhish sender phone number: ',
+    ],
+    [
+      'ar',
+      'cash',
+      'فريق فارديينيا المحترم،\n\nأرغب في زيارة مكتبكم لدفع الدفعة الأولى الخاصة بـ Cafe & Cedar (المرجع: VD-42).\n\nالتاريخ والوقت المقترحان: ',
+    ],
+    [
+      'ar',
+      'whish',
+      'فريق فارديينيا المحترم،\n\nدفعت الدفعة الأولى الخاصة بـ Cafe & Cedar (المرجع: VD-42) عبر Whish.\n\nرقم الهاتف الذي دفعت منه: ',
+    ],
+  ] as const)(
+    'prefills the same %s %s message in the inline link and button',
+    (locale, paysBy, message) => {
+      const mail = paymentEmail('E1', { ...BASE, locale, paysBy, businessName: 'Cafe & Cedar' })
+      const links = [...mail.html.matchAll(/href="(https:\/\/wa\.me\/[^"\s]+)"/g)].map(
+        (match) => match[1]!,
+      )
+      expect(links).toHaveLength(2)
+      expect(links[0]).toBe(links[1])
+      for (const link of links) {
+        const url = new URL(link)
+        expect(url.pathname).toBe('/96179300350')
+        expect([...url.searchParams]).toEqual([['text', message]])
+        expect(mail.text).toContain(link)
+      }
+    },
+  )
 })
 
 describe('the WhatsApp link', () => {
-  it('goes to the company digits with the business, reference and "I paid from"', () => {
+  it('goes to the company digits with the business, reference and a sender-number prompt', () => {
     const link = whatsappLink({
-      whishNumber: '+961 79 300-350',
+      number: '+961 79 300-350',
       businessName: 'Cafe & Cedar',
       reference: 'VD-42',
       locale: 'en',
@@ -258,7 +356,9 @@ describe('the WhatsApp link', () => {
     const url = new URL(link)
     expect(`${url.origin}${url.pathname}`).toBe('https://wa.me/96179300350')
     expect([...url.searchParams.keys()]).toEqual(['text'])
-    expect(url.searchParams.get('text')).toBe('Cafe & Cedar - VD-42 - I paid from: ')
+    expect(url.searchParams.get('text')).toContain(
+      'downpayment for Cafe & Cedar (reference VD-42) via Whish.\n\nWhish sender phone number: ',
+    )
     // Encoded: the ampersand does not start a new parameter.
     expect(link).toContain('Cafe%20%26%20Cedar')
   })
@@ -266,13 +366,60 @@ describe('the WhatsApp link', () => {
   it('in Arabic, says it in Arabic', () => {
     const url = new URL(
       whatsappLink({
-        whishNumber: '+96179300350',
+        number: '+96179300350',
         businessName: 'X',
         reference: 'VD-1',
         locale: 'ar',
       }),
     )
-    expect(url.searchParams.get('text')).toBe('X - VD-1 - دفعت من الرقم: ')
+    expect(url.searchParams.get('text')).toContain(
+      'الدفعة الأولى الخاصة بـ X (المرجع: VD-1) عبر Whish.\n\nرقم الهاتف الذي دفعت منه: ',
+    )
+  })
+
+  it('reads a number written with 00 instead of +', () => {
+    const url = new URL(
+      whatsappLink({
+        number: '00961 79 338 358',
+        businessName: 'X',
+        reference: 'VD-1',
+        locale: 'en',
+      }),
+    )
+    expect(url.pathname).toBe('/96179338358')
+  })
+
+  /**
+   * 1 December 2026: the emails' WhatsApp links go to the site's WhatsApp
+   * number (NEXT_PUBLIC_WHATSAPP_NUMBER), and only the Whish lines use the
+   * Settings Whish number.
+   */
+  it("opens the site's WhatsApp number, while Whish lines keep the Whish number", () => {
+    const facts = { ...BASE, whatsappNumber: '+961 79 338 358' }
+    for (const event of ['E1', 'E3', 'E4', 'E9'] as const) {
+      const mail = paymentEmail(event, event === 'E1' ? facts : { ...facts, ...AFTER_DOWN })
+      const links = mail.text.match(/https:\/\/wa\.me\/\d+/g) ?? []
+      expect([event, links.length > 0]).toEqual([event, true])
+      for (const l of links) expect(l).toBe('https://wa.me/96179338358')
+      expect(mail.text).toContain('Whish to +96179300350')
+      expect(mail.text).not.toContain('Whish to +961 79 338 358')
+    }
+  })
+
+  it('cash: the number row is the WhatsApp number; the Whish number only in the fallback line', () => {
+    const mail = paymentEmail('E1', { ...BASE, paysBy: 'cash', whatsappNumber: '+96179338358' })
+    expect(mail.html).toContain('+96179338358')
+    expect(mail.text.split('+96179300350')).toHaveLength(2)
+    expect(mail.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350",
+    )
+  })
+
+  it('falls back to the Whish number when no WhatsApp number is set', () => {
+    for (const whatsappNumber of [undefined, null, '', '   ']) {
+      const mail = paymentEmail('E1', { ...BASE, whatsappNumber })
+      expect(mail.text).toContain('https://wa.me/96179300350')
+    }
   })
 
   it('never carries the owner phone or email', () => {
@@ -312,7 +459,7 @@ describe('E2: downpayment received', () => {
     const { en, ar } = both('E2', AFTER_DOWN)
     expect(en.html).toContain('We received your downpayment of $500 for Cafe Cedar')
     expect(en.html).toMatch(/reviewing your business/)
-    expect(ar.html).toContain('وصلتنا دفعتك الأولى وقدرها $500')
+    expect(ar.html).toContain('وصلتنا دفعتك الأولى وقدرها \u2066$500\u2069')
     // No payment is asked for here.
     expect(en.html).not.toContain('+96179300350')
   })
@@ -347,7 +494,7 @@ describe('E5: not accepted, refund coming', () => {
     const { en, ar } = both('E5', AFTER_DOWN)
     expect(en.html).toContain('We will return your $500 by Whish to the number you paid from.')
     expect(en.html).toContain('17 (released)')
-    expect(ar.html).toContain('سنعيد إليك $500 عبر Whish إلى الرقم الذي دفعت منه')
+    expect(ar.html).toContain('سنعيد إليك \u2066$500\u2069 عبر Whish إلى الرقم الذي دفعت منه')
   })
 
   it('counts what was already sent back, and shows the reason only when shared', () => {
@@ -409,8 +556,15 @@ describe('E8: published', () => {
     expect(en.html).toContain('Congratulations')
     expect(en.html).toContain('24 November 2027')
     expect(en.html).not.toMatch(/reset|set-password|token=/i)
-    expect(en.html).not.toContain('<a ')
+    expect(en.html.match(/href="[^"]+"/g)).toEqual(['href="mailto:contact@vardenia.com"'])
     expect(ar.html).toContain('مبروك')
+  })
+})
+
+describe('emailDueTime', () => {
+  it('gives the date and the time in Beirut, since the deadline can be hours away', () => {
+    expect(emailDueTime('2026-12-01T19:30:00.000Z', 'en')).toBe('1 December 2026, 9:30 pm')
+    expect(emailDueTime(null, 'en')).toBe('')
   })
 })
 
@@ -510,5 +664,73 @@ describe('the layout line (E1, E3, E8)', () => {
     expect(paymentEmail('E1', BASE).text).toContain('the page number is released')
     expect(paymentEmail('E1', { ...BASE, locale: 'ar' }).text).toContain('رقم الصفحة 17 محجوز لك.')
     expect(unpaidTeamEmail(BASE).text).toContain('Page number (released)')
+  })
+})
+
+/** A form of several magazine places (1 December 2026). */
+describe('several places', () => {
+  const places = [
+    { issue: 'All Lebanon 2026', layout: 'Half page', page: 'Page 62, position 3', number: 362 },
+    { issue: 'South 2026', layout: 'Full page', page: 'Page 12', number: 12 },
+  ]
+  const many = { pageNumber: null, layout: 'Half page + Full page', places }
+
+  it('lists each place on its own line, in en and ar', () => {
+    const { en, ar } = both('E1', many)
+    expect(en.text).toContain(
+      'Place 1 · Issue: All Lebanon 2026 · Layout: Half page · Page 62, position 3 · No. 362',
+    )
+    expect(en.text).toContain('Place 2 · Issue: South 2026 · Layout: Full page · Page 12 · No. 12')
+    expect(ar.text).toContain('المكان 2')
+    expect(ar.text).toContain('الصفحة 12')
+  })
+
+  it('speaks of the reservation being released, not one number', () => {
+    const { en, ar } = both('E1', many)
+    expect(en.text).toContain('the reservation is released')
+    expect(en.text).not.toContain('is reserved for you')
+    expect(ar.text).toContain('الحجز')
+  })
+
+  it('reads a one-place form exactly as before', () => {
+    const one = paymentEmail('E1', { ...BASE, layout: 'Half page', places: [places[0]!] })
+    expect(one.text).toContain('Listing number 17 is reserved for you.')
+    expect(one.text).not.toContain('Place 1')
+  })
+})
+
+describe('E11: refund sent', () => {
+  it('says what was returned, never "$0", and what is still to come', () => {
+    const all = both('E11', { received: 500, refunded: 500 })
+    expect(all.en.subject).toBe('Your downpayment has been returned')
+    expect(all.en.text).toContain(
+      'We have returned $500 for Cafe Cedar by Whish to the number you paid from.',
+    )
+    expect(all.en.text).not.toContain('$0')
+    expect(all.en.text).not.toContain('remaining')
+    expect(all.ar.text).toContain('أعدنا إليك')
+    const part = both('E11', { received: 500, refunded: 200 })
+    expect(part.en.text).toContain('We have returned $200')
+    expect(part.en.text).toContain('The remaining $300 will follow soon.')
+  })
+
+  it('follows a cash downpayment', () => {
+    const { en } = both('E11', { paysBy: 'cash', received: 500, refunded: 500 })
+    expect(en.text).toContain('We have returned $500 for Cafe Cedar in cash at our office.')
+  })
+})
+
+describe('the price label follows the term (Settings)', () => {
+  it('says one year at 12 months, and the term otherwise', () => {
+    expect(paymentEmail('E1', { ...BASE }).text).toContain('Price for one year')
+    expect(paymentEmail('E1', { ...BASE, termMonths: 12 }).text).toContain('Price for one year')
+    expect(paymentEmail('E1', { ...BASE, termMonths: 6 }).text).toContain('Price for 6 months')
+    expect(paymentEmail('E1', { ...BASE, termMonths: 24 }).text).toContain('Price for 2 years')
+    expect(paymentEmail('E2', { ...BASE, ...AFTER_DOWN, termMonths: 1 }).text).toContain(
+      'Price for 1 month',
+    )
+    expect(paymentEmail('E1', { ...BASE, locale: 'ar', termMonths: 6 }).text).toContain(
+      'السعر لمدة 6 أشهر',
+    )
   })
 })

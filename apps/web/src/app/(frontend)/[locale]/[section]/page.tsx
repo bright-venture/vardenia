@@ -176,13 +176,9 @@ export default async function SectionPage({ params, searchParams }: Props) {
           )[path] ?? 0
         }
       >
-        {comingSoon ? (
-          locale === 'en' && <DesktopOpeningNotice body="sectionBody" />
-        ) : (
-          <a className="vd-button" href="#section-results">
-            {t('chooseType')} <span aria-hidden>↓</span>
-          </a>
-        )}
+        {/* The "What kind of place ↓" jump button was removed (designer, 29 Nov
+            2026): the results start right below anyway. */}
+        {comingSoon && locale === 'en' ? <DesktopOpeningNotice body="sectionBody" /> : null}
       </PageHero>
       {comingSoon ? (
         <ComingSoonNotice body="sectionBody" />
@@ -247,11 +243,8 @@ async function SectionResults({
     !anyFilterApplied({ ...state, governorate: undefined, city: undefined })
   // These tab totals are nationwide, so omit them when a dining search is narrowed.
   const omitDiningTotals = englishDining && anyFilterApplied({ ...state, subcategory: undefined })
-  // Use the published entry's own description, and only feature it when it is in these results.
-  const diningExample =
-    englishDining && !anyFilterApplied(state) && !state.trip && result?.page === 1
-      ? result.docs.find((place) => place.slug === 'em-sherif' && place.name && place.tagline)
-      : undefined
+  // The single featured place above the results ("Em Sherif · Set-menu…") was
+  // removed (designer, 29 Nov 2026): the grid already shows it.
   const base = `/${section.path}`
 
   /**
@@ -283,15 +276,6 @@ async function SectionResults({
 
   return (
     <>
-      {diningExample && (
-        <p className="mb-5 text-base">
-          <Link className={LINK} href={`/directory/${diningExample.slug}`}>
-            {diningExample.name}
-          </Link>
-          {' · '}
-          {diningExample.tagline}
-        </p>
-      )}
       {emptyCategory && (
         <section className="vd-weddings-empty" aria-labelledby="category-empty-title">
           <h2 id="category-empty-title">
@@ -305,9 +289,55 @@ async function SectionResults({
           <Link className="vd-text-link" href="/directory">
             Explore the directory <span aria-hidden>↗</span>
           </Link>
+          {/* Somewhere to go in the meantime (designer, 29 Nov 2026). */}
+          <nav className="vd-empty-suggestions" aria-label="In the meantime">
+            <h3>In the meantime</h3>
+            <ul>
+              <li>
+                <Link href="/experiences?filter=historic-sites">
+                  <strong>Historic sites</strong>
+                  <span>Castles, temples and old souks</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/experiences?filter=guided-tours">
+                  <strong>Guided tours</strong>
+                  <span>See it with someone who knows it</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/eat-and-drink">
+                  <strong>Eat &amp; Drink</strong>
+                  <span>Restaurants, cafes, pools and nightlife</span>
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </section>
       )}
       <div className={emptyCategory ? 'vd-weddings-standard' : 'contents'}>
+        {/* Only where something here can be booked. Lifestyle, and Cafes, Pools,
+            Nightlife, Festivals and Historic Sites, are listed and advertised but
+            never booked, so asking for a date there promises an answer nobody can
+            give. See bookable in core/taxonomy. */}
+        {(
+          state.subcategory
+            ? isBookableSubcategory(state.subcategory)
+            : categoryTakesBookings(section.category)
+        ) ? (
+          <TripBar base={base} state={state} locale={locale} section={section.path} />
+        ) : null}
+
+        <ListingFilters
+          base={base}
+          state={state}
+          locale={locale}
+          counts={counts}
+          cityCounts={cityCounts}
+        />
+
+        {/* Order (designer, 29 Nov 2026): dates, then districts and Filters,
+            then the kinds of place as a compact sort bar, then the grid. */}
         {/* The kinds of place, as filter tabs above the listings. */}
         <SubcategoryTiles
           base={base}
@@ -330,26 +360,6 @@ async function SectionResults({
             </p>
           ) : null}
         </div>
-
-        {/* Only where something here can be booked. Lifestyle, and Cafes, Pools,
-            Nightlife, Festivals and Historic Sites, are listed and advertised but
-            never booked, so asking for a date there promises an answer nobody can
-            give. See bookable in core/taxonomy. */}
-        {(
-          state.subcategory
-            ? isBookableSubcategory(state.subcategory)
-            : categoryTakesBookings(section.category)
-        ) ? (
-          <TripBar base={base} state={state} locale={locale} section={section.path} />
-        ) : null}
-
-        <ListingFilters
-          base={base}
-          state={state}
-          locale={locale}
-          counts={counts}
-          cityCounts={cityCounts}
-        />
 
         <ListingGrid
           listings={result?.docs ?? []}

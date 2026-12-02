@@ -51,7 +51,7 @@ export function SaveButton({
         type="button"
         onClick={handle}
         aria-pressed={saved}
-        className={`focus-visible:outline-gold-500 inline-flex items-center justify-center gap-2 border px-6 py-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        className={`focus-visible:outline-gold-500 inline-flex items-center justify-center gap-2 rounded-md border px-6 py-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
           saved
             ? 'border-gold-700 bg-gold-700 text-surface-base'
             : 'border-ink-100 text-ink-900 hover:border-gold-700 hover:text-gold-700'
@@ -73,7 +73,7 @@ export function SaveButton({
       aria-pressed={saved}
       aria-label={label}
       title={text}
-      className={`bg-surface-base/85 focus-visible:outline-gold-500 pointer-events-auto inline-flex size-9 items-center justify-center rounded-full backdrop-blur transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`bg-surface-base/85 focus-visible:outline-gold-500 pointer-events-auto inline-flex size-9 items-center justify-center rounded-md backdrop-blur transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
         saved ? 'text-gold-700' : 'text-ink-700 hover:text-gold-700'
       }`}
     >

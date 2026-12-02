@@ -74,7 +74,7 @@ export default async function EventStaffPage({ params }: Props) {
               <li key={role.slug}>
                 <Link
                   href={`/${EVENT_STAFF_SECTION.path}/${role.slug}`}
-                  className="border-ink-100 hover:border-ink-300 bg-surface-raised block border p-6 transition-colors"
+                  className="border-ink-100 hover:border-ink-300 bg-surface-raised block rounded-md border p-6 transition-colors"
                 >
                   <span className="font-display text-ink-900 block text-2xl">
                     {t(`role_${role.slug}`)}

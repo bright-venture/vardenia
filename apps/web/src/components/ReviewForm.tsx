@@ -3,15 +3,12 @@
 import { useId, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
-import { Link, usePathname } from '../i18n/routing'
 import { sessionAudience } from '../lib/session-hint'
 import {
   ERROR_TEXT,
   INPUT,
   LABEL,
-  LINK,
   NOTICE_ERROR,
-  NOTICE_INFO,
   NOTICE_SUCCESS,
   PRIMARY_BUTTON,
 } from './formStyles'
@@ -52,7 +49,6 @@ export function ReviewForm({ businessId, locale }: { businessId: number; locale:
 
   const audience = useSyncExternalStore(subscribeToSession, sessionAudience, () => null)
   const signedIn = audience === 'customer'
-  const next = usePathname()
 
   const messageFor = (code: string | undefined): string => {
     switch (code) {
@@ -115,19 +111,9 @@ export function ReviewForm({ businessId, locale }: { businessId: number; locale:
     )
   }
 
-  if (!signedIn) {
-    return (
-      <div className={`${NOTICE_INFO} mt-6`}>
-        <p>{t('signInPrompt')}</p>
-        <Link
-          href={{ pathname: '/account/login', query: { next } }}
-          className={`${LINK} mt-2 inline-block`}
-        >
-          {t('signIn')}
-        </Link>
-      </div>
-    )
-  }
+  // Signed out: nothing (designer, 1 Dec 2026). The "Sign in to review a place
+  // you have booked" box is gone; the form shows once a guest is signed in.
+  if (!signedIn) return null
 
   return (
     <form onSubmit={submit} className="mt-6 flex flex-col gap-4" noValidate>

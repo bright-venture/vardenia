@@ -1,3 +1,4 @@
+import { BUSINESS_GUIDE_HREF, businessGuide } from '../lib/business-guide'
 import { MobileMenu } from './header/MobileMenu'
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
@@ -61,6 +62,13 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     ],
     hidden,
   )
+  // "Coming soon" sections go to the end of the list, on every screen
+  // (designer, 1 Dec 2026). A stable sort keeps the rest in their order.
+  sectionItems.sort((a, b) => Number(Boolean(a.badge)) - Number(Boolean(b.badge)))
+  // Phone menu order (designer, 1 Dec 2026): the ready sections, then
+  // Magazine and Business, then the "Coming soon" sections, About last.
+  const readySections = sectionItems.filter((item) => !item.badge)
+  const soonSections = sectionItems.filter((item) => item.badge)
   const directoryShown = shown('directory')
   const sectionMenu = (
     <DiscoveryMenu
@@ -78,36 +86,23 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
    * line each, and a photograph. About borrows the journey's destinations, as
    * Discover does; the magazine shows its own open spread.
    */
-  const magazineSpread = {
-    src: '/journey/vardenia-magazine-open-v1.webp',
-    alt: 'The Vardenia magazine, open on a spread',
-    whole: true,
-  }
+  // Designer, 29 Nov 2026: no photograph in the magazine menu; the open
+  // spread moved to the Request a place page.
   const magazineItems = withoutHidden(
     [
-      {
-        href: '/magazine',
-        name: t('nav.magazine'),
-        description: t('nav.magazineNote'),
-        photo: magazineSpread,
-      },
-      {
-        href: '/magazine/issues',
-        name: t('footer.issues'),
-        description: t('nav.issuesNote'),
-        photo: magazineSpread,
-      },
+      { href: '/magazine', name: t('nav.magazine'), description: t('nav.magazineNote') },
+      { href: '/magazine/issues', name: t('footer.issues'), description: t('nav.issuesNote') },
       {
         href: '/magazine/articles',
         name: t('footer.articles'),
         description: t('homeFinish.storiesBody'),
-        photo: magazineSpread,
       },
     ],
     hidden,
   )
   const magazineMenu = (
     <DiscoveryMenu
+      layout="links"
       title={t('nav.magazineMenuTitle')}
       body={t('nav.magazineMenuBody')}
       items={magazineItems}
@@ -157,21 +152,25 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
    * stuffing, so it stays in the footer, where partners are told to look (see
    * SiteFooter). Destinations as above: Deir el Qamar, Beirut, Tyre.
    */
+  // Undone (team feedback, 1 Dec 2026): Add your business is back beside the
+  // magazine booking, as before.
   const businessItems = [
     shown('add-your-business')
       ? {
-          href: '/add-your-business',
+          href: BUSINESS_GUIDE_HREF,
           name: t('home.addBusiness'),
-          description: t('nav.addBusinessNote'),
+          description: businessGuide[locale].summary,
           destination: 2,
         }
       : null,
-    // Booking a place in the printed magazine (19 November 2026).
     {
       href: '/magazine-places',
-      name: t('magazinePlaces.title'),
+      // Named for what the reader does here, and the menu's main call to
+      // action, drawn navy (designer, 1 Dec 2026).
+      name: t('nav.applyMagazine'),
       description: t('nav.magazinePlacesNote'),
       destination: 4,
+      solid: true,
     },
   ].filter((item) => item !== null)
   const businessMenu = (
@@ -208,6 +207,13 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             aria-label={t('nav.directory')}
             className="vd-desktop-nav items-stretch self-stretch"
           >
+            <Link
+              href="/"
+              prefetch={false}
+              className="vd-nav-home text-ink-700 hover:text-ink-900 inline-flex min-h-11 items-center whitespace-nowrap px-2 text-sm"
+            >
+              {t('nav.homepage')}
+            </Link>
             {/* A menu whose every page is hidden goes too (lib/hidden-pages). */}
             {sectionItems.length > 0 ? (
               <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.discover')} wide>
@@ -219,14 +225,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 {magazineMenu}
               </DropdownNav>
             ) : null}
-            {aboutItems.length > 0 ? (
-              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.about')} wide>
-                {aboutMenu}
-              </DropdownNav>
-            ) : null}
             {businessItems.length > 0 ? (
-              // Hidden on narrow desktops, where four titles push the logo
-              // off centre (redesign.css); the footer lists the same pages.
               <DropdownNav
                 preserveInitialOpen={locale === 'en'}
                 label={t('nav.business')}
@@ -234,6 +233,12 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 className="vd-nav-business"
               >
                 {businessMenu}
+              </DropdownNav>
+            ) : null}
+            {/* About comes last (designer, 29 Nov 2026). */}
+            {aboutItems.length > 0 ? (
+              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.about')} wide>
+                {aboutMenu}
               </DropdownNav>
             ) : null}
           </nav>
@@ -278,15 +283,19 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               <SEARCH_ICON aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
               <span>{t('home.searchPlaceholder')}</span>
             </Link>
+            <Link href="/" prefetch={false} className="vd-mobile-link">
+              <strong>{t('nav.homepage')}</strong>
+              <LinkArrow />
+            </Link>
 
-            {sectionItems.length > 0 || directoryShown ? (
+            {readySections.length > 0 ? (
               <section className="vd-mobile-group" aria-labelledby="vd-mobile-discover">
                 <h2 id="vd-mobile-discover" className="vd-mobile-eyebrow">
                   {t('nav.discover')}
                 </h2>
-                {sectionItems.length > 0 ? (
+                {readySections.length > 0 ? (
                   <ul className="vd-mobile-list">
-                    {sectionItems.map((item) => (
+                    {readySections.map((item) => (
                       <li key={item.href}>
                         <Link href={item.href} className="vd-mobile-link">
                           <span>
@@ -303,11 +312,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                       </li>
                     ))}
                   </ul>
-                ) : null}
-                {directoryShown ? (
-                  <Link href="/directory" className="vd-mobile-all">
-                    {t('home.wholeDirectory')} <LinkArrow />
-                  </Link>
                 ) : null}
               </section>
             ) : null}
@@ -334,6 +338,51 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               </details>
             ) : null}
 
+            {businessItems.length > 0 ? (
+              <details className="vd-mobile-fold">
+                <summary>
+                  {t('nav.business')}
+                  <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
+                </summary>
+                <ul className="vd-mobile-list">
+                  {businessItems.map((item) => (
+                    <li key={item.href} data-solid={('solid' in item && item.solid) || undefined}>
+                      <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
+                        <span>
+                          <strong>{item.name}</strong>
+                          <span>{item.description}</span>
+                        </span>
+                        <LinkArrow />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {/* The "Coming soon" sections, drawn like the others with their
+                badge, then the whole directory, as on the desktop menu. */}
+            {soonSections.length > 0 ? (
+              <section className="vd-mobile-group" aria-label={t('nav.discover')}>
+                {soonSections.length > 0 ? (
+                  <ul className="vd-mobile-list">
+                    {soonSections.map((item) => (
+                      <li key={item.href}>
+                        <Link href={item.href} className="vd-mobile-link">
+                          <span>
+                            <strong>
+                              {item.name}
+                              <span className="vd-soon-badge">{item.badge}</span>
+                            </strong>
+                            <span>{item.description}</span>
+                          </span>
+                          <LinkArrow />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            ) : null}
             {aboutItems.length > 0 ? (
               <details className="vd-mobile-fold">
                 <summary>
@@ -355,27 +404,12 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 </ul>
               </details>
             ) : null}
-
-            {businessItems.length > 0 ? (
-              <details className="vd-mobile-fold">
-                <summary>
-                  {t('nav.business')}
-                  <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
-                </summary>
-                <ul className="vd-mobile-list">
-                  {businessItems.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
-                        <span>
-                          <strong>{item.name}</strong>
-                          <span>{item.description}</span>
-                        </span>
-                        <LinkArrow />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+            {/* The whole directory closes the list, under About (designer,
+                1 Dec 2026). */}
+            {directoryShown ? (
+              <Link href="/directory" className="vd-mobile-all">
+                {t('home.wholeDirectory')} <LinkArrow />
+              </Link>
             ) : null}
 
             {/* The utilities together at the foot: Saved places and Language

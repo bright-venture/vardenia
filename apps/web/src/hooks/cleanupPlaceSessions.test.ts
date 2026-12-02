@@ -4,6 +4,7 @@ vi.mock('../lib/report', () => ({ reportError: vi.fn(async () => {}) }))
 
 import { Businesses } from '../collections/Businesses'
 import { fakePayload } from '../lib/place-submission-fake'
+import { deleteMagazinePlaces } from './syncMagazinePlaces'
 import { cleanupPlaceSessions } from './cleanupPlaceSessions'
 
 /**
@@ -32,7 +33,9 @@ describe('cleanupPlaceSessions', () => {
 
   it('is on the businesses beforeDelete chain, after the guards', () => {
     const chain = Businesses.hooks?.beforeDelete ?? []
-    expect(chain.at(-1)).toBe(cleanupPlaceSessions)
+    // Then its magazine places, for the same NOT NULL reason (1 December 2026).
+    expect(chain.at(-2)).toBe(cleanupPlaceSessions)
+    expect(chain.at(-1)).toBe(deleteMagazinePlaces)
     expect(chain.length).toBeGreaterThan(1)
   })
 

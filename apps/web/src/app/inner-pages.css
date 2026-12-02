@@ -127,46 +127,34 @@
   padding: 0 var(--vd-gutter) 110px;
   scroll-margin-top: 110px;
 }
-.vd-subcategories {
-  margin-top: 0;
-}
-.vd-subcategories > h2 {
-  font-family: var(--font-body);
-  font-size: 20px;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--vd-ink);
-}
+/* Kinds of place: a compact sort bar above the grid (designer, 29 Nov 2026).
+   The old big beige tiles also hid the active tab's white text. */
 .vd-subcategories > ul {
-  border: 0;
-  column-gap: 30px;
-  margin-top: 25px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0;
 }
 .vd-subcategories li > a,
 .vd-subcategories li > div {
-  border: 0;
-  background: #eeeae2;
-  padding: 24px;
-  margin-bottom: 8px;
-  min-height: 86px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 6px;
 }
-.vd-subcategories li > a:hover {
-  background: var(--vd-ink);
-  color: var(--vd-paper);
-}
-.vd-subcategories li > a:hover span {
-  color: inherit;
+.vd-subcategories li > a:not([aria-current]):hover {
+  border-color: var(--vd-ink);
 }
 .vd-subcategories li > div[aria-disabled] {
   background: transparent;
 }
 .vd-subcategories li span {
   font-family: var(--font-body);
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 15px;
+  line-height: 1.3;
 }
 .vd-subcategories li span + span {
-  font-size: 15px;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 12px;
 }
 .vd-story-layout {
   display: grid;
@@ -446,7 +434,7 @@
   margin: 0 0 24px;
 }
 .vd-issue-header a[target] {
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
 }
 .vd-article-photo {
   max-height: 680px;
@@ -958,15 +946,20 @@
     font-size: 44px;
   }
 }
+/* The dates bar as a search card at the top of the results (designer,
+   29 Nov 2026): white paper, a soft shadow, the house 6px corner. */
 .vd-trip-bar {
-  border: 0;
-  padding: 30px;
-  background: #eeeae2;
+  border: 1px solid theme('colors.ink.100');
+  border-radius: 6px;
+  padding: 24px 28px;
+  background: theme('colors.surface.base');
+  box-shadow: 0 18px 40px -28px rgb(17 29 45 / 0.45);
 }
 .vd-trip-bar h2 {
-  font-size: 30px;
+  font-size: 22px;
   line-height: 1.2;
 }
+.vd-trip-options summary::marker { color: var(--vd-gold); }
 .vd-trip-bar :is(input, select) {
   font-size: 16px;
   min-height: 46px;
@@ -992,7 +985,7 @@
   font-size: 15px;
 }
 .vd-filter-dialog button[aria-pressed] {
-  border-radius: 999px;
+  border-radius: 6px; /* house corner, 29 Nov 2026 */
 }
 .vd-public label,
 .vd-public legend {
@@ -1002,10 +995,10 @@
 }
 @media (max-width: 700px) {
   .vd-trip-bar {
-    padding: 24px;
+    padding: 20px;
   }
   .vd-trip-bar h2 {
-    font-size: 27px;
+    font-size: 20px;
   }
 }
 
@@ -1106,3 +1099,56 @@
   letter-spacing: 0;
   line-height: 1.4;
 }
+
+/* Magazine page: a sneak peek to flip through (designer, 29 Nov 2026). On a
+   navy band, so the booklet and its paper-coloured controls read the same as
+   on the homepage. */
+.vd-magazine-sneak {
+  margin-top: 48px;
+  padding: 40px clamp(20px, 5vw, 64px) 32px;
+  border-radius: 6px;
+  background: var(--vd-ink);
+  color: var(--vd-paper);
+}
+.vd-magazine-sneak > h2 {
+  margin-bottom: 28px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--vd-paper);
+}
+.vd-magazine-sneak .vd-flip-stage { max-width: 820px; margin-inline: auto; }
+
+/* Empty section (Lifestyle, Weddings): places to go in the meantime. */
+.vd-empty-suggestions { margin-top: 48px; }
+.vd-empty-suggestions h3 {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--vd-ink);
+}
+.vd-empty-suggestions ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.vd-empty-suggestions a {
+  display: block;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid theme('colors.ink.100');
+  border-radius: 6px;
+  background: theme('colors.surface.base');
+  transition: border-color 150ms;
+}
+.vd-empty-suggestions a:hover { border-color: var(--vd-ink); }
+.vd-empty-suggestions strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.vd-empty-suggestions span { display: block; margin-top: 6px; font-size: 15px; color: theme('colors.ink.500'); }

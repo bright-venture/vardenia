@@ -84,6 +84,12 @@ import * as migration_20261127_110000_issue_coverage_and_range_city from './2026
 import * as migration_20261127_120000_drop_page_template from './20261127_120000_drop_page_template'
 import * as migration_20261128_100000_pay_vardenia_method from './20261128_100000_pay_vardenia_method'
 import * as migration_20261130_100000_qr_also_printed_in from './20261130_100000_qr_also_printed_in'
+import * as migration_20261201_091143_magazine_places from './20261201_091143_magazine_places'
+import * as migration_20261201_100000_locales_parent_id_indexes from './20261201_100000_locales_parent_id_indexes'
+import * as migration_20261201_120000_magazine_places_write_description from './20261201_120000_magazine_places_write_description'
+import * as migration_20261201_140000_downpayment_deadline_hours from './20261201_140000_downpayment_deadline_hours'
+import * as migration_20261202_100000_downpayment_reminder_minutes from './20261202_100000_downpayment_reminder_minutes'
+import * as migration_20261202_140000_services_other_sections from './20261202_140000_services_other_sections'
 
 export const migrations = [
   {
@@ -515,5 +521,35 @@ export const migrations = [
     up: migration_20261130_100000_qr_also_printed_in.up,
     down: migration_20261130_100000_qr_also_printed_in.down,
     name: '20261130_100000_qr_also_printed_in',
+  },
+  {
+    up: migration_20261201_091143_magazine_places.up,
+    down: migration_20261201_091143_magazine_places.down,
+    name: '20261201_091143_magazine_places',
+  },
+  {
+    up: migration_20261201_100000_locales_parent_id_indexes.up,
+    down: migration_20261201_100000_locales_parent_id_indexes.down,
+    name: '20261201_100000_locales_parent_id_indexes',
+  },
+  {
+    up: migration_20261201_120000_magazine_places_write_description.up,
+    down: migration_20261201_120000_magazine_places_write_description.down,
+    name: '20261201_120000_magazine_places_write_description',
+  },
+  {
+    up: migration_20261201_140000_downpayment_deadline_hours.up,
+    down: migration_20261201_140000_downpayment_deadline_hours.down,
+    name: '20261201_140000_downpayment_deadline_hours',
+  },
+  {
+    up: migration_20261202_100000_downpayment_reminder_minutes.up,
+    down: migration_20261202_100000_downpayment_reminder_minutes.down,
+    name: '20261202_100000_downpayment_reminder_minutes',
+  },
+  {
+    up: migration_20261202_140000_services_other_sections.up,
+    down: migration_20261202_140000_services_other_sections.down,
+    name: '20261202_140000_services_other_sections',
   },
 ]

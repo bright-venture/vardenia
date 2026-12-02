@@ -287,7 +287,7 @@ export function RoomTypesManager({
           {initial.length === 0 ? (
             <p className="text-ink-500 mt-6">{t('none')}</p>
           ) : (
-            <ul className="border-ink-100 mt-6 divide-y border">
+            <ul className="border-ink-100 mt-6 divide-y rounded-md border">
               {initial.map((room) => (
                 <li key={room.id} className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -349,7 +349,7 @@ export function RoomTypesManager({
         </>
       ) : (
         <form
-          className="border-ink-100 mt-6 space-y-5 border p-5"
+          className="border-ink-100 mt-6 space-y-5 rounded-md border p-5"
           onSubmit={(event) => {
             event.preventDefault()
             void save()
@@ -551,7 +551,7 @@ export function RoomTypesManager({
               {editing.options.map((option, index) => (
                 <div
                   key={option.id ?? `new-${index}`}
-                  className="border-ink-100 grid gap-3 border p-3 sm:grid-cols-2"
+                  className="border-ink-100 grid gap-3 rounded-md border p-3 sm:grid-cols-2"
                 >
                   <label className="flex min-h-[44px] items-center gap-2 text-sm sm:col-span-2">
                     <input
@@ -714,7 +714,7 @@ function HotelTimes({ hotel, showName }: { hotel: ManagedHotel; showName: boolea
   }
 
   return (
-    <section className="border-ink-100 mt-10 border p-5">
+    <section className="border-ink-100 mt-10 rounded-md border p-5">
       <h2 className="font-display text-ink-900 text-2xl">
         {t('hotelTimes')}
         {showName ? ` · ${hotel.name}` : ''}

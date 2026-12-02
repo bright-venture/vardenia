@@ -1,4 +1,3 @@
-import { LinkArrow } from './LinkArrow'
 import { MotionControl } from './editorial/MotionControl'
 import { getTranslations } from 'next-intl/server'
 import { EVENT_STAFF_SECTION, SECTIONS } from '@vardenia/core'
@@ -143,18 +142,9 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
 
   return (
     <footer id="footer" className="vd-footer">
-      <div className="vd-footer-top">
-        <h2>
-          {j('footerA')} <br />
-          {j('footerB')}
-        </h2>
-        {/* Not while the admin has the directory hidden (lib/hidden-pages). */}
-        {hidden.includes('directory') ? null : (
-          <Link className="vd-button vd-button-light" href="/directory">
-            {j('footerLink')} <LinkArrow />
-          </Link>
-        )}
-      </div>
+      {/* "Where to next?" and its directory button were removed on 29 November
+          2026 (designer's note: too big for a footer). The directory stays
+          linked in the Discover column below. */}
       <nav className="vd-footer-links" aria-label={t('footer.discover')}>
         {/* Every column without the pages an admin has hidden (lib/hidden-pages):
             the sections, the magazine's pages, the directory, the standing

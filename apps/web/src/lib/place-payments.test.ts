@@ -23,6 +23,7 @@ import {
   recordRefundSent,
   rejectNotAccepted,
   rejectUnpaid,
+  removePlace,
   undoMoneyEntry,
   waiveDownpayment,
 } from './place-payments'
@@ -1318,5 +1319,155 @@ describe('the write', () => {
     world(reviewed())
     await acceptSubmission({ payload: f.payload, actor: asStaff, businessId: 7, now: NOW })
     expect(Object.keys(f.updates[0]!.data)).toEqual(['submission'])
+  })
+})
+
+/**
+ * A form of several magazine places (1 December 2026): staff can take one
+ * place off before accepting it, and re-opening a lapsed form gives every
+ * place its number back.
+ */
+describe('magazine places', () => {
+  const place = (id: number, over: Row = {}) => ({
+    id,
+    business: 7,
+    issue: 3,
+    governorate: 'beirut',
+    listingNumber: 10 + id,
+    pageLayout: 'half-page',
+    page: `Page ${id}`,
+    price: 500,
+    downpaymentAmount: 250,
+    position: id,
+    ...over,
+  })
+  const withPlaces = (b: Row, places: Row[], others: Row[] = []) => {
+    f = fakePayload({
+      businesses: [b, ...others] as never,
+      'magazine-places': places as never,
+    })
+    bindFakeLog(f)
+    return f
+  }
+  const remove = (
+    placeId: unknown,
+    actor: unknown = asStaff,
+    reason: unknown = 'Content refused',
+  ) =>
+    removePlace({
+      payload: f.payload,
+      actor: actor as never,
+      businessId: 7,
+      placeId,
+      reason,
+      now: NOW,
+    })
+
+  it('takes one place off before acceptance: its row goes and the total drops', async () => {
+    withPlaces(business('awaiting_downpayment', { issue: null, listingNumber: null }), [
+      place(1),
+      place(2),
+    ])
+    const r = await remove(2)
+    expect(r).toMatchObject({ ok: true, status: 'awaiting_downpayment', stillToPay: 500 })
+    expect(f.tables['magazine-places']!.map((p) => p.id)).toEqual([1])
+    expect(sub().payment).toMatchObject({ price: 500, downpaymentAmount: 250, stillToPay: 500 })
+    expect(sub().history?.at(-1)).toMatchObject({
+      step: 'place_removed',
+      note: 'Page 2, No. 12 ($500) removed, total now $500. Content refused',
+      by: 2,
+    })
+    // Staff tell the owner; nothing is emailed.
+    expect(notifyAfterChange).not.toHaveBeenCalled()
+  })
+
+  it('works in review too, keeping what was received against the new total', async () => {
+    withPlaces(
+      business('pending', { issue: null, listingNumber: null }, { stage: 'downpayment_paid' }, [
+        DOWN,
+      ]),
+      [place(1), place(2)],
+    )
+    const r = await remove(1)
+    expect(r).toMatchObject({ ok: true, status: 'pending', received: 500, stillToPay: 0 })
+  })
+
+  it('refuses the last place, a place of another form, and a reason left out', async () => {
+    withPlaces(business('awaiting_downpayment'), [place(1), place(2, { business: 8 })])
+    expect(await remove(1)).toMatchObject({ ok: false, code: 'wrong-state' })
+    expect(await remove(2)).toMatchObject({ ok: false, code: 'not-found' })
+    expect(await remove(1, asStaff, '')).toMatchObject({ ok: false, code: 'bad-input' })
+    expect(await remove('x')).toMatchObject({ ok: false, code: 'bad-input' })
+    expect(f.tables['magazine-places']).toHaveLength(2)
+  })
+
+  it('refuses when the owner already paid more than the new total', async () => {
+    withPlaces(
+      business('pending', {}, { stage: 'downpayment_paid', price: 1000 }, [
+        { ...DOWN, amount: 800 },
+      ]),
+      [place(1), place(2)],
+    )
+    const r = await remove(2)
+    expect(r).toMatchObject({ ok: false, code: 'wrong-state' })
+    expect(f.tables['magazine-places']).toHaveLength(2)
+  })
+
+  it('refuses once accepted, and for anyone but staff', async () => {
+    withPlaces(business('accepted'), [place(1), place(2)])
+    expect(await remove(2)).toMatchObject({ ok: false, code: 'wrong-state' })
+    expect(await remove(2, { user: partner })).toMatchObject({ ok: false, code: 'not-staff' })
+  })
+
+  it('keeps the place when the claimed write loses (the row changed meanwhile)', async () => {
+    withPlaces(business('awaiting_downpayment'), [place(1), place(2)])
+    f.errorUpdate.add('businesses:7')
+    const r = await remove(2)
+    expect(r.ok).toBe(false)
+    expect(f.tables['magazine-places']).toHaveLength(2)
+  })
+
+  it('re-opens a lapsed form when every given-back number is still free', async () => {
+    withPlaces(business('lapsed', { issue: null, listingNumber: null }), [
+      place(1, { listingNumber: null, releasedNumber: 11 }),
+      place(2, { listingNumber: null, releasedNumber: 12 }),
+    ])
+    const r = await extendDeadline({
+      payload: f.payload,
+      actor: asStaff,
+      businessId: 7,
+      now: NOW,
+      which: 'downpayment',
+      days: 2,
+      reason: 'Paid late',
+    })
+    expect(r).toMatchObject({ ok: true, status: 'awaiting_downpayment' })
+    expect(sub().history?.find((h) => h.step === 'deadline_extended')?.note).toBe(
+      'Re-opened with numbers 11, 12: downpayment now due 26 Nov 2026. Paid late',
+    )
+    expect(notifyAfterChange).toHaveBeenCalledWith('E1', expect.objectContaining({ businessId: 7 }))
+  })
+
+  it('refuses the re-open when another form took one of the numbers, naming it', async () => {
+    withPlaces(business('lapsed', { issue: null, listingNumber: null }), [
+      place(1, { listingNumber: null, releasedNumber: 11 }),
+      place(2, { listingNumber: null, releasedNumber: 12 }),
+      place(3, { business: 8, listingNumber: 12 }),
+    ])
+    const r = await extendDeadline({
+      payload: f.payload,
+      actor: asStaff,
+      businessId: 7,
+      now: NOW,
+      which: 'downpayment',
+      days: 2,
+      reason: 'x',
+    })
+    expect(r).toMatchObject({
+      ok: false,
+      code: 'number-taken',
+      message: 'Number 12 was taken by another business since. The owner must send a new form.',
+    })
+    expect(sub().status).toBe('lapsed')
   })
 })

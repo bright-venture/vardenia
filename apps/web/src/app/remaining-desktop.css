@@ -1,5 +1,5 @@
 /* Only the previously unreviewed English desktop interiors. */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-search-page .vd-inner-hero {
     grid-template-columns: minmax(0, 1.35fr) minmax(255px, .65fr);
     max-width: 1320px;
@@ -121,7 +121,7 @@
   html:lang(en) .vd-auth[data-audience='partner']:is([data-entry='forgot'],[data-entry='reset']) .vd-auth-heading :is(p,h1,span) { color: inherit; }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-reader-desk-nav {
     display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; padding-bottom: 16px; margin-bottom: 22px;
     border-bottom: 1px solid theme('colors.ink.100');
@@ -279,7 +279,7 @@
   html:lang(en) .vd-partner-page .vd-statement-summary > div:last-child > p:first-child { font: 400 35px/1.2 var(--font-display); }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) .vd-task-page[data-task] {
     width: min(1120px, 89%); max-width: none; min-height: 0; margin-block: clamp(48px, 6.2vw, 96px);
     border: 0; border-block: 1px solid theme('colors.ink.100'); padding: 40px 0;
@@ -315,7 +315,7 @@
 .vd-inner-hero-actions:has(> .vd-desktop-opening:only-child),
 .vd-faq-enquiry[hidden], .vd-upload-return[hidden], .vd-current-issue-link[hidden] { display: none; }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) {
     .vd-edition-wide { display: contents; }
     .vd-edition-small { display: none; }
@@ -382,8 +382,8 @@
     .vd-standing-faq .vd-story-index > .vd-button { display: none; }
     .vd-standing-faq .vd-inner-hero-actions > a[href='#page-story'] { display: none; }
     .vd-listing > header[data-title-art] { min-height: auto; }
-    .vd-listing > header[data-title-art] > :is(img, [aria-hidden]) { display: none; }
-    .vd-listing > header[data-title-art] > div:last-child { min-height: auto; padding-block-start: 48px; }
+    .vd-listing > header[data-title-art] > .contents > :is(img, [aria-hidden]) { display: none; }
+    .vd-listing > header[data-title-art] > .contents > div:last-child { min-height: auto; padding-block-start: 48px; }
     .vd-article-photo[data-title-art] { display: none; }
     .vd-branch-locality { font-size: 1rem; font-weight: 600; }
     .vd-legal-page section[id] { scroll-margin-block-start: 100px; }
@@ -403,7 +403,7 @@
   }
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   html:lang(en) {
     .vd-reader-desk-nav a {
       display: inline-flex;
@@ -440,4 +440,16 @@
       border-end-end-radius: var(--vd-radius-control);
     }
   }
+}
+
+/* Sign-in without a photograph (designer, 29 Nov 2026): the form alone, in
+   the middle of the page, on every screen. */
+main.vd-auth.vd-auth {
+  display: flex;
+  justify-content: center;
+  grid-template-columns: none;
+}
+main.vd-auth.vd-auth > .vd-auth-card {
+  width: 100%;
+  max-width: 520px;
 }

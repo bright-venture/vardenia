@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buildSlots } from '@vardenia/core'
 import {
+  placeHolders,
   DEFAULT_WEEKS,
   MAX_WEEKS,
   byWeek,
@@ -47,12 +48,14 @@ describe('who sees the reports', () => {
     expect(find).not.toHaveBeenCalled()
   })
 
-  it('reads as the admin, with access rules on, in four queries', async () => {
+  it('reads as the admin, with access rules on, in five queries', async () => {
     const find = vi.fn(async () => ({ docs: [] }))
     const result = await loadPlaceReports({ find } as never, admin, {
       now: new Date('2026-11-24T10:00:00Z'),
     })
-    expect(find).toHaveBeenCalledTimes(4)
+    // Money, contracts, issues, listings holding a number, magazine places
+    // (and their businesses only when there are some).
+    expect(find).toHaveBeenCalledTimes(5)
     for (const [args] of find.mock.calls as unknown as [Record<string, unknown>][]) {
       expect(args.overrideAccess).toBe(false)
       expect(args.user).toBe(admin)
@@ -286,5 +289,35 @@ describe('layout sales', () => {
     )
     expect(rows.every((r) => r.issueId === 7)).toBe(true)
     expect(rows.find((r) => r.layout === 'full-page')?.held).toBe(0)
+  })
+})
+
+describe('layout sales: magazine places', () => {
+  it('counts each place, with its business status and money shared out by price', () => {
+    const rows = placeHolders(
+      [
+        { id: 1, business: 7, issue: 3, listingNumber: 10, pageLayout: 'full-page', price: 1000 },
+        { id: 2, business: 7, issue: 3, listingNumber: 20, pageLayout: 'half-page', price: 500 },
+        { id: 3, business: 99, issue: 3, listingNumber: 30, pageLayout: 'half-page', price: 500 },
+      ],
+      [
+        {
+          id: 7,
+          submission: {
+            status: 'pending',
+            payment: { price: 1500 },
+            payments: [{ type: 'downpayment', amount: 600, voided: false }],
+          },
+        },
+      ],
+    )
+    // The place of a business not found (trashed) is left out.
+    expect(rows).toHaveLength(2)
+    expect(rows.map((r) => [r.listingNumber, r.pageLayout, r.submission?.payment?.price])).toEqual([
+      [10, 'full-page', 1000],
+      [20, 'half-page', 500],
+    ])
+    expect(rows.map((r) => r.submission?.payments?.[0]?.amount)).toEqual([400, 200])
+    expect(rows.every((r) => r.submission?.status === 'pending')).toBe(true)
   })
 })

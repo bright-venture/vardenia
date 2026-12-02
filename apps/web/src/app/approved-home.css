@@ -1,5 +1,5 @@
 .vd-magazine-edition > .vd-magazine-spread-frame {display:none;}
-@media (min-width:1051px), (max-width:700px) {
+@media (min-width:701px), (max-width:700px) {
 @scope (html:lang(en):has(.vd-main-home)) {
 .vd-magazine-edition > .vd-magazine-spread-frame {display:block;}
 /* Public homepage header: approved overlay composition. Menus remain on paper. */
@@ -10,13 +10,13 @@
 .vd-header {
   transition: background-color 450ms cubic-bezier(0.4, 0, 0.2, 1), color 300ms ease;
 }
-.vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary) {
+.vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary) {
   transition: color 300ms ease;
 }
 .vd-header[data-overlay] { background: transparent; color: var(--vd-paper); }
 .vd-header[data-overlay]::before { content: ''; position: absolute; inset: 0 0 -55px; z-index: -1; pointer-events: none; background: linear-gradient(rgb(9 21 33 / .55), transparent); }
 .vd-header[data-overlay] .vd-brand,
-.vd-header[data-overlay] nav.vd-desktop-nav summary,
+.vd-header[data-overlay] nav.vd-desktop-nav :is(summary, .vd-nav-home),
 .vd-header[data-overlay] .vd-header-tools > a,
 .vd-header[data-overlay] .vd-account-link > a,
 .vd-header[data-overlay] .vd-header-tools > span > button,
@@ -29,7 +29,7 @@ html.vd-menu-open .vd-header[data-overlay] { background: var(--vd-paper); color:
 .vd-header[data-overlay]:has(details[open])::before,
 html.vd-menu-open .vd-header[data-overlay]::before { display: none; }
 .vd-header[data-overlay]:has(details[open]) .vd-brand,
-.vd-header[data-overlay]:has(details[open]) nav.vd-desktop-nav summary,
+.vd-header[data-overlay]:has(details[open]) nav.vd-desktop-nav :is(summary, .vd-nav-home),
 .vd-header[data-overlay]:has(details[open]) .vd-header-tools > a,
 .vd-header[data-overlay]:has(details[open]) .vd-account-link > a,
 .vd-header[data-overlay]:has(details[open]) .vd-header-tools > span > button,
@@ -122,7 +122,7 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
   }
   .vd-header .vd-discovery-heading {
     align-items: start;
-    gap: 32px;
+    gap: 8px;
     margin-bottom: 24px;
   }
   .vd-header .vd-discovery-heading h2 {
@@ -191,7 +191,7 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header,
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header::before,
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header::after,
-body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary) {
+body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary) {
   transition: none !important;
 }
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dropdown[open] .vd-discovery-panel {
@@ -202,7 +202,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     padding: 24px;
   }
   .vd-header .vd-discovery-heading {
-    gap: 20px;
+    gap: 8px;
   }
   .vd-header .vd-discovery-heading h2 {
     font-size: 28px;
@@ -215,7 +215,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-header,
   .vd-header::before,
   .vd-header::after,
-  .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary),
+  .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary),
   .vd-header .vd-desktop-nav > details > summary::after {
     transition: none !important;
   }
@@ -492,7 +492,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 .vd-trip-panel[data-empty='true'] .vd-trip-heading > span { display: none; }
 
 /* On English desktop, the journey intro leads directly into the destination map. */
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   .vd-atlas:lang(en) {
     padding-top: 56px;
   }
@@ -509,18 +509,24 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     line-height: 1.02;
   }
 
+  /* Designer, 29 Nov 2026: the intro sits up beside the route's pin rather
+     than on the heading's last line. */
   .vd-atlas:lang(en) > .vd-section-heading > p {
     font-size: 18px;
     line-height: 1.6;
     max-width: 32ch;
+    align-self: start;
+    margin-block-start: 0;
   }
 
   .vd-atlas:lang(en) > .vd-edition-regions {
     display: none;
   }
 
+  /* Featured destinations: a subtitle under the heading, on the navy band. */
   .vd-atlas:lang(en) > .vd-featured-destinations-title {
-    margin-block-start: 12px;
+    font-size: clamp(26px, 2.2vw, 34px);
+    line-height: 1.2;
   }
 }
 
@@ -601,7 +607,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   display: none;
 }
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   .vd-place-sets {
     container-type: inline-size;
   }
@@ -642,7 +648,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 }
 
-@media (min-width: 1051px), (max-width: 700px) {
+@media (min-width: 701px), (max-width: 700px) {
   .vd-place-set-controls {
     display: flex;
     gap: 8px;
@@ -836,7 +842,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   display: none;
 }
 
-@media (min-width: 1051px), (max-width: 700px) {
+@media (min-width: 701px), (max-width: 700px) {
   .vd-magazine-edition:has(.vd-magazine-spread-frame[data-featured-spread='true']) {
     padding-block-start: 48px;
   }
@@ -880,7 +886,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 }
 
 
-@media (min-width: 1051px) {
+@media (min-width: 701px) {
   body.vd-public .vd-footer:lang(en) .vd-footer-top {
     margin-bottom: 44px;
   }
@@ -890,7 +896,8 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-links {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Discover gets two columns of its own (designer, 29 Nov 2026). */
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
     max-width: 1100px;
     gap: 24px;
   }
@@ -904,7 +911,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-link {
-    min-height: 32px;
+    min-height: 28px;
   }
 
   body.vd-public .vd-footer:lang(en) [data-directory-slot='desktop'] {
@@ -919,7 +926,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-word {
-    margin-block: 56px 32px;
+    margin-block: 40px 24px;
   }
 
   body.vd-public .vd-footer:lang(en) .vd-footer-bottom {
@@ -929,7 +936,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 
 
 .vd-magazine-edition:has(.vd-magazine-spread-frame) > .vd-magazine-art { display:none; }
-.vd-home .vd-scene-image {border-radius:10px;}
+.vd-home .vd-scene-image {border-radius:6px;}
 .vd-home :is(.vd-button,.vd-feelings button), .vd-footer .vd-button {border-radius:6px;}
 .vd-postcard-return { display: none; }
 @media (max-width: 700px) {
@@ -1059,7 +1066,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     height: auto;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .vd-home .vd-atlas .vd-destination-shade { display: none; }
   .vd-home .vd-atlas .vd-destination-region { margin-bottom: 4px; }
@@ -1080,15 +1087,10 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-home .vd-detours { scroll-margin-block-start: 70px; }
   .vd-home .vd-detours .vd-section-heading { margin-bottom: 10px; padding-bottom: 0; }
   .vd-home .vd-detours .vd-section-heading h2 { font-size: clamp(38px, 11.6vw, 68px); }
-  .vd-home .vd-detours .vd-section-heading > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 16px;
-  }
-  .vd-home .vd-detours .vd-section-heading p { margin: 0; max-width: 28ch; text-wrap: pretty; }
-  .vd-home .vd-detours .vd-postcard-controls { flex: none; gap: 4px; margin: 0; }
+  .vd-home .vd-detours .vd-section-heading { gap: 12px; }
+  .vd-home .vd-detours .vd-section-heading p { max-width: 32ch; font-size: 16px; }
+  .vd-home .vd-detours-footer { margin-top: 20px; }
+  .vd-home .vd-detours .vd-postcard-controls { flex: none; gap: 8px; margin: 0; }
   .vd-home .vd-postcard-controls button {
     width: 44px;
     height: 44px;
@@ -1102,7 +1104,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     aspect-ratio: 1.22;
     min-height: 260px;
   }
-  .vd-home .vd-detours :is(.vd-postcard-front, .vd-postcard-back) { border-radius: 10px; }
+  .vd-home .vd-detours :is(.vd-postcard-front, .vd-postcard-back) { border-radius: 6px; }
   .vd-home .vd-detours .vd-postcard-front > .vd-coordinates {
     justify-content: end;
     padding: 10px 14px;
@@ -1139,7 +1141,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     border-top: 1px solid color-mix(in srgb, var(--vd-ink) 18%, transparent);
   }
   .vd-home-selection .vd-card-media { display: contents; }
-  .vd-home-selection .vd-listing-card .vd-plate { grid-area: photo; align-self: center; aspect-ratio: 1; border-radius: 10px; }
+  .vd-home-selection .vd-listing-card .vd-plate { grid-area: photo; align-self: center; aspect-ratio: 1; border-radius: 6px; }
   .vd-home-selection .vd-card-labels { position: static; grid-area: category; align-self: end; }
   .vd-home-selection .vd-card-category { background: none; padding: 0; font-size: 12px; }
   .vd-home-selection .vd-card-caption { grid-area: caption; margin: 3px 0 0; display: flex; flex-direction: column; }
@@ -1176,7 +1178,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-home .vd-landscape .vd-pinned-photo {
     --vd-print-border: 10px;
     --vd-radius-print: 16px;
-    --vd-radius-photo: 10px;
+    --vd-radius-photo: 6px;
     aspect-ratio: 1.22;
   }
   .vd-home .vd-pinned-photo .vd-photo-caption {
@@ -1201,24 +1203,6 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     display: grid; place-items: center; padding: 0; margin: 0; border-radius: 6px;
     pointer-events: auto; color: var(--vd-ink); background: var(--vd-paper);
   }
-  .vd-home-whatsapp-label { display: inline; }
-  .vd-public .vd-whatsapp-contact {
-    position: static;
-    display: flex;
-    width: 100%;
-    height: auto;
-    min-height: 56px;
-    padding: 12px var(--vd-gutter) max(12px, env(safe-area-inset-bottom));
-    gap: 8px;
-    justify-content: flex-start;
-    border-radius: 0;
-    box-shadow: none;
-    color: var(--vd-paper);
-    background: var(--vd-ink);
-    border-top: 1px solid rgb(250 248 243 / .2);
-    transform: none;
-  }
-  .vd-public .vd-whatsapp-contact svg { width: 20px; height: 20px; }
   .vd-postcard-return { display: inline; }
   .vd-home .vd-magazine-edition:has(.vd-magazine-spread-frame) { padding-block-start: 20px; }
   .vd-footer-top h2 { font-size: clamp(32px,9.5vw,62px); white-space: nowrap; }
@@ -1228,3 +1212,80 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 
 }
 }
+
+/* "Make it your journey" + "Featured destinations" sit inside the photo
+   section, above the filters (designer, 29 Nov 2026). The paper gap above
+   gives the route's pin room to land before the section starts.
+   .vd-atlas is doubled on purpose: these rules sit outside the @scope above
+   and need the extra weight to win over its spacing. */
+.vd-home .vd-atlas.vd-atlas { padding-top: 160px; }
+.vd-home .vd-atlas.vd-atlas .vd-destination-toolbar { flex-wrap: wrap; }
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading {
+  flex: 0 0 100%;
+  margin-block-end: 48px;
+  color: var(--vd-paper);
+}
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading h2 {
+  color: var(--vd-paper);
+  font-size: clamp(56px, 6.6vw, 104px);
+  line-height: 1.02;
+}
+.vd-home .vd-atlas.vd-atlas .vd-destination-heading .vd-featured-destinations-title {
+  margin: 16px 0 0;
+  padding: 0;
+  color: color-mix(in srgb, var(--vd-paper) 85%, transparent);
+  font-size: clamp(24px, 2.2vw, 34px);
+  line-height: 1.2;
+}
+@media (max-width: 700px) {
+  .vd-home .vd-atlas.vd-atlas { padding-top: 96px; }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading { margin-block-end: 24px; }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading h2 { font-size: clamp(36px, 11.6vw, 72px); }
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading .vd-featured-destinations-title { margin-top: 10px; }
+}
+
+/* Designer, 29 Nov 2026 (round 6). Doubled classes: these sit outside the
+   @scope above and need the extra weight. */
+
+/* "The places you'll carry" is removed from the homepage (designer, 29 Nov
+   2026, round 8: the whole section, saved places included). */
+.vd-home.vd-home .vd-trip-panel { display: none; }
+/* …and its "Add to my route +" button with it (designer, round 8): the route
+   list is gone from the homepage, so the button would add to nothing. */
+.vd-home.vd-home .vd-destination-actions > button.vd-button-paper { display: none; }
+
+/* No gold scrollbar under the postcards or the featured places: the arrows
+   and a swipe still move them. */
+.vd-home.vd-home :is(.vd-postcards, .vd-home-place-grid) { scrollbar-width: none; }
+.vd-home.vd-home :is(.vd-postcards, .vd-home-place-grid)::-webkit-scrollbar { display: none; }
+
+/* One paragraph style for the homepage's intros, the same as the hero's:
+   18px with 1.65 line spacing (17px on phones). */
+.vd-home.vd-home :is(.vd-hero-copy, .vd-hero-bridge, .vd-magazine-copy, .vd-scene-copy, .vd-detours .vd-section-heading) p {
+  font-size: 18px;
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  .vd-home.vd-home :is(.vd-hero-copy, .vd-hero-bridge, .vd-magazine-copy, .vd-scene-copy, .vd-detours .vd-section-heading) p {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+}
+
+/* Round 9 (designer, 29 Nov 2026): a bigger map of Lebanon, without the
+   caption and the route link under it. */
+.vd-home.vd-home .vd-atlas .vd-destination-map { width: min(460px, 100%); }
+@media (max-width: 700px) {
+  .vd-home.vd-home .vd-atlas .vd-destination-map { width: min(100%, 380px); }
+}
+
+/* No torn-paper edges on the homepage (designer, 29 Nov 2026): sections
+   meet on a straight line. */
+.vd-home.vd-home .vd-hero::after,
+.vd-home.vd-home .vd-stone::before,
+.vd-home.vd-home .vd-stone::after,
+.vd-home.vd-home .vd-magazine::before,
+.vd-home.vd-home .vd-magazine::after {
+  display: none;
+}
+.vd-home.vd-home .vd-hero { --vd-hero-paper-edge: 0px; }

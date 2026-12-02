@@ -2,7 +2,12 @@ import type { Locale } from '@vardenia/i18n'
 import { fieldErrors } from '@vardenia/core/booking-request'
 import { contactProblemCode } from '@vardenia/core/contact'
 import type { PageLayout } from '@vardenia/core/page-layouts'
-import { SUBMISSION_EMAIL_MESSAGE, placeSubmissionSchema } from '@vardenia/core/place-submission'
+import {
+  DUPLICATE_PLACE_MESSAGE,
+  MAX_PLACES_PER_SUBMISSION,
+  SUBMISSION_EMAIL_MESSAGE,
+  placeSubmissionSchema,
+} from '@vardenia/core/place-submission'
 import type { OpenIssue } from './use-place-issues'
 
 /**
@@ -16,6 +21,27 @@ import type { OpenIssue } from './use-place-issues'
  * checked with safeParse, which is what the server does too.
  */
 
+/**
+ * One magazine place the owner added to the form (1 December 2026): its issue,
+ * place in that issue, layout, number and the description printed with it.
+ * The price is what the picker showed when it was added, for the running
+ * total only: the server prices every place again from the issue.
+ */
+export interface AddedPlace {
+  issue: OpenIssue
+  governorate: string
+  city: string
+  layout: PageLayout
+  number: number
+  description: string
+  requestDescription?: boolean
+  /** The layout's price in this block when added; null when the picker had none. */
+  price: number | null
+  currency: string
+}
+
+export { MAX_PLACES_PER_SUBMISSION }
+
 export interface FormState {
   /** How much of the magazine is bought; null until chosen. Decides the price and the slots offered. */
   layout: PageLayout | null
@@ -25,9 +51,16 @@ export interface FormState {
    * no city) or a city of the issue's own governorate.
    */
   issue: OpenIssue | null
+  /**
+   * The places already added (1 December 2026), in the order chosen. The
+   * fields above (issue, place, layout) and the picked number are the place
+   * being chosen now; `description` is the text printed with that place.
+   */
+  places: AddedPlace[]
   name: string
   tagline: string
   description: string
+  requestDescription: boolean
   kind: string
   governorate: string
   city: string
@@ -52,9 +85,11 @@ export function initialFormState(): FormState {
   return {
     layout: null,
     issue: null,
+    places: [],
     name: '',
     tagline: '',
     description: '',
+    requestDescription: false,
     kind: '',
     governorate: '',
     city: '',
@@ -98,20 +133,134 @@ export function withPlace(state: FormState, place: string): FormState {
   return { ...state, governorate: place, city: '', layout: null }
 }
 
-/** The object the route validates. */
+/**
+ * The place being chosen, once it is complete: an issue, its place (a
+ * governorate, or a city for an issue for one governorate), a layout and a
+ * number picked in that issue. Null while anything is missing.
+ */
+export function editorPlace(
+  state: FormState,
+  pick: NumberPick | null,
+  price: { amount: number; currency: string } | null = null,
+): AddedPlace | null {
+  const issue = state.issue
+  if (!issue || !state.layout || !pick || pick.issue !== issue.issueId) return null
+  const byCity = issue.coverage === 'governorate'
+  if (byCity ? !state.city : !state.governorate) return null
+  return {
+    issue,
+    governorate: state.governorate,
+    city: byCity ? state.city : '',
+    layout: state.layout,
+    number: pick.number,
+    description: state.requestDescription ? '' : state.description,
+    ...(state.requestDescription && { requestDescription: true }),
+    price: price?.amount ?? null,
+    currency: price?.currency ?? '',
+  }
+}
+
+const samePlace = (a: { issue: OpenIssue; number: number }, issueId: number, number: number) =>
+  a.issue.issueId === issueId && a.number === number
+
+/** The numbers of one issue already added to the form, so the picker leaves them out. */
+export function chosenNumbers(state: FormState, issueId: number | null): number[] {
+  if (issueId === null) return []
+  return state.places.filter((p) => p.issue.issueId === issueId).map((p) => p.number)
+}
+
+/** Whether one more place can be added (the form holds at most MAX_PLACES_PER_SUBMISSION). */
+export const canAddMore = (state: FormState) => state.places.length < MAX_PLACES_PER_SUBMISSION
+
+/**
+ * The place being chosen moves into the list. The issue and its place stay,
+ * so the next one is quick to pick; the layout and description are cleared
+ * (the caller drops the picked number). Unchanged when the place is not
+ * complete, already in the list, or the list is full.
+ */
+export function addPlace(state: FormState, place: AddedPlace | null): FormState {
+  if (!place || !canAddMore(state)) return state
+  if (state.places.some((p) => samePlace(p, place.issue.issueId, place.number))) return state
+  return {
+    ...state,
+    places: [...state.places, place],
+    layout: null,
+    description: '',
+    requestDescription: false,
+  }
+}
+
+/** A place taken off the list (the owner's Remove, or a refusal from the server). */
+export function removePlace(state: FormState, index: number): FormState {
+  if (index < 0 || index >= state.places.length) return state
+  return { ...state, places: state.places.filter((_, i) => i !== index) }
+}
+
+/**
+ * Every place the form will send, in order: the ones added, then the place
+ * being chosen when it is complete and not already one of them (pressing Next
+ * with a filled place includes it).
+ */
+export function placesToSend(state: FormState, pick: NumberPick | null): AddedPlace[] {
+  const editing = editorPlace(state, pick)
+  if (!editing) return state.places
+  if (state.places.some((p) => samePlace(p, editing.issue.issueId, editing.number))) {
+    return state.places
+  }
+  if (!canAddMore(state)) return state.places
+  return [...state.places, editing]
+}
+
+/** The running total of the places added, in their currency; null with none priced. */
+export function placesTotal(
+  places: readonly AddedPlace[],
+): { amount: number; currency: string } | null {
+  const priced = places.filter((p) => p.price !== null)
+  if (priced.length === 0) return null
+  const cents = priced.reduce((sum, p) => sum + Math.round((p.price as number) * 100), 0)
+  return { amount: cents / 100, currency: priced[0]!.currency }
+}
+
+/** One place as the route reads it in morePlaces. */
+function placeData(place: AddedPlace): Record<string, unknown> {
+  return {
+    issue: place.issue.issueId,
+    governorate: place.governorate,
+    ...(place.issue.coverage === 'governorate' && place.city ? { city: place.city } : {}),
+    layout: place.layout,
+    listingNumber: place.number,
+    ...(place.requestDescription
+      ? { requestDescription: true }
+      : { description: place.description }),
+  }
+}
+
+/**
+ * The object the route validates. The first place goes in the top-level
+ * fields, as the form always sent its one place, and the others in
+ * `morePlaces` (1 December 2026). With nothing added yet, the place being
+ * chosen is the first place, complete or not, so its missing parts are
+ * reported on its own inputs.
+ */
 export function buildSubmission(
   state: FormState,
   pick: NumberPick | null,
   locale: Locale,
 ): { data: unknown } {
+  const places = state.places.length > 0 ? placesToSend(state, pick) : []
+  const [first, ...more] = places
+  const cityOf = (issue: OpenIssue | null, city: string) =>
+    issue?.coverage === 'governorate' && city ? { city } : {}
   const data: Record<string, unknown> = {
     name: state.name,
     tagline: state.tagline,
-    description: state.description,
+    ...((first ?? state).requestDescription
+      ? { requestDescription: true }
+      : { description: (first ?? state).description }),
     kind: state.kind,
-    governorate: state.governorate,
+    governorate: first ? first.governorate : state.governorate,
     // Only an issue for one governorate asks for the city.
-    ...(state.issue?.coverage === 'governorate' && state.city ? { city: state.city } : {}),
+    ...(first ? cityOf(first.issue, first.city) : cityOf(state.issue, state.city)),
     address: state.address,
     ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
     publicPhone: state.publicPhone,
@@ -121,6 +270,13 @@ export function buildSubmission(
     ownerEmail: state.ownerEmail,
     ownerPhone: state.ownerPhone,
     locale,
+  }
+  if (first) {
+    data.layout = first.layout
+    data.issue = first.issue.issueId
+    data.listingNumber = first.number
+    if (more.length > 0) data.morePlaces = more.map(placeData)
+    return { data }
   }
   if (state.layout) data.layout = state.layout
   if (pick) {
@@ -139,6 +295,8 @@ export function buildSubmission(
 export function formErrorKey(path: string): string {
   const [head] = path.split('.')
   if (head === 'listingNumber') return 'number'
+  // A problem with one of the added places shows by the list of places.
+  if (head === 'morePlaces') return 'places'
   return head || '_'
 }
 
@@ -152,7 +310,8 @@ export function normaliseErrors(raw: Record<string, string>): Record<string, str
   return out
 }
 
-export type ErrorKind = 'required' | 'tooLong' | 'email' | 'link' | 'phone' | 'invalid'
+export type ErrorKind =
+  'required' | 'tooLong' | 'email' | 'link' | 'phone' | 'duplicatePlace' | 'invalid'
 
 /**
  * Which translated sentence a schema message stands for. The schema's own words
@@ -167,6 +326,7 @@ export function errorKind(message: string): ErrorKind {
   const contact = contactProblemCode(message)
   if (contact) return contact
   if (message === SUBMISSION_EMAIL_MESSAGE) return 'email'
+  if (message === DUPLICATE_PLACE_MESSAGE) return 'duplicatePlace'
   return 'invalid'
 }
 
@@ -182,6 +342,15 @@ export function checkSubmission(
   // owner it is simply not filled in yet.
   for (const key of ['kind', 'governorate', 'city', 'layout'] as const) {
     if (errors[key] && !state[key]) errors[key] = 'required'
+  }
+  // Places already added: the place being chosen is optional now (it goes
+  // with the form only once complete), so its unfilled inputs are not errors.
+  if (state.places.length > 0) {
+    for (const key of ['issue', 'governorate', 'city', 'layout', 'number'] as const) {
+      delete errors[key]
+    }
+    if (Object.keys(errors).length === 0) return { ok: true, data }
+    return { ok: false, errors }
   }
   // The place depends on the issue, which the schema cannot see: with no
   // issue nothing else is asked; an All Lebanon issue asks the governorate

@@ -27,3 +27,11 @@ export function emSherifPhoto(image: MediaField): MediaField {
   // should automatically become the hero and the search preview image.
   return resolveImage(image, 'hero')?.src.includes('/seed-business-em-sherif-') ? null : image
 }
+
+// Photographs for the listing's carousel (designer, 1 Dec 2026). Front-end
+// files in /public, so no upload to the CMS is needed to see the carousel.
+export const emSherifPhotos = [
+  { src: '/em-sherif/storefront-1.png', alt: 'Em Sherif Deli, a terrace on the street in Beirut' },
+  { src: '/em-sherif/storefront-2.png', alt: 'The Em Sherif counter, busy with guests' },
+  { src: '/em-sherif/sandwich.png', alt: 'A sandwich in Em Sherif paper' },
+]

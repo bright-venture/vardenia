@@ -17,6 +17,7 @@ import {
   historyRows,
   isAdminRole,
   isStaffRole,
+  canRemovePlace,
   layoutWords,
   moneyBody,
   moneyDefaults,
@@ -24,7 +25,9 @@ import {
   moneyFormError,
   moneyRows,
   panelActions,
+  panelPlaces,
   panelView,
+  placeLine,
   publishHint,
   refusalWords,
   resendEvent,
@@ -37,6 +40,7 @@ import {
   whishTimeMax,
 } from '../../lib/payment-panel'
 import { RejectSubmission } from './RejectSubmission'
+import { RESEND_LABELS, type ResendEvent } from '../../lib/payment-resend'
 
 /**
  * "Payment and review" on a business that came from the Magazine Places form
@@ -101,6 +105,7 @@ export function PaymentReviewPanel() {
   const [loadError, setLoadError] = useState(false)
   const [open, setOpen] = useState<PanelAction | null>(null)
   const [undoing, setUndoing] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<string | number | null>(null)
   const staff = isStaffRole(user as never)
 
   useEffect(() => {
@@ -167,7 +172,10 @@ export function PaymentReviewPanel() {
   const facts = moneyFacts(doc, now, percent)
   const actions = panelActions(view, user as never, doc)
   const money = (n: number) => formatMoney(n, facts.currency)
-  const layout = layoutWords(doc)
+  const places = panelPlaces(doc)
+  const removable = canRemovePlace(view, user as never, doc)
+  // One layout line for an older listing; a form with places lists them below.
+  const layout = places.length > 0 ? null : layoutWords(doc)
   const hint = publishHint(doc)
   const notice = emailNotice(doc)
   const blocked = acceptBlocked(view)
@@ -205,6 +213,68 @@ export function PaymentReviewPanel() {
         ) : null}
       </dl>
 
+      {places.length > 0 ? (
+        <>
+          <h4 style={styles.subtitle}>
+            Magazine places ({places.length}), paid together on this reference
+          </h4>
+          <ol style={styles.places}>
+            {places.map((place) => (
+              <li key={place.id} style={styles.place}>
+                <div>
+                  <strong>{placeLine(place)}</strong>
+                  {typeof place.price === 'number' ? (
+                    <span style={styles.muted}> · {money(place.price)}</span>
+                  ) : null}
+                </div>
+                {place.writeDescription ? (
+                  // The business asked us to write it (2 December 2026): shown
+                  // here, not only on the place's own page.
+                  <div style={styles.notice} data-write-description>
+                    The business asked Vardenia to write this description. Write it with &ldquo;Edit
+                    printed text or photo&rdquo;, then untick &ldquo;Vardenia writes the
+                    description&rdquo; there.
+                  </div>
+                ) : place.description ? (
+                  <div style={styles.placeText}>{place.description}</div>
+                ) : (
+                  <div style={styles.muted}>No printed description: prints the listing&apos;s.</div>
+                )}
+                <div style={styles.placeLinks}>
+                  <a
+                    href={`/admin/collections/magazine-places/${encodeURIComponent(String(place.id))}`}
+                  >
+                    Edit printed text or photo
+                  </a>
+                  {removable && typeof place.listingNumber === 'number' && removing === null ? (
+                    <button
+                      type="button"
+                      style={styles.danger}
+                      onClick={() => setRemoving(place.id)}
+                    >
+                      Remove this place
+                    </button>
+                  ) : null}
+                </div>
+                {removing === place.id ? (
+                  <ReasonAction
+                    title="Remove this place"
+                    text={`Takes ${placeLine(place)} off this form: its number is free at once, and ${typeof place.price === 'number' ? money(place.price) : 'its price'} comes off the total. The owner is not emailed: tell them. Not possible if they already paid more than the new total (reject and refund instead).`}
+                    reasonLabel="Reason (required)"
+                    reasonRequired
+                    confirm="Yes, remove it"
+                    path="/remove-place"
+                    body={{ businessId: doc.id, placeId: place.id }}
+                    danger
+                    onCancel={() => setRemoving(null)}
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+
       {notice ? <p style={styles.notice}>{notice}</p> : null}
       {blocked ? <p style={styles.notice}>{blocked}</p> : null}
       {modified && actions.length > 0 ? (
@@ -225,7 +295,9 @@ export function PaymentReviewPanel() {
             >
               {key === 'extend' && view.status === 'lapsed'
                 ? 'Extend deadline (re-open)'
-                : ACTION_LABELS[key]}
+                : key === 'resend'
+                  ? resendButton(resendEvent(view, doc))
+                  : ACTION_LABELS[key]}
               {key === 'waive' ? ' (admin)' : ''}
             </button>
           ))}
@@ -248,14 +320,10 @@ export function PaymentReviewPanel() {
       {open === 'resend' ? (
         <ConfirmAction
           title="Resend email"
-          text={
-            resendEvent(view) === 'E1'
-              ? 'Sends the "pay the downpayment" email (E1) to the owner again.'
-              : 'Sends the "pay the rest" email (E3) to the owner again.'
-          }
+          text={resendText(resendEvent(view, doc))}
           confirm="Yes, send it again"
           path="/resend-payment-email"
-          body={{ businessId: doc.id, event: resendEvent(view) }}
+          body={{ businessId: doc.id, event: resendEvent(view, doc) }}
           onCancel={close}
         />
       ) : null}
@@ -752,6 +820,15 @@ const styles: Record<string, React.CSSProperties> = {
   ready: { margin: '0.5rem 0', color: 'var(--theme-success-700)', fontWeight: 600 },
   buttons: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', margin: '0 0 0.5rem' },
   danger: { color: 'var(--theme-error-500)' },
+  places: {
+    margin: '0 0 var(--base)',
+    paddingInlineStart: '1.25rem',
+    display: 'grid',
+    gap: '0.6rem',
+  },
+  place: { overflowWrap: 'anywhere' },
+  placeText: { whiteSpace: 'pre-line', fontSize: '0.9rem', margin: '0.2rem 0' },
+  placeLinks: { display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' },
   error: { color: 'var(--theme-error-500)', margin: '0 0 0.75rem' },
   form: {
     border: '1px solid var(--theme-elevation-150)',
@@ -780,4 +857,16 @@ const styles: Record<string, React.CSSProperties> = {
   mark: { fontSize: '0.8rem', color: 'var(--theme-elevation-700)' },
   history: { margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.35rem' },
   historyLine: { fontSize: '0.9rem' },
+}
+
+/** "Resend email: pay the rest (E3)", the button for the email of this step. */
+function resendButton(event: ResendEvent | null): string {
+  return event ? `Resend email: ${RESEND_LABELS[event]}` : ACTION_LABELS.resend
+}
+
+/** What the confirm box says the resend does. */
+function resendText(event: ResendEvent | null): string {
+  if (!event) return 'There is no email to resend at this step.'
+  const team = event === 'E6' ? ' The team is not emailed again.' : ''
+  return `Sends the "${RESEND_LABELS[event]}" email (${event === 'R' ? 'rejection' : event}) to the owner again, as it is now.${team} It is noted in the History.`
 }

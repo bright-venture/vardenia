@@ -282,6 +282,7 @@ export const linkPartnerOnPublish: CollectionAfterChangeHook = async ({
           businesses: [doc.id],
           password: randomBytes(32).toString('base64url'),
         } as never,
+        context: { magazinePartnerInvitation: true },
         depth: 0,
         req,
         overrideAccess: true,

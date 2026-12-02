@@ -62,7 +62,7 @@ export function PageMotion({ children }: { children: ReactNode }) {
     )
     streamed.observe(host, { childList: true, subtree: true })
     const photos = [...host.querySelectorAll<HTMLElement>('.vd-inner-hero-media img')]
-    const desktopWidth = matchMedia('(min-width: 1051px)')
+    const desktopWidth = matchMedia('(min-width: 701px)')
     const englishPage = document.documentElement.lang === 'en'
     const paint = () => {
       frame = 0

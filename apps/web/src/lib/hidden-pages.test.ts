@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../payload.config', () => ({ default: {} }))
 
-const { cleanHiddenPages, withoutHidden } = await import('./hidden-pages')
+const { cleanHiddenPages, withoutHidden, withAdminOnlySections } = await import('./hidden-pages')
 const { Settings, hiddenPagesChanged } = await import('../globals/Settings')
 const { CONTENT_PAGE_SLUGS } = await import('./pages')
 
@@ -67,5 +67,14 @@ describe('hidden standing pages', () => {
       false,
     )
     expect(hiddenPagesChanged(undefined, [])).toBe(false)
+  })
+})
+
+describe('sections seen only by the team (Other, 2 December 2026)', () => {
+  it('are always hidden on the public site, whatever the setting says', () => {
+    expect(withAdminOnlySections([])).toEqual(['other'])
+    expect(withAdminOnlySections(['about', 'other'])).toEqual(['about', 'other'])
+    // Services is a normal section: shown unless the setting hides it.
+    expect(withAdminOnlySections([])).not.toContain('services')
   })
 })

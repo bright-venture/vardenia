@@ -5,6 +5,7 @@
     "description": "لبنان کی معیاری سیاحت اور طرزِ زندگی کی رہنما: ہوٹل، ریستوران، تجربات اور پوشیدہ دیہات، منتخب اور تصدیق شدہ۔"
   },
   "nav": {
+    "homepage": "مرکزی صفحہ",
     "discover": "دریافت کریں",
     "directory": "فہرست",
     "magazine": "میگزین",
@@ -29,6 +30,9 @@
     "business": "کاروبار",
     "businessMenuTitle": "Vardenia کے ساتھ آگے بڑھیں۔",
     "businessMenuBody": "اپنی جگہ کو قارئین تک چھپے میگزین اور آن لائن پہنچائیں، اور بکنگ لیں۔",
+    "beInMagazine": "میگزین کا حصہ بنیں",
+    "beInMagazineNote": "چھپے ہوئے میگزین میں جگہ بک کریں",
+    "moreInfo": "مزید معلومات",
     "language": "زبان",
     "magazinePlacesNote": "چھپے ہوئے میگزین میں جگہ بک کریں",
     "applyMagazine": "میگزین کے لیے درخواست دیں"
@@ -138,7 +142,9 @@
       "experiences": "مقامی گائیڈوں کے ساتھ پیدل راستوں، تاریخی مقامات اور ثقافتی میلوں کے ذریعے لبنان کی قدرت اور ورثے کو جانیے۔",
       "weddings": "ساحل پر شادی ہو یا پہاڑوں میں تقریب، ماہر منتظمین کے ساتھ اپنے تصور کو حقیقت بنائیے۔",
       "lifestyle": "سفر کے درمیان کے دنوں کے لیے شاپنگ گلیاں، مال اور جم: صبح کی ایک کلاس، دوپہر کی خریداری، شہر اپنی ہی رفتار میں۔",
-      "getting-around": "کرائے کی گاڑی، ہوائی اڈے سے منتقلی اور نجی ڈرائیور کی سہولت سے ساحلی اور پہاڑی راستوں پر اپنی رفتار سے لبنان گھومیے۔"
+      "getting-around": "کرائے کی گاڑی، ہوائی اڈے سے منتقلی اور نجی ڈرائیور کی سہولت سے ساحلی اور پہاڑی راستوں پر اپنی رفتار سے لبنان گھومیے۔",
+      "services": "لبنان میں قیام یا سیر کے دن کے لیے عملی مدد، روزمرہ ضروریات سے ذاتی خدمات تک۔",
+      "other": "جاننے کے قابل جگہیں جو باقی حصوں میں نہیں آتیں۔"
     }
   },
   "booking": {
@@ -206,6 +212,10 @@
     "password": "پاس ورڈ",
     "passwordHint": "کم از کم 10 حروف۔ لمبائی رموزِ اوقاف سے بہتر ہے۔",
     "signInSubtitle": "اپنی بکنگ اور محفوظ کیے مقامات دیکھنے کے لیے۔",
+    "audienceLabel": "بطور سائن ان",
+    "audienceCustomer": "صارفین",
+    "audienceBusiness": "کاروبار",
+    "skip": "ابھی چھوڑیں",
     "signUpSubtitle": "میز یا کمرہ بک کریں، اور اپنی بکنگ ایک ہی جگہ رکھیں۔",
     "signUpPaused": "جلد آ رہا ہے",
     "strengthLabel": "پاس ورڈ کی مضبوطی",
@@ -484,6 +494,10 @@
     "clearFilters": "فلٹر ہٹائیں"
   },
   "magazine": {
+    "frontCover": "سامنے کا سرورق",
+    "backCover": "پچھلا سرورق",
+    "pagesLabel": "صفحات",
+    "sneakPeek": "شمارے کی ایک جھلک",
     "title": "میگزین",
     "discoverLebanon": "لبنان کو دریافت کریں",
     "articles": "مضامین",
@@ -818,6 +832,7 @@
     "receiptLink": "اپنی رسید شامل کریں"
   },
   "rooms": {
+    "optionsTitle": "کمروں کے اختیارات",
     "heading": "اپنے کمرے منتخب کریں",
     "checkIn": "چیک اِن",
     "guests": "مہمان",
@@ -1006,6 +1021,33 @@
     "error": "بھیجا نہیں جا سکا۔ فارم دیکھ کر دوبارہ کوشش کریں۔",
     "tooMany": "کم وقت میں بہت پیغامات۔ چند منٹ بعد دوبارہ کوشش کریں۔"
   },
+  "businessTerms": {
+    "title": "کاروباری اندراج کی شرائط",
+    "authority": {
+      "heading": "درخواست کون دے سکتا ہے",
+      "body": "آپ کاروبار کے مالک ہوں یا مالک نے آپ کو اپنی نمائندگی کی اجازت دی ہو۔ ہر مقام کی درست تفصیلات دیں۔ دوسرے مقام کو شاخ کے طور پر صرف تب شامل کریں جب وہ اسی کاروبار کا ہو۔ واردینیا اندراج کی تصدیق سے پہلے ہر درخواست کا جائزہ لیتی ہے۔"
+    },
+    "contacts": {
+      "heading": "قارئین کے لیے رابطے کی تفصیلات",
+      "body": "وہ فون نمبر اور رابطے کی تفصیلات دیں جو قارئین استعمال کر سکتے ہیں۔ مالک کے الگ رابطے کو درخواست، ادائیگی اور منظوری کے لیے استعمال کیا جاتا ہے۔"
+    },
+    "materials": {
+      "heading": "تصاویر، لوگو اور تحریر",
+      "body": "مواد پر آپ کے موجودہ حقوق برقرار رہتے ہیں۔ آپ واردینیا کو طے شدہ مطبوعہ اور آن لائن اندراج کے لیے مواد میں ترمیم، تصاویر تراشنے اور اسے شائع کرنے کی اجازت دیتے ہیں۔ اپ لوڈ سے پہلے فوٹوگرافر، دیگر حقوق رکھنے والوں اور متعلقہ افراد سے ضروری اجازت لیں۔"
+    },
+    "proof": {
+      "heading": "چھپائی سے پہلے",
+      "body": "نام، شاخوں، قارئین کے رابطوں اور تصاویر کی جانچ کریں۔ پیش منظر مجوزہ ترتیب دکھاتا ہے۔ اگر واردینیا آپ کا تعارف لکھے تو چھپائی سے پہلے تحریری منظوری کے لیے آپ کو بھیجے گی۔ کسی تصحیح کی ضرورت ہو تو فوراً بتائیں۔ چھپی ہوئی کاپیاں تبدیل نہیں کی جا سکتیں۔"
+    },
+    "payment": {
+      "heading": "قیمت، ادائیگی اور تجدید",
+      "body": "آخری مرحلے میں شمارہ، سائز، قیمت، مدت اور ادائیگی کی آخری تاریخیں دیکھیں۔ پیشگی ادائیگی دکھائی گئی شرائط کے مطابق آپ کی جگہ محفوظ رکھتی ہے۔ درخواست مسترد ہونے پر واردینیا پیشگی رقم واپس کرتی ہے۔ منظوری پر باقی رقم مقررہ مدت میں ادا کرنا ہوگی۔ شامل پہلے سال کے بعد ویب سائٹ پر اندراج جاری رکھنے کا فیصلہ آپ کا ہے۔"
+    },
+    "changes": {
+      "heading": "تبدیلیاں یا سوالات",
+      "body": "تصحیح، منسوخی یا شمارہ بدلنے کے لیے کاروبار کا نام اور جگہ کی تفصیلات دے کر واردینیا سے رابطہ کریں۔ کاروبار کے ساتھ کوئی الگ تحریری معاہدہ بدستور لاگو رہتا ہے۔"
+    }
+  },
   "magazinePlaces": {
     "title": "میگزین میں آپ کی جگہ",
     "intro": "میگزین دیکھیں اور اپنے کاروبار کے لیے جگہ کی درخواست کریں۔",
@@ -1018,6 +1060,13 @@
       "previewChoosePage": "Pick a page number to see your place on the page.",
       "previewSpread": "The two pages of the spread",
       "previewButton": "See my page",
+      "back": "واپس",
+      "submitRequest": "اپنی درخواست بھیجیں",
+      "reviewTitle": "اپنے جوابات دیکھیں",
+      "edit": "ترمیم",
+      "layoutUnavailable": "دستیاب نہیں",
+      "placeFullShort": "بھرا ہوا",
+      "placeNotOpen": "اس شمارے میں نہیں",
       "templateLegend": "Page layout",
       "templateA": "Hero",
       "templateAHint": "A large photo above the text",
@@ -1030,6 +1079,7 @@
       "tagline": "Short line",
       "taglineHint": "One sentence shown under the name.",
       "description": "Description",
+      "requestDescription": "میں چاہتا ہوں کہ وارڈینیا میرے کاروبار کی تفصیل لکھے",
       "descriptionHint": "Plain text. What makes your place worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",
@@ -1061,6 +1111,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "آپ کے صفحے پر چھپتا ہے تاکہ قارئین کال یا بکنگ کر سکیں۔ عموماً کاروبار کا نمبر۔",
+      "ownerPhoneHint": "صرف Vardenia ٹیم کے لیے۔ کبھی نہیں چھپتا۔",
+      "phoneCountry": "ملک",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1119,7 +1172,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "یہ نمبر پہلے ہی آپ کی جگہوں میں شامل ہے۔"
     },
     "upload": {
       "title": "Send your photos",
@@ -1147,6 +1201,7 @@
       "qrInstruction": "Scan with your phone to add your logo and main photo",
       "qrAlt": "QR code. Scan it with your phone to open the page where you add your logo and main photo.",
       "cantScan": "Can't scan?",
+      "usePhone": "اس کے بجائے فون استعمال کریں",
       "cantScanHint": "Open this link on your phone:",
       "logoRow": "Logo",
       "heroRow": "Main photo",
@@ -1169,10 +1224,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "میں کاروباری اندراج کی شرائط اور اوپر درج قیمت اور ادائیگی کی شرائط قبول کرتا ہوں۔",
       "submit": "Submit",
+      "acceptLead": "میں متفق ہوں",
+      "agreementLink": "شرائط اور معاہدے سے",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",
@@ -1182,6 +1239,35 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "آپ کی جگہیں ({count})",
+      "description": "اس جگہ کی تفصیل (رسالے میں چھپے گی)",
+      "descriptionHint": "اس جگہ کے ساتھ، آپ کے کاروبار کے نام کے نیچے چھپے گی۔",
+      "sameAsFirst": "میری پہلی جگہ جیسی",
+      "add": "یہ جگہ شامل کریں",
+      "addHint": "آپ ایک سے زیادہ جگہیں محفوظ کر سکتے ہیں، ایک شمارے میں یا کئی میں۔ یہ شامل کریں، پھر اگلی جگہ چنیں۔",
+      "full": "ایک فارم میں زیادہ سے زیادہ {max} جگہیں ہو سکتی ہیں۔",
+      "line": "{issue} · {place} · {layout} · نمبر {n}",
+      "noDescription": "اس جگہ کی کوئی تفصیل نہیں۔",
+      "remove": "ہٹائیں",
+      "removeLabel": "جگہ {n} ہٹائیں",
+      "total": "{count} جگہوں کا کل: {amount} سالانہ",
+      "together": "آپ کی تمام جگہوں کی ادائیگی ایک ساتھ، ایک حوالے پر ہوتی ہے۔",
+      "refused": "جگہ {n} ابھی لے لی گئی، اس لیے اب یہ آپ کی فہرست میں نہیں ہے۔ براہ کرم کوئی اور چنیں۔",
+      "refusedNoRange": "جگہ {n} اب اس شمارے میں کھلی نہیں، اس لیے اب یہ آپ کی فہرست میں نہیں ہے۔"
+    },
+    "sales": {
+      "intro": "ایک صفحہ چنیں، اپنی لسٹنگ بنائیں، پھر مالک کی تفصیلات شامل کریں۔",
+      "steps": {
+        "placement": "جگہ",
+        "listing": "لسٹنگ",
+        "contact": "رابطہ اور تصاویر",
+        "payment": "شرائط اور ادائیگی"
+      },
+      "previewTitle": "صفحے کا پیش منظر",
+      "coverAlt": "All Lebanon میگزین کا سرورق",
+      "coverHint": "یہاں اپنی لسٹنگ دیکھنے کے لیے سائز اور دستیاب صفحہ چنیں۔"
     }
   },
   "partnerDetails": {

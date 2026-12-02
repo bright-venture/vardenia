@@ -38,7 +38,8 @@ describe('branchRequestEmails', () => {
     expect(partner.subject).toBe('We have received your new branch')
     expect(partner.html).toContain('dir="ltr"')
     expect(partner.html).toContain('Cafe &lt;Nour&gt; Jounieh')
-    expect(partner.html).not.toContain('<a ')
+    // Only the signature's contact address (mailto:); no web link.
+    expect(partner.html).not.toMatch(/<a\s[^>]*href="https?:/i)
   })
 
   it('writes to an Arabic partner in Arabic, right to left', () => {

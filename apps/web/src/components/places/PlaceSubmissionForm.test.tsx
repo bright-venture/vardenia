@@ -53,9 +53,9 @@ vi.mock('qrcode', () => ({
 import QRCode from 'qrcode'
 import { PlaceSubmissionForm } from './PlaceSubmissionForm'
 
-const wrap = (locale: Locale) => (
+const wrap = (locale: Locale, salesView = false) => (
   <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
-    <PlaceSubmissionForm locale={locale} />
+    <PlaceSubmissionForm locale={locale} salesView={salesView} />
   </NextIntlClientProvider>
 )
 
@@ -70,14 +70,12 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(ar.body.textContent).toContain(getMessages('ar').magazinePlaces.flow.next)
   })
 
-  it('puts the preview above the fields, asking for an issue first', () => {
+  it('opens on the issue and displays one part at a time without the live preview', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
-    const preview = page.querySelector('[data-preview-empty]')!
-    expect(preview.textContent).toBe(getMessages('en').magazinePlaces.form.previewChooseIssue)
-    const firstField = page.querySelector('input[name="name"]')!
-    expect(
-      preview.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(page.querySelectorAll('[data-part]')).toHaveLength(7)
+    expect(page.querySelectorAll('[data-part]:not([hidden])')).toHaveLength(1)
+    expect(page.querySelector('[data-part]:not([hidden]) select[name="issue"]')).toBeTruthy()
+    expect(page.querySelector('[data-preview-empty], [data-page]')).toBeNull()
   })
 
   it('asks for the place in the magazine (issue, size) before the business details', () => {
@@ -91,13 +89,14 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(follows(size, name)).toBe(true)
   })
 
-  it('starts on step 1 with Next disabled, and says why', () => {
+  it('starts on the issue with Next disabled', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
-    expect(page.querySelector('[data-step]')!.textContent).toBe('Step 1 of 4')
-    const next = page.querySelector('button[type="submit"]')!
+    expect(page.querySelector('[data-step]')!.textContent).toBe('Step 1 of 7')
+    const next = [...page.querySelectorAll('form button')].find(
+      (b) => b.textContent === getMessages('en').magazinePlaces.flow.next,
+    )!
     expect(next.hasAttribute('disabled')).toBe(true)
     expect(next.textContent).toBe(getMessages('en').magazinePlaces.flow.next)
-    expect(page.body.textContent).toContain(getMessages('en').magazinePlaces.flow.nextNeeds)
   })
 
   it('has no photo or gallery inputs any more', () => {
@@ -105,7 +104,7 @@ describe('PlaceSubmissionForm, first paint', () => {
     expect(page.querySelector('input[type="file"]')).toBeNull()
   })
 
-  it('offers the twelve magazine kinds, grouped by category', () => {
+  it('offers the fourteen magazine kinds, grouped by category', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
     const options = [...page.querySelectorAll('select[name="kind"] option')]
       .map((o) => o.getAttribute('value'))
@@ -124,15 +123,25 @@ describe('PlaceSubmissionForm, first paint', () => {
         'nightlife',
         'pools',
         'restaurants',
+        'services',
+        'other',
       ].sort(),
     )
     expect(page.querySelectorAll('select[name="kind"] optgroup').length).toBeGreaterThan(1)
+    // A section that is its own kind is one choice, not a group of one.
+    for (const slug of ['services', 'other']) {
+      const option = page.querySelector(`select[name="kind"] option[value="${slug}"]`)!
+      expect(option.parentElement?.tagName.toLowerCase()).toBe('select')
+    }
+    expect(page.querySelector('select[name="kind"] option[value="services"]')!.textContent).toBe(
+      'Services',
+    )
   })
 
-  it('lets the owner phone take 40 characters (the schema limit) and the public phone 20', () => {
+  it('reserves room for the default +961 prefix and space within the 40 and 20 character limits', () => {
     const page = doc(renderToStaticMarkup(wrap('en')))
-    expect(page.querySelector('input[name="ownerPhone"]')!.getAttribute('maxlength')).toBe('40')
-    expect(page.querySelector('input[name="publicPhone"]')!.getAttribute('maxlength')).toBe('20')
+    expect(page.querySelector('input[name="ownerPhone"]')!.getAttribute('maxlength')).toBe('35')
+    expect(page.querySelector('input[name="publicPhone"]')!.getAttribute('maxlength')).toBe('15')
   })
 
   it('has no visible string left as a raw key', () => {
@@ -264,21 +273,25 @@ describe('PlaceSubmissionForm, the four steps', () => {
     })
   const status = (logo: boolean, hero: boolean, live = true) =>
     json({ ok: true, logoReceived: logo, heroReceived: hero, live })
-  const termsReply = () =>
-    json({
-      ok: true,
-      price: 1000,
-      currency: 'USD',
-      termMonths: 12,
-      termsVersion: '2026-11-24',
-      downpaymentPercent: 50,
-      downpaymentAmount: 500,
-      downpaymentDeadlineDays: 7,
-      balanceDeadlineDays: 30,
-    })
+  const TERMS_BODY = {
+    ok: true,
+    price: 1000,
+    currency: 'USD',
+    termMonths: 12,
+    termsVersion: '2026-11-24',
+    downpaymentPercent: 50,
+    downpaymentAmount: 500,
+    downpaymentDeadlineHours: 168,
+    balanceDeadlineDays: 30,
+    // Settings "Hold an unfinished form": the idle reset below follows it.
+    holdMinutes: 3,
+  }
+  const termsReply = () => json(TERMS_BODY)
 
   const q = <T extends Element>(selector: string) => container.querySelector<T>(selector)!
-  const nextButton = () => q<HTMLButtonElement>('button[type="submit"]')
+  const nextButton = () => button(m.flow.next)
+  const placeRadio = (field: 'governorate' | 'city', slug: string) =>
+    q<HTMLInputElement>(`input[name="${field}"][value="${slug}"]`)
   const numberButton = (n: number) => q<HTMLButtonElement>(`button[data-number="${n}"]`)
   const layoutRadio = (layout: string) =>
     q<HTMLInputElement>(`input[name="layout"][value="${layout}"]`)
@@ -347,20 +360,26 @@ describe('PlaceSubmissionForm, the four steps', () => {
   /** The All Lebanon issue, then Keserwan: the numbers are asked for once both are chosen. */
   async function chooseKeserwan() {
     await setValue(q('select[name="issue"]'), '1')
-    await setValue(q('select[name="governorate"]'), 'keserwan')
+    await click(placeRadio('governorate', 'keserwan'))
   }
 
   async function fillAndPick() {
+    await chooseKeserwan()
+    await click(nextButton())
+    await click(layoutRadio('full-page'))
+    await click(nextButton())
+    await click(numberButton(4))
+    await click(nextButton())
     await setValue(q('input[name="name"]'), 'Le Petit Jardin')
     await setValue(q('select[name="kind"]'), 'restaurants')
-    await chooseKeserwan()
+    await click(nextButton())
     await setValue(q('input[name="address"]'), 'Old Port, Byblos')
+    await click(nextButton())
+    await click(q('input[name="payVardenia"][value="whish"]'))
+    await click(nextButton())
     await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
     await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
     await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
-    await click(q('input[name="payVardenia"][value="whish"]'))
-    await click(layoutRadio('full-page'))
-    await click(numberButton(4))
   }
   const pressNext = () => act(async () => q<HTMLFormElement>('form').requestSubmit())
   async function toStep2() {
@@ -382,37 +401,80 @@ describe('PlaceSubmissionForm, the four steps', () => {
   }
 
   describe('step 1: details', () => {
-    it('offers the magazine link only once an issue is chosen, with the number when one is picked', async () => {
-      const link = () =>
-        container.querySelector<HTMLAnchorElement>('a[href*="/magazine-places/view"]')
-      expect(link()).toBeNull()
-      await setValue(q('select[name="issue"]'), '1')
-      expect(link()?.getAttribute('href')).toBe('/en/magazine-places/view?issue=1')
-      expect(link()?.target).toBe('_blank')
-      expect(link()?.rel).toBe('noopener')
-      await fillAndPick()
-      expect(link()?.getAttribute('href')).toBe('/en/magazine-places/view?issue=1&number=4')
-      expect(link()?.textContent).toContain('See your place in the magazine')
-    })
-
-    it('shows the page of the issue that holds the picked number, with the owner on it', async () => {
-      await setValue(q('input[name="name"]'), 'Le Petit Jardin')
+    it('groups tablet sales entry into three steps and previews the selected slot as the name changes', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      expect(container.querySelector('[name="tagline"]')).toBeNull()
+      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
       await chooseKeserwan()
-      expect(q('[data-preview-empty]').textContent).toBe(m.form.previewChoosePage)
       await click(layoutRadio('full-page'))
       await click(numberButton(4))
-      const page = q('[data-page]')
-      expect(page.getAttribute('data-page')).toBe('3')
-      expect(page.querySelector('[data-number="4"]')?.textContent).toContain('Le Petit Jardin')
-      expect(page.querySelector('[data-you]')).not.toBeNull()
-      expect(container.querySelector('[data-preview-empty]')).toBeNull()
+      await click(nextButton())
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('Le Petit Jardin')
+      await click(nextButton())
+      expect(q('[data-step]').textContent).toBe('Step 2 of 4')
+      await setValue(q('select[name="kind"]'), 'restaurants')
+      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
+      await click(nextButton())
+      expect(q('[data-step]').textContent).toBe('Step 3 of 4')
+      await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
+      await setValue(q('input[name="publicPhone"]'), '+961 1 000 000')
+      await setValue(q('input[name="ownerEmail"]'), 'owner@example.com')
+      const listing = q('[data-live-preview] article')
+      expect(listing.querySelector('h3')?.textContent).toBe('Le Petit Jardin')
+      expect(listing.textContent).toContain('Seasonal Lebanese cooking.')
+      expect(listing.textContent).not.toContain('Old Port, Byblos')
+      expect(listing.textContent).toContain('+961 1 000 000')
+      expect(listing.textContent).not.toContain('owner@example.com')
+      expect(listing.querySelector('.uppercase')).toBeNull()
+      expect(calls('/place-submissions')).toHaveLength(0)
     })
 
-    it('keeps Next disabled until a number is chosen', async () => {
+    it('shows the terms and payment as the fourth mark on the tablet form', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      const marks = [...container.querySelectorAll('.vd-place-stepper li')]
+      expect(marks.map((li) => li.textContent)).toEqual([
+        '1Placement',
+        '2Listing',
+        '3Contact & photos',
+        '4Terms & payment',
+      ])
+      expect(container.querySelector('.vd-place-stepper li:nth-child(4) button')).toHaveProperty(
+        'disabled',
+        true,
+      )
+    })
+
+    it('keeps the listing in the form through all seven parts', async () => {
+      await fillAndPick()
+      expect(q('[data-step]').textContent).toBe('Step 7 of 7')
+      // The whole magazine opens in a new tab, on the chosen number; the form
+      // itself never loads the issue's pages.
+      const see = container.querySelector<HTMLAnchorElement>('a[data-see-magazine]')
+      expect(see?.getAttribute('href')).toMatch(/\/magazine-places\/view\?issue=\d+&number=\d+$/)
+      expect(see?.getAttribute('target')).toBe('_blank')
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/magazine?'))).toBe(false)
+    })
+
+    it('lets an owner revisit the business details without losing their place', async () => {
+      await fillAndPick()
+      await click(q('.vd-place-stepper li:nth-child(4) button'))
+      expect(q('[data-step]').textContent).toBe('Step 4 of 7')
+      expect(q<HTMLInputElement>('[data-part]:not([hidden]) input[name="name"]').value).toBe(
+        'Le Petit Jardin',
+      )
+      expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
+    })
+
+    it('requires a place, layout and number to advance their respective parts', async () => {
       expect(nextButton().disabled).toBe(true)
       await chooseKeserwan()
-      await click(layoutRadio('full-page'))
+      await click(nextButton())
       expect(nextButton().disabled).toBe(true)
+      await click(layoutRadio('full-page'))
+      await click(nextButton())
+      expect(nextButton().disabled).toBe(true)
+      expect(container.textContent).toContain(m.flow.nextNeeds)
       await click(numberButton(4))
       expect(nextButton().disabled).toBe(false)
     })
@@ -454,21 +516,38 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(numberButton(10).textContent).toBe('Page 7')
     })
 
-    it('says so when the region does not offer the chosen layout', async () => {
+    it('locks an unoffered size and keeps the available sizes selectable', async () => {
       await chooseKeserwan()
       await click(layoutRadio('full-spread'))
-      expect(container.textContent).toContain(m.numbers.noneForLayout)
+      expect(layoutRadio('full-spread').disabled).toBe(true)
+      expect(layoutRadio('full-spread').checked).toBe(false)
+      expect(layoutRadio('full-page').disabled).toBe(false)
       expect(container.querySelector('button[data-number]')).toBeNull()
+    })
+
+    it('locks a priced size when its last positions go and unlocks it when they return', async () => {
+      await chooseKeserwan()
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(6))
+      routes[NUMBERS] = () => numbersReply([6, 7, 8, 9])
+      await tick(8000)
+      expect(layoutRadio('quarter-page').disabled).toBe(true)
+      expect(layoutRadio('quarter-page').checked).toBe(false)
+      expect(layoutRadio('full-page').disabled).toBe(false)
+      expect(container.querySelector('[data-number][aria-pressed="true"]')).toBeNull()
+      routes[NUMBERS] = () => numbersReply()
+      await tick(8000)
+      expect(layoutRadio('quarter-page').disabled).toBe(false)
     })
 
     it('clears the picked number when the layout changes', async () => {
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       await click(numberButton(4))
-      expect(nextButton().disabled).toBe(false)
+      expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
       await click(layoutRadio('quarter-page'))
       expect(container.querySelector('button[aria-pressed="true"]')).toBeNull()
-      expect(nextButton().disabled).toBe(true)
+      expect(container.querySelector('button[data-number][aria-pressed="true"]')).toBeNull()
       await click(layoutRadio('full-page'))
       expect(numberButton(4).getAttribute('aria-pressed')).toBe('false')
     })
@@ -482,7 +561,11 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       expect(container.querySelector('button[data-number]')).toBeNull()
-      expect(container.textContent).toContain(m.numbers.noneForLayout)
+      expect(
+        [...container.querySelectorAll<HTMLInputElement>('input[name="layout"]')].every(
+          (radio) => radio.disabled && !radio.checked,
+        ),
+      ).toBe(true)
     })
 
     it('shows field errors next to their inputs without posting', async () => {
@@ -509,8 +592,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
         'Keserwan · Keserwan',
       ])
       // No place select and no number request until an issue is chosen.
-      expect(container.querySelector('select[name="governorate"]')).toBeNull()
-      expect(container.querySelector('select[name="city"]')).toBeNull()
+      expect(container.querySelector('input[name="governorate"]')).toBeNull()
+      expect(container.querySelector('input[name="city"]')).toBeNull()
       expect(container.textContent).toContain(m.numbers.chooseIssue)
       expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/numbers'))).toBe(false)
     })
@@ -534,20 +617,26 @@ describe('PlaceSubmissionForm, the four steps', () => {
     })
 
     describe('an All Lebanon issue', () => {
-      it('offers only the governorates with a block, a full one shown but disabled, and no city', async () => {
+      it('shows all regions and only enables those with space', async () => {
         await setValue(q('select[name="issue"]'), '1')
-        const governorate = q<HTMLSelectElement>('select[name="governorate"]')
-        expect(governorate.required).toBe(true)
-        const options = [...governorate.options]
-        expect(options.map((o) => o.value)).toEqual(['', 'keserwan', 'beirut'])
-        expect(options[0]!.textContent).toBe(m.form.chooseGovernorate)
-        expect(options[1]!.disabled).toBe(false)
-        expect(options[2]!.disabled).toBe(true)
-        expect(options[2]!.textContent).toBe('Beirut (Full)')
-        expect(container.querySelector('select[name="city"]')).toBeNull()
+        const open = placeRadio('governorate', 'keserwan')
+        expect(open.required).toBe(true)
+        expect(open.disabled).toBe(false)
+        const full = placeRadio('governorate', 'beirut')
+        expect(full.disabled).toBe(true)
+        expect(full.closest('label')!.textContent).toContain(m.form.placeFullShort)
+        const unavailable = container.querySelectorAll<HTMLInputElement>(
+          'input[name="governorate"]:disabled',
+        )
+        expect(
+          [...unavailable].some((r) =>
+            r.closest('label')?.textContent?.includes(m.form.placeNotOpen),
+          ),
+        ).toBe(true)
+        expect(container.querySelector('input[name="city"]')).toBeNull()
         expect(container.textContent).toContain(m.numbers.chooseRegion)
         expect(calls(NUMBERS).length).toBe(0)
-        await setValue(governorate, 'keserwan')
+        await click(open)
         expect(calls(NUMBERS).length).toBe(1)
       })
 
@@ -555,7 +644,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
         await setValue(q('select[name="issue"]'), '1')
         await pressNext()
         // Next stays disabled without a number; the check runs on submit anyway.
-        const governorate = q<HTMLSelectElement>('select[name="governorate"]')
+        const governorate = placeRadio('governorate', 'keserwan')
         expect(governorate.getAttribute('aria-invalid')).toBe('true')
         expect(calls('/place-submissions').length).toBe(0)
       })
@@ -570,20 +659,17 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
       it('fixes the governorate, offers only the cities with a block, a full one disabled', async () => {
         await setValue(q('select[name="issue"]'), '2')
-        expect(container.querySelector('select[name="governorate"]')).toBeNull()
+        expect(container.querySelector('input[name="governorate"]')).toBeNull()
         expect(container.textContent).toContain('This issue covers Keserwan.')
-        const city = q<HTMLSelectElement>('select[name="city"]')
-        expect(city.required).toBe(true)
-        const options = [...city.options]
-        // Core regions' order, as the server sends them.
-        expect(options.map((o) => o.value)).toEqual(['', 'kaslik', 'jbeil', 'jounieh'])
-        expect(options[0]!.textContent).toBe(m.form.chooseCity)
-        expect(options[1]!.disabled).toBe(true)
-        expect(options[1]!.textContent).toBe('Kaslik (Full)')
-        expect(options[2]!.textContent).toBe('Jbeil')
+        const choices = [...container.querySelectorAll<HTMLInputElement>('input[name="city"]')]
+        expect(choices.map((r) => r.value)).toEqual(['kaslik', 'jbeil', 'jounieh'])
+        expect(choices.every((r) => r.required)).toBe(true)
+        expect(choices[0]!.disabled).toBe(true)
+        expect(choices[0]!.closest('label')!.textContent).toContain(m.form.placeFullShort)
+        expect(choices[1]!.closest('label')!.textContent).toBe('Jbeil')
         expect(container.textContent).toContain(m.numbers.chooseCity)
         expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/numbers'))).toBe(false)
-        await setValue(city, 'jbeil')
+        await click(choices[1]!)
         expect(calls(cityUrl('jbeil')).length).toBe(1)
         await click(layoutRadio('full-page'))
         expect(numberButton(4).disabled).toBe(false)
@@ -592,31 +678,27 @@ describe('PlaceSubmissionForm, the four steps', () => {
       it('names the cities in Arabic on the Arabic form', async () => {
         await act(async () => root.render(wrap('ar')))
         await setValue(q('select[name="issue"]'), '2')
-        const names = [...q<HTMLSelectElement>('select[name="city"]').options].map(
-          (o) => o.textContent,
-        )
-        expect(names).toContain('جونية')
-        expect(names[0]).toBe(getMessages('ar').magazinePlaces.form.chooseCity)
+        expect(placeRadio('city', 'jounieh').closest('label')!.textContent).toBe('جونية')
       })
 
       it("asks for the new city's numbers and clears the number and layout when the city changes", async () => {
         await setValue(q('select[name="issue"]'), '2')
-        await setValue(q('select[name="city"]'), 'jbeil')
+        await click(placeRadio('city', 'jbeil'))
         await click(layoutRadio('full-page'))
         await click(numberButton(4))
-        expect(nextButton().disabled).toBe(false)
-        await setValue(q('select[name="city"]'), 'jounieh')
+        expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
+        await click(placeRadio('city', 'jounieh'))
         expect(calls(cityUrl('jounieh')).length).toBe(1)
         expect(container.querySelector('button[aria-pressed="true"]')).toBeNull()
         expect(layoutRadio('full-page').checked).toBe(false)
-        expect(nextButton().disabled).toBe(true)
+        expect(container.querySelector('button[data-number][aria-pressed="true"]')).toBeNull()
       })
 
       it('posts the issue, its governorate and the city', async () => {
         await setValue(q('input[name="name"]'), 'Le Petit Jardin')
         await setValue(q('select[name="kind"]'), 'restaurants')
         await setValue(q('select[name="issue"]'), '2')
-        await setValue(q('select[name="city"]'), 'jbeil')
+        await click(placeRadio('city', 'jbeil'))
         await setValue(q('input[name="address"]'), 'Old Port, Byblos')
         await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
         await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
@@ -640,21 +722,20 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       await click(numberButton(4))
-      expect(nextButton().disabled).toBe(false)
+      expect(numberButton(4).getAttribute('aria-pressed')).toBe('true')
       await setValue(q('select[name="issue"]'), '2')
       expect(layoutRadio('full-page').checked).toBe(false)
-      expect(nextButton().disabled).toBe(true)
-      expect(container.querySelector('select[name="governorate"]')).toBeNull()
+      expect(container.querySelector('button[data-number][aria-pressed="true"]')).toBeNull()
+      expect(container.querySelector('input[name="governorate"]')).toBeNull()
       // Back to All Lebanon: the governorate is asked again.
       await setValue(q('select[name="issue"]'), '1')
-      expect(q<HTMLSelectElement>('select[name="governorate"]').value).toBe('')
+      expect(container.querySelector('input[name="governorate"]:checked')).toBeNull()
     })
 
-    it('shows the region on the preview page of an All Lebanon listing', async () => {
-      await chooseKeserwan()
-      await click(layoutRadio('full-page'))
-      await click(numberButton(4))
-      expect(q('[data-page] [data-footer]').textContent).toContain('KESERWAN')
+    it('keeps the region selected when navigating back from the owner details', async () => {
+      await fillAndPick()
+      await click(q('.vd-place-stepper li:first-child button'))
+      expect(placeRadio('governorate', 'keserwan').checked).toBe(true)
     })
 
     it('puts a server field error on the right input', async () => {
@@ -663,7 +744,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await pressNext()
       expect(q('input[name="address"]').getAttribute('aria-invalid')).toBe('true')
       expect(container.textContent).toContain(m.errors.check)
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 5 of 7')
     })
 
     it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {
@@ -715,9 +796,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
           ],
         })
       await pressNext()
-      const governorate = q<HTMLSelectElement>('select[name="governorate"]')
-      expect(governorate.value).toBe('')
-      expect([...governorate.options].find((o) => o.value === 'keserwan')!.disabled).toBe(true)
+      expect(container.querySelector('input[name="governorate"]:checked')).toBeNull()
+      expect(placeRadio('governorate', 'keserwan').disabled).toBe(true)
       expect(layoutRadio('full-page').checked).toBe(false)
       expect(container.querySelector('button[data-number]')).toBeNull()
       expect(nextButton().disabled).toBe(true)
@@ -727,7 +807,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
     it('drops the chosen city when the reloaded places no longer list it', async () => {
       routes['/place-submissions/numbers?issue=2&city=jbeil'] = () => numbersReply([], 2)
       await setValue(q('select[name="issue"]'), '2')
-      await setValue(q('select[name="city"]'), 'jbeil')
+      await click(placeRadio('city', 'jbeil'))
       await click(layoutRadio('full-page'))
       await click(numberButton(4))
       routes['/place-submissions'] = () =>
@@ -742,7 +822,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
       await click(q('input[name="payVardenia"][value="whish"]'))
       await pressNext()
-      expect(q<HTMLSelectElement>('select[name="city"]').value).toBe('')
+      expect(container.querySelector('input[name="city"]:checked')).toBeNull()
       expect(container.textContent).toContain(m.numbers.chooseCity)
       expect(nextButton().disabled).toBe(true)
     })
@@ -752,7 +832,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       routes['/place-submissions'] = () =>
         json({ ok: false, code: 'number-unavailable', message: 'x' }, 409)
       await pressNext()
-      expect(q<HTMLSelectElement>('select[name="governorate"]').value).toBe('keserwan')
+      expect(placeRadio('governorate', 'keserwan').checked).toBe(true)
       expect(layoutRadio('full-page').checked).toBe(true)
     })
 
@@ -780,10 +860,25 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(container.textContent).toContain(m.errors.botCheck)
     })
 
-    it('posts the typed description, and shows it on the page preview', async () => {
+    it('restores typed copy when unchecked and submits only the editorial request when checked', async () => {
+      await fillAndPick()
+      const field = () => q<HTMLTextAreaElement>('textarea[name="description"]')
+      const checkbox = q<HTMLInputElement>('input[name="requestDescription"]')
+      await setValue(field(), 'A draft to keep.')
+      await click(checkbox)
+      expect(container.querySelector('textarea[name="description"]')).toBeNull()
+      await click(checkbox)
+      expect(field().value).toBe('A draft to keep.')
+      await click(checkbox)
+      await pressNext()
+      const [call] = calls('/place-submissions')
+      expect(bodyOf(call!).data).toMatchObject({ requestDescription: true })
+      expect(bodyOf(call!).data).not.toHaveProperty('description')
+    })
+
+    it('posts the typed description', async () => {
       await fillAndPick()
       await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
-      expect(q('[data-page]').textContent).toContain('Seasonal Lebanese cooking.')
       await pressNext()
       const [call] = calls('/place-submissions')
       expect(bodyOf(call!).data).toMatchObject({ description: 'Seasonal Lebanese cooking.' })
@@ -811,6 +906,115 @@ describe('PlaceSubmissionForm, the four steps', () => {
     })
   })
 
+  describe('step 1: more than one place', () => {
+    const addButton = () => q<HTMLButtonElement>('button[data-add-place]')
+    const rows = () => [...container.querySelectorAll('[data-place-row]')]
+
+    /** Fills the business, then adds full page 4 and quarter 7 of Keserwan. */
+    async function addTwo() {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await setValue(q('textarea[name="description"]'), 'Our rooftop')
+      await click(addButton())
+    }
+
+    it('keeps Add this place disabled until a place is complete', async () => {
+      expect(addButton().disabled).toBe(true)
+      await fillAndPick()
+      expect(addButton().disabled).toBe(false)
+    })
+
+    it('adds two places to the list, each with its text and price, and the total', async () => {
+      await addTwo()
+      expect(rows()).toHaveLength(2)
+      expect(rows()[0]!.textContent).toContain('No. 4')
+      expect(rows()[0]!.textContent).toContain('Our harbour terrace')
+      expect(rows()[1]!.textContent).toContain('No. 7')
+      expect(rows()[1]!.textContent).toContain('Our rooftop')
+      expect(q('[data-places-total]').textContent).toContain('$1,200')
+      // The size, number and text are cleared for the next place; the issue stays.
+      expect(q<HTMLSelectElement>('select[name="issue"]').value).toBe('1')
+      expect(container.querySelector('input[name="layout"]:checked')).toBeNull()
+      expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe('')
+      expect(q<HTMLButtonElement>('button[type="submit"]').disabled).toBe(false)
+    })
+
+    it('no longer offers a number already chosen', async () => {
+      await addTwo()
+      await click(layoutRadio('full-page'))
+      expect(container.querySelector('button[data-number="4"]')).toBeNull()
+      expect(numberButton(5).disabled).toBe(false)
+    })
+
+    it('keeps an editorial request specific to the placement that needs it', async () => {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await click(q('input[name="requestDescription"]'))
+      await click(addButton())
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.description).toBe('Our harbour terrace')
+      expect(data.morePlaces[0]).toMatchObject({ listingNumber: 7, requestDescription: true })
+      expect(data.morePlaces[0]).not.toHaveProperty('description')
+    })
+
+    it('copies the first place text on request', async () => {
+      await addTwo()
+      await click(q('button[data-same-as-first]'))
+      expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe(
+        'Our harbour terrace',
+      )
+    })
+
+    it('removes one place and gives its number back to the picker', async () => {
+      await addTwo()
+      await click(rows()[0]!.querySelector('button')!)
+      expect(rows()).toHaveLength(1)
+      expect(rows()[0]!.textContent).toContain('No. 7')
+      await click(layoutRadio('full-page'))
+      expect(numberButton(4).disabled).toBe(false)
+    })
+
+    it('sends the first place in the top-level fields and the others in morePlaces', async () => {
+      await addTwo()
+      await pressNext()
+      const body = bodyOf(calls('/place-submissions')[0]!)
+      expect(body.data).toMatchObject({
+        issue: 1,
+        listingNumber: 4,
+        layout: 'full-page',
+        description: 'Our harbour terrace',
+        morePlaces: [
+          {
+            issue: 1,
+            governorate: 'keserwan',
+            layout: 'quarter-page',
+            listingNumber: 7,
+            description: 'Our rooftop',
+          },
+        ],
+      })
+      expect(q('[data-step]').textContent).toBe('Step 2 of 4')
+    })
+
+    it('on a refusal of the second place takes it off the list and says which', async () => {
+      await addTwo()
+      routes['/place-submissions'] = () =>
+        json({ ok: false, code: 'number-unavailable', message: 'x', place: 1 }, 409)
+      await pressNext()
+      expect(rows()).toHaveLength(1)
+      expect(rows()[0]!.textContent).toContain('No. 4')
+      expect(container.textContent).toContain(m.places.refused.replace('{n}', '2'))
+      expect(q('[data-step]').textContent).toBe('Step 3 of 7')
+    })
+  })
+
   describe('step 2: phone upload', () => {
     it('moves to step 2 and draws a QR code of the upload link', async () => {
       await toStep2()
@@ -825,6 +1029,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
     it('shows the link as text only inside the collapsed "Can\'t scan?" block', async () => {
       await toStep2()
       const details = q<HTMLDetailsElement>('details')
+      expect(container.querySelector('img')?.closest('details')).toBeNull()
       expect(details.open).toBe(false)
       expect(details.querySelector('summary')!.textContent).toBe(m.flow.cantScan)
       expect(details.textContent).toContain(UPLOAD_URL)
@@ -943,7 +1148,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(container.textContent).toContain(m.flow.expired)
       expect(container.textContent).not.toContain(TOKEN)
       await click(button(m.flow.startAgain))
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       expect(q<HTMLInputElement>('input[name="name"]').value).toBe('')
       expect(q<HTMLInputElement>('input[name="ownerEmail"]').value).toBe('')
       expect(nextButton().disabled).toBe(true)
@@ -1060,7 +1265,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
           termsVersion: '2026-11-24',
           downpaymentPercent: 25,
           downpaymentAmount: 300,
-          downpaymentDeadlineDays: 1,
+          downpaymentDeadlineHours: 24,
           balanceDeadlineDays: 45,
         })
       await toStep3()
@@ -1160,7 +1365,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(q<HTMLInputElement>('input[name="ownerEmail"]').value).toBe('')
       expect(q<HTMLInputElement>('input[name="ownerPhone"]').value).toBe('')
       expect(q<HTMLInputElement>('input[name="name"]').value).toBe('')
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
     }
 
     it('clears itself after 60 seconds', async () => {
@@ -1200,7 +1405,17 @@ describe('PlaceSubmissionForm, the four steps', () => {
   })
 
   describe('kiosk idle reset', () => {
-    const IDLE = 3 * 60 * 1000
+    // The Settings hold (3 minutes in termsReply), less the 30 second warning.
+    const IDLE = 3 * 60 * 1000 - 30_000
+
+    it('reloads issues once after timeout and lets the next visitor choose', async () => {
+      await fillAndPick()
+      await tick(IDLE + 31000)
+      const requests = calls('/place-submissions/issues?locale=en').length
+      await tick(5000)
+      expect(calls('/place-submissions/issues?locale=en')).toHaveLength(requests)
+      expect(q<HTMLSelectElement>('select[name="issue"]').disabled).toBe(false)
+    })
 
     it('drops a start answer that arrives after an idle reset', async () => {
       await fillAndPick()
@@ -1208,9 +1423,9 @@ describe('PlaceSubmissionForm, the four steps', () => {
       routes['/place-submissions'] = () => new Promise<Response>((r) => (release = r))
       await pressNext()
       await tick(IDLE + 31000)
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       await act(async () => release(started()))
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       expect(q<HTMLInputElement>('input[name="name"]').value).toBe('')
       expect(container.innerHTML).not.toContain(TOKEN)
       expect(calls('/place-submissions/status').length).toBe(0)
@@ -1223,9 +1438,9 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await click(q('input[name="acceptTerms"]'))
       await click(button(m.flow.submit))
       await tick(IDLE + 31000)
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       await act(async () => release(json({ ok: true, reference: 'VD-12' })))
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       expect(container.textContent).not.toContain('VD-12')
     })
 
@@ -1235,7 +1450,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(document.activeElement).toBe(button(m.flow.idleStay))
     })
 
-    it('warns after 3 idle minutes with a 30 second countdown and a Stay button', async () => {
+    it('warns 30 seconds before the hold runs out, with a countdown and a Stay button', async () => {
       await fillAndPick()
       await tick(IDLE - 1000)
       expect(container.querySelector('[role="alertdialog"]')).toBeNull()
@@ -1259,10 +1474,24 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await toStep2()
       await tick(IDLE + 31000)
       expect(container.querySelector('[role="alertdialog"]')).toBeNull()
-      expect(q('[data-step]').textContent).toBe('Step 1 of 4')
+      expect(q('[data-step]').textContent).toBe('Step 1 of 7')
       expect(q<HTMLInputElement>('input[name="ownerEmail"]').value).toBe('')
       expect(container.innerHTML).not.toContain(TOKEN)
       expect(container.innerHTML).not.toContain('Rita')
+    })
+
+    it('follows the hold in the Settings, not a fixed 3 minutes', async () => {
+      routes['/place-submissions/terms'] = () => json({ ...TERMS_BODY, holdMinutes: 60 })
+      // The hold is read when the form mounts: mount it again with the new one.
+      await act(async () => root.render(<div />))
+      await act(async () => root.render(wrap('en')))
+      await fillAndPick()
+      await tick(30 * 60 * 1000)
+      expect(container.querySelector('[role="alertdialog"]')).toBeNull()
+      await tick(29.5 * 60 * 1000)
+      expect(q('[role="alertdialog"]').textContent).toContain('30 seconds')
+      await tick(31_000)
+      expect(q<HTMLInputElement>('input[name="name"]').value).toBe('')
     })
 
     it('counts input as activity before the warning', async () => {

@@ -75,11 +75,11 @@ describe('the list matches the routes that exist', () => {
     expect(routeSegments(APP)).not.toContain('partner')
   })
 
-  it('covers all six sections', () => {
+  it('covers all eight sections', () => {
     for (const section of SECTION_PATHS) {
       expect(KNOWN_SEGMENTS.has(section), `${section} is a section but not known`).toBe(true)
     }
-    expect(SECTION_PATHS.length).toBe(6)
+    expect(SECTION_PATHS.length).toBe(8)
   })
 })
 

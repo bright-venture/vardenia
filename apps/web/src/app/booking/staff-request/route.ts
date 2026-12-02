@@ -9,6 +9,7 @@ import { isCalendarDay } from '../../../lib/availability'
 import { beirutDate } from '../../../lib/beirut'
 import { RATE_LIMIT, withRateLimit } from '../../../lib/rate-limit'
 import { reportError } from '../../../lib/report'
+import { renderSimpleEmail } from '../../../lib/magazine-email'
 import { EVENT_TYPES } from '../../../collections/StaffRequests'
 
 /**
@@ -109,9 +110,23 @@ export const POST = withRateLimit(
     // The guest's copy. Never fails the request.
     try {
       const roleName = locale === 'ar' ? role.ar : role.en
+      const subject = t('emailSubject', { role: roleName })
+      // The Tourism Magazine design, like every other email (2 December 2026).
+      const { html } = renderSimpleEmail({
+        locale,
+        heading: subject,
+        paragraphs: [`${name},`, t('emailIntro')],
+        rows: [
+          [t('reference'), reference],
+          [t('date'), `${eventDate}${startTime ? ` ${startTime}` : ''}`],
+          [t('guests'), String(guests)],
+          [t('venue'), venue],
+        ],
+      })
       await payload.sendEmail({
         to: email,
-        subject: t('emailSubject', { role: roleName }),
+        subject,
+        html,
         text: [
           `${name},`,
           '',

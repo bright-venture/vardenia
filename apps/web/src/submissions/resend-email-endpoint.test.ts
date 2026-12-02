@@ -104,10 +104,14 @@ describe('POST /api/resend-payment-email', () => {
     expect(f.emails).toHaveLength(0)
   })
 
-  it('only E1 and E3, and each only in its state', async () => {
-    expect(await call(staff, { businessId: 7, event: 'E2' })).toMatchObject({
+  it("only a known email, and only the one of the form's step", async () => {
+    expect(await call(staff, { businessId: 7, event: 'E9' })).toMatchObject({
       status: 400,
       body: { code: 'bad-input' },
+    })
+    expect(await call(staff, { businessId: 7, event: 'E2' })).toMatchObject({
+      status: 409,
+      body: { code: 'wrong-state' },
     })
     expect(await call(staff, { businessId: 7, event: 'E3' })).toMatchObject({
       status: 409,

@@ -310,25 +310,32 @@ export const Settings: GlobalConfig = {
                   },
                 },
                 {
-                  name: 'downpaymentDeadlineDays',
-                  label: 'Days to pay the downpayment',
+                  // Hours, not days (1 December 2026): staff may give less than
+                  // a day. 168 = 7 days, 24 = 1 day, 12 = half a day.
+                  name: 'downpaymentDeadlineHours',
+                  label: 'Hours to pay the downpayment',
                   type: 'number',
                   min: 1,
-                  defaultValue: 7,
+                  defaultValue: 168,
                   admin: {
+                    step: 1,
                     description:
-                      'Days after the form is sent to pay the downpayment. After that the number is released.',
+                      'Hours after the form is sent to pay the downpayment. After that the number is released. 168 = 7 days, 48 = 2 days, 24 = 1 day, 12 = half a day.',
                   },
                 },
                 {
-                  name: 'downpaymentReminderDay',
-                  label: 'Downpayment reminder (day)',
+                  // Minutes, not days (2 December 2026): the deadline is in
+                  // hours, so the reminder must be able to be set in the same
+                  // range. 7200 = 5 days, 1440 = 1 day.
+                  name: 'downpaymentReminderMinutes',
+                  label: 'Downpayment reminder (minutes)',
                   type: 'number',
                   min: 0,
-                  defaultValue: 5,
+                  defaultValue: 7200,
                   admin: {
+                    step: 1,
                     description:
-                      'On which day after the form is sent the one downpayment reminder goes out. 0: no reminder.',
+                      'Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.',
                   },
                 },
                 {
@@ -366,12 +373,12 @@ export const Settings: GlobalConfig = {
                 },
                 {
                   name: 'whishNumber',
-                  label: 'Company Whish and WhatsApp number',
+                  label: 'Company Whish number',
                   type: 'text',
                   defaultValue: '+96179300350',
                   admin: {
                     description:
-                      'Owners send their payments here by Whish, and the WhatsApp link in the emails opens a chat with it. Write it with the country code, like +96179300350.',
+                      "Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.",
                   },
                 },
                 {

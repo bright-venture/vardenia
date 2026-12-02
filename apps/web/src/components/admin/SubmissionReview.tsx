@@ -50,6 +50,12 @@ function usePhoto(id: number | string | null): Photo | null {
   return id !== null && loaded?.id === id ? loaded.photo : null
 }
 
+/** How many places the join holds in the form's state ({ docs: [...] }). */
+const placesIn = (value: unknown): number => {
+  const docs = (value as { docs?: unknown } | null | undefined)?.docs
+  return Array.isArray(docs) ? docs.length : 0
+}
+
 export function SubmissionReview() {
   const values = useFormFields(([fields]): ReviewValues & { hero: unknown; logo: unknown } => ({
     status: fields?.['submission.status']?.value,
@@ -67,6 +73,7 @@ export function SubmissionReview() {
     rejectionReason: fields?.['submission.rejectionReason']?.value,
     rejectedAt: fields?.['submission.rejectedAt']?.value,
     listingNumber: fields?.listingNumber?.value,
+    placesCount: placesIn(fields?.magazinePlaces?.value),
     hero: fields?.heroImage?.value,
     logo: fields?.logo?.value,
   }))

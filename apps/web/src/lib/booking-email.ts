@@ -1,10 +1,10 @@
 import type { Payload } from 'payload'
 import { formatUsd, type BookingStatus } from '@vardenia/core'
-import { dirFor, type Locale } from '@vardenia/i18n'
+import type { Locale } from '@vardenia/i18n'
 import { dateLocale } from './beirut'
 import { reportError } from './report'
 import { siteOrigin } from './auth-email'
-import { emailPalette } from './email-palette'
+import { renderSimpleEmail } from './magazine-email'
 
 /**
  * The confirmation a customer receives.
@@ -382,9 +382,6 @@ const REASON_LABEL: Record<Locale, string> = {
   ur: 'مقام نے کہا:',
 }
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-
 export interface BookingEmailContent {
   subject: string
   html: string
@@ -455,9 +452,6 @@ function renderBookingEmail({
   roomType?: string
   total?: number
 }): BookingEmailContent {
-  // From the language, not `=== 'ar'`: Urdu is right-to-left too, and an
-  // Urdu email laid out left-to-right puts every label on the wrong side.
-  const rtl = dirFor(locale) === 'rtl'
   const when = formatWhen(start, locale)
   const until = formatTime(end, locale)
   const said = (reason ?? '').trim()
@@ -489,31 +483,14 @@ function renderBookingEmail({
     'Vardenia',
   ].join('\n')
 
-  const html = `<!doctype html>
-<html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(copy.heading)}</h1>
-    <p style="margin:0 0 8px;font-size:15px;">${escapeHtml(name)},</p>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(copy.intro)}</p>
-    ${
-      said
-        ? `<p style="margin:0 0 24px;padding:12px 16px;border-${rtl ? 'right' : 'left'}:3px solid ${emailPalette.edge};font-size:15px;line-height:1.6;color:${emailPalette.body};"><span style="color:${emailPalette.quiet};">${escapeHtml(REASON_LABEL[locale])}</span> ${escapeHtml(said)}</p>`
-        : ''
-    }
-    <table style="width:100%;border-collapse:collapse;font-size:15px;">
-      ${rows
-        .map(
-          ([label, value]) =>
-            `<tr><td style="padding:8px 0;color:${emailPalette.quiet};border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(label)}</td><td style="padding:8px 0;text-align:${rtl ? 'left' : 'right'};border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(value)}</td></tr>`,
-        )
-        .join('\n      ')}
-    </table>
-    <p style="margin:24px 0 0;font-size:15px;color:${emailPalette.body};">${escapeHtml(copy.closing)}</p>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, like every other email (2 December 2026).
+  const { html } = renderSimpleEmail({
+    locale,
+    heading: copy.heading,
+    paragraphs: [`${name},`, copy.intro, ...(said ? [`${REASON_LABEL[locale]} ${said}`] : [])],
+    rows,
+    after: [copy.closing],
+  })
 
   return { subject: copy.subject, html, text }
 }
@@ -1353,30 +1330,15 @@ function venueEmail({
     'Vardenia',
   ].join('\n')
 
-  const html = `<!doctype html>
-<html lang="en">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(heading)}</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(leadEn)}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:15px;">
-      ${rows
-        .map(
-          ([label, value]) =>
-            `<tr><td style="padding:8px 0;color:${emailPalette.quiet};border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(label)}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid ${emailPalette.edge};">${escapeHtml(value)}</td></tr>`,
-        )
-        .join('\n      ')}
-    </table>
-    <p style="margin:24px 0 0;font-size:13px;color:${emailPalette.quiet};">
-      <a href="${escapeHtml(link)}" style="color:${emailPalette.accent};">${escapeHtml(link)}</a>
-    </p>
-    <div dir="rtl" lang="ar" style="margin-top:24px;border-top:1px solid ${emailPalette.edge};padding-top:24px;text-align:right;font-family:'Segoe UI',Tahoma,sans-serif;">
-      <p style="margin:0;font-size:15px;line-height:1.8;color:${emailPalette.body};">${escapeHtml(leadAr)}</p>
-    </div>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, English then Arabic (2 December 2026).
+  const { html } = renderSimpleEmail({
+    locale: 'en',
+    heading,
+    paragraphs: [leadEn],
+    rows,
+    link: { href: link, label: 'Your bookings · حجوزاتك' },
+    after: [{ text: leadAr, dir: 'rtl' }],
+  })
 
   return { subject, html, text }
 }

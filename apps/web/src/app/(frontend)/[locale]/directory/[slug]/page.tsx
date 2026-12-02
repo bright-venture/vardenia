@@ -4,7 +4,11 @@ import { Suspense, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
+import { Image as ImageIcon } from 'lucide-react'
+import { ListingTags } from '../../../../../components/listing/ListingTags'
+import { BookingSlot } from '../../../../../components/listing/BookingSlot'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { ListingCarousel } from '../../../../../components/ListingCarousel'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { can, canTakeBookings, hasBookingComingSoon, tierOf } from '@vardenia/core'
 import { DEFAULT_LOCALE, dataLocale, isLocale, type Locale } from '@vardenia/i18n'
@@ -19,7 +23,7 @@ import {
   resolvePhotograph,
   type MediaField,
 } from '../../../../../lib/media'
-import { emSherifPhoto, emSherifProfile } from '../../../../../lib/em-sherif'
+import { emSherifPhoto, emSherifPhotos, emSherifProfile } from '../../../../../lib/em-sherif'
 import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { buildMetadata } from '../../../../../lib/seo'
 import { listingSchema } from '../../../../../lib/structured-data'
@@ -36,7 +40,6 @@ import { Link } from '../../../../../i18n/routing'
 import { ActionBar } from '../../../../../components/ActionBar'
 import { SHOW_LOCATION } from '../../../../../lib/location-display'
 import { hasMapTarget, mapsLink } from '../../../../../lib/maps-link'
-import { Coordinates } from '../../../../../components/journey/Coordinates'
 import { SaveButton } from '../../../../../components/SaveButton'
 import { BookingPanel } from '../../../../../components/BookingPanel'
 import { isWholeProperty, stayConfigOf, stayFormRules } from '../../../../../lib/stay-booking'
@@ -234,7 +237,8 @@ export default async function ListingPage({ params }: Params) {
   const hours = Array.isArray(publicHours) ? publicHours : []
 
   /** Whether the ruled fact table has any rows, and whether it exists at all. */
-  const hasRows = Boolean(address) || subcategories.length > 0
+  // Type and cuisine are tags at the top now; the rows are address and visit.
+  const hasRows = Boolean(address) || Boolean(editorial)
   const hasFacts = hasRows || hours.length > 0
 
   /**
@@ -267,6 +271,17 @@ export default async function ListingPage({ params }: Params) {
   const stayModel = bookingFormModel(stayRules)
 
   const tRooms = await getTranslations('rooms')
+  const tBooking = await getTranslations('booking')
+  // The top carousel: the hero and the gallery, without the seed "title art"
+  // stand-ins, which are a name on a gradient rather than a photograph.
+  const topImages = editorial
+    ? emSherifPhotos
+    : [
+    ...(hero && !isSeedTitleArt(photo)
+      ? [{ src: hero.src, alt: listing.name ?? '' }]
+      : []),
+    ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
+  ]
 
   const reviews = await listingReviews(listing.id)
   const highlights = reviewHighlights(reviews.reviews)
@@ -313,57 +328,83 @@ export default async function ListingPage({ params }: Params) {
       }
     : schema
 
+  const bookingPanel = bookable ? (
+    <BookingPanel
+      businessId={listing.id}
+      rules={
+        // A guest house books whole nights, at least its minimum,
+        // up to its guest cap (lib/stay-booking, Task 6).
+        (isWholeProperty(listing)
+          ? stayFormRules(
+              listing.booking as BookingRules | null,
+              stayConfigOf(listing),
+            )
+          : listing.booking) as never
+      }
+      locale={locale as Locale}
+      venue={listing.name}
+      payments={(listing as { payments?: PaymentsAccepted | null }).payments}
+      answerHours={answerHours}
+      roomsOnPage={realRooms.length > 0}
+      extras={bookingExtrasOf(listing)}
+    />
+  ) : null
+
+  const topTags = [
+    ...subcategories.map((sub) => ({
+      label: subcategoryLabel(sub, locale as Locale),
+      kind: 'type',
+    })),
+    ...(editorial ? [{ label: 'Lebanese', kind: 'cuisine' }] : []),
+    ...amenities.map((amenity) => ({
+      label: amenityLabel(amenity, locale as Locale),
+      kind: amenity,
+    })),
+  ]
+
   return (
     <main>
       <article className="vd-listing">
         {/* Invisible to readers, read by search engines. See lib/structured-data. */}
         <JsonLd data={restaurantSchema} />
 
+        {/*
+          One top for every listing (designer, 1 Dec 2026), after the travel
+          apps: the photographs as a carousel, then the name, the tags and the
+          booking on paper. The navy masthead with its gradient over the photo,
+          and the seed "title art" pictures, are gone: a listing without real
+          photographs opens on the name instead.
+        */}
         <header
-          data-has-photograph={Boolean(hero)}
-          data-title-art={isSeedTitleArt(photo) || undefined}
-          className="bg-cedar-900 relative isolate flex flex-col justify-end overflow-hidden"
+          data-has-photograph={topImages.length > 0}
+          data-split
+          className="vd-listing-top bg-surface-base relative isolate"
         >
-          {/*
-          `alt=""` and aria-hidden together: this is the ground the name sits on
-          rather than content, and a description of it read out before the
-          heading tells a screen reader nothing it needs. `priority` because it
-          is the whole first screen.
-
-          The navy stays declared on the element above, so a listing with no
-          photograph - most of them, today - gets a flat brand ground rather
-          than ivory type on white. That is the difference between a page that
-          looks unfinished and one that looks plain.
-        */}
-          {hero ? (
-            <>
-              <Image
-                data-vd-photo
-                src={hero.src}
-                alt=""
-                aria-hidden
-                fill
-                priority
-                sizes="100vw"
-                className="-z-10 object-cover"
-              />
-              <div
-                aria-hidden
-                className="from-cedar-900 via-cedar-900/70 to-cedar-900/30 absolute inset-0 -z-10 bg-gradient-to-t"
-              />
-            </>
-          ) : null}
-
-          {/*
-          Shorter without a photograph. 70svh of empty navy is a wall between
-          the reader and the listing; the same block at 40 reads as a masthead.
-        */}
           <div
-            className={`mx-auto flex w-full max-w-6xl flex-col justify-end px-6 ${
-              hero ? 'min-h-[70svh] pb-12 pt-24 sm:pb-16' : 'pb-12 pt-14'
-            }`}
+            className="mx-auto grid w-full max-w-6xl items-start gap-6 px-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:pt-10"
           >
-            {/*
+            {/* Always a carousel frame (designer, 1 Dec 2026): until a place
+                has its own photographs it shows a placeholder, so every
+                listing page has the same shape. */}
+            <figure className="vd-listing-top-photo bg-surface-sunken relative overflow-hidden">
+              {topImages.length > 0 ? (
+                <ListingCarousel
+                  images={topImages}
+                  prevLabel={tRooms('prev')}
+                  nextLabel={tRooms('next')}
+                />
+              ) : (
+                <div
+                  aria-hidden
+                  className="vd-listing-photo-placeholder absolute inset-0 grid place-items-center"
+                >
+                  <ImageIcon className="text-ink-300 size-10" strokeWidth={1.25} />
+                </div>
+              )}
+            </figure>
+
+            <div className="vd-listing-top-copy flex min-w-0 flex-col">
+              {/*
             Back to the directory, above the name.
 
             A reader who arrived from a printed code has no history to go back
@@ -371,17 +412,17 @@ export default async function ListingPage({ params }: Params) {
             own back button does nothing for them. This is the only way off the
             page other than the suggestions at the foot.
           */}
-            <Link
-              href={linkToDining ? '/eat-and-drink' : '/directory'}
-              className="text-cedar-100/70 hover:text-surface-base mb-8 inline-flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-            >
-              <span aria-hidden className="rtl:-scale-x-100">
-                &larr;
-              </span>
-              {linkToDining ? 'Eat & Drink' : t('title')}
-            </Link>
+              <Link
+                href={linkToDining ? '/eat-and-drink' : '/directory'}
+                className="text-cedar-100/70 hover:text-surface-base mb-8 inline-flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
+              >
+                <span aria-hidden className="rtl:-scale-x-100">
+                  &larr;
+                </span>
+                {linkToDining ? 'Eat & Drink' : t('title')}
+              </Link>
 
-            {/*
+              {/*
             The one moment the paper and the site meet.
 
             Wrapped in Suspense because it reads the query string on the client:
@@ -390,17 +431,17 @@ export default async function ListingPage({ params }: Params) {
             is what lets this page stay cached. `null` as the fallback, so a
             reader who did not scan anything never sees a placeholder.
           */}
-            <Suspense fallback={null}>
-              <ScanArrival />
-            </Suspense>
+              <Suspense fallback={null}>
+                <ScanArrival />
+              </Suspense>
 
-            <Eyebrow inverse>
-              {[categoryLabel(listing.category, locale as Locale), SHOW_LOCATION ? place : null]
-                .filter(Boolean)
-                .join(' · ')}
-            </Eyebrow>
+              <Eyebrow>
+                {[categoryLabel(listing.category, locale as Locale), SHOW_LOCATION ? place : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Eyebrow>
 
-            {/* `dir="auto"` rather than a fixed direction, on every field that
+              {/* `dir="auto"` rather than a fixed direction, on every field that
               holds text somebody typed into the admin.
 
               Payload falls back to English when a listing has no Arabic yet, and
@@ -411,21 +452,20 @@ export default async function ListingPage({ params }: Params) {
               first strong character, which is right in both states and during
               the long middle where some listings are translated and some are
               not. */}
-            <h1
-              dir="auto"
-              className="text-surface-base mt-4 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]"
-            >
-              {editorial?.name ?? listing.name}
-            </h1>
-            {editorial && (
-              <p className="text-surface-base mt-4 max-w-prose text-lg leading-relaxed">
-                {editorial.intro}
-              </p>
-            )}
-            {point && <Coordinates place={{ lat: point[1], lon: point[0] }} enabled />}
+              <h1
+                dir="auto"
+                className="text-surface-base mt-4 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]"
+              >
+                {editorial?.name ?? listing.name}
+              </h1>
+              {editorial && (
+                <p className="text-surface-base mt-4 max-w-prose text-lg leading-relaxed">
+                  {editorial.intro}
+                </p>
+              )}
 
-            <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-              {/*
+              <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                {/*
               A dot and a word, per the design. `state.success` rather than a
               brand colour: "open" is a status, and it should stay green if the
               brand ever stops being - the brand ground is navy now.
@@ -433,60 +473,88 @@ export default async function ListingPage({ params }: Params) {
               The dot is aria-hidden because the word beside it already says
               it. Colour is never the only signal here.
             */}
-              {open !== null && realRooms.length === 0 ? (
-                <span className="inline-flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      open ? 'bg-state-success' : 'bg-cedar-100/50'
-                    }`}
-                  />
-                  {open ? t('openNow') : t('closedNow')}
-                </span>
-              ) : null}
+                {open !== null && realRooms.length === 0 ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        open ? 'bg-state-success' : 'bg-cedar-100/50'
+                      }`}
+                    />
+                    {open ? t('openNow') : t('closedNow')}
+                  </span>
+                ) : null}
 
-              {/*
+                {/*
               No "Verified by Vardenia" here: every listing is visited and
               checked before it appears (the owner's rule since 9 November
               2026), so marking one would suggest the others are not.
             */}
 
-              {/*
+                {/*
               The reviews, as a link down to them. The average only once there
               are enough reviews to mean something; before that, the count.
             */}
-              {reviews.count > 0 ? (
-                <a
-                  href="#reviews"
-                  className="hover:text-surface-base inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:underline"
-                >
-                  {reviews.average !== null && reviews.count >= SCORE_MIN_REVIEWS ? (
-                    <>
-                      <span aria-hidden className="text-gold-300">
-                        ★
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        {reviews.average.toLocaleString(dataLocale(locale as Locale), {
-                          minimumFractionDigits: 1,
-                          maximumFractionDigits: 1,
-                        })}
-                      </span>
-                      <span aria-hidden>·</span>
-                    </>
-                  ) : null}
-                  {tReview('count', { count: reviews.count })}
-                </a>
+                {reviews.count > 0 ? (
+                  <a
+                    href="#reviews"
+                    className="hover:text-surface-base inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:underline"
+                  >
+                    {reviews.average !== null && reviews.count >= SCORE_MIN_REVIEWS ? (
+                      <>
+                        <span aria-hidden className="text-gold-300">
+                          ★
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {reviews.average.toLocaleString(dataLocale(locale as Locale), {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}
+                        </span>
+                        <span aria-hidden>·</span>
+                      </>
+                    ) : null}
+                    {tReview('count', { count: reviews.count })}
+                  </a>
+                ) : null}
+              </div>
+              {/* Tags at the top (designer, 1 Dec 2026): the kind of place,
+                  the cuisine and the amenities, in one row of chips. */}
+              <ListingTags tags={topTags} />
+              {bookable ? (
+                <BookingSlot at="top">
+                  <div id="book" className="vd-listing-top-booking mt-8 scroll-mt-24">
+                    {bookingPanel}
+                  </div>
+                </BookingSlot>
               ) : null}
             </div>
           </div>
         </header>
 
-        <div
-          className={`vd-listing-details mx-auto grid max-w-6xl gap-14 px-6 py-14 sm:py-20 ${
-            bookable ? 'lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-20' : ''
-          }`}
-        >
-          <div className={bookable ? 'min-w-0' : 'min-w-0 max-w-3xl'}>
+        {/* The phone's booking bar, as on the travel apps: always in reach,
+            and it takes the reader to the booking form (designer, 1 Dec 2026). */}
+        {bookable ? (
+          <div className="vd-book-bar bg-surface-base border-ink-100 fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t px-5 py-3 lg:hidden print:hidden">
+            <div className="min-w-0 flex-1">
+              <p dir="auto" className="text-ink-900 truncate text-sm font-semibold">
+                {editorial?.name ?? listing.name}
+              </p>
+              <p className="text-ink-500 truncate text-xs">
+                {tBooking('promisePay', { venue: listing.name ?? '' })}
+              </p>
+            </div>
+            <a
+              href="#book"
+              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 inline-flex min-h-11 shrink-0 items-center rounded-md px-6 text-sm font-medium"
+            >
+              {tBooking(isWholeProperty(listing) ? 'headingStay' : 'heading')}
+            </a>
+          </div>
+        ) : null}
+
+        <div className="vd-listing-details mx-auto grid max-w-6xl gap-10 px-6 py-6 sm:py-14">
+          <div className="min-w-0 max-w-3xl">
             {bookingSoon ? (
               <p className="vd-booking-soon border-gold-300 bg-surface-raised text-ink-700 mb-8 border-s-2 px-4 py-3 text-sm">
                 <span className="vd-soon-badge !ms-0 me-3">{tSoon('label')}</span>
@@ -508,7 +576,7 @@ export default async function ListingPage({ params }: Params) {
             {/* Directions sit beside Save (always), only while locations are
               shown (lib/location-display) and only when the listing has a
               point, a map link or an address to send the reader to. */}
-            <div className={`flex flex-wrap items-center gap-3 ${listing.tagline ? 'mt-10' : ''}`}>
+            <div className={`flex flex-wrap items-center gap-3 ${listing.tagline ? 'mt-6' : ''}`}>
               {SHOW_LOCATION &&
               hasMapTarget({ coordinates: point, mapUrl: listing.mapUrl, address }) ? (
                 <ActionBar
@@ -529,7 +597,7 @@ export default async function ListingPage({ params }: Params) {
             good and bad, is below and one link away.
           */}
             {highlights.length > 0 ? (
-              <section className="mt-10" aria-labelledby="guests-say">
+              <section className="mt-8" aria-labelledby="guests-say">
                 <h2
                   id="guests-say"
                   className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]"
@@ -574,14 +642,14 @@ export default async function ListingPage({ params }: Params) {
             address or type - and there are some - would otherwise get a
             stray line across the page.
           */}
-            <div className={hasFacts ? 'border-ink-100 mt-12 border-t' : undefined}>
+            <div className={hasFacts ? 'border-ink-100 mt-8 border-t' : undefined}>
               {hasRows ? (
                 <dl>
                   {address ? (
                     <Row label={t('address')}>
                       <p className="whitespace-pre-line">{address}</p>
                       <a
-                        className="text-gold-700 hover:text-ink-900 mt-2 inline-block underline underline-offset-4"
+                        className="text-gold-700 hover:text-ink-900 mt-1 inline-block underline underline-offset-4"
                         href={mapsLink({
                           name: listing.name ?? '',
                           address,
@@ -599,9 +667,8 @@ export default async function ListingPage({ params }: Params) {
 
                   {editorial && (
                     <>
-                      <Row label="Cuisine">Lebanese</Row>
                       <Row label="Plan your visit">
-                        <div className="flex flex-wrap gap-x-5 gap-y-2">
+                        <div className="flex flex-col gap-1.5">
                           <a className="underline underline-offset-4" href={editorial.menuUrl}>
                             Read the Beirut menu
                           </a>
@@ -612,13 +679,6 @@ export default async function ListingPage({ params }: Params) {
                       </Row>
                     </>
                   )}
-                  {subcategories.length > 0 ? (
-                    <Row label={t('type')}>
-                      {subcategories
-                        .map((sub) => subcategoryLabel(sub, locale as Locale))
-                        .join(' · ')}
-                    </Row>
-                  ) : null}
                 </dl>
               ) : null}
 
@@ -640,8 +700,8 @@ export default async function ListingPage({ params }: Params) {
               {/* A hotel with room types gives check-in and check-out, not
                   opening hours (17 November 2026). */}
               {realRooms.length > 0 ? (
-                <div className="border-ink-100 grid gap-1 border-b py-5 sm:grid-cols-[180px_1fr] sm:gap-4">
-                  <span className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
+                <div className="border-ink-100 grid grid-cols-[96px_1fr] gap-3 border-b py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                  <span className="text-ink-500 text-xs">
                     {tRooms('checkInOut')}
                   </span>
                   <span className="text-ink-900 text-sm" dir="auto">
@@ -652,12 +712,12 @@ export default async function ListingPage({ params }: Params) {
                   </span>
                 </div>
               ) : hours.length > 0 ? (
-                <details className="border-ink-100 group border-b py-5">
-                  <summary className="flex cursor-pointer list-none items-center gap-4 sm:grid sm:grid-cols-[180px_1fr]">
-                    <span className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
+                <details className="border-ink-100 group border-b py-3">
+                  <summary className="grid cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                    <span className="text-ink-500 text-xs">
                       {t('openingHours')}
                     </span>
-                    <span className="text-ink-700 ms-auto text-sm sm:ms-0">
+                    <span className="text-ink-700 text-sm">
                       {t('showWeek')}
                       <span
                         aria-hidden
@@ -667,37 +727,18 @@ export default async function ListingPage({ params }: Params) {
                       </span>
                     </span>
                   </summary>
-                  <div className="mt-4 sm:ps-[180px]">
+                  <div className="mt-3 sm:ps-[180px]">
                     <OpeningHoursTable hours={hours as never} />
                   </div>
                 </details>
               ) : null}
             </div>
 
-            {/*
-            Square chips, matching every other control on the site since the
-            2026 design. They are a list because that is what they are - a
-            screen reader saying "list, 6 items" before reading them is how
-            somebody knows how long it is.
-          */}
-            {amenities.length > 0 ? (
-              <ul className="mt-10 flex flex-wrap gap-2">
-                {amenities.map((amenity) => (
-                  <li
-                    key={amenity}
-                    className="border-ink-100 text-ink-700 border px-3 py-1.5 text-xs"
-                  >
-                    {amenityLabel(amenity, locale as Locale)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
             {/* Contact links, hotel facilities, guest house stay and features, restaurant seating areas. */}
             <ListingExtras listing={listing} locale={locale as Locale} />
 
             {listing.description ? (
-              <div dir="auto" className="prose-vardenia mt-14 max-w-2xl">
+              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl">
                 <RichText data={listing.description as never} />
               </div>
             ) : null}
@@ -723,7 +764,7 @@ export default async function ListingPage({ params }: Params) {
             {/* The menu, as a link to the file. Restaurants and cafes keep one as a
               PDF or a photo; it opens in a new tab. */}
             {menuHref ? (
-              <section className="mt-14">
+              <section className="mt-10">
                 <h2 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
                   {t('menu')}
                 </h2>
@@ -731,7 +772,7 @@ export default async function ListingPage({ params }: Params) {
                   href={menuHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="border-ink-100 text-ink-900 hover:bg-surface-raised mt-4 inline-flex items-center gap-2 border px-4 py-2 text-sm font-medium transition-colors"
+                  className="border-ink-100 text-ink-900 hover:bg-surface-raised mt-4 inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors"
                 >
                   {t('viewMenu')}
                   <span aria-hidden>&#8599;</span>
@@ -740,7 +781,7 @@ export default async function ListingPage({ params }: Params) {
             ) : null}
 
             {gallery.length > 0 ? (
-              <section className="mt-16">
+              <section className="mt-10">
                 <h2 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
                   {t('gallery')}
                 </h2>
@@ -767,7 +808,7 @@ export default async function ListingPage({ params }: Params) {
           */}
             {/* `id` so a guest's account page can link a finished booking straight
               to the form, rather than to the top of a long page. */}
-            <section id="reviews" className="mt-16 scroll-mt-24">
+            <section id="reviews" className="mt-10 scroll-mt-24">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <h2 className="text-ink-900 text-2xl">{tReview('sectionTitle')}</h2>
                 {reviews.average !== null ? (
@@ -806,44 +847,15 @@ export default async function ListingPage({ params }: Params) {
             </section>
           </div>
 
-          {/*
-          Rendered once, and in the sidebar.
-
-          The first version of this rendered it twice - once here, once higher up
-          with `lg:hidden` - so that a phone would meet the form before the
-          gallery. That emits `id="book"` twice, which is invalid and quietly
-          breaks the `#book` anchor the booking flow links back to. One copy, in
-          the aside.
-
-          On a phone the grid collapses and this lands at the foot of the page,
-          which is where it already sat before this redesign and is the right
-          place anyway: a reader who arrived from a printed code has not decided
-          to book yet - they are finding out what the place is - and a form above
-          that decision is an interruption. On a wide screen it is beside the
-          description rather than under it, so it interrupts nothing and can
-          follow the reader down.
-        */}
+          {/* On a phone or tablet the booking comes last, after all the
+              information (designer, 1 Dec 2026). BookingSlot mounts only one
+              of the two places, so `#book` stays unique. */}
           {bookable ? (
-            <aside>
-              <div className="lg:sticky lg:top-10">
-                <BookingPanel
-                  businessId={listing.id}
-                  rules={
-                    // A guest house books whole nights, at least its minimum,
-                    // up to its guest cap (lib/stay-booking, Task 6).
-                    (isWholeProperty(listing)
-                      ? stayFormRules(listing.booking as BookingRules | null, stayConfigOf(listing))
-                      : listing.booking) as never
-                  }
-                  locale={locale as Locale}
-                  venue={listing.name}
-                  payments={(listing as { payments?: PaymentsAccepted | null }).payments}
-                  answerHours={answerHours}
-                  roomsOnPage={realRooms.length > 0}
-                  extras={bookingExtrasOf(listing)}
-                />
+            <BookingSlot at="end">
+              <div id="book" className="vd-listing-end-booking max-w-3xl scroll-mt-24">
+                {bookingPanel}
               </div>
-            </aside>
+            </BookingSlot>
           ) : null}
         </div>
 
@@ -899,7 +911,7 @@ export default async function ListingPage({ params }: Params) {
           */}
             <Link
               href="/directory"
-              className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center border px-6 text-sm font-semibold transition-colors"
+              className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
             >
               {t('browse')}
             </Link>
@@ -919,9 +931,11 @@ export default async function ListingPage({ params }: Params) {
  */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="border-ink-100 grid gap-1 border-b py-5 sm:grid-cols-[180px_1fr] sm:gap-4">
-      <dt className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">{label}</dt>
-      <dd className="text-ink-700 text-sm leading-relaxed">{children}</dd>
+    // Compact (designer, 1 Dec 2026): label and value side by side on a phone
+    // too, in a tighter row.
+    <div className="border-ink-100 grid grid-cols-[96px_1fr] gap-3 border-b py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+      <dt className="text-ink-500 pt-0.5 text-xs">{label}</dt>
+      <dd className="text-ink-700 text-sm leading-snug">{children}</dd>
     </div>
   )
 }

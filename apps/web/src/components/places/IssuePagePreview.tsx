@@ -90,6 +90,7 @@ export function IssuePagePreview({
       highlight={number}
       labels={labels}
       dir={dir}
+      draftPhotoLabel={draft ? formT('flow.heroRow') : undefined}
       imageFor={imageFor}
     />
   )
@@ -126,7 +127,7 @@ export function IssuePagePreview({
               className={`focus-visible:outline-gold-300 inline-flex min-h-11 items-center px-4 text-sm tabular-nums transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                 active
                   ? 'bg-cedar-900 text-surface-base'
-                  : 'border-ink-100 text-ink-900 hover:border-ink-300 hover:bg-surface-raised border'
+                  : 'border-ink-100 text-ink-900 hover:border-ink-300 hover:bg-surface-raised rounded-md border'
               }`}
             >
               {t('page', { page })}

@@ -7,7 +7,7 @@ import { RotateCcw } from 'lucide-react'
 import { useJourneyMotion } from '../journey/browser-state'
 import { usePrintScan } from './usePrintScan'
 
-const desktopQuery = '(min-width: 1051px)'
+const desktopQuery = '(min-width: 701px)'
 const readDesktop = () => matchMedia(desktopQuery).matches
 const subscribeDesktop = (onChange: () => void) => {
   const media = matchMedia(desktopQuery)

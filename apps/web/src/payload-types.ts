@@ -85,6 +85,7 @@ export interface Config {
     issues: Issue;
     templates: Template;
     'listing-ranges': ListingRange;
+    'magazine-places': MagazinePlace;
     editions: Edition;
     media: Media;
     'business-users': BusinessUser;
@@ -104,6 +105,7 @@ export interface Config {
     businesses: {
       roomTypeList: 'room-types';
       roomDateList: 'room-availability';
+      magazinePlaces: 'magazine-places';
     };
     'room-types': {
       openDates: 'room-availability';
@@ -126,6 +128,7 @@ export interface Config {
     issues: IssuesSelect<false> | IssuesSelect<true>;
     templates: TemplatesSelect<false> | TemplatesSelect<true>;
     'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>;
+    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>;
     editions: EditionsSelect<false> | EditionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>;
@@ -290,7 +293,15 @@ export interface Business {
     whish?: boolean | null;
     omt?: boolean | null;
   };
-  category: 'hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation';
+  category:
+    | 'hospitality'
+    | 'food-and-beverage'
+    | 'tourism'
+    | 'weddings'
+    | 'lifestyle'
+    | 'transportation'
+    | 'services'
+    | 'other';
   /**
    * Only the subcategories of the category above are offered.
    */
@@ -312,6 +323,8 @@ export interface Business {
         | 'car-rental'
         | 'airport-transfers'
         | 'private-drivers'
+        | 'services'
+        | 'other'
       )[]
     | null;
   /**
@@ -700,6 +713,14 @@ export interface Business {
     x?: string | null;
     linkedin?: string | null;
   };
+  /**
+   * The places reserved in the magazine with this form, all paid on its one reference. Open a place to change its printed text or photo.
+   */
+  magazinePlaces?: {
+    docs?: (number | MagazinePlace)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   submission?: {
     /**
      * Changed only by the actions on this page (payments, accept, reject).
@@ -758,7 +779,8 @@ export interface Business {
             | 'downpayment_waived'
             | 'payment_undone'
             | 'deadline_extended'
-            | 'email_resent';
+            | 'email_resent'
+            | 'place_removed';
           at: string;
           by?: (number | null) | User;
           note?: string | null;
@@ -1160,7 +1182,18 @@ export interface QrCode {
   /**
    * Opens the directory filtered to this category.
    */
-  category?: ('hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation') | null;
+  category?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
   /**
    * Full web address. A bare domain like leroyal.com.lb is fine.
    */
@@ -1229,7 +1262,18 @@ export interface Article {
    * Renders as linked cards, and drives "as seen in" on the listing.
    */
   featuredBusinesses?: (number | Business)[] | null;
-  category?: ('hospitality' | 'food-and-beverage' | 'tourism' | 'weddings' | 'lifestyle' | 'transportation') | null;
+  category?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
   governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   author?: (number | null) | User;
   /**
@@ -1373,6 +1417,83 @@ export interface Edition {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Every place a business reserved in the printed magazine through the form. A business can hold several places, in one issue or in several, all paid on its one reference. Staff can change the printed text and photo of a place here; everything else is set by the form and the payment buttons on the listing.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "magazine-places".
+ */
+export interface MagazinePlace {
+  id: number;
+  label?: string | null;
+  business: number | Business;
+  issue: number | Issue;
+  governorate: 'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn';
+  city?:
+    | (
+        | 'beirut'
+        | 'dbayeh'
+        | 'broummana'
+        | 'bikfaya'
+        | 'baabda'
+        | 'hammana'
+        | 'aley'
+        | 'bassour'
+        | 'jounieh'
+        | 'harissa'
+        | 'kaslik'
+        | 'ghazir'
+        | 'tabarja'
+        | 'faqra-faraya'
+        | 'jbeil'
+        | 'batroun'
+        | 'chekka'
+        | 'koura'
+        | 'tripoli'
+        | 'zgharta'
+        | 'bsharri'
+        | 'akkar'
+        | 'deir-el-qamar'
+        | 'beiteddine'
+        | 'baakline'
+        | 'moukhtara'
+        | 'barouk'
+        | 'jiyeh'
+        | 'damour'
+        | 'zahle'
+        | 'baalbek'
+        | 'western-beqaa'
+        | 'hermel'
+        | 'chtoura'
+        | 'saghbine'
+        | 'masnaa'
+        | 'sidon'
+        | 'tyre'
+        | 'jezzine'
+      )
+    | null;
+  /**
+   * The number in the printed magazine. Empty once given back (the form was rejected, abandoned or lapsed).
+   */
+  listingNumber?: number | null;
+  releasedNumber?: number | null;
+  pageLayout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page';
+  page?: string | null;
+  price?: number | null;
+  downpaymentAmount?: number | null;
+  position?: number | null;
+  description?: string | null;
+  /**
+   * The business asked for the description to be written for it.
+   */
+  writeDescription?: boolean | null;
+  /**
+   * Leave empty to print the listing's main photo.
+   */
+  photo?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2011,6 +2132,10 @@ export interface PayloadLockedDocument {
         value: number | ListingRange;
       } | null)
     | ({
+        relationTo: 'magazine-places';
+        value: number | MagazinePlace;
+      } | null)
+    | ({
         relationTo: 'editions';
         value: number | Edition;
       } | null)
@@ -2253,6 +2378,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         x?: T;
         linkedin?: T;
       };
+  magazinePlaces?: T;
   submission?:
     | T
     | {
@@ -2730,6 +2856,29 @@ export interface ListingRangesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "magazine-places_select".
+ */
+export interface MagazinePlacesSelect<T extends boolean = true> {
+  label?: T;
+  business?: T;
+  issue?: T;
+  governorate?: T;
+  city?: T;
+  listingNumber?: T;
+  releasedNumber?: T;
+  pageLayout?: T;
+  page?: T;
+  price?: T;
+  downpaymentAmount?: T;
+  position?: T;
+  description?: T;
+  writeDescription?: T;
+  photo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "editions_select".
  */
 export interface EditionsSelect<T extends boolean = true> {
@@ -3056,6 +3205,8 @@ export interface Setting {
         | 'weddings'
         | 'lifestyle'
         | 'getting-around'
+        | 'services'
+        | 'other'
         | 'directory'
         | 'partner-sign-in'
         | 'sign-in'
@@ -3082,13 +3233,13 @@ export interface Setting {
      */
     downpaymentPercent?: number | null;
     /**
-     * Days after the form is sent to pay the downpayment. After that the number is released.
+     * Hours after the form is sent to pay the downpayment. After that the number is released. 168 = 7 days, 48 = 2 days, 24 = 1 day, 12 = half a day.
      */
-    downpaymentDeadlineDays?: number | null;
+    downpaymentDeadlineHours?: number | null;
     /**
-     * On which day after the form is sent the one downpayment reminder goes out. 0: no reminder.
+     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
      */
-    downpaymentReminderDay?: number | null;
+    downpaymentReminderMinutes?: number | null;
     /**
      * Days after the place is accepted to pay the rest. After that it is rejected for not paying.
      */
@@ -3102,7 +3253,7 @@ export interface Setting {
      */
     holdMinutes?: number | null;
     /**
-     * Owners send their payments here by Whish, and the WhatsApp link in the emails opens a chat with it. Write it with the country code, like +96179300350.
+     * Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.
      */
     whishNumber?: string | null;
     /**
@@ -3134,8 +3285,8 @@ export interface SettingsSelect<T extends boolean = true> {
         currency?: T;
         termMonths?: T;
         downpaymentPercent?: T;
-        downpaymentDeadlineDays?: T;
-        downpaymentReminderDay?: T;
+        downpaymentDeadlineHours?: T;
+        downpaymentReminderMinutes?: T;
         balanceDeadlineDays?: T;
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;

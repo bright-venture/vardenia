@@ -66,11 +66,7 @@ export default async function ByblosGuide({ params }: Props) {
         locale="en"
         title="Byblos (Jbeil)"
         intro="On the Lebanese coast north of Beirut, fishing boats, market lanes and a Crusader castle sit within one walk. Start at the old harbour and take the slow route inland."
-      >
-        <a className="vd-button" href="#old-town-walk">
-          Walk the old town
-        </a>
-      </PageHero>
+      />
       <div className="mx-auto max-w-7xl px-6 pb-20 lg:px-12">
         <section id="old-town-walk" className="border-ink-100 scroll-mt-32 border-t py-14">
           <h2 className="font-display text-ink-900 text-4xl lg:text-5xl">From harbour to castle</h2>

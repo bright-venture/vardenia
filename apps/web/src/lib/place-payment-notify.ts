@@ -1,3 +1,4 @@
+import { PAGE_LAYOUT_LABELS, isPageLayout } from '@vardenia/core'
 import type { Payload, PayloadRequest } from 'payload'
 import type { Locale } from '@vardenia/i18n'
 
@@ -9,7 +10,9 @@ import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { paymentEmail, unpaidTeamEmail, type EmailLocale } from './place-payment-email'
 import { hasLiveDownpayment, summarise, type PaymentEntry } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
-import { teamAlertAddress } from './place-submission-email'
+import { findPlaces, issueTitles } from './magazine-places'
+import { placeRejectionEmail, teamAlertAddress } from './place-submission-email'
+import { RESEND_LABELS, isResendEvent, resendEventFor } from './payment-resend'
 import { reportError } from './report'
 
 /**
@@ -30,6 +33,7 @@ import { reportError } from './report'
  *       email is separate and unchanged)
  * - E9  deadline extended: the new date (owner; every time)
  * - E10 the rest received, fully paid: publishing comes next (owner; every time)
+ * - E11 refund sent: the downpayment went back (owner; every time)
  *
  * The wording is lib/place-payment-email. Each email goes out at most once:
  * under the submission's lock (the engine's), the business is read again, the
@@ -46,7 +50,7 @@ import { reportError } from './report'
  */
 
 export type PaymentEvent =
-  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9' | 'E10'
+  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9' | 'E10' | 'E11'
 
 export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E1',
@@ -61,6 +65,7 @@ export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E8',
   'E9',
   'E10',
+  'E11',
 ]
 
 /**
@@ -83,6 +88,8 @@ export const EMAIL_MARKERS: Record<PaymentEvent, string | null> = {
   // Fully paid (29 November 2026): sent when the rest is recorded. No marker
   // either: a payment undone and recorded again tells the owner again.
   E10: null,
+  // Refund sent (1 December 2026): every time staff record one, like E10.
+  E11: null,
 }
 
 export interface PaymentNotifyContext {
@@ -122,6 +129,7 @@ export interface NotifyBusiness {
     terms?: {
       priceAtAcceptance?: number | null
       currency?: string | null
+      termMonths?: number | null
       layout?: string | null
       issue?: string | null
       page?: string | null
@@ -149,6 +157,10 @@ const FITS: Record<PaymentEvent, (b: NotifyBusiness) => boolean> = {
   E9: (b) => ['awaiting_downpayment', 'accepted'].includes(String(b.submission?.status)),
   E10: (b) => b.submission?.status === 'paid',
   E8: (b) => b.submission?.status === 'approved' && b._status === 'published',
+  E11: (b) =>
+    b.submission?.status === 'rejected' &&
+    b.submission?.rejectionKind === 'not_accepted' &&
+    (b.submission?.payments ?? []).some((e) => e.voided !== true && e.type === 'refund'),
 }
 
 export type EmailResult =
@@ -162,6 +174,13 @@ export type EmailResult =
   | 'no-recipient'
   /** The send failed; the marker is left empty so it may be tried again. */
   | 'failed'
+
+/** How the recorded downpayment came in, for the refund emails; null before one is recorded. */
+export function refundMethod(entries: readonly PaymentEntry[]): 'whish' | 'cash' | null {
+  const down = entries.find((e) => e.voided !== true && e.type === 'downpayment')
+  if (!down?.method) return null
+  return down.method === 'whish' ? 'whish' : 'cash'
+}
 
 const ARABIC = /[؀-ۿ]/
 
@@ -191,6 +210,8 @@ interface SendOptions {
   guard?: (b: NotifyBusiness, now: Date) => boolean
   /** A history line to add in the marker's write (resend). */
   history?: EngineHistory
+  /** Resend: the owner's copy only (E6 also goes to the team the first time). */
+  ownerOnly?: boolean
 }
 
 /**
@@ -221,13 +242,34 @@ export async function sendPaymentEmail(
 
       const ownerName = String(submission.ownerName ?? '')
       const price = num(payment.price, num(submission.terms?.priceAtAcceptance))
+      // The form's magazine places (1 December 2026). One place reads as
+      // before; several are listed one by one.
+      const places = await findPlaces(payload, businessId, req as PayloadRequest)
+      const titles =
+        places.length > 1 ? await issueTitles(payload, places, req as PayloadRequest) : null
       const money = summarise(submission.payments ?? [], price)
       const facts = {
         locale: emailLocaleFor(ctx.locale, ownerName),
         ownerName,
         businessName: String(b.name ?? ''),
         reference: String(submission.reference ?? ''),
-        pageNumber: pageNumberOf(b, ctx.listingNumber),
+        pageNumber:
+          places.length > 1
+            ? null
+            : places.length === 1
+              ? (places[0]!.listingNumber ?? places[0]!.releasedNumber)
+              : pageNumberOf(b, ctx.listingNumber),
+        places:
+          places.length > 1
+            ? places.map((place) => ({
+                issue: place.issue !== null ? (titles?.get(place.issue) ?? null) : null,
+                layout: isPageLayout(place.pageLayout)
+                  ? PAGE_LAYOUT_LABELS[place.pageLayout]
+                  : null,
+                page: place.page,
+                number: place.listingNumber ?? place.releasedNumber,
+              }))
+            : null,
         // The labels the owner agreed to, copied into the terms at finish.
         layout: submission.terms?.layout || null,
         issue: submission.terms?.issue || null,
@@ -238,6 +280,8 @@ export async function sendPaymentEmail(
         refunded: money.refunded,
         stillToPay: money.stillToPay,
         currency: String(payment.currency ?? submission.terms?.currency ?? 'USD'),
+        // The term the owner agreed to (copied at finish), else the Settings'.
+        termMonths: num(submission.terms?.termMonths, settings.termMonths),
         downpaymentDueAt: dateOf(payment.downpaymentDueAt),
         balanceDueAt: dateOf(payment.balanceDueAt),
         // The days copied when the form was sent; the Settings for older rows.
@@ -253,14 +297,20 @@ export async function sendPaymentEmail(
             ? String(submission.rejectionReason ?? '').trim() || null
             : null,
         whishNumber: settings.whishNumber,
+        // WhatsApp links go to the site's WhatsApp number (the floating button's).
+        whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? null,
         paysBy: payment.method === 'cash' ? ('cash' as const) : ('whish' as const),
+        // A refund goes back the way the downpayment came in (one payment,
+        // one method): Whish to the number it came from, cash or desk at the
+        // office. Empty until a downpayment is recorded.
+        refundBy: refundMethod(submission.payments ?? []),
         origin: siteOrigin(),
         businessId,
         now: now.toISOString(),
       }
 
       const to = submission.ownerEmail
-      const team = event === 'E6' ? teamAlertAddress() : null
+      const team = event === 'E6' && !options.ownerOnly ? teamAlertAddress() : null
       if (!to && !team) return 'no-recipient'
 
       let ownerSent = false
@@ -304,8 +354,9 @@ export async function sendPaymentEmail(
       // The marker follows the owner's copy (the team's when there is no
       // owner email): a failed owner send stays retryable.
       if (!(to ? ownerSent : teamSent)) return 'failed'
-      // An email sent every time (E9) has no marker to stamp.
-      if (!marker) return 'sent'
+      // An email sent every time (E9, E10) has no marker to stamp; a resend
+      // of one still writes its history line.
+      if (!marker && !options.history) return 'sent'
 
       const result = await payload.update({
         collection: 'businesses',
@@ -318,7 +369,9 @@ export async function sendPaymentEmail(
         // The marker only: Payload fills every other key from the row as it
         // reads it inside this update (field-level beforeValidate), so an admin
         // edit that committed while the email was being sent is not undone.
-        data: { submission: { payment: { [marker]: now.toISOString() } } } as never,
+        data: (marker
+          ? { submission: { payment: { [marker]: now.toISOString() } } }
+          : { submission: {} }) as never,
         depth: 0,
         req,
         overrideAccess: true,
@@ -372,8 +425,6 @@ export async function notifyAfterChange(
   }
 }
 
-export const RESENDABLE: ReadonlySet<PaymentEvent> = new Set(['E1', 'E3'])
-
 export type ResendOutcome =
   | { ok: true }
   | {
@@ -383,10 +434,27 @@ export type ResendOutcome =
       message: string
     }
 
+const NOT_SENT: ResendOutcome = {
+  ok: false,
+  status: 500,
+  code: 'error',
+  message: 'The email could not be sent. Try again, or check Errors in the admin.',
+}
+
+const NO_RECIPIENT: ResendOutcome = {
+  ok: false,
+  status: 409,
+  code: 'wrong-state',
+  message: 'This submission has no owner email to send to.',
+}
+
 /**
- * Resend E1 (pay the downpayment) or E3 (pay the rest), staff and admin.
- * Allowed only while that payment is awaited; changes no status, only stamps
- * the marker again and adds a history line (who, which email).
+ * Resend the email of the step a form is in (staff and admin): E1 while the
+ * downpayment is awaited, E2 once it is received, E3 or E3paid once accepted,
+ * E10 once fully paid, E8 once published, E5, E6 or the plain rejection once
+ * rejected, E7 once lapsed (lib/payment-resend says which). Allowed only when
+ * that is still the form's step; changes no status, adds a history line (who,
+ * which email). The team's copy of E6 is not sent again.
  */
 export async function resendPaymentEmail(args: {
   payload: Payload
@@ -402,34 +470,53 @@ export async function resendPaymentEmail(args: {
   if (!Number.isInteger(id) || id <= 0) {
     return { ok: false, status: 400, code: 'bad-input', message: 'Choose a business first.' }
   }
-  if (typeof args.event !== 'string' || !RESENDABLE.has(args.event as PaymentEvent)) {
+  if (!isResendEvent(args.event)) {
+    return { ok: false, status: 400, code: 'bad-input', message: 'Choose an email to resend.' }
+  }
+  const event = args.event
+  const by = (args.user as { id?: number | string }).id ?? null
+  const history: EngineHistory = {
+    entries: [{ step: 'email_resent', note: `Email resent: ${RESEND_LABELS[event]} (${event})` }],
+    by,
+  }
+
+  // Read once to check this is still the form's step (the panel may be stale);
+  // the send itself checks the state again under the lock.
+  const current = (await args.payload
+    .findByID({ collection: 'businesses', id, depth: 0, overrideAccess: true })
+    .catch(() => null)) as NotifyBusiness | null
+  const sub = current?.submission
+  const expected = sub
+    ? resendEventFor({
+        status: sub.status,
+        stage: typeof sub.payment?.stage === 'string' ? sub.payment.stage : null,
+        published: current?._status === 'published',
+        entries: sub.payments ?? [],
+        rejectionKind: sub.rejectionKind,
+        submittedAt: sub.submittedAt,
+      })
+    : null
+  if (expected !== event) {
     return {
       ok: false,
-      status: 400,
-      code: 'bad-input',
-      message: 'Only the "pay the downpayment" (E1) or "pay the rest" (E3) email can be resent.',
+      status: 409,
+      code: 'wrong-state',
+      message: expected
+        ? `This form has moved on: the email to resend now is "${RESEND_LABELS[expected]}". Reload the page.`
+        : 'There is no email to resend at this step.',
     }
   }
-  const event = args.event as 'E1' | 'E3'
-  const by = (args.user as { id?: number | string }).id ?? null
+
+  if (event === 'R') {
+    const result = await resendRejection(args.payload, id, history)
+    if (result === 'sent') return { ok: true }
+    return result === 'no-recipient' ? NO_RECIPIENT : NOT_SENT
+  }
+
   const result = await sendPaymentEmail(
     event,
     { payload: args.payload, businessId: id, now: args.now },
-    {
-      force: true,
-      history: {
-        entries: [
-          {
-            step: 'email_resent',
-            note:
-              event === 'E1'
-                ? 'Email resent: pay the downpayment (E1)'
-                : 'Email resent: pay the rest (E3)',
-          },
-        ],
-        by,
-      },
-    },
+    { force: true, ownerOnly: true, history },
   )
   if (result === 'sent') return { ok: true }
   if (result === 'not-applicable') {
@@ -437,24 +524,66 @@ export async function resendPaymentEmail(args: {
       ok: false,
       status: 409,
       code: 'wrong-state',
-      message:
-        event === 'E1'
-          ? 'This email can be resent only while the downpayment is awaited.'
-          : 'This email can be resent only while the rest of the price is awaited.',
+      message: 'This form has moved on since the page was opened. Reload the page.',
     }
   }
-  if (result === 'no-recipient') {
-    return {
-      ok: false,
-      status: 409,
-      code: 'wrong-state',
-      message: 'This submission has no owner email to send to.',
-    }
-  }
-  return {
-    ok: false,
-    status: 500,
-    code: 'error',
-    message: 'The email could not be sent. Try again, or check Errors in the admin.',
+  if (result === 'no-recipient') return NO_RECIPIENT
+  return NOT_SENT
+}
+
+/**
+ * The plain "not accepted" email again (a form rejected before anything was
+ * paid), with the reason only if staff chose to share it, and a history line.
+ */
+async function resendRejection(
+  payload: Payload,
+  businessId: number,
+  history: EngineHistory,
+): Promise<'sent' | 'no-recipient' | 'failed'> {
+  try {
+    return await runInTransaction(payload, async (req) => {
+      await advisoryLock(req as PayloadRequest, placeSubmissionLockKey(businessId))
+      const b = (await payload
+        .findByID({ collection: 'businesses', id: businessId, depth: 0, req, overrideAccess: true })
+        .catch(() => null)) as NotifyBusiness | null
+      const sub = b?.submission
+      if (!b || !sub || sub.status !== 'rejected' || sub.rejectionKind !== 'not_accepted') {
+        return 'failed'
+      }
+      const to = sub.ownerEmail
+      if (!to) return 'no-recipient'
+      const ownerName = String(sub.ownerName ?? '')
+      const email = placeRejectionEmail({
+        ownerName,
+        businessName: String(b.name ?? ''),
+        reference: String(sub.reference ?? ''),
+        reason: String(sub.rejectionReason ?? ''),
+        shareReason: sub.rejectionReasonShared === true,
+        locale: emailLocaleFor(undefined, ownerName),
+        origin: siteOrigin(),
+      })
+      await payload.sendEmail({ to, subject: email.subject, html: email.html, text: email.text })
+      await payload.update({
+        collection: 'businesses',
+        id: businessId,
+        data: { submission: {} } as never,
+        depth: 0,
+        req,
+        overrideAccess: true,
+        context: {
+          skipAutoTranslate: true,
+          skipQrGeneration: true,
+          [ENGINE_HISTORY_KEY]: history,
+        },
+      })
+      return 'sent'
+    })
+  } catch (error) {
+    await reportError(error, {
+      source: 'place-rejection.email',
+      level: 'warning',
+      extra: { event: 'R', listingId: businessId },
+    }).catch(() => {})
+    return 'failed'
   }
 }

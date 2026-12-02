@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { isStaff } from '../access/index'
 import { reportError } from '../lib/report'
+import { renderSimpleEmail } from '../lib/magazine-email'
 
 /**
  * Questions guests send from the bottom of the Questions page (18 November
@@ -21,9 +22,18 @@ const sendAnswer: CollectionBeforeChangeHook = async ({ data, originalDoc, req, 
   const answer = String(data.answer ?? originalDoc?.answer ?? '').trim()
   if (status !== 'answered' || !answer || originalDoc?.answeredAt) return data
   try {
+    const guest = String(originalDoc?.name ?? data.name ?? '')
+    const question = String(originalDoc?.question ?? data.question ?? '')
+    // The Tourism Magazine design, like every other email (2 December 2026).
+    const { html } = renderSimpleEmail({
+      locale: 'en',
+      heading: 'Your question to Vardenia',
+      paragraphs: [`${guest},`, `You asked: ${question}`, answer],
+    })
     await req.payload.sendEmail({
       to: String(originalDoc?.email ?? data.email),
       subject: 'Your question to Vardenia',
+      html,
       text: [
         `${originalDoc?.name ?? data.name},`,
         '',

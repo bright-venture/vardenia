@@ -9,6 +9,20 @@ import {
 } from './attendance'
 import { GOVERNORATES } from './regions'
 import { SECTIONS } from './sections'
+import { CATEGORIES } from './taxonomy'
+
+/**
+ * The sections a stamp can come from: those with a kind that takes bookings,
+ * since a stamp is a finished booking. Services and Other (2 December 2026)
+ * are listed and never booked, so "every section" leaves them out instead of
+ * becoming impossible to reach.
+ */
+const STAMPABLE_SECTIONS = SECTIONS.filter((section) =>
+  CATEGORIES.some(
+    (category) =>
+      category.slug === section.category && category.children.some((kind) => kind.bookable),
+  ),
+)
 
 /**
  * The Vardenia passport: one stamp for each partner place a guest has been to.
@@ -219,7 +233,7 @@ export function buildPassport(visits: readonly PassportVisit[], now: Date): Pass
   const sections = new Set(
     stamps
       .map((stamp) => stamp.category)
-      .filter((category) => SECTIONS.some((section) => section.category === category)),
+      .filter((category) => STAMPABLE_SECTIONS.some((section) => section.category === category)),
   ).size
   const regions = new Set(
     stamps
@@ -236,7 +250,7 @@ export function buildPassport(visits: readonly PassportVisit[], now: Date): Pass
       milestone('five', stamps.length, 5),
       milestone('ten', stamps.length, 10),
       milestone('threeSections', sections, 3),
-      milestone('allSections', sections, SECTIONS.length),
+      milestone('allSections', sections, STAMPABLE_SECTIONS.length),
       milestone('threeRegions', regions, 3),
       milestone('allRegions', regions, GOVERNORATES.length),
     ],

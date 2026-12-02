@@ -207,7 +207,7 @@ export function BookingExtras({
       <div aria-live="polite">
         {checking ? <p className={HINT}>{te('checking')}</p> : null}
         {current?.total != null && current.nights != null ? (
-          <div className="border-ink-100 bg-surface-sunken border px-4 py-3">
+          <div className="border-ink-100 bg-surface-sunken rounded-md border px-4 py-3">
             <p className="text-ink-500 text-xs font-semibold uppercase tracking-wider">
               {te('total', { nights: tb('nightCount', { count: current.nights }) })}
             </p>

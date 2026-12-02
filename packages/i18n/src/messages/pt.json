@@ -5,6 +5,7 @@
     "description": "O guia de referência de turismo e estilo de vida do Líbano: hotéis, restaurantes, experiências e vilarejos escondidos, selecionados e verificados."
   },
   "nav": {
+    "homepage": "Início",
     "discover": "Descobrir",
     "directory": "Diretório",
     "magazine": "Revista",
@@ -29,6 +30,9 @@
     "business": "Empresas",
     "businessMenuTitle": "Cresça com a Vardenia.",
     "businessMenuBody": "Apresente o seu espaço aos leitores, em papel e online, e receba reservas.",
+    "beInMagazine": "Faça parte da revista",
+    "beInMagazineNote": "Reserve um lugar na revista impressa",
+    "moreInfo": "Saiba mais",
     "language": "Idioma",
     "magazinePlacesNote": "Reserve um lugar na revista impressa",
     "applyMagazine": "Candidate-se à revista"
@@ -138,7 +142,9 @@
       "experiences": "Conheça o Líbano pelos trilhos, monumentos e festivais culturais, na companhia de guias locais que conhecem a natureza e o património do país.",
       "weddings": "Encontre profissionais para organizar a sua celebração, de um casamento à beira-mar a uma receção elegante na montanha.",
       "lifestyle": "Ruas comerciais, centros comerciais e ginásios para os dias entre viagens: uma aula de manhã, uma tarde a passear, a cidade ao seu ritmo.",
-      "getting-around": "Percorra o Líbano ao seu ritmo com aluguer de carros, transferes do aeroporto e motoristas privados, pela costa ou pelas estradas de montanha."
+      "getting-around": "Percorra o Líbano ao seu ritmo com aluguer de carros, transferes do aeroporto e motoristas privados, pela costa ou pelas estradas de montanha.",
+      "services": "Ajuda prática para uma estadia ou um dia no Líbano, do cotidiano ao pessoal.",
+      "other": "Lugares que vale a pena conhecer e que não se encaixam nas outras seções."
     }
   },
   "booking": {
@@ -206,6 +212,10 @@
     "password": "Senha",
     "passwordHint": "Pelo menos 10 caracteres. O comprimento vale mais que a pontuação.",
     "signInSubtitle": "Para ver suas reservas e os lugares que você salvou.",
+    "audienceLabel": "Entrar como",
+    "audienceCustomer": "Clientes",
+    "audienceBusiness": "Empresas",
+    "skip": "Saltar por agora",
     "signUpSubtitle": "Reserve uma mesa ou um quarto, e mantenha suas reservas num só lugar.",
     "signUpPaused": "Em breve",
     "strengthLabel": "Força da senha",
@@ -484,6 +494,10 @@
     "clearFilters": "Limpar filtros"
   },
   "magazine": {
+    "frontCover": "Capa",
+    "backCover": "Contracapa",
+    "pagesLabel": "Páginas",
+    "sneakPeek": "Uma prévia da edição",
     "title": "Revista",
     "discoverLebanon": "Descubra o Líbano",
     "articles": "Artigos",
@@ -818,6 +832,7 @@
     "receiptLink": "Adicione seu recibo"
   },
   "rooms": {
+    "optionsTitle": "Opções de quarto",
     "heading": "Escolha seus quartos",
     "checkIn": "Check-in",
     "guests": "Hóspedes",
@@ -1006,6 +1021,33 @@
     "error": "Não foi possível enviar. Confira o formulário e tente de novo.",
     "tooMany": "Muitas mensagens em pouco tempo. Tente de novo em alguns minutos."
   },
+  "businessTerms": {
+    "title": "Condições para anunciar um negócio",
+    "authority": {
+      "heading": "Quem pode solicitar",
+      "body": "É necessário ser o proprietário ou ter autorização para representar o negócio. Forneça dados corretos de cada local. Adicione uma filial apenas se pertencer ao mesmo negócio. A Vardenia analisa cada pedido antes de confirmar a publicação."
+    },
+    "contacts": {
+      "heading": "Dados para os leitores",
+      "body": "Indique o telefone e os contactos que os leitores podem utilizar. Os dados do proprietário, fornecidos em separado, servem para tratar do pedido, dos pagamentos e das aprovações."
+    },
+    "materials": {
+      "heading": "Fotos, logótipo e texto",
+      "body": "Conserva os seus direitos sobre o material. Autoriza a Vardenia a editá-lo, recortá-lo e reproduzi-lo na publicação impressa e digital acordada. Antes do envio, obtenha as autorizações necessárias do fotógrafo, dos titulares de direitos e das pessoas envolvidas."
+    },
+    "proof": {
+      "heading": "Antes da impressão",
+      "body": "Confirme os nomes, as filiais, os contactos públicos e as imagens. A pré-visualização mostra a composição proposta. Se a Vardenia redigir a descrição, enviará o texto para aprovação escrita antes da impressão. Comunique as correções logo que possível. Os exemplares impressos já não podem ser alterados."
+    },
+    "payment": {
+      "heading": "Preço, pagamento e renovação",
+      "body": "Verifique a edição, o formato, o preço, a duração e os prazos no último passo. O adiantamento reserva o espaço nas condições indicadas. Se a Vardenia recusar o pedido, devolve o adiantamento. Se o aceitar, o saldo vence no prazo indicado. Após o primeiro ano incluído, decide se pretende renovar a presença no site."
+    },
+    "changes": {
+      "heading": "Alterações e dúvidas",
+      "body": "Para corrigir, cancelar ou mudar de edição, contacte a Vardenia com o nome do negócio e os dados do espaço. Qualquer acordo escrito separado com o negócio continua em vigor."
+    }
+  },
   "magazinePlaces": {
     "title": "Seu lugar na revista",
     "intro": "Veja a revista e solicite um lugar para o seu negócio.",
@@ -1018,6 +1060,13 @@
       "previewChoosePage": "Pick a page number to see your place on the page.",
       "previewSpread": "The two pages of the spread",
       "previewButton": "See my page",
+      "back": "Voltar",
+      "submitRequest": "Enviar o seu pedido",
+      "reviewTitle": "Confira as suas respostas",
+      "edit": "Editar",
+      "layoutUnavailable": "Indisponível",
+      "placeFullShort": "Cheio",
+      "placeNotOpen": "Não está nesta edição",
       "templateLegend": "Page layout",
       "templateA": "Hero",
       "templateAHint": "A large photo above the text",
@@ -1030,6 +1079,7 @@
       "tagline": "Short line",
       "taglineHint": "One sentence shown under the name.",
       "description": "Description",
+      "requestDescription": "Quero que a Vardenia escreva a descrição do meu negócio",
       "descriptionHint": "Plain text. What makes your place worth a visit.",
       "counter": "{count} of {max}",
       "category": "Category",
@@ -1061,6 +1111,9 @@
       "payCash": "Cash",
       "payCashHint": "Pay the downpayment in cash at our office or at the kiosk.",
       "publicPhone": "Phone for readers",
+      "publicPhoneHint": "Impresso na sua página para os leitores ligarem ou reservarem. Normalmente o número do negócio.",
+      "ownerPhoneHint": "Só para a equipa Vardenia. Nunca é impresso.",
+      "phoneCountry": "País",
       "instagram": "Instagram (optional)",
       "instagramHint": "Your handle or a link",
       "facebook": "Facebook (optional)",
@@ -1119,7 +1172,8 @@
       "noRange": "There are no numbers for this region. Please contact the Vardenia team.",
       "rejected": "We could not accept the form. Please check it and try again.",
       "network": "We could not reach Vardenia. Check your connection and try again.",
-      "generic": "Something went wrong on our side. Please try again in a moment."
+      "generic": "Something went wrong on our side. Please try again in a moment.",
+      "duplicatePlace": "Este número já é um dos seus espaços."
     },
     "upload": {
       "title": "Send your photos",
@@ -1147,6 +1201,7 @@
       "qrInstruction": "Scan with your phone to add your logo and main photo",
       "qrAlt": "QR code. Scan it with your phone to open the page where you add your logo and main photo.",
       "cantScan": "Can't scan?",
+      "usePhone": "Usar o telemóvel",
       "cantScanHint": "Open this link on your phone:",
       "logoRow": "Logo",
       "heroRow": "Main photo",
@@ -1169,10 +1224,12 @@
       "websiteFreeTitle": "Free for the first year on the website",
       "websiteNote": "After the first year, staying on the website has its own yearly price. We will tell you before your free year ends, and you decide then.",
       "termLine": "One year, starting when we publish your page. You pay in two parts: {downpayment} first, then {rest} if we accept your business.",
-      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentDays, plural, one {# day} other {# days}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
-      "accept": "I accept",
+      "payOnlyIf": "Pay the {percent}% downpayment ({downpayment}) by Whish within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment by Whish to the number it was paid from. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "payOnlyIfCash": "Pay the {percent}% downpayment ({downpayment}) in cash at our office or at the kiosk within {downpaymentUnit, select, days {{downpaymentDays, plural, one {# day} other {# days}}} hours {{downpaymentHours, plural, one {# hour} other {# hours}}} other {{downpaymentMinutes, plural, one {# minute} other {# minutes}}}} to keep your page number. If we do not accept your business, we return the downpayment in cash at our office. If we accept it, the rest ({rest}) is due within {balanceDays, plural, =30 {1 month} one {# day} other {# days}} of acceptance, by Whish or in cash.",
+      "accept": "Aceito as condições de publicação, o preço e as condições de pagamento indicados acima.",
       "submit": "Submit",
+      "acceptLead": "Aceito os",
+      "agreementLink": "termos do acordo",
       "termsNotAccepted": "Please accept to submit.",
       "photosMissing": "Please add your logo and main photo first.",
       "thanks": "Thank you. We will get back to you. Check your email to pay the downpayment, so we can review your business.",
@@ -1182,6 +1239,35 @@
       "idleTitle": "Are you still there?",
       "idleBody": "This form will be cleared in {seconds} seconds.",
       "idleStay": "Stay"
+    },
+    "places": {
+      "title": "Os seus espaços ({count})",
+      "description": "Descrição deste espaço (impressa na revista)",
+      "descriptionHint": "Impressa com este espaço, sob o nome do seu negócio.",
+      "sameAsFirst": "Igual ao meu primeiro espaço",
+      "add": "Adicionar este espaço",
+      "addHint": "Pode reservar mais de um espaço, numa edição ou em várias. Adicione este e depois escolha o seguinte.",
+      "full": "Um formulário aceita até {max} espaços.",
+      "line": "{issue} · {place} · {layout} · N.º {n}",
+      "noDescription": "Sem descrição para este espaço.",
+      "remove": "Remover",
+      "removeLabel": "Remover o espaço {n}",
+      "total": "Total de {count, plural, one {# espaço} other {# espaços}}: {amount} por ano",
+      "together": "Todos os seus espaços são pagos em conjunto, com uma só referência.",
+      "refused": "O espaço {n} acabou de ser reservado e saiu da sua lista. Escolha outro.",
+      "refusedNoRange": "O espaço {n} já não está aberto nesta edição e saiu da sua lista."
+    },
+    "sales": {
+      "intro": "Escolha uma página, crie o anúncio e depois adicione os dados do proprietário.",
+      "steps": {
+        "placement": "Localização",
+        "listing": "Anúncio",
+        "contact": "Contacto e fotos",
+        "payment": "Condições e pagamento"
+      },
+      "previewTitle": "Pré-visualização da página",
+      "coverAlt": "Capa da revista All Lebanon",
+      "coverHint": "Escolha um tamanho e uma página disponível para ver o seu anúncio aqui."
     }
   },
   "partnerDetails": {

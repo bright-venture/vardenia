@@ -11,6 +11,7 @@ import { sentryOptions } from './lib/sentry'
  */
 Sentry.init(sentryOptions())
 
-// Navigation timing for Sentry's tracing. Tracing is off (lib/sentry), so this
-// records nothing today; it is exported because the SDK expects it here.
+// Navigation timing for Sentry's tracing: each client-side page change is a
+// trace, beside the page loads the SDK's browser tracing records by itself
+// once tracing is on (lib/sentry, tracesSampleRate).
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart

@@ -66,8 +66,10 @@ describe('a confirmed booking', () => {
    * A message whose only content is a link is the shape of phishing, and there
    * is nothing to click yet in any case - no booking management page exists.
    */
-  it('contains no links at all', () => {
-    expect(content.html).not.toMatch(/<a\s/i)
+  it('contains no web links at all', () => {
+    // The design's signature carries the contact address (mailto:), which is
+    // not a page to visit; no web link appears.
+    expect(content.html).not.toMatch(/<a\s[^>]*href="https?:/i)
     expect(content.text).not.toMatch(/https?:\/\//)
   })
 
@@ -576,7 +578,8 @@ describe('venueRequestContent', () => {
       confirmed: false,
     })
     expect(mail.html).not.toContain('<script>')
-    expect(mail.html).not.toContain('<img')
+    // The design's own wordmark is an image; the guest's markup is escaped.
+    expect(mail.html).not.toContain('<img src=x>')
   })
 })
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { BusinessListingTerms } from './BusinessListingTerms'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Gift } from 'lucide-react'
@@ -27,12 +28,27 @@ import type { Quote } from './submit-client'
 const restOf = (terms: Terms) =>
   Math.max(0, Math.round(terms.price * 100) - Math.round(terms.downpaymentAmount * 100)) / 100
 
+/**
+ * The time to pay the downpayment in the largest whole unit: "7 days", "12
+ * hours", or "30 minutes" (never "0.042 days"). The setting is in hours.
+ */
+export function downpaymentTime(hours: number) {
+  const minutes = Math.max(1, Math.round(hours * 60))
+  const downpaymentUnit = minutes % 1440 === 0 ? 'days' : minutes % 60 === 0 ? 'hours' : 'minutes'
+  return {
+    downpaymentUnit,
+    downpaymentDays: minutes / 1440,
+    downpaymentHours: minutes / 60,
+    downpaymentMinutes: minutes,
+  }
+}
+
 /** The values the payment sentences interpolate, money already in the page language. */
 const paymentValues = (terms: Terms, locale: string) => ({
   percent: terms.downpaymentPercent,
   downpayment: formatMoney(terms.downpaymentAmount, terms.currency, locale),
   rest: formatMoney(restOf(terms), terms.currency, locale),
-  downpaymentDays: terms.downpaymentDeadlineDays,
+  ...downpaymentTime(terms.downpaymentDeadlineHours),
   balanceDays: terms.balanceDeadlineDays,
 })
 
@@ -109,7 +125,7 @@ export function TermsStep({
         id="place-step-terms"
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-ink-900 text-xl focus:outline-none"
+        className="font-display text-ink-900 text-[28px] leading-tight focus:outline-none"
       >
         {t('flow.termsTitle')}
       </h3>
@@ -169,17 +185,21 @@ export function TermsStep({
             )}
           </p>
 
-          <label className="text-ink-900 flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="acceptTerms"
-              required
-              checked={accepted}
-              onChange={(e) => setAccepted(e.target.checked)}
-              className={CHECK}
-            />
-            {t('flow.accept')}
-          </label>
+          <div className="text-ink-900 flex flex-wrap items-center gap-x-1 text-sm">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="acceptTerms"
+                required
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                aria-label={t('flow.accept')}
+                className={CHECK}
+              />
+              {t('flow.acceptLead')}
+            </label>
+            <BusinessListingTerms inline />
+          </div>
         </>
       ) : null}
 
