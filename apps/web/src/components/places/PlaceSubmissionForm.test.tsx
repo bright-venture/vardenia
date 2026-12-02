@@ -504,11 +504,28 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(numberButton(10).textContent).toBe('Page 7')
     })
 
-    it('says so when the region does not offer the chosen layout', async () => {
+    it('locks an unoffered size and keeps the available sizes selectable', async () => {
       await chooseKeserwan()
       await click(layoutRadio('full-spread'))
-      expect(container.textContent).toContain(m.numbers.noneForLayout)
+      expect(layoutRadio('full-spread').disabled).toBe(true)
+      expect(layoutRadio('full-spread').checked).toBe(false)
+      expect(layoutRadio('full-page').disabled).toBe(false)
       expect(container.querySelector('button[data-number]')).toBeNull()
+    })
+
+    it('locks a priced size when its last positions go and unlocks it when they return', async () => {
+      await chooseKeserwan()
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(6))
+      routes[NUMBERS] = () => numbersReply([6, 7, 8, 9])
+      await tick(8000)
+      expect(layoutRadio('quarter-page').disabled).toBe(true)
+      expect(layoutRadio('quarter-page').checked).toBe(false)
+      expect(layoutRadio('full-page').disabled).toBe(false)
+      expect(container.querySelector('[data-number][aria-pressed="true"]')).toBeNull()
+      routes[NUMBERS] = () => numbersReply()
+      await tick(8000)
+      expect(layoutRadio('quarter-page').disabled).toBe(false)
     })
 
     it('clears the picked number when the layout changes', async () => {
@@ -532,7 +549,9 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await chooseKeserwan()
       await click(layoutRadio('full-page'))
       expect(container.querySelector('button[data-number]')).toBeNull()
-      expect(container.textContent).toContain(m.numbers.noneForLayout)
+      expect([...container.querySelectorAll<HTMLInputElement>('input[name="layout"]')].every(
+        (radio) => radio.disabled && !radio.checked,
+      )).toBe(true)
     })
 
     it('shows field errors next to their inputs without posting', async () => {
@@ -1373,6 +1392,15 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
   describe('kiosk idle reset', () => {
     const IDLE = 3 * 60 * 1000
+
+    it('reloads issues once after timeout and lets the next visitor choose', async () => {
+      await fillAndPick()
+      await tick(IDLE + 31000)
+      const requests = calls('/place-submissions/issues?locale=en').length
+      await tick(5000)
+      expect(calls('/place-submissions/issues?locale=en')).toHaveLength(requests)
+      expect(q<HTMLSelectElement>('select[name="issue"]').disabled).toBe(false)
+    })
 
     it('drops a start answer that arrives after an idle reset', async () => {
       await fillAndPick()

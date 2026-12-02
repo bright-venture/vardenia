@@ -5,6 +5,7 @@
     "description": "دليل لبنان للسياحة ونمط الحياة: فنادق ومطاعم وتجارب وقرى مخفية، منتقاة وموثّقة."
   },
   "nav": {
+    "homepage": "الصفحة الرئيسية",
     "discover": "اكتشف",
     "directory": "الدليل",
     "magazine": "المجلة",
@@ -1061,6 +1062,7 @@
       "submitRequest": "أرسل طلبك",
       "reviewTitle": "راجع إجاباتك",
       "edit": "تعديل",
+      "layoutUnavailable": "غير متاح",
       "placeFullShort": "ممتلئ",
       "placeNotOpen": "ليست في هذا العدد",
       "templateLegend": "تصميم الصفحة",

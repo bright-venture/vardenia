@@ -10,13 +10,13 @@
 .vd-header {
   transition: background-color 450ms cubic-bezier(0.4, 0, 0.2, 1), color 300ms ease;
 }
-.vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary) {
+.vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary) {
   transition: color 300ms ease;
 }
 .vd-header[data-overlay] { background: transparent; color: var(--vd-paper); }
 .vd-header[data-overlay]::before { content: ''; position: absolute; inset: 0 0 -55px; z-index: -1; pointer-events: none; background: linear-gradient(rgb(9 21 33 / .55), transparent); }
 .vd-header[data-overlay] .vd-brand,
-.vd-header[data-overlay] nav.vd-desktop-nav summary,
+.vd-header[data-overlay] nav.vd-desktop-nav :is(summary, .vd-nav-home),
 .vd-header[data-overlay] .vd-header-tools > a,
 .vd-header[data-overlay] .vd-account-link > a,
 .vd-header[data-overlay] .vd-header-tools > span > button,
@@ -29,7 +29,7 @@ html.vd-menu-open .vd-header[data-overlay] { background: var(--vd-paper); color:
 .vd-header[data-overlay]:has(details[open])::before,
 html.vd-menu-open .vd-header[data-overlay]::before { display: none; }
 .vd-header[data-overlay]:has(details[open]) .vd-brand,
-.vd-header[data-overlay]:has(details[open]) nav.vd-desktop-nav summary,
+.vd-header[data-overlay]:has(details[open]) nav.vd-desktop-nav :is(summary, .vd-nav-home),
 .vd-header[data-overlay]:has(details[open]) .vd-header-tools > a,
 .vd-header[data-overlay]:has(details[open]) .vd-account-link > a,
 .vd-header[data-overlay]:has(details[open]) .vd-header-tools > span > button,
@@ -191,7 +191,7 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header,
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header::before,
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header::after,
-body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary) {
+body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary) {
   transition: none !important;
 }
 body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dropdown[open] .vd-discovery-panel {
@@ -215,7 +215,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-header,
   .vd-header::before,
   .vd-header::after,
-  .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-header-tools a, .vd-header-tools summary),
+  .vd-header :is(.vd-brand, .vd-desktop-nav summary, .vd-nav-home, .vd-header-tools a, .vd-header-tools summary),
   .vd-header .vd-desktop-nav > details > summary::after {
     transition: none !important;
   }

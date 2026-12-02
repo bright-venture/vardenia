@@ -5,6 +5,7 @@
     "description": "Lebanon's premium tourism and lifestyle guide: hotels, restaurants, experiences and hidden villages, curated and verified."
   },
   "nav": {
+    "homepage": "Homepage",
     "discover": "Discover",
     "directory": "Directory",
     "magazine": "Magazine",
@@ -1061,6 +1062,7 @@
       "submitRequest": "Submit your request",
       "reviewTitle": "Check your answers",
       "edit": "Edit",
+      "layoutUnavailable": "Unavailable",
       "placeFullShort": "Full",
       "placeNotOpen": "Not in this issue",
       "templateLegend": "Page layout",

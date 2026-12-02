@@ -5,6 +5,7 @@
     "description": "Le guide de référence du tourisme et de l'art de vivre au Liban : hôtels, restaurants, expériences et villages secrets, sélectionnés et vérifiés."
   },
   "nav": {
+    "homepage": "Accueil",
     "discover": "Découvrir",
     "directory": "Annuaire",
     "magazine": "Magazine",
@@ -1061,6 +1062,7 @@
       "submitRequest": "Envoyer votre demande",
       "reviewTitle": "Vérifiez vos réponses",
       "edit": "Modifier",
+      "layoutUnavailable": "Indisponible",
       "placeFullShort": "Complet",
       "placeNotOpen": "Pas dans ce numéro",
       "templateLegend": "Page layout",

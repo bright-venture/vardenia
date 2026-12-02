@@ -91,7 +91,7 @@
  * as before.
  */
 @media (min-width: 900px) {
-  .vd-header nav.vd-desktop-nav summary {
+  .vd-header nav.vd-desktop-nav :is(summary, .vd-nav-home) {
     white-space: nowrap;
   }
 }

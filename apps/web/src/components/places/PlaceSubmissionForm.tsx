@@ -201,16 +201,25 @@ export function PlaceSubmissionForm({
     issuePlaces.reload()
   })
 
-  // The place the owner picked was taken by someone else: drop it and say so.
-  // Only while choosing: once Next has made the draft the number is held for
-  // this owner, so it is rightly no longer in the free list. State is adjusted
-  // during render (React's pattern for state derived from other state), and the
-  // condition turns false at once, so it cannot loop.
-  if (step === 1 && !busy && pick && numbers.state === 'ready' && state.layout) {
-    const stillFree = issuesForLayout(numbers.issues, state.layout).some(
-      (issue) => issue.issueId === pick.issue && issue.slots.some((s) => s.number === pick.number),
-    )
-    if (!stillFree) {
+  const mineHere = chosenNumbers(state, state.issue?.issueId ?? null)
+  const availableLayouts = new Set(
+    numbers.issues.flatMap((issue) =>
+      issue.layouts
+        .filter((offer) => offer.slots.some((slot) => !mineHere.includes(slot.number)))
+        .map((offer) => offer.layout),
+    ),
+  )
+
+  // A refresh can sell out a size, or take just the chosen position.
+  if (step === 1 && !busy && state.layout && numbers.state === 'ready') {
+    if (!availableLayouts.has(state.layout)) {
+      setState((current) => ({ ...current, layout: null }))
+      setPick(null)
+      setPart(stages[1]!)
+      setNumberNotice(t('numbers.noneFree'))
+    } else if (pick && !issuesForLayout(numbers.issues, state.layout).some(
+      (issue) => issue.issueId === pick.issue && issue.slots.some((slot) => slot.number === pick.number),
+    )) {
       setPick(null)
       setPart(numberStage)
       setNumberNotice(t('numbers.justTaken'))
@@ -716,7 +725,6 @@ export function PlaceSubmissionForm({
   const ready = editorPlace(state, pick)
   const previewPlace = ready ?? state.places.at(-1)
   const full = !canAddMore(state)
-  const mineHere = chosenNumbers(state, state.issue?.issueId ?? null)
   const total = placesTotal(state.places)
 
   /** Props shared by every text input, select and textarea. */
@@ -952,39 +960,52 @@ export function PlaceSubmissionForm({
           >
             <legend className={legend}>{t('form.layoutLegend')}</legend>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {PAGE_LAYOUTS.map((layout) => (
-                <label
-                  key={layout}
-                  className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-                >
-                  <input
-                    type="radio"
-                    name="layout"
-                    value={layout}
-                    checked={state.layout === layout}
-                    onChange={() => chooseLayout(layout)}
-                    className={CHECK}
-                  />
-                  <span className="flex flex-col">
-                    <span className="text-ink-900 text-sm font-semibold">
-                      {t(`form.layouts.${layout}`)}
-                    </span>
-                    {/* The price beside each size (PRD v7 section 9), once the place is chosen. */}
-                    {(() => {
-                      const price =
-                        numbers.state === 'ready' ? layoutPrice(numbers.issues, layout) : null
-                      if (!price) return null
-                      const amount = formatMoney(price.amount, price.currency, locale)
-                      return (
+              {PAGE_LAYOUTS.map((layout) => {
+                const unavailable = !availableLayouts.has(layout)
+                const price = layoutPrice(numbers.issues, layout)
+                return (
+                  <label
+                    key={layout}
+                    className="border-ink-100 has-[:disabled]:cursor-not-allowed has-[:disabled]:border-dashed has-[:disabled]:bg-surface-sunken has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                  >
+                    <input
+                      type="radio"
+                      name="layout"
+                      value={layout}
+                      disabled={unavailable}
+                      checked={state.layout === layout}
+                      onChange={() => chooseLayout(layout)}
+                      className={CHECK}
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-ink-900 text-sm font-semibold">{t(`form.layouts.${layout}`)}</span>
+                      {unavailable && numbers.state === 'ready' ? (
+                        <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
+                      ) : price ? (
                         <span className="text-ink-700 text-sm">
-                          {t(price.from ? 'numbers.priceFrom' : 'numbers.price', { amount })}
+                          {t(price.from ? 'numbers.priceFrom' : 'numbers.price', {
+                            amount: formatMoney(price.amount, price.currency, locale),
+                          })}
                         </span>
-                      )
-                    })()}
-                  </span>
-                </label>
-              ))}
+                      ) : null}
+                    </span>
+                  </label>
+                )
+              })}
             </div>
+            {numbers.state === 'loading' ? (
+              <p className={HINT} role="status">{t('numbers.loading')}</p>
+            ) : numbers.state === 'error' ? (
+              <div role="status">
+                <p className={ERROR_TEXT}>{t('numbers.error')}</p>
+                <button type="button" className={SECONDARY_BUTTON} onClick={numbers.reload}>
+                  {t('numbers.retry')}
+                </button>
+              </div>
+            ) : null}
+            {!state.layout && numberNotice ? (
+              <p className={NOTICE_ERROR} role="alert">{numberNotice}</p>
+            ) : null}
             {message('layout') ? (
               <p id={`${fid('layout')}-error`} className={ERROR_TEXT}>
                 {message('layout')}
