@@ -198,6 +198,25 @@ export function isComingSoonCategory(slug: string | null | undefined): boolean {
   return Boolean(slug) && (COMING_SOON_CATEGORIES as readonly string[]).includes(slug as string)
 }
 
+/**
+ * Sections seen only by the team for now (2 December 2026: Other). A business
+ * can still choose it on the magazine form, and staff see its listings in the
+ * admin, but the public site shows neither the section (menus, home page, its
+ * page, the sitemap: lib/hidden-pages treats it as hidden) nor its listings
+ * (access/index, PUBLISHED_SQL). To open it, take it out of this list.
+ */
+export const ADMIN_ONLY_CATEGORIES: readonly CategorySlug[] = ['other']
+
+export function isAdminOnlyCategory(slug: string | null | undefined): boolean {
+  return Boolean(slug) && (ADMIN_ONLY_CATEGORIES as readonly string[]).includes(slug as string)
+}
+
+/** Categories whose listings the public never sees: coming soon, or admin only. */
+export const NOT_PUBLIC_CATEGORIES: readonly CategorySlug[] = [
+  ...COMING_SOON_CATEGORIES,
+  ...ADMIN_ONLY_CATEGORIES,
+]
+
 /** A listing with a kind whose booking is coming soon and no kind that books today. */
 export function hasBookingComingSoon(
   subcategories: readonly (string | null | undefined)[],

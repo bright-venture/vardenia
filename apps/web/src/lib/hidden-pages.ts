@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '../payload.config'
 import { notFound } from 'next/navigation'
+import { SECTIONS, isAdminOnlyCategory } from '@vardenia/core'
 import { cleanHiddenPages, type HideablePage } from './hideable-pages'
 
 export { cleanHiddenPages, isHrefHidden, withoutHidden } from './hideable-pages'
@@ -43,14 +44,28 @@ async function read(): Promise<HideablePage[]> {
  * smaller failure.
  */
 export async function hiddenPages(): Promise<HideablePage[]> {
+  let chosen: HideablePage[] = []
   try {
-    return await unstable_cache(read, ['hidden-pages'], {
+    chosen = await unstable_cache(read, ['hidden-pages'], {
       revalidate: 3600,
       tags: [HIDDEN_PAGES_TAG],
     })()
   } catch {
-    return []
+    chosen = []
   }
+  return withAdminOnlySections(chosen)
+}
+
+/**
+ * The sections seen only by the team (core ADMIN_ONLY_CATEGORIES: Other) are
+ * always hidden on the public site, whatever the setting says: out of the
+ * menus, the home page and the sitemap, and their page answers "not found".
+ */
+export function withAdminOnlySections(chosen: readonly HideablePage[]): HideablePage[] {
+  const forced = SECTIONS.filter((section) => isAdminOnlyCategory(section.category)).map(
+    (section) => section.path as HideablePage,
+  )
+  return [...new Set([...chosen, ...forced])]
 }
 
 /**

@@ -39,7 +39,7 @@
  */
 
 import type { Access, FieldAccess, Where } from 'payload'
-import { COMING_SOON_CATEGORIES } from '@vardenia/core'
+import { NOT_PUBLIC_CATEGORIES } from '@vardenia/core'
 
 export type Role = 'admin' | 'staff'
 
@@ -206,7 +206,8 @@ export function ownedBusinessIds(user: unknown): (string | number)[] {
  *
  * Coming soon (25 November 2026): a listing in a category that is not open yet
  * (core COMING_SOON_CATEGORIES: Weddings, Getting Around) is not public, even
- * when published. Staff and its own partner still see it.
+ * when published. Staff and its own partner still see it. The same for a
+ * section seen only by the team (core ADMIN_ONLY_CATEGORIES: Other).
  */
 export const publishedStaffOrOwned: Access = ({ req }) => {
   if (isStaffUser(req.user)) return true
@@ -217,7 +218,7 @@ export const publishedStaffOrOwned: Access = ({ req }) => {
   const published: Where = {
     and: [
       { _status: { equals: 'published' } },
-      { category: { not_in: [...COMING_SOON_CATEGORIES] } },
+      { category: { not_in: [...NOT_PUBLIC_CATEGORIES] } },
     ],
   }
 
@@ -247,7 +248,7 @@ export const publishedStaffOrOwned: Access = ({ req }) => {
  * Only counts come out of those queries, so getting this wrong would miscount
  * rather than leak. `b` is the alias the count queries give the listings table.
  */
-export const PUBLISHED_SQL = `b._status = 'published' and b.deleted_at is null and b.category::text not in (${COMING_SOON_CATEGORIES.map((c) => `'${c}'`).join(', ')})`
+export const PUBLISHED_SQL = `b._status = 'published' and b.deleted_at is null and b.category::text not in (${NOT_PUBLIC_CATEGORIES.map((c) => `'${c}'`).join(', ')})`
 
 /**
  * Your own account in this collection, or any if you are staff.

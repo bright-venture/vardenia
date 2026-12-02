@@ -258,12 +258,13 @@ describe('ownedBusinessIds', () => {
 
 /**
  * The public rule for listings: published, and not in a coming-soon category
- * (Weddings, Getting Around; core COMING_SOON_CATEGORIES, 25 November 2026).
+ * (Weddings, Getting Around; core COMING_SOON_CATEGORIES, 25 November 2026)
+ * nor in a section seen only by the team (Other, 2 December 2026).
  */
 const PUBLIC_LISTINGS = {
   and: [
     { _status: { equals: 'published' } },
-    { category: { not_in: ['weddings', 'transportation'] } },
+    { category: { not_in: ['weddings', 'transportation', 'other'] } },
   ],
 }
 
