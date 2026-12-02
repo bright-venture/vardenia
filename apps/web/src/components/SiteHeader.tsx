@@ -157,22 +157,12 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   const businessItems = [
     shown('add-your-business')
       ? {
-          href: '/add-your-business',
+          href: BUSINESS_GUIDE_HREF,
           name: t('home.addBusiness'),
-          description: t('nav.addBusinessNote'),
+          description: businessGuide[locale].summary,
           destination: 2,
         }
       : null,
-    ...(shown('add-your-business')
-      ? [
-          {
-            href: BUSINESS_GUIDE_HREF,
-            name: businessGuide[locale].title,
-            description: businessGuide[locale].summary,
-            solid: false,
-          },
-        ]
-      : []),
     {
       href: '/magazine-places',
       // Named for what the reader does here, and the menu's main call to
@@ -217,6 +207,13 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             aria-label={t('nav.directory')}
             className="vd-desktop-nav items-stretch self-stretch"
           >
+            <Link
+              href="/"
+              prefetch={false}
+              className="vd-nav-home text-ink-700 hover:text-ink-900 inline-flex min-h-11 items-center whitespace-nowrap px-2 text-sm"
+            >
+              {t('nav.homepage')}
+            </Link>
             {/* A menu whose every page is hidden goes too (lib/hidden-pages). */}
             {sectionItems.length > 0 ? (
               <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.discover')} wide>
@@ -285,6 +282,10 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             <Link href="/search" className="vd-mobile-search">
               <SEARCH_ICON aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
               <span>{t('home.searchPlaceholder')}</span>
+            </Link>
+            <Link href="/" prefetch={false} className="vd-mobile-link">
+              <strong>{t('nav.homepage')}</strong>
+              <LinkArrow />
             </Link>
 
             {readySections.length > 0 ? (

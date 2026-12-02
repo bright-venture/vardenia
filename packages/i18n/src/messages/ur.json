@@ -5,6 +5,7 @@
     "description": "لبنان کی معیاری سیاحت اور طرزِ زندگی کی رہنما: ہوٹل، ریستوران، تجربات اور پوشیدہ دیہات، منتخب اور تصدیق شدہ۔"
   },
   "nav": {
+    "homepage": "مرکزی صفحہ",
     "discover": "دریافت کریں",
     "directory": "فہرست",
     "magazine": "میگزین",
@@ -1061,6 +1062,7 @@
       "submitRequest": "اپنی درخواست بھیجیں",
       "reviewTitle": "اپنے جوابات دیکھیں",
       "edit": "ترمیم",
+      "layoutUnavailable": "دستیاب نہیں",
       "placeFullShort": "بھرا ہوا",
       "placeNotOpen": "اس شمارے میں نہیں",
       "templateLegend": "Page layout",

@@ -42,16 +42,20 @@ export function useKioskIdle({
     lastActivity.current = Date.now()
     warning.current = false
 
+    let expired = false
     const touch = () => {
+      expired = false
       if (!warning.current) lastActivity.current = Date.now()
     }
     for (const name of EVENTS) document.addEventListener(name, touch, true)
 
     const interval = setInterval(() => {
+      if (expired) return
       const idle = Date.now() - lastActivity.current
       if (idle >= idleMs + warnMs) {
         warning.current = false
         setSecondsLeft(null)
+        expired = true
         expireRef.current()
       } else if (idle >= idleMs) {
         warning.current = true

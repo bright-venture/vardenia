@@ -61,11 +61,14 @@ export function DiscoveryMenu({
   const links = footer ? [...items, footer] : items
   const current = desktop
     ? links
-        .filter(({ href }) => pathname === href || pathname.startsWith(href + '/'))
+        .filter(({ href }) => {
+          const [path] = href.split('#')
+          return pathname === path || pathname.startsWith(path + '/')
+        })
         .sort((a, b) => b.href.length - a.href.length)[0]?.href
     : undefined
   const currentState = (href: string) =>
-    href === current ? (pathname === href ? 'page' : 'location') : undefined
+    href === current ? (pathname === href.split('#')[0] ? 'page' : 'location') : undefined
   const [active, setActive] = useState<number | null>(null)
   // Designer, 29 Nov 2026: in the link menus, ready sections sit in the left
   // column and "Coming soon" ones in the right.

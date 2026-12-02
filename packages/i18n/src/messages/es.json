@@ -5,6 +5,7 @@
     "description": "La guía de referencia de turismo y estilo de vida del Líbano: hoteles, restaurantes, experiencias y pueblos escondidos, seleccionados y verificados."
   },
   "nav": {
+    "homepage": "Inicio",
     "discover": "Descubrir",
     "directory": "Directorio",
     "magazine": "Revista",
@@ -1061,6 +1062,7 @@
       "submitRequest": "Enviar su solicitud",
       "reviewTitle": "Revisa tus respuestas",
       "edit": "Editar",
+      "layoutUnavailable": "No disponible",
       "placeFullShort": "Completo",
       "placeNotOpen": "No está en este número",
       "templateLegend": "Page layout",

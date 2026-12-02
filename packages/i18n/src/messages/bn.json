@@ -5,6 +5,7 @@
     "description": "লেবাননের প্রিমিয়াম পর্যটন ও জীবনধারার নির্দেশিকা: হোটেল, রেস্তোরাঁ, অভিজ্ঞতা এবং লুকানো গ্রাম, বাছাই করা ও যাচাই করা।"
   },
   "nav": {
+    "homepage": "প্রচ্ছদ",
     "discover": "আবিষ্কার",
     "directory": "তালিকা",
     "magazine": "ম্যাগাজিন",
@@ -1061,6 +1062,7 @@
       "submitRequest": "আপনার অনুরোধ পাঠান",
       "reviewTitle": "আপনার উত্তর যাচাই করুন",
       "edit": "সম্পাদনা",
+      "layoutUnavailable": "অনুপলব্ধ",
       "placeFullShort": "পূর্ণ",
       "placeNotOpen": "এই সংখ্যায় নেই",
       "templateLegend": "Page layout",

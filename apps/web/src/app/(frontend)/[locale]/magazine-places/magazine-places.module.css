@@ -195,6 +195,7 @@
   .sales [data-sales] {
     display: grid;
     grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     gap: 22px clamp(20px, 3vw, 44px);
     align-items: start;
   }

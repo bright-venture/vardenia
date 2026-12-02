@@ -5,6 +5,7 @@
     "description": "लेबनान की प्रीमियम पर्यटन और जीवनशैली गाइड: होटल, रेस्तराँ, अनुभव और छिपे हुए गाँव, चुने और सत्यापित किए हुए।"
   },
   "nav": {
+    "homepage": "मुखपृष्ठ",
     "discover": "खोजें",
     "directory": "निर्देशिका",
     "magazine": "पत्रिका",
@@ -1061,6 +1062,7 @@
       "submitRequest": "अपना अनुरोध भेजें",
       "reviewTitle": "अपने उत्तर जाँचें",
       "edit": "बदलें",
+      "layoutUnavailable": "उपलब्ध नहीं",
       "placeFullShort": "भरा हुआ",
       "placeNotOpen": "इस अंक में नहीं",
       "templateLegend": "Page layout",
