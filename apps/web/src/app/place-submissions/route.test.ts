@@ -7,11 +7,11 @@ vi.mock('../../lib/rate-limit', () => ({
 }))
 vi.mock('../../lib/scan-guard', () => ({ clientIp: () => '203.0.113.9' }))
 vi.mock('../../lib/turnstile', () => ({ verifyTurnstile: vi.fn() }))
-vi.mock('../../lib/place-submission', () => ({ startPlaceSubmission: vi.fn() }))
+vi.mock('../../lib/place-submission', () => ({ openPlaceSession: vi.fn() }))
 
 const { POST } = await import('./route')
 const { verifyTurnstile } = await import('../../lib/turnstile')
-const { startPlaceSubmission } = await import('../../lib/place-submission')
+const { openPlaceSession } = await import('../../lib/place-submission')
 
 const DATA = {
   name: 'Cafe Cedar',
@@ -47,7 +47,7 @@ const post = async (body: unknown, type = 'application/json') => {
 
 beforeEach(() => {
   vi.mocked(verifyTurnstile).mockReset().mockResolvedValue({ ok: true, skipped: true })
-  vi.mocked(startPlaceSubmission).mockReset()
+  vi.mocked(openPlaceSession).mockReset()
 })
 
 describe('POST /place-submissions', () => {
@@ -56,11 +56,11 @@ describe('POST /place-submissions', () => {
     const r = await post({ data: DATA })
     expect(r.status).toBe(403)
     expect(r.body).toMatchObject({ ok: false, code: 'missing-token' })
-    expect(startPlaceSubmission).not.toHaveBeenCalled()
+    expect(openPlaceSession).not.toHaveBeenCalled()
   })
 
   it('reads the token from the JSON body', async () => {
-    vi.mocked(startPlaceSubmission).mockResolvedValue({
+    vi.mocked(openPlaceSession).mockResolvedValue({
       ok: false,
       code: 'error',
       message: 'x',
@@ -72,7 +72,7 @@ describe('POST /place-submissions', () => {
   it('refuses a non-JSON body with 415', async () => {
     const r = await post('x', 'multipart/form-data; boundary=a')
     expect(r.status).toBe(415)
-    expect(startPlaceSubmission).not.toHaveBeenCalled()
+    expect(openPlaceSession).not.toHaveBeenCalled()
   })
 
   it('400s with field errors for invalid data, and for an unknown kind', async () => {
@@ -82,7 +82,7 @@ describe('POST /place-submissions', () => {
     const hidden = await post({ data: { ...DATA, kind: 'spaceport' } })
     expect(hidden.status).toBe(400)
     expect(hidden.body.errors).toHaveProperty('kind')
-    expect(startPlaceSubmission).not.toHaveBeenCalled()
+    expect(openPlaceSession).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -92,7 +92,7 @@ describe('POST /place-submissions', () => {
     ['kind-unavailable', 400],
     ['error', 500],
   ] as const)('maps %s to %i', async (code, status) => {
-    vi.mocked(startPlaceSubmission).mockResolvedValue({ ok: false, code, message: 'm' })
+    vi.mocked(openPlaceSession).mockResolvedValue({ ok: false, code, message: 'm' })
     const r = await post({ data: DATA })
     expect(r.status).toBe(status)
     expect(r.body).toEqual({ ok: false, code, message: 'm' })
@@ -100,10 +100,8 @@ describe('POST /place-submissions', () => {
   })
 
   it('builds the upload link in the language the form was sent in', async () => {
-    vi.mocked(startPlaceSubmission).mockResolvedValue({
+    vi.mocked(openPlaceSession).mockResolvedValue({
       ok: true,
-      listingId: 1,
-      reference: 'VD-1',
       sessionToken: 'tok',
       expiresAt: '2026-11-23T10:30:00.000Z',
       price: 500,
@@ -116,11 +114,10 @@ describe('POST /place-submissions', () => {
     )
   })
 
-  it('answers 201 with the reference, token, expiry, price and the QR upload link only', async () => {
-    vi.mocked(startPlaceSubmission).mockResolvedValue({
+  // Step 3 makes no listing (2 December 2026): no reference until Submit.
+  it('answers 201 with the token, expiry, price and the QR upload link only', async () => {
+    vi.mocked(openPlaceSession).mockResolvedValue({
       ok: true,
-      listingId: 424242,
-      reference: 'VD-987',
       sessionToken: 'secret-token',
       expiresAt: '2026-11-23T10:30:00.000Z',
       price: 500,
@@ -132,7 +129,6 @@ describe('POST /place-submissions', () => {
     expect(r.cache).toBe('no-store')
     expect(r.body).toEqual({
       ok: true,
-      reference: 'VD-987',
       sessionToken: 'secret-token',
       expiresAt: '2026-11-23T10:30:00.000Z',
       price: 500,
@@ -142,12 +138,11 @@ describe('POST /place-submissions', () => {
     })
     // The token rides in the fragment, never in a query string.
     expect(new URL((r.body as { uploadUrl: string }).uploadUrl).search).toBe('')
-    // No listing id and no owner details reach the browser.
+    // No reference and no owner details reach the browser.
     const text = JSON.stringify(r.body)
-    expect(r.body).not.toHaveProperty('listingId')
-    expect(text).not.toContain('424242')
+    expect(r.body).not.toHaveProperty('reference')
     expect(text).not.toContain('sami@example.com')
     expect(text).not.toContain('70123456')
-    expect(startPlaceSubmission).toHaveBeenCalledTimes(1)
+    expect(openPlaceSession).toHaveBeenCalledTimes(1)
   })
 })

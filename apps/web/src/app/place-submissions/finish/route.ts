@@ -1,7 +1,7 @@
 import { getPayload } from 'payload'
 import config from '../../../payload.config'
-import { finishPlaceSubmission } from '../../../lib/place-submission-finish'
-import { readBody } from '../../../lib/place-submission-request'
+import { finishPlaceSubmission, submitPlaceSubmission } from '../../../lib/place-submission-finish'
+import { parseSubmission, readBody, statusForOutcome } from '../../../lib/place-submission-request'
 import { withRateLimit } from '../../../lib/rate-limit'
 import { clientIp } from '../../../lib/scan-guard'
 import { verifyTurnstile } from '../../../lib/turnstile'
@@ -60,13 +60,43 @@ export const POST = withRateLimit(
     }
 
     const payload = await getPayload({ config })
-    const outcome = await finishPlaceSubmission({
-      payload,
-      token: sessionToken,
-      acceptedTerms,
-      locale: locale === 'ar' ? 'ar' : 'en',
-    })
+    const emailLocale = locale === 'ar' ? 'ar' : 'en'
+    // The whole form comes with Submit (2 December 2026): the listing is made
+    // from it now, with the photos and the terms. A page loaded before then
+    // sends no form, and finishes its draft as before.
+    let outcome
+    if (read.body.data !== undefined) {
+      const parsed = parseSubmission(read.body)
+      if (!parsed.ok) return json(parsed.body, parsed.status)
+      outcome = await submitPlaceSubmission({
+        payload,
+        token: sessionToken,
+        input: parsed.input,
+        acceptedTerms,
+        locale: emailLocale,
+      })
+    } else {
+      outcome = await finishPlaceSubmission({
+        payload,
+        token: sessionToken,
+        acceptedTerms,
+        locale: emailLocale,
+      })
+    }
 
+    if (!outcome.ok && outcome.code === 'refused') {
+      // A place or the kind refused at Submit: answered as step 3 answers it.
+      const { refusal } = outcome
+      return json(
+        {
+          ok: false,
+          code: refusal.code,
+          message: refusal.message,
+          ...(refusal.place !== undefined ? { place: refusal.place } : {}),
+        },
+        statusForOutcome(refusal.code),
+      )
+    }
     if (!outcome.ok) {
       return json(
         { ok: false, code: outcome.code, message: MESSAGE[outcome.code] },

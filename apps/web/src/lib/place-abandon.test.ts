@@ -267,3 +267,39 @@ describe('abandonIncomplete', () => {
     expect((await abandonIncomplete({ payload: f.payload, now: NOW })).abandoned).toBe(1)
   })
 })
+
+// 2 December 2026: a form given up before Submit leaves only a photo session.
+describe('a session given up before Submit', () => {
+  it('is closed and its photos deleted; no listing is touched', async () => {
+    const f = fakePayload({
+      businesses: [business(1, 'pending')],
+      'place-upload-sessions': [
+        session(7, 0, {
+          business: null,
+          updatedAt: ago(31),
+          mediaIds: [700, 701],
+          logo: 700,
+          hero: 701,
+        }),
+      ],
+      media: media(700, 701, 100),
+    })
+    const r = await abandonIncomplete({ payload: f.payload, now: NOW })
+    expect(r).toEqual({ abandoned: 1, skipped: 0, mediaDeleted: 2, failed: 0, mediaFailed: 0 })
+    expect(f.row('place-upload-sessions').closedAt).toBeTruthy()
+    expect(f.tables.media!.map((m) => m.id)).toEqual([100])
+    expect((f.row('businesses') as unknown as Row).submission.status).toBe('pending')
+  })
+
+  it('is left alone while still in use', async () => {
+    const f = fakePayload({
+      'place-upload-sessions': [
+        session(7, 0, { business: null, updatedAt: ago(1), mediaIds: [700] }),
+      ],
+      media: media(700),
+    })
+    const r = await abandonIncomplete({ payload: f.payload, now: NOW })
+    expect(r.abandoned).toBe(0)
+    expect(f.tables.media).toHaveLength(1)
+  })
+})

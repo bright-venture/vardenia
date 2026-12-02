@@ -2026,7 +2026,9 @@ export interface RateLimit {
 export interface PlaceUploadSession {
   id: number;
   tokenHash: string;
-  business: number | Business;
+  business?: (number | null) | Business;
+  logo?: (number | null) | Media;
+  hero?: (number | null) | Media;
   expiresAt: string;
   logoReceived?: boolean | null;
   heroReceived?: boolean | null;
@@ -3115,6 +3117,8 @@ export interface RateLimitsSelect<T extends boolean = true> {
 export interface PlaceUploadSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
   business?: T;
+  logo?: T;
+  hero?: T;
   expiresAt?: T;
   logoReceived?: T;
   heroReceived?: T;

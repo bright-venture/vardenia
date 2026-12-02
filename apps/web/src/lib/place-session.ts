@@ -47,6 +47,14 @@ export function placeSessionLife(
   return 'live'
 }
 
+/**
+ * The lock a session's writes take: its listing's (the same key as finish and
+ * abandon) once it has one, else its own, so two photo uploads on a session
+ * opened before the listing exists cannot interleave.
+ */
+export const placeSessionLockKey = (sessionId: number, business: number | null) =>
+  business !== null ? placeSubmissionLockKey(business) : `vardenia.place-session:${sessionId}`
+
 /** The absolute end of a session started at `now`. */
 export const hardCapFrom = (now: Date) =>
   new Date(now.getTime() + PLACE_SESSION_HARD_CAP_HOURS * 3_600_000).toISOString()
@@ -86,10 +94,12 @@ export async function touchPlaceSession(args: {
       .catch(() => null)) as unknown as { business: unknown; closedAt?: string | null } | null
     if (!session) return false
     const business =
-      typeof session.business === 'object'
+      session.business && typeof session.business === 'object'
         ? (session.business as { id: number }).id
-        : (session.business as number)
-    if (req) await advisoryLock(req, placeSubmissionLockKey(business))
+        : typeof session.business === 'number'
+          ? session.business
+          : null
+    if (req) await advisoryLock(req, placeSessionLockKey(sessionId, business))
 
     const fresh = (await payload
       .findByID({
@@ -104,16 +114,19 @@ export async function touchPlaceSession(args: {
     const settings = await getPlaceSettings(payload, req)
     if (placeSessionLife(fresh, settings.holdMinutes, now) !== 'live') return false
 
-    const owner = (await payload
-      .findByID({
-        collection: 'businesses',
-        id: business,
-        depth: 0,
-        ...(req ? { req } : {}),
-        overrideAccess: true,
-      })
-      .catch(() => null)) as unknown as { submission?: { status?: string } } | null
-    if (owner?.submission?.status !== 'incomplete') return false
+    // A session opened before its listing exists has nothing else to check.
+    if (business !== null) {
+      const owner = (await payload
+        .findByID({
+          collection: 'businesses',
+          id: business,
+          depth: 0,
+          ...(req ? { req } : {}),
+          overrideAccess: true,
+        })
+        .catch(() => null)) as unknown as { submission?: { status?: string } } | null
+      if (owner?.submission?.status !== 'incomplete') return false
+    }
 
     await payload.update({
       collection: 'place-upload-sessions',

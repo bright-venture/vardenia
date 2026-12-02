@@ -154,9 +154,23 @@ export type FinishResult =
   | { kind: 'rate-limited' }
   | { kind: 'network' }
   | { kind: 'failed' }
+  /**
+   * Submit creates the listing (2 December 2026), so a place can be refused
+   * here too, as step 3 refuses it: `place` is its index in what was sent.
+   */
+  | { kind: 'field-errors'; errors: Record<string, string> }
+  | { kind: 'number-taken'; place?: number }
+  | { kind: 'no-range'; place?: number }
+  | { kind: 'too-many-open' }
 
 export async function postFinish(
-  parts: { token: string; turnstileToken: string | null; locale: string },
+  parts: {
+    token: string
+    turnstileToken: string | null
+    locale: string
+    /** The whole form, checked as step 3 checked it: the listing is made from it. */
+    data?: unknown
+  },
   fetchImpl: typeof fetch = fetch,
 ): Promise<FinishResult> {
   let response: Response
@@ -169,6 +183,7 @@ export async function postFinish(
         acceptedTerms: true,
         turnstileToken: parts.turnstileToken,
         locale: parts.locale,
+        ...(parts.data !== undefined ? { data: parts.data } : {}),
       }),
       credentials: 'same-origin',
     })
@@ -181,17 +196,37 @@ export async function postFinish(
       ? { kind: 'ok', reference: body.reference }
       : { kind: 'failed' }
   }
+  const body = await readJson(response)
+  const place =
+    typeof body?.place === 'number' && Number.isInteger(body.place) && body.place >= 0
+      ? { place: body.place }
+      : {}
   switch (response.status) {
     case 404:
       return { kind: 'gone' }
     case 403:
       return { kind: 'turnstile' }
     case 429:
-      return { kind: 'rate-limited' }
-    case 422: {
-      const body = await readJson(response)
-      return { kind: body?.code === 'photos-missing' ? 'photos-missing' : 'terms-not-accepted' }
+      return body?.code === 'too-many-open' ? { kind: 'too-many-open' } : { kind: 'rate-limited' }
+    case 400: {
+      const errors =
+        body?.errors && typeof body.errors === 'object' && !Array.isArray(body.errors)
+          ? Object.fromEntries(
+              Object.entries(body.errors as Record<string, unknown>).filter(
+                (entry): entry is [string, string] => typeof entry[1] === 'string',
+              ),
+            )
+          : null
+      return errors && Object.keys(errors).length > 0
+        ? { kind: 'field-errors', errors }
+        : { kind: 'failed' }
     }
+    case 409:
+      return { kind: 'number-taken', ...place }
+    case 422:
+      if (body?.code === 'photos-missing') return { kind: 'photos-missing' }
+      if (body?.code === 'terms-not-accepted') return { kind: 'terms-not-accepted' }
+      return { kind: 'no-range', ...place }
     default:
       return { kind: 'failed' }
   }

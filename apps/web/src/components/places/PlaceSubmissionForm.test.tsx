@@ -1283,16 +1283,32 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
       const start = bodyOf(calls('/place-submissions')[0]!)
       const finish = bodyOf(calls('/place-submissions/finish')[0]!)
+      // The whole form goes with Submit (2 December 2026): the listing is
+      // made from it, the same data step 3 checked.
       expect(finish).toEqual({
         sessionToken: TOKEN,
         acceptedTerms: true,
         turnstileToken: finish.turnstileToken,
         locale: 'en',
+        data: start.data,
       })
       expect(finish.turnstileToken).toBeTruthy()
       expect(finish.turnstileToken).not.toBe(start.turnstileToken)
       // The widget was reset after the start call.
       expect(turnstile.resets).toBeGreaterThanOrEqual(1)
+    })
+
+    it('a place refused at Submit goes back to the number, keeping the session', async () => {
+      await toStep3()
+      routes['/place-submissions/finish'] = () =>
+        json({ ok: false, code: 'number-unavailable', message: 'x' }, 409)
+      await click(q('input[name="acceptTerms"]'))
+      await click(button(m.flow.submit))
+      // Back on the form, at its number section.
+      expect(q('[data-step]').textContent).toBe('Step 3 of 7')
+      expect(container.textContent).toContain(m.numbers.justTaken)
+      // Typed details stay.
+      expect(q<HTMLInputElement>('input[name="name"]').value).toBe('Le Petit Jardin')
     })
 
     it('goes to the thank-you with the reference', async () => {

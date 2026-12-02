@@ -90,6 +90,7 @@ import * as migration_20261201_120000_magazine_places_write_description from './
 import * as migration_20261201_140000_downpayment_deadline_hours from './20261201_140000_downpayment_deadline_hours'
 import * as migration_20261202_100000_downpayment_reminder_minutes from './20261202_100000_downpayment_reminder_minutes'
 import * as migration_20261202_140000_services_other_sections from './20261202_140000_services_other_sections'
+import * as migration_20261202_160000_place_session_before_listing from './20261202_160000_place_session_before_listing'
 
 export const migrations = [
   {
@@ -551,5 +552,10 @@ export const migrations = [
     up: migration_20261202_140000_services_other_sections.up,
     down: migration_20261202_140000_services_other_sections.down,
     name: '20261202_140000_services_other_sections',
+  },
+  {
+    up: migration_20261202_160000_place_session_before_listing.up,
+    down: migration_20261202_160000_place_session_before_listing.down,
+    name: '20261202_160000_place_session_before_listing',
   },
 ]
