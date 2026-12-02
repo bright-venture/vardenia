@@ -9,6 +9,7 @@ import {
   withinDays,
   type PaymentEmailFacts,
 } from './place-payment-email'
+import { emailAssetOrigin } from './magazine-email'
 import { PAYMENT_EVENTS } from './place-payment-notify'
 
 const BASE: PaymentEmailFacts = {
@@ -732,5 +733,21 @@ describe('the price label follows the term (Settings)', () => {
     expect(paymentEmail('E1', { ...BASE, locale: 'ar', termMonths: 6 }).text).toContain(
       'السعر لمدة 6 أشهر',
     )
+  })
+})
+
+describe('the logo loads from the live site', () => {
+  // A mail app cannot reach localhost or the password-protected staging site
+  // (2 December 2026: the logo showed broken in test emails).
+  it('points at vardenia.com whatever site sends the email', () => {
+    const mail = paymentEmail('E1', { ...BASE, origin: 'http://localhost:3000' })
+    expect(mail.html).toContain('src="https://vardenia.com/brand/tourism-magazine-wordmark.png"')
+    expect(mail.html).not.toContain('localhost:3000/brand')
+  })
+
+  it('can be pointed elsewhere, and ignores a broken value', () => {
+    expect(emailAssetOrigin('https://cdn.example.org/x')).toBe('https://cdn.example.org')
+    expect(emailAssetOrigin('not a url')).toBe('https://vardenia.com')
+    expect(emailAssetOrigin('')).toBe('https://vardenia.com')
   })
 })

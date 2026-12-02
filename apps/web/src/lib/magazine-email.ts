@@ -57,6 +57,24 @@ const sans = 'Arial,Helvetica,sans-serif'
 const table = 'width:100%;border-collapse:collapse;'
 const { paper, blueTint, rule } = colors.email
 
+/**
+ * Where an email's images load from (2 December 2026): the live site, whatever
+ * environment sends the email. A mail app downloads them itself, and it cannot
+ * reach localhost (a test from a computer) or staging (password protected), so
+ * those emails showed a broken logo. The files are the same everywhere.
+ * EMAIL_ASSET_ORIGIN overrides it (a different public host); links in the
+ * email still use the sending site's own address.
+ */
+export function emailAssetOrigin(
+  value: string | undefined = process.env.EMAIL_ASSET_ORIGIN,
+): string {
+  try {
+    return value?.trim() ? new URL(value.trim()).origin : 'https://vardenia.com'
+  } catch {
+    return 'https://vardenia.com'
+  }
+}
+
 export const magazineGreeting = (name: string, locale: MagazineEmailLocale) =>
   locale === 'ar' ? `${name}،` : `Dear ${oneLine(name) || 'applicant'},`
 
@@ -69,7 +87,7 @@ export function renderMagazineEmail(copy: MagazineEmailCopy): { html: string; te
   const dir = dirFor(locale as never)
   const align = dir === 'rtl' ? 'right' : 'left'
   const endAlign = dir === 'rtl' ? 'left' : 'right'
-  const logo = `${copy.origin}/brand/tourism-magazine-wordmark.png`
+  const logo = `${emailAssetOrigin()}/brand/tourism-magazine-wordmark.png`
   const logoAlt = locale === 'ar' ? 'مجلة فارديينيا السياحية' : 'Vardenia Tourism Magazine'
   const closing = CLOSING[locale] ?? 'The Vardenia team'
   const paragraph = (p: EmailParagraph) => {
