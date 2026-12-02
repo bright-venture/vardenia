@@ -90,6 +90,12 @@ export interface PaymentEmailFacts {
    * module for the rest's emails).
    */
   paysBy?: 'whish' | 'cash' | 'either' | null
+  /**
+   * How the downpayment actually came in (the method staff recorded on it):
+   * a refund goes back the same way. Empty before it is recorded; the owner's
+   * choice is used then.
+   */
+  refundBy?: 'whish' | 'cash' | null
   /** siteOrigin() */
   origin: string
   /** E6 team copy: the listing's id for the admin link. */
@@ -397,7 +403,7 @@ const fromYourPhone = (f: PaymentEmailFacts, locale: EmailLocale) =>
 
 /** Where a returned downpayment goes. `paidFrom`: the wording of the sentence it sits in. */
 const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' | 'you') =>
-  isCash(f)
+  (f.refundBy ? f.refundBy === 'cash' : isCash(f))
     ? locale === 'ar'
       ? 'نقدًا في مكتبنا'
       : 'in cash at our office'
@@ -451,6 +457,27 @@ const alreadyPaid = (f: PaymentEmailFacts, locale: EmailLocale): EmailParagraph 
           : 'Already paid? Thank you. If you paid from another number, tell us on WhatsApp which one, so we can find your payment.',
         waHref(f),
       )
+
+/**
+ * The other way to pay the downpayment (2 December 2026): the owner's choice
+ * comes first, but an owner who chose cash and cannot come, or chose Whish
+ * and prefers cash, may switch without asking. Nothing for the rest of the
+ * price, whose wording already offers both.
+ */
+const otherWay = (f: PaymentEmailFacts, locale: EmailLocale): EmailParagraph[] =>
+  f.paysBy === 'either'
+    ? []
+    : isCash(f)
+      ? [
+          locale === 'ar'
+            ? `لا تستطيع المجيء إلى المكتب؟ يمكنك أيضاً الدفع عبر Whish إلى الرقم ${leftToRight(f.whishNumber)}، واكتب مرجعك ${f.reference} في ملاحظة Whish.`
+            : `Can't come to the office? You can also pay by Whish to ${f.whishNumber}; write your reference ${f.reference} in the Whish note.`,
+        ]
+      : [
+          locale === 'ar'
+            ? `تفضّل الدفع نقداً؟ يمكنك أيضاً الدفع في مكتبنا، وأحضر مرجعك ${f.reference} معك.`
+            : `Prefer cash? You can also pay at our office; bring your reference ${f.reference} with you.`,
+        ]
 
 /** The rest of the price can be paid by Whish or in cash, whatever the downpayment was. */
 const forTheRest = (f: PaymentEmailFacts): PaymentEmailFacts => ({ ...f, paysBy: 'either' })
@@ -532,6 +559,7 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
     ],
     paragraphs: [
       instructions,
+      ...otherWay(f, locale),
       ...(cash
         ? [
             ar
@@ -595,6 +623,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
         `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the ${numberWord(f, 'en')} will be released.`,
+        ...otherWay(f, 'en'),
         alreadyPaid(f, 'en'),
       ],
       rows: [
@@ -816,6 +845,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
         magazineGreeting(f.ownerName, 'en'),
         `We have extended the deadline to pay ${what} for ${f.businessName}. The new date is ${due}.`,
         `Pay it ${payTo(g, 'en')} by ${due || 'the new deadline'}.${referenceNote(g, 'en')}`,
+        ...otherWay(g, 'en'),
         otherNumber(g, 'en'),
         'This date replaces the one in our earlier emails.',
       ],
@@ -863,6 +893,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
         `لم تصلنا بعد الدفعة الأولى وقدرها ${arabicAmount(f.downpaymentAmount, f.currency)} لـ ${f.businessName}. ادفعها ${payTo(f, 'ar')} بحلول ${due || 'الموعد المحدد'}، وإلا يُحرَّر ${numberWord(f, 'ar')}.`,
+        ...otherWay(f, 'ar'),
         alreadyPaid(f, 'ar'),
       ],
       rows: [
@@ -1076,6 +1107,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
         magazineGreeting(f.ownerName, 'ar'),
         `مدّدنا مهلة دفع ${what} لـ ${f.businessName}. الموعد الجديد هو ${due}.`,
         `ادفعه ${payTo(g, 'ar')} بحلول ${due || 'الموعد الجديد'}.${referenceNote(g, 'ar')}`,
+        ...otherWay(g, 'ar'),
         otherNumber(g, 'ar'),
         'هذا الموعد يحلّ محلّ الموعد المذكور في رسائلنا السابقة.',
       ],

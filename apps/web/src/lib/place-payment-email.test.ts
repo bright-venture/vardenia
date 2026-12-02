@@ -86,7 +86,7 @@ describe('every payment email', () => {
 describe('paying Vardenia in cash at the office', () => {
   const cash = (event: Parameters<typeof both>[0]) => both(event, { paysBy: 'cash' })
 
-  it('E1 asks for the downpayment in cash at the office, with no Whish', () => {
+  it('E1 asks for the downpayment in cash at the office first, Whish only as the fallback', () => {
     const { en, ar } = cash('E1')
     expect(en.html).toContain('>Dear Sami,</p>')
     expect(en.text).toContain('\nDear Sami,\n')
@@ -96,20 +96,51 @@ describe('paying Vardenia in cash at the office', () => {
     expect(en.text).toContain('Bring your reference VD-42 with you.')
     expect(en.text).toContain('we return your downpayment in cash at our office.')
     expect(en.text).toContain('Please let us know on WhatsApp when you plan to visit our office.')
-    expect(en.text).not.toMatch(/Whish/)
+    // Cash comes first; Whish is offered once, for an owner who cannot come.
+    expect(en.text.indexOf('Pay in cash at our office.')).toBeLessThan(en.text.indexOf('Whish'))
+    expect(en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
     expect(ar.text).toContain('نقدًا في مكتبنا')
-    expect(ar.text).not.toMatch(/Whish/)
+    expect(ar.text).toContain('لا تستطيع المجيء إلى المكتب؟')
   })
 
-  it('the reminders, the rest and the refund name cash too', () => {
-    // The downpayment's reminder and its refund follow the owner's choice.
-    for (const event of ['E1c', 'E5'] as const) {
-      const { en, ar } = cash(event)
-      expect(en.text, event).toContain('in cash at our office')
-      expect(en.text, event).not.toMatch(/Whish/)
-      expect(ar.text, event).toContain('نقدًا في مكتبنا')
-      expect(ar.text, event).not.toMatch(/Whish/)
-    }
+  it('E1 by Whish also offers cash at the office', () => {
+    const { en, ar } = both('E1')
+    expect(en.text).toContain(
+      'Prefer cash? You can also pay at our office; bring your reference VD-42 with you.',
+    )
+    expect(ar.text).toContain('تفضّل الدفع نقداً؟')
+  })
+
+  it('the reminder asks for cash first and offers Whish; the refund names cash', () => {
+    const reminder = cash('E1c')
+    expect(reminder.en.text).toContain('in cash at our office')
+    expect(reminder.en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
+    const refund = cash('E5')
+    expect(refund.en.text).toContain('in cash at our office')
+    expect(refund.en.text).not.toMatch(/Whish/)
+    expect(refund.ar.text).toContain('نقدًا في مكتبنا')
+  })
+
+  // One downpayment, one method: a refund goes back the way it came in,
+  // whatever the owner chose on the form (2 December 2026).
+  it('returns the downpayment the way it was recorded, not the way it was chosen', () => {
+    const cashChosenPaidByWhish = both('E5', { paysBy: 'cash', refundBy: 'whish' })
+    expect(cashChosenPaidByWhish.en.text).toContain('by Whish to the number you paid from')
+    expect(cashChosenPaidByWhish.en.text).not.toContain('in cash at our office')
+    const whishChosenPaidInCash = both('E11', {
+      paysBy: 'whish',
+      refundBy: 'cash',
+      received: 500,
+      refunded: 500,
+    })
+    expect(whishChosenPaidInCash.en.text).toContain(
+      'We have returned $500 for Cafe Cedar in cash at our office.',
+    )
+    expect(whishChosenPaidInCash.ar.text).toContain('نقدًا في مكتبنا')
   })
 
   it('offers the rest by Whish or in cash, whatever the downpayment was', () => {
@@ -220,7 +251,9 @@ describe('E9: deadline extended', () => {
       balanceDueAt: null,
     })
     expect(en.text).toContain('Pay it in cash at our office by 10 December 2026, 12:00 pm.')
-    expect(en.text).not.toMatch(/Whish/)
+    expect(en.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350; write your reference VD-42 in the Whish note.",
+    )
   })
 })
 
@@ -373,10 +406,13 @@ describe('the WhatsApp link', () => {
     }
   })
 
-  it('cash: the number row is the WhatsApp number, and no Whish number is shown', () => {
+  it('cash: the number row is the WhatsApp number; the Whish number only in the fallback line', () => {
     const mail = paymentEmail('E1', { ...BASE, paysBy: 'cash', whatsappNumber: '+96179338358' })
     expect(mail.html).toContain('+96179338358')
-    expect(mail.html).not.toContain('+96179300350')
+    expect(mail.text.split('+96179300350')).toHaveLength(2)
+    expect(mail.text).toContain(
+      "Can't come to the office? You can also pay by Whish to +96179300350",
+    )
   })
 
   it('falls back to the Whish number when no WhatsApp number is set', () => {

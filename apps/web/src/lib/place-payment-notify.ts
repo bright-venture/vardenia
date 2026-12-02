@@ -175,6 +175,13 @@ export type EmailResult =
   /** The send failed; the marker is left empty so it may be tried again. */
   | 'failed'
 
+/** How the recorded downpayment came in, for the refund emails; null before one is recorded. */
+export function refundMethod(entries: readonly PaymentEntry[]): 'whish' | 'cash' | null {
+  const down = entries.find((e) => e.voided !== true && e.type === 'downpayment')
+  if (!down?.method) return null
+  return down.method === 'whish' ? 'whish' : 'cash'
+}
+
 const ARABIC = /[؀-ۿ]/
 
 /** The form's language when known, else Arabic for an Arabic name, else English. */
@@ -293,6 +300,10 @@ export async function sendPaymentEmail(
         // WhatsApp links go to the site's WhatsApp number (the floating button's).
         whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? null,
         paysBy: payment.method === 'cash' ? ('cash' as const) : ('whish' as const),
+        // A refund goes back the way the downpayment came in (one payment,
+        // one method): Whish to the number it came from, cash or desk at the
+        // office. Empty until a downpayment is recorded.
+        refundBy: refundMethod(submission.payments ?? []),
         origin: siteOrigin(),
         businessId,
         now: now.toISOString(),

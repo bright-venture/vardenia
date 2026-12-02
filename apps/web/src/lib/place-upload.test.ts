@@ -99,9 +99,12 @@ describe('attachPlacePhoto', () => {
     const businessWrites = f.updates.filter((u) => u.collection === 'businesses')
     expect(businessWrites).toHaveLength(1)
     expect(Object.keys(businessWrites[0]!.data)).toEqual(['heroImage'])
+    // The stored history is written back as it was (none here): see
+    // hooks/recordSubmissionHistory, 2 December 2026.
     expect(business(f).submission).toEqual({
       status: 'incomplete',
       ownerEmail: 'nour@example.com',
+      history: [],
     })
   })
 

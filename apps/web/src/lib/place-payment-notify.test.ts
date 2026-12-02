@@ -16,6 +16,7 @@ import {
   PAYMENT_EVENTS,
   emailLocaleFor,
   notifyAfterChange,
+  refundMethod,
   resendPaymentEmail,
   sendPaymentEmail,
   type PaymentEvent,
@@ -644,5 +645,17 @@ describe('finish: the owner gets ONE email (E1), the team its alert', () => {
     // A replay of the finish sends nothing more.
     await finishPlaceSubmission({ payload: f.payload, token: TOKEN, acceptedTerms: true, now: NOW })
     expect(f.emails).toHaveLength(2)
+  })
+})
+
+describe('refundMethod: a refund goes back the way the downpayment came in', () => {
+  it('reads the recorded downpayment, not the form choice', () => {
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'whish' }])).toBe('whish')
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'cash' }])).toBe('cash')
+    expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'desk' }])).toBe('cash')
+    expect(
+      refundMethod([{ type: 'downpayment', amount: 500, method: 'whish', voided: true }]),
+    ).toBeNull()
+    expect(refundMethod([])).toBeNull()
   })
 })
