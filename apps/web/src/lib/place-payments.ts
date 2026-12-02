@@ -7,6 +7,7 @@ import {
   type EngineHistory,
   type HistoryStep,
 } from '../hooks/recordSubmissionHistory'
+import { PAGE_LAYOUT_LABELS, isPageLayout } from '@vardenia/core'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { notifyAfterChange, type PaymentEvent } from './place-payment-notify'
@@ -16,6 +17,7 @@ import {
   addHours,
   afterAccept,
   afterBalance,
+  afterPlaceChange,
   afterUndo,
   differsFromExpected,
   downpaymentFor,
@@ -47,8 +49,14 @@ import {
   type SubmissionView,
 } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
-import { isListingNumberTaken } from './place-submission'
-import { findPlaces, takenReleasedNumbers } from './magazine-places'
+import {
+  checkOnePlace,
+  isListingNumberTaken,
+  placeData,
+  type CheckedPlace,
+} from './place-submission'
+import type { PlaceChangeFact } from './place-payment-email'
+import { findPlaces, issueTitles, takenReleasedNumbers, type PlaceRow } from './magazine-places'
 import { reportError } from './report'
 
 /**
@@ -226,6 +234,8 @@ interface Plan {
   inTransaction?: () => Promise<void>
   history: { step: HistoryStep; note?: string }[]
   events?: PaymentEvent[]
+  /** What a places change did, for the owner's email (E12). */
+  placeChanges?: PlaceChangeFact[]
   /** Run after the commit, never throws into the action (the plain rejection email). */
   after?: () => Promise<void>
   /** Extra answer fields. */
@@ -367,6 +377,7 @@ async function runAction(
         listingNumber: done.listingNumber,
         now,
         ...(args.locale ? { locale: args.locale } : {}),
+        ...(done.decided.placeChanges ? { placeChanges: done.decided.placeChanges } : {}),
       })
     }
     if (done.decided.after) {
@@ -1113,10 +1124,13 @@ export async function removePlace(args: ActionArgs & { placeId?: unknown; reason
         'Removing this place would leave nothing to pay. Reject the form instead.',
       )
     }
-    if (received > newPrice) {
+    // No refunds (2 December 2026): once any money is in, the total can never
+    // go down, and removing a place always lowers it. Swapping it for another
+    // place of the same price or more is "Change places".
+    if (received > 0) {
       return refuse(
         'wrong-state',
-        `The owner already paid ${formatMoney(received / 100)}, more than the ${formatMoney(newPrice / 100)} left without this place. Reject the form and refund instead.`,
+        `The owner already paid ${formatMoney(received / 100)}, and removing a place would lower the total. Use "Change places" to swap it for one that costs the same or more.`,
       )
     }
     const what = `${target.page ?? 'Place'}${target.listingNumber !== null ? `, No. ${target.listingNumber}` : ''}`
@@ -1139,6 +1153,472 @@ export async function removePlace(args: ActionArgs & { placeId?: unknown; reason
         } as never)
       },
       answer: { removedPlace: placeId, price: newPrice / 100 },
+    }
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Change places (admin, 2 December 2026)
+// ---------------------------------------------------------------------------
+
+/** Where a place is wanted, as staff pick it (the form's own choices). */
+export interface PlaceWhere {
+  issue: number
+  governorate?: string
+  city?: string
+  layout: string
+  listingNumber: number
+}
+
+/**
+ * The form's places as staff want them, in order. Each entry keeps a place,
+ * moves one to another spot (its text and photo go with it) or adds one (a
+ * replacement is a place left out and another added). A place of the form that
+ * is in no entry is removed.
+ */
+export type PlaceEdit =
+  | { keep: number }
+  | { move: number; to: PlaceWhere }
+  | {
+      add: PlaceWhere
+      description?: string
+      writeDescription?: boolean
+      /** Copy the printed photo of this place of the form onto the new one. */
+      photoFrom?: number | null
+    }
+
+const MAX_PLACES = 20
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+const positiveInt = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v > 0
+
+function parseWhere(raw: unknown): PlaceWhere | Refusal {
+  const bad = refuse('bad-input', 'Choose the issue, region, layout and number of each new place.')
+  if (!isRecord(raw)) return bad
+  const { issue, governorate, city, layout, listingNumber } = raw
+  if (!positiveInt(issue) || !positiveInt(listingNumber) || !isPageLayout(layout)) return bad
+  if (governorate !== undefined && governorate !== null && typeof governorate !== 'string')
+    return bad
+  if (city !== undefined && city !== null && typeof city !== 'string') return bad
+  return {
+    issue,
+    layout,
+    listingNumber,
+    ...(typeof governorate === 'string' && governorate ? { governorate } : {}),
+    ...(typeof city === 'string' && city ? { city } : {}),
+  }
+}
+
+function parseEdits(raw: unknown): PlaceEdit[] | Refusal {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PLACES) {
+    return refuse('bad-input', 'The form needs at least one place.')
+  }
+  const out: PlaceEdit[] = []
+  for (const item of raw) {
+    if (!isRecord(item)) return refuse('bad-input', 'A place in the list is not understood.')
+    if ('keep' in item) {
+      if (!positiveInt(item.keep))
+        return refuse('bad-input', 'A place in the list is not understood.')
+      out.push({ keep: item.keep })
+    } else if ('move' in item) {
+      const to = parseWhere(item.to)
+      if (!positiveInt(item.move))
+        return refuse('bad-input', 'A place in the list is not understood.')
+      if (isRefusal(to)) return to
+      out.push({ move: item.move, to })
+    } else if ('add' in item) {
+      const add = parseWhere(item.add)
+      if (isRefusal(add)) return add
+      const description = item.description
+      if (description !== undefined && description !== null && typeof description !== 'string') {
+        return refuse('bad-input', 'The printed description is not text.')
+      }
+      if (typeof description === 'string' && description.length > 2000) {
+        return refuse('bad-input', 'The printed description is longer than 2000 characters.')
+      }
+      const photoFrom = item.photoFrom
+      if (photoFrom !== undefined && photoFrom !== null && !positiveInt(photoFrom)) {
+        return refuse('bad-input', 'Choose which place to copy the photo from.')
+      }
+      out.push({
+        add,
+        ...(typeof description === 'string' && description.trim()
+          ? { description: description.trim() }
+          : {}),
+        writeDescription: item.writeDescription === true,
+        photoFrom: typeof photoFrom === 'number' ? photoFrom : null,
+      })
+    } else {
+      return refuse('bad-input', 'A place in the list is not understood.')
+    }
+  }
+  return out
+}
+
+const sameSpot = (row: PlaceRow, to: PlaceWhere) =>
+  row.issue === to.issue && row.listingNumber === to.listingNumber && row.pageLayout === to.layout
+
+const emailPlace = (
+  row: {
+    issue: number | null
+    pageLayout: string | null
+    page: string | null
+    listingNumber: number | null
+  },
+  titles: Map<number, string>,
+) => ({
+  issue: row.issue !== null ? (titles.get(row.issue) ?? null) : null,
+  layout: isPageLayout(row.pageLayout) ? PAGE_LAYOUT_LABELS[row.pageLayout] : null,
+  page: row.page,
+  number: row.listingNumber,
+})
+
+const spotWords = (row: { page: string | null; listingNumber: number | null }) =>
+  `${row.page ?? 'Place'}${row.listingNumber !== null ? `, No. ${row.listingNumber}` : ''}`
+
+/**
+ * Change the magazine places of a form before it is published (staff, reason).
+ * The whole new list is sent and saved or refused as one: places moved, added,
+ * replaced or removed, in one transaction under the submission's lock. The new
+ * places are checked as the form checks them (available only, the layout's
+ * current price), the old ones are given back, and the prices and downpayment
+ * follow.
+ *
+ * No refunds: once any money was received the new total must be the same or
+ * higher (lib/place-payment-rules afterPlaceChange). A fully paid form whose
+ * total rises goes back to accepted, with a fresh deadline for the difference.
+ * The owner is emailed the new amount (E12) unless staff chose not to.
+ *
+ * `baseIds` are the places the screen started from: a form that changed since
+ * (another save, another staff member) is refused, never overwritten.
+ */
+export async function changePlaces(
+  args: ActionArgs & {
+    places?: unknown
+    baseIds?: unknown
+    reason?: unknown
+    sendEmail?: unknown
+  },
+) {
+  const denied = roleRefusal(args.actor, 'changePlaces')
+  if (denied) return denied
+  const reason = parseReason(args.reason)
+  if (isRefusal(reason)) return fail(reason)
+  const edits = parseEdits(args.places)
+  if (isRefusal(edits)) return fail(edits)
+  if (!Array.isArray(args.baseIds) || !args.baseIds.every(positiveInt)) {
+    return fail(
+      refuse('bad-input', 'Reload the page: it does not know which places it started from.'),
+    )
+  }
+  const baseIds = [...(args.baseIds as number[])].sort((a, b) => a - b)
+  const emailOwner = args.sendEmail !== false
+
+  return runAction({ ...args, action: 'changePlaces' }, async (ctx) => {
+    const rows = await findPlaces(ctx.payload, ctx.business.id, ctx.req)
+    if (rows.length === 0 || rows.some((row) => row.id === null || row.listingNumber === null)) {
+      return refuse(
+        'wrong-state',
+        'This listing holds its number on the listing itself (an older form), so its places cannot be changed here.',
+      )
+    }
+    const rowIds = rows.map((row) => row.id as number).sort((a, b) => a - b)
+    if (rowIds.length !== baseIds.length || rowIds.some((id, i) => id !== baseIds[i])) {
+      return refuse(
+        'changed',
+        "This form's places changed while you were editing. Reload the page and start again.",
+      )
+    }
+    const byId = new Map(rows.map((row) => [row.id as number, row]))
+    const rawRows = (await ctx.payload
+      .find({
+        collection: 'magazine-places',
+        where: { business: { equals: ctx.business.id } },
+        depth: 0,
+        limit: 0,
+        pagination: false,
+        overrideAccess: true,
+        req: ctx.req,
+      } as never)
+      .then((r) => r.docs as unknown as Record<string, unknown>[])) as Record<string, unknown>[]
+    const writeById = new Map(rawRows.map((raw) => [idOf(raw.id), raw.writeDescription === true]))
+
+    // Which row each entry refers to, and each only once.
+    const seen = new Set<number>()
+    const refer = (id: number): PlaceRow | Refusal => {
+      const row = byId.get(id)
+      if (!row) return refuse('not-found', 'One of the places is not a place of this form.')
+      if (seen.has(id)) return refuse('bad-input', 'A place is listed twice.')
+      seen.add(id)
+      return row
+    }
+
+    type Final =
+      | { kind: 'keep'; row: PlaceRow }
+      | { kind: 'move'; row: PlaceRow; to: PlaceWhere }
+      | { kind: 'add'; edit: Extract<PlaceEdit, { add: PlaceWhere }> }
+    const finals: Final[] = []
+    for (const edit of edits) {
+      if ('keep' in edit) {
+        const row = refer(edit.keep)
+        if (isRefusal(row)) return row
+        finals.push({ kind: 'keep', row })
+      } else if ('move' in edit) {
+        const row = refer(edit.move)
+        if (isRefusal(row)) return row
+        // A "move" to where it already is changes nothing.
+        finals.push(
+          sameSpot(row, edit.to) ? { kind: 'keep', row } : { kind: 'move', row, to: edit.to },
+        )
+      } else {
+        const photoFrom = edit.photoFrom
+        if (typeof photoFrom === 'number' && !byId.has(photoFrom)) {
+          return refuse('not-found', 'The place to copy the photo from is not on this form.')
+        }
+        finals.push({ kind: 'add', edit })
+      }
+    }
+    const removed = rows.filter((row) => !seen.has(row.id as number))
+
+    // The new spots: checked as the form checks them, one by one.
+    const settings = await getPlaceSettings(ctx.payload, ctx.req)
+    const wanted = finals.flatMap((entry) =>
+      entry.kind === 'move' ? [entry.to] : entry.kind === 'add' ? [entry.edit.add] : [],
+    )
+    const spots = new Set<string>()
+    for (const to of wanted) {
+      const key = `${to.issue}:${to.listingNumber}`
+      if (spots.has(key)) return refuse('bad-input', 'Two places are set to the same number.')
+      spots.add(key)
+      // Held by one of this form's own places that stays or leaves in this
+      // very save: give it back with a first save, then take it.
+      if (rows.some((row) => row.issue === to.issue && row.listingNumber === to.listingNumber)) {
+        return refuse(
+          'number-taken',
+          `No. ${to.listingNumber} is one of this form's own places. Save the other changes first, then choose it.`,
+        )
+      }
+    }
+    const checkedFor = new Map<PlaceWhere, CheckedPlace>()
+    for (const to of wanted) {
+      const verdict = await checkOnePlace(
+        ctx.payload,
+        {
+          issue: to.issue,
+          governorate: to.governorate ?? '',
+          ...(to.city ? { city: to.city } : {}),
+          layout: to.layout as never,
+          listingNumber: to.listingNumber,
+        },
+        settings.downpaymentPercent,
+      )
+      if (!verdict.ok) {
+        return refuse(
+          verdict.code === 'number-unavailable' ? 'number-taken' : 'bad-input',
+          verdict.code === 'number-unavailable'
+            ? `No. ${to.listingNumber} is no longer available. Choose another place.`
+            : verdict.message,
+        )
+      }
+      checkedFor.set(to, verdict.place)
+    }
+
+    const leaving = [
+      ...removed,
+      ...finals.flatMap((entry) => (entry.kind === 'move' ? [entry.row] : [])),
+    ]
+    const arriving = [...checkedFor.values()]
+    if (leaving.length === 0 && arriving.length === 0) {
+      const moved = finals.some((entry, i) => entry.kind === 'keep' && entry.row.position !== i + 1)
+      if (!moved) return refuse('bad-input', 'Nothing was changed.')
+    }
+
+    // Prices: the kept places keep the price they were sold at; the new ones
+    // cost what their layout costs now.
+    const oldTotal = toCents(ctx.view.price)
+    const leavingPrice = leaving.reduce((sum, row) => sum + toCents(row.price ?? 0), 0)
+    const arrivingPrice = arriving.reduce((sum, place) => sum + toCents(place.price), 0)
+    const newTotal = oldTotal - leavingPrice + arrivingPrice
+    const verdict = afterPlaceChange({
+      view: ctx.view,
+      entries: ctx.view.entries,
+      oldTotal: oldTotal / 100,
+      newTotal: newTotal / 100,
+    })
+    if (isRefusal(verdict)) return verdict
+
+    const oldDown = toCents(Number(ctx.business.submission?.payment?.downpaymentAmount ?? 0))
+    const leavingDown = leaving.reduce((sum, row) => sum + toCents(row.downpaymentAmount ?? 0), 0)
+    const arrivingDown = arriving.reduce((sum, place) => sum + toCents(place.downpaymentAmount), 0)
+    // The downpayment is worked out again only while it is still awaited; once
+    // it was received or waived it is a fact.
+    const newDown =
+      ctx.view.status === 'awaiting_downpayment'
+        ? Math.max(0, oldDown - leavingDown + arrivingDown)
+        : oldDown
+
+    const titles = await issueTitles(ctx.payload, rows, ctx.req)
+    for (const place of arriving)
+      titles.set(place.issue, place.issueTitle || `Issue ${place.issue}`)
+
+    // What the owner and the history are told.
+    const facts: PlaceChangeFact[] = []
+    const lines: string[] = []
+    for (const row of removed) {
+      facts.push({ kind: 'removed', place: emailPlace(row, titles) })
+      lines.push(`removed ${spotWords(row)}`)
+    }
+    const newRowFor = (to: PlaceWhere) => checkedFor.get(to) as CheckedPlace
+    for (const entry of finals) {
+      if (entry.kind === 'move') {
+        const place = newRowFor(entry.to)
+        facts.push({
+          kind: 'moved',
+          place: emailPlace({ ...place, pageLayout: place.layout }, titles),
+          from: emailPlace(entry.row, titles),
+        })
+        lines.push(`moved ${spotWords(entry.row)} to ${spotWords(place)}`)
+      } else if (entry.kind === 'add') {
+        const place = newRowFor(entry.edit.add)
+        facts.push({
+          kind: 'added',
+          place: emailPlace({ ...place, pageLayout: place.layout }, titles),
+        })
+        lines.push(`added ${spotWords(place)}`)
+      }
+    }
+
+    const status = verdict.status
+    const history: Plan['history'] = [
+      {
+        step: 'places_changed',
+        note: `Places ${lines.join('; ') || 'reordered'}. Total ${formatMoney(oldTotal / 100)} -> ${formatMoney(newTotal / 100)}. ${emailOwner ? 'Owner emailed.' : 'Owner not emailed.'} ${reason}`,
+      },
+    ]
+    let payment: Record<string, unknown> = { downpaymentAmount: newDown / 100 }
+    if (verdict.steppedBack) {
+      // Fully paid, and the new total is higher: back to accepted for the
+      // difference, with a fresh deadline so the job cannot close a form whose
+      // owner paid everything they owed.
+      const snap = ctx.business.submission?.payment?.balanceDeadlineDays
+      const days =
+        typeof snap === 'number' && Number.isInteger(snap) && snap > 0
+          ? snap
+          : settings.balanceDeadlineDays
+      const due = addDays(ctx.now, days).toISOString()
+      payment = { ...payment, balanceDueAt: due, balanceReminderSentAt: null }
+      history.push({
+        step: 'deadline_extended',
+        note: `The total went up, so the rest is due again: now ${dayLabel(due)}`,
+      })
+    }
+
+    // The listing's own location and the terms follow the first place.
+    const firstFinal = finals[0]!
+    const firstWhere =
+      firstFinal.kind === 'keep'
+        ? firstFinal.row
+        : firstFinal.kind === 'move'
+          ? newRowFor(firstFinal.to)
+          : newRowFor(firstFinal.edit.add)
+    const business = ctx.business as unknown as { governorate?: unknown; city?: unknown }
+    const firstCity = firstWhere.city ?? null
+    const locationChanged =
+      firstWhere.governorate !== (business.governorate ?? null) ||
+      firstCity !== ((business.city as string | null | undefined) ?? null)
+    const onlyPlace = finals.length === 1 ? finals[0]! : null
+    const onlyRow = onlyPlace
+      ? onlyPlace.kind === 'keep'
+        ? onlyPlace.row
+        : onlyPlace.kind === 'move'
+          ? { ...newRowFor(onlyPlace.to), pageLayout: newRowFor(onlyPlace.to).layout }
+          : { ...newRowFor(onlyPlace.edit.add), pageLayout: newRowFor(onlyPlace.edit.add).layout }
+      : null
+    const terms: Record<string, unknown> = { priceAtAcceptance: newTotal / 100 }
+    if (onlyRow) {
+      // One place left: its emails read the layout, issue and page from here.
+      if (isPageLayout(onlyRow.pageLayout)) terms.layout = PAGE_LAYOUT_LABELS[onlyRow.pageLayout]
+      const title = onlyRow.issue !== null ? titles.get(onlyRow.issue) : null
+      if (title) terms.issue = title
+      if (onlyRow.page) terms.page = onlyRow.page
+    }
+
+    return {
+      status,
+      stage: verdict.stage,
+      price: newTotal / 100,
+      payment,
+      submission: { terms },
+      ...(locationChanged
+        ? { business: { governorate: firstWhere.governorate, city: firstCity } }
+        : {}),
+      givesPlaces: true,
+      history,
+      ...(emailOwner ? { events: ['E12' as PaymentEvent], placeChanges: facts } : {}),
+      inTransaction: async () => {
+        const make = (data: Record<string, unknown>) =>
+          ctx.payload.create({
+            collection: 'magazine-places',
+            data,
+            depth: 0,
+            req: ctx.req,
+            overrideAccess: true,
+          } as never)
+        // Out first, in second: a number given back is free in the same write.
+        for (const row of leaving) {
+          await ctx.payload.delete({
+            collection: 'magazine-places',
+            id: row.id as number,
+            depth: 0,
+            overrideAccess: true,
+            req: ctx.req,
+          } as never)
+        }
+        for (const [index, entry] of finals.entries()) {
+          const position = index + 1
+          if (entry.kind === 'keep') {
+            if (entry.row.position !== position) {
+              await ctx.payload.update({
+                collection: 'magazine-places',
+                id: entry.row.id as number,
+                data: { position },
+                depth: 0,
+                overrideAccess: true,
+                req: ctx.req,
+              } as never)
+            }
+          } else if (entry.kind === 'move') {
+            // The layout of a place never changes, so a move is a new row that
+            // carries the old one's printed text and photo.
+            const place = newRowFor(entry.to)
+            await make({
+              ...placeData(place, ctx.business.id, position),
+              ...(entry.row.description ? { description: entry.row.description } : {}),
+              writeDescription: writeById.get(entry.row.id) === true,
+              ...(idOf(entry.row.photo) !== null ? { photo: idOf(entry.row.photo) } : {}),
+            })
+          } else {
+            const place = newRowFor(entry.edit.add)
+            const from = entry.edit.photoFrom
+            const photo = typeof from === 'number' ? idOf(byId.get(from)?.photo) : null
+            await make({
+              ...placeData(place, ctx.business.id, position),
+              ...(entry.edit.description ? { description: entry.edit.description } : {}),
+              writeDescription: entry.edit.writeDescription === true,
+              ...(photo !== null ? { photo } : {}),
+            })
+          }
+        }
+      },
+      answer: {
+        price: newTotal / 100,
+        removed: removed.length,
+        added: finals.filter((entry) => entry.kind === 'add').length,
+        moved: finals.filter((entry) => entry.kind === 'move').length,
+      },
     }
   })
 }

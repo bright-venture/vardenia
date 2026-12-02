@@ -35,6 +35,14 @@ export interface EmailPlace {
   number: number | null
 }
 
+/** One change staff made to a form's places, for the "places changed" email (E12). */
+export interface PlaceChangeFact {
+  kind: 'removed' | 'added' | 'moved'
+  place: EmailPlace
+  /** A move: where the place was. */
+  from?: EmailPlace
+}
+
 /** Whether the email is about a form of more than one place. */
 const manyPlaces = (f: PaymentEmailFacts) => (f.places?.length ?? 0) > 1
 
@@ -57,6 +65,10 @@ export interface PaymentEmailFacts {
    * (pageNumber is null) and "the reservation" is what is released.
    */
   places?: EmailPlace[] | null
+  /** E12: what staff changed, in the order they were listed. */
+  placeChanges?: PlaceChangeFact[]
+  /** E12: where the form stands now, which decides what the owner is asked to pay. */
+  formState?: 'awaiting_downpayment' | 'pending' | 'accepted' | 'paid'
   price: number
   downpaymentAmount: number
   /** Downpayment and rest received (undone lines not counted). */
@@ -493,6 +505,27 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
   }
 }
 
+/** "Issue · Layout · Page 62, position 3 · No. 12", one place of a change. */
+function placeParts(place: EmailPlace, locale: EmailLocale): string {
+  const ar = locale === 'ar'
+  return [
+    ...(place.issue ? [ar ? `العدد: ${place.issue}` : `Issue: ${place.issue}`] : []),
+    ...(place.layout ? [ar ? `التصميم: ${place.layout}` : `Layout: ${place.layout}`] : []),
+    ...(place.page ? [pageText(place.page, locale)] : []),
+    ...(place.number !== null ? [ar ? `رقم ${place.number}` : `No. ${place.number}`] : []),
+  ].join(' · ')
+}
+
+/** One line of what staff changed: removed, added or moved. */
+function changeLine(change: PlaceChangeFact, locale: EmailLocale): string {
+  const ar = locale === 'ar'
+  const there = placeParts(change.place, locale)
+  if (change.kind === 'removed') return `${ar ? 'تمت إزالة' : 'Removed'}: ${there}`
+  if (change.kind === 'added') return `${ar ? 'تمت إضافة' : 'Added'}: ${there}`
+  const from = change.from ? placeParts(change.from, locale) : ''
+  return ar ? `تم نقل ${from} إلى ${there}` : `Moved: ${from} → ${there}`
+}
+
 type Copy = (f: PaymentEmailFacts) => { subject: string } & Body
 
 const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
@@ -753,6 +786,56 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       ],
     }
   },
+  E12: (f) => {
+    const l = LABELS.en
+    const state = f.formState ?? 'pending'
+    const g = forTheRest(f)
+    const due =
+      state === 'awaiting_downpayment'
+        ? emailDueTime(f.downpaymentDueAt, 'en')
+        : emailDate(f.balanceDueAt, 'en')
+    const next =
+      state === 'awaiting_downpayment'
+        ? [
+            `Your downpayment is now ${amount(f.downpaymentAmount, f.currency)}. Pay it ${payTo(f, 'en')}${fromYourPhone(f, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(f, 'en')}`,
+            ...otherWay(f, 'en'),
+          ]
+        : state === 'accepted'
+          ? [
+              `Please pay the rest, ${amount(f.stillToPay, f.currency)}, ${payTo(g, 'en')}${fromYourPhone(g, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(g, 'en')}`,
+              ...otherWay(g, 'en'),
+            ]
+          : f.stillToPay > 0
+            ? [
+                `We are reviewing your submission. Once it is accepted, you pay the rest (${amount(f.stillToPay, f.currency)}) ${withinDays(f.balanceDeadlineDays, 'en')} of acceptance.`,
+              ]
+            : ['There is nothing more to pay: your places are fully paid.']
+    return {
+      subject: `Your magazine places were updated: ${oneLine(f.businessName)}`,
+      heading: 'Your magazine places were updated',
+      placement: layoutLine(f, 'en'),
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'en'),
+        `As we discussed, we updated your reservation for ${f.businessName}.`,
+        ...(f.placeChanges ?? []).map((change) => changeLine(change, 'en')),
+        ...next,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        [priceLabel(f, 'en'), amount(f.price, f.currency)],
+        ...(f.received > 0
+          ? ([[l.received, amount(f.received, f.currency)]] as [string, string][])
+          : []),
+        state === 'awaiting_downpayment'
+          ? [l.downpayment, amount(f.downpaymentAmount, f.currency)]
+          : state === 'accepted'
+            ? [l.payNow, amount(f.stillToPay, f.currency)]
+            : [l.stillToPay, amount(f.stillToPay, f.currency)],
+        [l.payBy, state === 'awaiting_downpayment' || state === 'accepted' ? due : ''],
+      ],
+    }
+  },
 }
 
 const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
@@ -1005,6 +1088,56 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       ],
     }
   },
+  E12: (f) => {
+    const l = LABELS.ar
+    const state = f.formState ?? 'pending'
+    const g = forTheRest(f)
+    const due =
+      state === 'awaiting_downpayment'
+        ? emailDueTime(f.downpaymentDueAt, 'ar')
+        : emailDate(f.balanceDueAt, 'ar')
+    const next =
+      state === 'awaiting_downpayment'
+        ? [
+            `الدفعة الأولى أصبحت ${arabicAmount(f.downpaymentAmount, f.currency)}. ادفعها ${payTo(f, 'ar')}${fromYourPhone(f, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(f, 'ar')}`,
+            ...otherWay(f, 'ar'),
+          ]
+        : state === 'accepted'
+          ? [
+              `يرجى دفع المبلغ المتبقي وقدره ${arabicAmount(f.stillToPay, f.currency)} ${payTo(g, 'ar')}${fromYourPhone(g, 'ar')}${due ? ` بحلول ${due}` : ''}.${referenceNote(g, 'ar')}`,
+              ...otherWay(g, 'ar'),
+            ]
+          : f.stillToPay > 0
+            ? [
+                `نراجع طلبك الآن. عند القبول تدفع المبلغ المتبقي (${leftToRight(amount(f.stillToPay, f.currency))}) ${withinDays(f.balanceDeadlineDays, 'ar')} من القبول.`,
+              ]
+            : ['لا يوجد أي مبلغ آخر للدفع: أماكنك مدفوعة بالكامل.']
+    return {
+      subject: `تم تحديث أماكنك في المجلة: ${oneLine(f.businessName)}`,
+      heading: 'تم تحديث أماكنك في المجلة',
+      placement: layoutLine(f, 'ar'),
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'ar'),
+        `حدّثنا حجزك لـ ${f.businessName} كما اتفقنا.`,
+        ...(f.placeChanges ?? []).map((change) => changeLine(change, 'ar')),
+        ...next,
+      ],
+      rows: [
+        [l.reference, f.reference],
+        ...pageRow(f, l),
+        [priceLabel(f, 'ar'), amount(f.price, f.currency)],
+        ...(f.received > 0
+          ? ([[l.received, amount(f.received, f.currency)]] as [string, string][])
+          : []),
+        state === 'awaiting_downpayment'
+          ? [l.downpayment, amount(f.downpaymentAmount, f.currency)]
+          : state === 'accepted'
+            ? [l.payNow, amount(f.stillToPay, f.currency)]
+            : [l.stillToPay, amount(f.stillToPay, f.currency)],
+        [l.payBy, state === 'awaiting_downpayment' || state === 'accepted' ? due : ''],
+      ],
+    }
+  },
 }
 
 type FollowupEvent = Exclude<PaymentEvent, 'E1'>
@@ -1018,6 +1151,7 @@ const AMOUNT_HIGHLIGHTS: Partial<Record<FollowupEvent, (keyof Labels)[]>> = {
   E5: ['toReturn'],
   E9: ['payNow', 'downpayment'],
   E10: ['received'],
+  E12: ['payNow', 'downpayment'],
   // Refund sent: the amount returned, like E5 shows the amount to return.
   E11: ['returned'],
 }
@@ -1040,7 +1174,13 @@ function paymentHighlights(
         ? facts.balanceDueAt
         : event === 'E9'
           ? facts.balanceDueAt || facts.downpaymentDueAt
-          : null
+          : event === 'E12'
+            ? facts.formState === 'awaiting_downpayment'
+              ? facts.downpaymentDueAt
+              : facts.formState === 'accepted'
+                ? facts.balanceDueAt
+                : null
+            : null
   const deadline = deadlineHighlight(dueAt, locale)
   return deadline ? [...highlights, deadline] : highlights
 }

@@ -780,7 +780,8 @@ export interface Business {
             | 'payment_undone'
             | 'deadline_extended'
             | 'email_resent'
-            | 'place_removed';
+            | 'place_removed'
+            | 'places_changed';
           at: string;
           by?: (number | null) | User;
           note?: string | null;

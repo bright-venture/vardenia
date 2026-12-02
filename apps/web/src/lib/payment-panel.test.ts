@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { downpaymentFor } from './place-payment-rules'
 import {
+  canChangePlaces,
   canRemovePlace,
   panelPlaces,
   placeLine,
@@ -599,6 +600,23 @@ describe('magazine places on the panel', () => {
     expect(placeLine({ id: 3, label: 'X · No. 4', releasedNumber: 4 })).toBe(
       'X · No. 4 · No. 4 given back',
     )
+  })
+
+  it('offers Change places to staff until the listing is published, for a form with places', () => {
+    const view = (d: never) => panelView(d)
+    for (const status of ['awaiting_downpayment', 'pending', 'accepted', 'paid']) {
+      const d = doc(status, two)
+      expect(canChangePlaces(view(d), staffUser, d), status).toBe(true)
+      expect(canChangePlaces(view(d), { roles: [] }, d), status).toBe(false)
+    }
+    for (const status of ['approved', 'rejected', 'lapsed', 'incomplete']) {
+      const d = doc(status, two)
+      expect(canChangePlaces(view(d), staffUser, d), status).toBe(false)
+    }
+    const one = doc('pending', [two[0]!])
+    expect(canChangePlaces(view(one), staffUser, one)).toBe(true)
+    const older = doc('pending', [])
+    expect(canChangePlaces(view(older), staffUser, older)).toBe(false)
   })
 
   it('offers Remove this place to staff before acceptance, only with another place left', () => {

@@ -219,6 +219,80 @@ describe('E10: fully paid', () => {
   })
 })
 
+describe('E12: places changed', () => {
+  const changes = [
+    {
+      kind: 'removed' as const,
+      place: { issue: 'Summer', layout: 'Half page', page: 'Page 2, position 1', number: 12 },
+    },
+    {
+      kind: 'moved' as const,
+      from: { issue: 'Summer', layout: 'Half page', page: 'Page 3, position 1', number: 20 },
+      place: { issue: 'Summer', layout: 'Half page', page: 'Page 4, position 2', number: 31 },
+    },
+    {
+      kind: 'added' as const,
+      place: { issue: 'Winter', layout: 'Full page', page: 'Page 9', number: 40 },
+    },
+  ]
+
+  it('lists what changed and asks for the new downpayment while it is awaited', () => {
+    const { en, ar } = both('E12', {
+      formState: 'awaiting_downpayment',
+      placeChanges: changes,
+      price: 1500,
+      downpaymentAmount: 750,
+      stillToPay: 1500,
+    })
+    expect(en.subject).toBe('Your magazine places were updated: Cafe Cedar')
+    expect(en.text).toContain(
+      'Removed: Issue: Summer · Layout: Half page · Page 2, position 1 · No. 12',
+    )
+    expect(en.text).toContain('Moved: Issue: Summer')
+    expect(en.text).toContain('→')
+    expect(en.text).toContain('Added: Issue: Winter · Layout: Full page · Page 9 · No. 40')
+    expect(en.text).toContain('Your downpayment is now $750.')
+    expect(en.text).toContain('in the Whish app (open Vardenia)')
+    expect(ar.text).toContain('تمت إزالة')
+    expect(ar.text).toContain('تمت إضافة')
+    expect(ar.text).toContain('تم نقل')
+    expect(ar.text).toContain('الدفعة الأولى أصبحت')
+  })
+
+  it('asks for the rest, by the deadline, once accepted (also after a paid form stepped back)', () => {
+    const { en } = both('E12', {
+      formState: 'accepted',
+      placeChanges: changes,
+      price: 1500,
+      received: 1000,
+      stillToPay: 500,
+    })
+    expect(en.text).toContain('Please pay the rest, $500,')
+    expect(en.text).toContain('by 24 December 2026')
+    expect(en.text).toContain('Received')
+  })
+
+  it('does not ask for money in review, and says nothing is left when fully paid', () => {
+    const review = both('E12', {
+      formState: 'pending',
+      placeChanges: changes,
+      price: 1500,
+      received: 500,
+      stillToPay: 1000,
+    })
+    expect(review.en.text).toContain('Once it is accepted, you pay the rest ($1000)')
+    expect(review.en.text).not.toContain('Please pay')
+    const paid = both('E12', {
+      formState: 'paid',
+      placeChanges: changes,
+      received: 1000,
+      stillToPay: 0,
+    })
+    expect(paid.en.text).toContain('There is nothing more to pay')
+    expect(paid.ar.text).toContain('لا يوجد أي مبلغ آخر للدفع')
+  })
+})
+
 describe('E1: submitted, pay the downpayment', () => {
   it('puts the amount and the Beirut deadline before the reservation details', () => {
     const { en, ar } = both('E1', { downpaymentDueAt: '2026-12-08T18:00:00.000Z' })

@@ -25,6 +25,7 @@ export const HISTORY_STEPS = [
   { label: 'Deadline extended', value: 'deadline_extended' },
   { label: 'Payment email resent', value: 'email_resent' },
   { label: 'Magazine place removed', value: 'place_removed' },
+  { label: 'Magazine places changed', value: 'places_changed' },
 ] as const
 
 export type HistoryStep = (typeof HISTORY_STEPS)[number]['value']

@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import {
   acceptSubmission,
+  changePlaces,
   extendDeadline,
   recordBalance,
   recordDownpayment,
@@ -115,6 +116,22 @@ export const paymentEndpoints: Endpoint[] = [
       placeId: body.placeId,
       reason: body.reason,
     }),
+  ),
+  // Move, add, replace or remove places before the listing is published, saved
+  // or refused as a whole (2 December 2026).
+  action(
+    '/change-places',
+    ['businessId', 'places', 'baseIds', 'reason', 'sendEmail'],
+    ({ payload, actor, body }) =>
+      changePlaces({
+        payload,
+        actor,
+        businessId: body.businessId,
+        places: body.places,
+        baseIds: body.baseIds,
+        reason: body.reason,
+        sendEmail: body.sendEmail,
+      }),
   ),
 ]
 

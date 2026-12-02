@@ -548,7 +548,7 @@ export function followUpData(input: PlaceSubmission, reference: string) {
 }
 
 /** One place as the form asks for it. */
-interface AskedPlace {
+export interface AskedPlace {
   issue: number
   governorate: string
   city?: string | undefined
@@ -594,7 +594,7 @@ export function placeData(place: CheckedPlace, businessId: number, position: num
   }
 }
 
-type PlaceVerdict =
+export type PlaceVerdict =
   | { ok: true; place: CheckedPlace }
   | {
       ok: false
@@ -687,6 +687,19 @@ async function checkPlace(
       writeDescription: Boolean(wanted.requestDescription),
     },
   }
+}
+
+/**
+ * One place checked exactly as the form checks it, for staff changing the
+ * places of a form (lib/place-payments changePlaces): the issue, block, layout
+ * and number as they are now, with the layout's current price.
+ */
+export async function checkOnePlace(
+  payload: Payload,
+  wanted: AskedPlace,
+  downpaymentPercent: number,
+): Promise<PlaceVerdict> {
+  return checkPlace(payload, wanted, new Map<number, IssueRead>(), downpaymentPercent)
 }
 
 type Refused = Extract<SubmissionOutcome, { ok: false }>

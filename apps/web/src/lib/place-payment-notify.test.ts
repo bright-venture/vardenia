@@ -140,6 +140,7 @@ const STATE: Record<PaymentEvent, () => Row> = {
       { stage: 'refunded' },
       [DOWN, { ...DOWN, id: 'r1', type: 'refund' }],
     ),
+  E12: () => business('awaiting_downpayment'),
 }
 
 /** The events sent once, each with its marker (E9 and E10 go out every time). */
@@ -176,11 +177,14 @@ describe('sendPaymentEmail', () => {
       'E9',
       'E10',
       'E11',
+      'E12',
     ])
     expect(new Set(ONCE.map((e) => EMAIL_MARKERS[e])).size).toBe(9)
     // Deadline extended has no marker: each extension gives a new date.
     expect(EMAIL_MARKERS.E9).toBeNull()
     expect(EMAIL_MARKERS.E10).toBeNull()
+    // Places changed: every save tells the owner the new amount.
+    expect(EMAIL_MARKERS.E12).toBeNull()
     // Accepted already fully paid shares E3's marker: one acceptance email, ever.
     expect(EMAIL_MARKERS.E3paid).toBe(EMAIL_MARKERS.E3)
   })

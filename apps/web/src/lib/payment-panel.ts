@@ -158,6 +158,25 @@ export function canRemovePlace(
   return panelPlaces(doc).filter((p) => typeof p.listingNumber === 'number').length > 1
 }
 
+/**
+ * Whether staff may change this form's places now (the engine's changePlaces):
+ * staff only, before the listing is published, while the downpayment is
+ * awaited, in review, accepted or fully paid, and only a form made with the
+ * Magazine Places form (every place is a row of its own).
+ */
+export function canChangePlaces(
+  view: SubmissionView,
+  user: PanelUser | null | undefined,
+  doc: PanelDoc,
+): boolean {
+  if (!isStaffRole(user) || view.published) return false
+  if (!['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(String(view.status))) {
+    return false
+  }
+  const places = panelPlaces(doc)
+  return places.length > 0 && places.every((p) => typeof p.listingNumber === 'number')
+}
+
 /** "Half page, Page 2, position 2", or null for a listing made before layouts. */
 export function layoutWords(doc: PanelDoc): string | null {
   if (!isPageLayout(doc.pageLayout)) return null

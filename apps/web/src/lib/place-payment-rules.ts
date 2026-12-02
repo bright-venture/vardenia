@@ -58,6 +58,7 @@ export type PaymentAction =
   | 'undoMoneyEntry'
   | 'extendDeadline'
   | 'removePlace'
+  | 'changePlaces'
 
 /**
  * Actions only an admin may take (spec item 12). The rest are for staff and
@@ -411,6 +412,13 @@ export function refusalFor(action: PaymentAction, view: SubmissionView): Refusal
             view,
             'A place can be removed only while the downpayment is awaited or the form is in review, before it is accepted.',
           )
+    case 'changePlaces':
+      return s === 'awaiting_downpayment' || s === 'pending' || s === 'accepted' || s === 'paid'
+        ? null
+        : wrong(
+            view,
+            'Places can be changed only before the listing is published, while the form is waiting for the downpayment, in review, accepted or fully paid.',
+          )
     case 'extendDeadline':
       return s === 'awaiting_downpayment' || s === 'lapsed' || s === 'accepted'
         ? null
@@ -543,3 +551,48 @@ export function afterUndo(
  */
 export const differsFromExpected = (amount: number, expected: number) =>
   toCents(amount) !== toCents(expected)
+
+// ---------------------------------------------------------------------------
+// Changing the places of a form (admin, 2 December 2026)
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a change of places is allowed, and where the form goes. There are no
+ * refunds here: once ANY money was received (not "the downpayment was paid":
+ * a waived downpayment received nothing) the new total must be the same or
+ * higher. Before any money, any change is fine as long as something is left to
+ * pay. A fully paid form whose total rises steps back to accepted, to pay the
+ * difference.
+ */
+export function afterPlaceChange(args: {
+  view: SubmissionView
+  entries: readonly PaymentEntry[]
+  oldTotal: number
+  newTotal: number
+}):
+  | {
+      status: 'awaiting_downpayment' | 'pending' | 'accepted' | 'paid'
+      stage: PaymentStage
+      steppedBack: boolean
+    }
+  | Refusal {
+  const { view, entries } = args
+  const oldCents = toCents(args.oldTotal)
+  const newCents = toCents(args.newTotal)
+  const received = toCents(summarise(entries, args.oldTotal).received)
+  if (newCents <= 0) {
+    return refuse('no-price', 'The new places would leave nothing to pay.')
+  }
+  if (received > 0 && newCents < oldCents) {
+    return refuse(
+      'wrong-state',
+      `Money was already received on this form, and nothing is refunded: the new total (${formatMoney(newCents / 100)}) must be the same as or higher than the current total (${formatMoney(oldCents / 100)}).`,
+    )
+  }
+  const status = view.status as 'awaiting_downpayment' | 'pending' | 'accepted' | 'paid'
+  if (status === 'paid' && newCents > received) {
+    const downStage: PaymentStage = hasLiveDownpayment(entries) ? 'downpayment_paid' : 'waived'
+    return { status: 'accepted', stage: downStage, steppedBack: true }
+  }
+  return { status, stage: view.stage, steppedBack: false }
+}

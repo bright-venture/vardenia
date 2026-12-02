@@ -7,7 +7,12 @@ import { ENGINE_HISTORY_KEY, type EngineHistory } from '../hooks/recordSubmissio
 import { siteOrigin } from './auth-email'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
-import { paymentEmail, unpaidTeamEmail, type EmailLocale } from './place-payment-email'
+import {
+  paymentEmail,
+  unpaidTeamEmail,
+  type EmailLocale,
+  type PlaceChangeFact,
+} from './place-payment-email'
 import { hasLiveDownpayment, summarise, type PaymentEntry } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
 import { findPlaces, issueTitles } from './magazine-places'
@@ -34,6 +39,8 @@ import { reportError } from './report'
  * - E9  deadline extended: the new date (owner; every time)
  * - E10 the rest received, fully paid: publishing comes next (owner; every time)
  * - E11 refund sent: the downpayment went back (owner; every time)
+ * - E12 places changed: what staff changed and the new amount to pay (owner;
+ *       every time, unless staff untick it)
  *
  * The wording is lib/place-payment-email. Each email goes out at most once:
  * under the submission's lock (the engine's), the business is read again, the
@@ -50,7 +57,20 @@ import { reportError } from './report'
  */
 
 export type PaymentEvent =
-  'E1' | 'E1c' | 'E2' | 'E3' | 'E3paid' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9' | 'E10' | 'E11'
+  | 'E1'
+  | 'E1c'
+  | 'E2'
+  | 'E3'
+  | 'E3paid'
+  | 'E4'
+  | 'E5'
+  | 'E6'
+  | 'E7'
+  | 'E8'
+  | 'E9'
+  | 'E10'
+  | 'E11'
+  | 'E12'
 
 export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E1',
@@ -66,6 +86,7 @@ export const PAYMENT_EVENTS: readonly PaymentEvent[] = [
   'E9',
   'E10',
   'E11',
+  'E12',
 ]
 
 /**
@@ -90,6 +111,8 @@ export const EMAIL_MARKERS: Record<PaymentEvent, string | null> = {
   E10: null,
   // Refund sent (1 December 2026): every time staff record one, like E10.
   E11: null,
+  // Places changed (2 December 2026): every save tells the owner the new amount.
+  E12: null,
 }
 
 export interface PaymentNotifyContext {
@@ -104,6 +127,8 @@ export interface PaymentNotifyContext {
    */
   listingNumber?: number | null
   now?: Date
+  /** E12: what staff changed (removed, added, moved), for the email's list. */
+  placeChanges?: PlaceChangeFact[]
 }
 
 export interface NotifyBusiness {
@@ -157,6 +182,8 @@ const FITS: Record<PaymentEvent, (b: NotifyBusiness) => boolean> = {
   E9: (b) => ['awaiting_downpayment', 'accepted'].includes(String(b.submission?.status)),
   E10: (b) => b.submission?.status === 'paid',
   E8: (b) => b.submission?.status === 'approved' && b._status === 'published',
+  E12: (b) =>
+    ['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(String(b.submission?.status)),
   E11: (b) =>
     b.submission?.status === 'rejected' &&
     b.submission?.rejectionKind === 'not_accepted' &&
@@ -301,6 +328,12 @@ export async function sendPaymentEmail(
         // one method): Whish to the number it came from, cash or desk at the
         // office. Empty until a downpayment is recorded.
         refundBy: refundMethod(submission.payments ?? []),
+        ...(ctx.placeChanges ? { placeChanges: ctx.placeChanges } : {}),
+        formState: ['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(
+          String(submission.status),
+        )
+          ? (submission.status as 'awaiting_downpayment' | 'pending' | 'accepted' | 'paid')
+          : undefined,
         origin: siteOrigin(),
         businessId,
         now: now.toISOString(),

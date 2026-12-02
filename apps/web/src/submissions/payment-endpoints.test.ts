@@ -57,6 +57,7 @@ describe('payment endpoints', () => {
     expect(paths.sort()).toEqual([
       '/accept-submission',
       '/balance-received',
+      '/change-places',
       '/downpayment-received',
       '/extend-deadline',
       '/refund-sent',
