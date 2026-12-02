@@ -184,7 +184,14 @@ export function MagazineViewer({
       aria-label={t('viewerLabel')}
       className="mx-auto w-full max-w-5xl"
     >
-      <h2 className="font-display text-ink-900 mb-3 text-xl">{data.issue.title}</h2>
+      <h2 className="font-display text-ink-900 mb-2 text-xl">{data.issue.title}</h2>
+      <p
+        data-not-final
+        role="note"
+        className="text-ink-700 border-ink-100 mb-3 rounded-md border px-3 py-2 text-sm"
+      >
+        {t('notFinal')}
+      </p>
       {regions.length > 1 ? (
         <nav
           aria-label={t('jumpRegion')}

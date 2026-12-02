@@ -1266,6 +1266,7 @@
         "payment": "شرائط اور ادائیگی"
       },
       "previewTitle": "صفحے کا پیش منظر",
+      "previewNote": "یہ صرف یہ دکھاتا ہے کہ میگزین میں آپ کی جگہ کہاں ہے۔ یہ حتمی ڈیزائن نہیں ہے: ہماری ٹیم پرنٹ سے پہلے آپ کا صفحہ ڈیزائن کرتی ہے۔",
       "coverAlt": "All Lebanon میگزین کا سرورق",
       "coverHint": "یہاں اپنی لسٹنگ دیکھنے کے لیے سائز اور دستیاب صفحہ چنیں۔"
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "یہ صرف یہ دکھاتا ہے کہ میگزین میں آپ کی جگہ کہاں ہے۔ یہ حتمی ڈیزائن نہیں ہے: ہماری ٹیم پرنٹ سے پہلے آپ کا صفحہ ڈیزائن کرتی ہے۔",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

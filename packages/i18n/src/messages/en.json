@@ -1266,6 +1266,7 @@
         "payment": "Terms & payment"
       },
       "previewTitle": "Page preview",
+      "previewNote": "This shows only where your place sits in the magazine. It is not the final design: our team designs your page before print.",
       "coverAlt": "All Lebanon magazine cover",
       "coverHint": "Choose a size and an available page to see your listing here."
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "This shows only where your place sits in the magazine. It is not the final design: our team designs your page before print.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

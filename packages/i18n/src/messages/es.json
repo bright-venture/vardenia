@@ -1266,6 +1266,7 @@
         "payment": "Condiciones y pago"
       },
       "previewTitle": "Vista previa de la página",
+      "previewNote": "Esto solo muestra dónde va tu lugar en la revista. No es el diseño final: nuestro equipo diseña tu página antes de imprimirla.",
       "coverAlt": "Portada de la revista All Lebanon",
       "coverHint": "Elija un tamaño y una página disponible para ver su anuncio aquí."
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "Esto solo muestra dónde va tu lugar en la revista. No es el diseño final: nuestro equipo diseña tu página antes de imprimirla.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

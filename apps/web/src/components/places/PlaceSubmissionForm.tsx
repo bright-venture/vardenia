@@ -1649,6 +1649,9 @@ export function PlaceSubmissionForm({
               <span>{(previewPlace?.issue ?? state.issue)?.title}</span>
             )}
           </div>
+          <p data-preview-note role="note">
+            {t('sales.previewNote')}
+          </p>
           {previewPlace ? (
             <IssuePagePreview
               issueId={previewPlace.issue.issueId}

@@ -1266,6 +1266,7 @@
         "payment": "শর্ত ও পেমেন্ট"
       },
       "previewTitle": "পাতার প্রিভিউ",
+      "previewNote": "এটি শুধু দেখায় ম্যাগাজিনে আপনার জায়গা কোথায়। এটি চূড়ান্ত ডিজাইন নয়: ছাপার আগে আমাদের দল আপনার পাতা ডিজাইন করে।",
       "coverAlt": "All Lebanon ম্যাগাজিনের প্রচ্ছদ",
       "coverHint": "এখানে আপনার তালিকা দেখতে একটি আকার ও খালি পাতা বেছে নিন।"
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "এটি শুধু দেখায় ম্যাগাজিনে আপনার জায়গা কোথায়। এটি চূড়ান্ত ডিজাইন নয়: ছাপার আগে আমাদের দল আপনার পাতা ডিজাইন করে।",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

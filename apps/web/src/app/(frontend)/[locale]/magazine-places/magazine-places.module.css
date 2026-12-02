@@ -184,6 +184,7 @@
 }
 .sales [data-preview-heading] { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-block-end: 14px; }
 .sales [data-preview-heading] h2 { font: 400 26px/1.12 var(--font-display); }
+.sales [data-preview-note] { margin-block: -6px 14px; padding: 8px 12px; border-radius: 8px; border: 1px solid theme('colors.ink.100'); font-size: 13px; line-height: 1.45; color: theme('colors.ink.700'); }
 .sales [data-preview-heading] span, .sales figcaption { font-size: 14px; color: theme('colors.ink.700'); }
 .sales [data-cover-sample] img { display: block; width: 100%; height: auto; }
 .sales [data-cover-sample] figcaption { margin-block-start: 12px; text-align: center; }
