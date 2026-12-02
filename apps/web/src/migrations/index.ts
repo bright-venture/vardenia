@@ -88,6 +88,7 @@ import * as migration_20261201_091143_magazine_places from './20261201_091143_ma
 import * as migration_20261201_100000_locales_parent_id_indexes from './20261201_100000_locales_parent_id_indexes'
 import * as migration_20261201_120000_magazine_places_write_description from './20261201_120000_magazine_places_write_description'
 import * as migration_20261201_140000_downpayment_deadline_hours from './20261201_140000_downpayment_deadline_hours'
+import * as migration_20261202_100000_downpayment_reminder_minutes from './20261202_100000_downpayment_reminder_minutes'
 
 export const migrations = [
   {
@@ -539,5 +540,10 @@ export const migrations = [
     up: migration_20261201_140000_downpayment_deadline_hours.up,
     down: migration_20261201_140000_downpayment_deadline_hours.down,
     name: '20261201_140000_downpayment_deadline_hours',
+  },
+  {
+    up: migration_20261202_100000_downpayment_reminder_minutes.up,
+    down: migration_20261202_100000_downpayment_reminder_minutes.down,
+    name: '20261202_100000_downpayment_reminder_minutes',
   },
 ]

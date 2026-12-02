@@ -112,7 +112,7 @@ describe('(b) downpayment reminder, E1c', () => {
 
   it('none when the setting is 0', async () => {
     world(awaiting())
-    f.settings.value = { magazinePlaces: { downpaymentReminderDay: 0 } }
+    f.settings.value = { magazinePlaces: { downpaymentReminderMinutes: 0 } }
     expect(await run(REMIND_DOWN)).toEqual(ZERO)
   })
 })

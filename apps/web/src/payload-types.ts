@@ -3203,9 +3203,9 @@ export interface Setting {
      */
     downpaymentDeadlineHours?: number | null;
     /**
-     * On which day after the form is sent the one downpayment reminder goes out. 0: no reminder. Only sent when that day comes before the deadline (none for a deadline of 24 hours or less).
+     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
      */
-    downpaymentReminderDay?: number | null;
+    downpaymentReminderMinutes?: number | null;
     /**
      * Days after the place is accepted to pay the rest. After that it is rejected for not paying.
      */
@@ -3252,7 +3252,7 @@ export interface SettingsSelect<T extends boolean = true> {
         termMonths?: T;
         downpaymentPercent?: T;
         downpaymentDeadlineHours?: T;
-        downpaymentReminderDay?: T;
+        downpaymentReminderMinutes?: T;
         balanceDeadlineDays?: T;
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;

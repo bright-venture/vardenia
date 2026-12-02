@@ -18,8 +18,8 @@ export interface PlaceSettings {
   downpaymentPercent: number
   /** Hours after the form is finished to pay the downpayment. */
   downpaymentDeadlineHours: number
-  /** Day (counted from the finish) of the one downpayment reminder; 0 = none. */
-  downpaymentReminderDay: number
+  /** Minutes after the finish of the one downpayment reminder; 0 = none. */
+  downpaymentReminderMinutes: number
   /** Days after acceptance to pay the rest. */
   balanceDeadlineDays: number
   /** How many days before the balance deadline the reminder goes; 0 = none. */
@@ -36,7 +36,7 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   termMonths: 12,
   downpaymentPercent: 50,
   downpaymentDeadlineHours: 168,
-  downpaymentReminderDay: 5,
+  downpaymentReminderMinutes: 7200,
   balanceDeadlineDays: 30,
   balanceReminderDaysBefore: 3,
   holdMinutes: 30,
@@ -55,10 +55,13 @@ const text = (value: unknown, fallback: string) =>
   typeof value === 'string' && value.trim() ? value.trim() : fallback
 
 /**
- * A reminder must come before its deadline: at most deadline - 1, 0 = none.
- * The downpayment deadline is in hours: a reminder on day N goes N x 24 hours
- * after the finish, so it needs N x 24 below the deadline (none at 24 or less).
+ * The downpayment reminder (minutes after the finish) must come before the
+ * deadline (in minutes): on or after it there is no reminder, 0.
  */
+const reminderWithin = (minutes: number, deadlineMinutes: number) =>
+  minutes < deadlineMinutes ? minutes : 0
+
+/** The balance reminder (days before its deadline): at most deadline - 1, 0 = none. */
 const reminderBefore = (value: number, deadlineDays: number) =>
   Math.max(0, Math.min(value, deadlineDays - 1))
 
@@ -87,9 +90,9 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
         ? g.downpaymentPercent
         : d.downpaymentPercent,
     downpaymentDeadlineHours,
-    downpaymentReminderDay: reminderBefore(
-      wholeDays(g.downpaymentReminderDay, d.downpaymentReminderDay),
-      Math.ceil(downpaymentDeadlineHours / 24),
+    downpaymentReminderMinutes: reminderWithin(
+      wholeDays(g.downpaymentReminderMinutes, d.downpaymentReminderMinutes),
+      downpaymentDeadlineHours * 60,
     ),
     balanceDeadlineDays,
     balanceReminderDaysBefore: reminderBefore(

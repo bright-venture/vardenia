@@ -2,7 +2,6 @@ import type { Payload } from 'payload'
 
 import { sendPaymentEmail, type EmailResult, type NotifyBusiness } from './place-payment-notify'
 import { lapseUnpaidDownpayment, rejectUnpaid, type PaymentOutcome } from './place-payments'
-import { addDays } from './place-payment-rules'
 import { getPlaceSettings, type PlaceSettings } from './place-settings'
 import { reportError } from './report'
 
@@ -13,8 +12,8 @@ import { reportError } from './report'
  *
  *  (a) lapses a submission still awaiting its downpayment once
  *      `downpaymentDueAt` has come (E7, number released);
- *  (b) reminds the owner of the downpayment once, `downpaymentReminderDay`
- *      days after the form was sent (E1c), while it is still awaited;
+ *  (b) reminds the owner of the downpayment once, `downpaymentReminderMinutes`
+ *      minutes after the form was sent (E1c), while it is still awaited;
  *  (c) reminds the owner of the rest once, `balanceReminderDaysBefore` days
  *      before `balanceDueAt` (E4), while the submission is accepted;
  *  (d) rejects an accepted submission whose `balanceDueAt` has come ("did
@@ -57,6 +56,7 @@ export interface PaymentJobsResult {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const HOUR_MS = 60 * 60 * 1000
+const MINUTE_MS = 60 * 1000
 
 /** How far back the E8 sweep looks, from the contract start (the publish day). */
 export const E8_SWEEP_DAYS = 7
@@ -78,11 +78,11 @@ const timeOf = (value: unknown): number | null => {
 
 /** When the one downpayment reminder (E1c) is due, or null for none. */
 export function downpaymentReminderAt(b: NotifyBusiness, settings: PlaceSettings): number | null {
-  if (settings.downpaymentReminderDay <= 0) return null
+  if (settings.downpaymentReminderMinutes <= 0) return null
   const due = timeOf(b.submission?.payment?.downpaymentDueAt)
   const sent = timeOf(b.submission?.submittedAt)
   const from = sent ?? (due === null ? null : due - settings.downpaymentDeadlineHours * HOUR_MS)
-  return from === null ? null : addDays(new Date(from), settings.downpaymentReminderDay).getTime()
+  return from === null ? null : from + settings.downpaymentReminderMinutes * MINUTE_MS
 }
 
 /** When the one reminder of the rest (E4) is due, or null for none. */

@@ -324,14 +324,18 @@ export const Settings: GlobalConfig = {
                   },
                 },
                 {
-                  name: 'downpaymentReminderDay',
-                  label: 'Downpayment reminder (day)',
+                  // Minutes, not days (2 December 2026): the deadline is in
+                  // hours, so the reminder must be able to be set in the same
+                  // range. 7200 = 5 days, 1440 = 1 day.
+                  name: 'downpaymentReminderMinutes',
+                  label: 'Downpayment reminder (minutes)',
                   type: 'number',
                   min: 0,
-                  defaultValue: 5,
+                  defaultValue: 7200,
                   admin: {
+                    step: 1,
                     description:
-                      'On which day after the form is sent the one downpayment reminder goes out. 0: no reminder. Only sent when that day comes before the deadline (none for a deadline of 24 hours or less).',
+                      'Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.',
                   },
                 },
                 {

@@ -262,7 +262,7 @@ describe('Magazine places settings fields', () => {
       termMonths: 12,
       downpaymentPercent: 50,
       downpaymentDeadlineHours: 168,
-      downpaymentReminderDay: 5,
+      downpaymentReminderMinutes: 7200,
       balanceDeadlineDays: 30,
       balanceReminderDaysBefore: 3,
       holdMinutes: 30,

@@ -35,7 +35,7 @@ describe('GET /place-submissions/terms', () => {
     termMonths: 12,
     downpaymentPercent: 50,
     downpaymentDeadlineHours: 168,
-    downpaymentReminderDay: 5,
+    downpaymentReminderMinutes: 7200,
     balanceDeadlineDays: 30,
     balanceReminderDaysBefore: 3,
     holdMinutes: 30,
@@ -65,7 +65,7 @@ describe('GET /place-submissions/terms', () => {
     })
     // The company number and the reminder days stay private.
     expect(JSON.stringify(body)).not.toContain('96179300350')
-    expect(body).not.toHaveProperty('downpaymentReminderDay')
+    expect(body).not.toHaveProperty('downpaymentReminderMinutes')
   })
 
   it('rounds the downpayment to the cent exactly as the engine does', async () => {
