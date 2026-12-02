@@ -39,6 +39,11 @@ export const colors = {
   external: {
     whatsapp: '#25d366',
   },
+  email: {
+    paper: '#ffffff',
+    blueTint: '#e8f1fa',
+    rule: '#d5dfea',
+  },
 } as const
 export const typography = {
   display: {

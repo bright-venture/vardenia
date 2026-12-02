@@ -52,6 +52,7 @@ describe('linkPartnerOnPublish', () => {
     const args = h.create.mock.calls[0]![0] as { data: { password: string } }
     expect(args).toMatchObject({
       collection: 'business-users',
+      context: { magazinePartnerInvitation: true },
       overrideAccess: true,
       req: h.req,
       data: {

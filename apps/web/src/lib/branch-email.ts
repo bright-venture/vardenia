@@ -1,5 +1,6 @@
 import { dirFor, type Locale } from '@vardenia/i18n'
-import { emailLayout, oneLine } from './place-submission-email'
+import { oneLine } from './email-content'
+import { emailLayout } from './place-submission-email'
 
 /**
  * The two messages sent after a partner adds a branch (Task 9): one to the

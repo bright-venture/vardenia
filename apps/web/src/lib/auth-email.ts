@@ -32,6 +32,7 @@
 
 import { emailPalette } from './email-palette'
 import { CONTACT } from './contact'
+import { renderMagazineEmail, renderSimpleEmail } from './magazine-email'
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -123,32 +124,15 @@ function render(copy: Copy, url: string): AuthEmailContent {
     'Vardenia',
   ].join('\n')
 
-  const safeUrl = escapeHtml(url)
-
-  const html = `<!doctype html>
-<html lang="en">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(copy.heading)}</h1>
-
-    <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(copy.en)}</p>
-
-    <p style="margin:0 0 20px;">
-      <a href="${safeUrl}" style="display:inline-block;padding:12px 20px;background:${emailPalette.buttonBg};color:${emailPalette.buttonText};font-size:15px;text-decoration:none;border-radius:6px;">${escapeHtml(copy.action)}</a>
-    </p>
-
-    <p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:${emailPalette.quiet};word-break:break-all;">${safeUrl}</p>
-
-    <p style="margin:0 0 24px;font-size:13px;color:${emailPalette.quiet};">${escapeHtml(copy.ignoreEn)}</p>
-
-    <div dir="rtl" lang="ar" style="border-top:1px solid ${emailPalette.edge};padding-top:24px;text-align:right;font-family:'Segoe UI',Tahoma,sans-serif;">
-      <p style="margin:0 0 20px;font-size:15px;line-height:1.8;color:${emailPalette.body};">${escapeHtml(copy.ar)}</p>
-      <p style="margin:0;font-size:13px;color:${emailPalette.quiet};">${escapeHtml(copy.ignoreAr)}</p>
-    </div>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, English then Arabic (2 December 2026). The
+  // address is written out too, for a mail app that hides the button.
+  const { html } = renderSimpleEmail({
+    locale: 'en',
+    heading: copy.heading,
+    paragraphs: [copy.en],
+    link: { href: url, label: copy.action },
+    after: [url, copy.ignoreEn, { text: copy.ar, dir: 'rtl' }, { text: copy.ignoreAr, dir: 'rtl' }],
+  })
 
   return { subject: copy.subject, html, text }
 }
@@ -252,6 +236,40 @@ export function partnerResetEmail(
   }
 }
 
+/** The bilingual setup invitation sent when a magazine listing creates a partner account. */
+export function magazinePartnerInvitationEmail(
+  token: string,
+  origin = siteOrigin(),
+): AuthEmailContent {
+  const copy = PARTNER_INVITE
+  const login = partnerLoginUrl(origin)
+  return {
+    subject: copy.subject,
+    ...renderMagazineEmail({
+      locale: 'en',
+      origin,
+      heading: copy.heading,
+      intro: [copy.en, { text: copy.ar, dir: 'rtl' }],
+      action: { href: partnerResetUrl(token, origin), label: `${copy.action} / تعيين كلمة المرور` },
+      followup: {
+        paragraphs: [
+          {
+            text: 'Sign in later at the partner sign-in page.',
+            link: { word: 'partner sign-in page', href: login },
+          },
+          {
+            text: 'للدخول لاحقًا، افتح صفحة تسجيل دخول الشركاء.',
+            dir: 'rtl',
+            link: { word: 'صفحة تسجيل دخول الشركاء', href: login },
+          },
+          copy.ignoreEn,
+          { text: copy.ignoreAr, dir: 'rtl' },
+        ],
+      },
+    }),
+  }
+}
+
 /**
  * Notices after a change to the account (21 November 2026, authentication
  * audit). Plain information, no button: the person only needs to know, and to
@@ -269,19 +287,12 @@ const contactEmail = (): string => CONTACT.email ?? 'contact@vardenia.com'
 
 function renderNotice(copy: NoticeCopy): AuthEmailContent {
   const text = [copy.heading, '', copy.en, '', '---', '', copy.ar, '', 'Vardenia'].join('\n')
-  const html = `<!doctype html>
-<html lang="en">
-<body style="margin:0;padding:24px;background:${emailPalette.page};font-family:Georgia,'Times New Roman',serif;color:${emailPalette.strong};">
-  <div style="max-width:520px;margin:0 auto;background:${emailPalette.card};border:1px solid ${emailPalette.edge};border-radius:8px;padding:32px;">
-    <p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${emailPalette.accent};">Vardenia</p>
-    <h1 style="margin:0 0 20px;font-size:22px;font-weight:normal;">${escapeHtml(copy.heading)}</h1>
-    <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:${emailPalette.body};">${escapeHtml(copy.en)}</p>
-    <div dir="rtl" lang="ar" style="border-top:1px solid ${emailPalette.edge};padding-top:24px;text-align:right;font-family:'Segoe UI',Tahoma,sans-serif;">
-      <p style="margin:0;font-size:15px;line-height:1.8;color:${emailPalette.body};">${escapeHtml(copy.ar)}</p>
-    </div>
-  </div>
-</body>
-</html>`
+  // The Tourism Magazine design, English then Arabic (2 December 2026).
+  const { html } = renderSimpleEmail({
+    locale: 'en',
+    heading: copy.heading,
+    paragraphs: [copy.en, { text: copy.ar, dir: 'rtl' }],
+  })
   return { subject: copy.subject, html, text }
 }
 

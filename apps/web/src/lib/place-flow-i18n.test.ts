@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LOCALES } from '@vardenia/i18n'
 import { getMessages } from '@vardenia/i18n/messages'
 import { createTranslator } from 'next-intl'
+import { downpaymentTime } from '../components/places/TermsStep'
 
 /**
  * The big-screen Magazine Places flow (steps 1 to 4): every locale has the same
@@ -130,6 +131,19 @@ describe('magazinePlaces flow messages', () => {
     expect(say('en', { ...hours, downpaymentHours: 1 })).toContain('within 1 hour')
     expect(say('ar', hours)).toContain('12 ساعة')
     expect(say('ar', { ...hours, downpaymentHours: 3 })).toContain('3 ساعات')
+    // The form's own conversion (TermsStep): the largest whole unit, never
+    // "0.042 days" (2 December 2026).
+    const real = (locale: 'en' | 'ar', hours: number) =>
+      say(locale, { ...VALUES, ...downpaymentTime(hours) } as typeof VALUES)
+    expect(real('en', 168)).toContain('within 7 days')
+    expect(real('en', 24)).toContain('within 1 day')
+    expect(real('en', 36)).toContain('within 36 hours')
+    expect(real('en', 1)).toContain('within 1 hour')
+    expect(real('en', 1)).not.toContain('0.04')
+    expect(real('en', 0.5)).toContain('within 30 minutes')
+    expect(real('en', 1 / 60)).toContain('within 1 minute')
+    expect(real('ar', 0.25)).toContain('15 دقيقة')
+    expect(real('ar', 2)).toContain('ساعتين')
     expect(say('en', { ...VALUES, balanceDays: 45 })).toContain('within 45 days of acceptance')
     expect(say('ar', VALUES)).toContain('7 أيام')
     expect(say('ar', VALUES)).toContain('شهر واحد')

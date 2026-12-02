@@ -1,4 +1,5 @@
 import type { CollectionAfterChangeHook } from 'payload'
+import { renderSimpleEmail } from '../lib/magazine-email'
 
 /**
  * Tell somebody the first time a new bug appears.
@@ -60,11 +61,10 @@ export const notifyNewError: CollectionAfterChangeHook = async ({ doc, operation
     const link = adminUrl(doc.id as string | number)
 
     /**
-     * Plain text, deliberately. This goes to whoever is on call, gets read on a
-     * phone, and its whole job is to say what broke and where to look. An HTML
-     * template would be a second thing to keep in step with the palette for no
-     * gain - and the body already contains a stack trace, which reads worse
-     * wrapped in markup.
+     * The plain text says what broke and where to look, for a phone. Since 2
+     * December 2026 the HTML part uses the shared Tourism Magazine layout like
+     * every other email (lib/magazine-email), so there is no second template
+     * to keep in step.
      */
     const body = [
       `A new ${level} appeared on Vardenia.`,
@@ -83,11 +83,28 @@ export const notifyNewError: CollectionAfterChangeHook = async ({ doc, operation
       .filter((line) => line !== null)
       .join('\n')
 
+    const { html } = renderSimpleEmail({
+      locale: 'en',
+      heading: `A new ${level} on Vardenia`,
+      paragraphs: [message || '(no message)'],
+      rows: [
+        ['Source', source],
+        ...(path ? ([['Path', path]] as [string, string][]) : []),
+        ['First seen', String(doc.firstSeen ?? 'just now')],
+      ],
+      ...(link ? { link: { href: link, label: 'Open it in the admin' } } : {}),
+      after: [
+        ...(link ? [] : ['Find it under Analytics > Error Events in the admin panel.']),
+        'You will not be mailed again about this one. Repeats increment a counter on the same record.',
+      ],
+      internal: true,
+    })
     await req.payload.sendEmail({
       to,
       // The source leads, because it is what tells you which part of the site
       // is affected before you have opened anything.
       subject: `[Vardenia] ${level}: ${source}`,
+      html,
       text: body,
     })
   } catch (error) {

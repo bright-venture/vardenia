@@ -1,5 +1,9 @@
 import type { CollectionAfterChangeHook } from 'payload'
-import { PARTNER_INVITE_MS, partnerResetEmail } from '../lib/auth-email'
+import {
+  magazinePartnerInvitationEmail,
+  PARTNER_INVITE_MS,
+  partnerResetEmail,
+} from '../lib/auth-email'
 import { reportError } from '../lib/report'
 
 /**
@@ -65,7 +69,10 @@ export const inviteBusinessUser: CollectionAfterChangeHook = async ({ doc, opera
       return doc
     }
 
-    const mail = partnerResetEmail(token, undefined, { invite: true })
+    const mail =
+      req.context?.magazinePartnerInvitation === true
+        ? magazinePartnerInvitationEmail(token)
+        : partnerResetEmail(token, undefined, { invite: true })
     await req.payload.sendEmail({
       to: email,
       subject: mail.subject,

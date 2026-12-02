@@ -6,12 +6,12 @@ const { inviteBusinessUser } = await import('./inviteBusinessUser')
 const { reportError } = await import('../lib/report')
 const { PARTNER_INVITE_DAYS, PARTNER_INVITE_MS } = await import('../lib/auth-email')
 
-const setup = (token: string | null, sendFails = false) => {
+const setup = (token: string | null, sendFails = false, context: Record<string, unknown> = {}) => {
   const forgotPassword = vi.fn(async () => token)
   const sendEmail = vi.fn(async () => {
     if (sendFails) throw new Error('provider down')
   })
-  const req = { payload: { forgotPassword, sendEmail }, context: {} }
+  const req = { payload: { forgotPassword, sendEmail }, context }
   const run = (operation = 'create', email = 'owner@example.com') =>
     inviteBusinessUser({ doc: { id: 7, email }, operation, req } as never)
   return { forgotPassword, sendEmail, req, run }
@@ -46,6 +46,18 @@ describe('the partner invitation', () => {
     expect(mail.to).toBe('owner@example.com')
     expect(mail.subject).toContain('Set your Vardenia password')
     expect(mail.html).toContain('tok123')
+    expect(mail.text).toContain(`works for ${PARTNER_INVITE_DAYS} days`)
+    // Every email carries the Tourism Magazine design (2 December 2026).
+    expect(mail.html).toContain('/brand/tourism-magazine-wordmark.png')
+  })
+
+  it('uses the bilingual magazine layout for accounts created at publication', async () => {
+    const { sendEmail, run } = setup('tok123', false, { magazinePartnerInvitation: true })
+    await run()
+    const mail = (sendEmail.mock.calls[0] as unknown as [Record<string, string>])[0]
+    expect(mail.html).toContain('/brand/tourism-magazine-wordmark.png')
+    expect(mail.html).toContain('dir="rtl"')
+    expect(mail.html).toContain('/partner/reset/tok123')
     expect(mail.text).toContain(`works for ${PARTNER_INVITE_DAYS} days`)
   })
 

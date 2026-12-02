@@ -28,15 +28,27 @@ import type { Quote } from './submit-client'
 const restOf = (terms: Terms) =>
   Math.max(0, Math.round(terms.price * 100) - Math.round(terms.downpaymentAmount * 100)) / 100
 
+/**
+ * The time to pay the downpayment in the largest whole unit: "7 days", "12
+ * hours", or "30 minutes" (never "0.042 days"). The setting is in hours.
+ */
+export function downpaymentTime(hours: number) {
+  const minutes = Math.max(1, Math.round(hours * 60))
+  const downpaymentUnit = minutes % 1440 === 0 ? 'days' : minutes % 60 === 0 ? 'hours' : 'minutes'
+  return {
+    downpaymentUnit,
+    downpaymentDays: minutes / 1440,
+    downpaymentHours: minutes / 60,
+    downpaymentMinutes: minutes,
+  }
+}
+
 /** The values the payment sentences interpolate, money already in the page language. */
 const paymentValues = (terms: Terms, locale: string) => ({
   percent: terms.downpaymentPercent,
   downpayment: formatMoney(terms.downpaymentAmount, terms.currency, locale),
   rest: formatMoney(restOf(terms), terms.currency, locale),
-  // Whole days read as days ("7 days"), anything else as hours ("12 hours").
-  downpaymentUnit: terms.downpaymentDeadlineHours % 24 === 0 ? 'days' : 'hours',
-  downpaymentDays: terms.downpaymentDeadlineHours / 24,
-  downpaymentHours: terms.downpaymentDeadlineHours,
+  ...downpaymentTime(terms.downpaymentDeadlineHours),
   balanceDays: terms.balanceDeadlineDays,
 })
 

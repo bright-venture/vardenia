@@ -129,6 +129,7 @@ export interface NotifyBusiness {
     terms?: {
       priceAtAcceptance?: number | null
       currency?: string | null
+      termMonths?: number | null
       layout?: string | null
       issue?: string | null
       page?: string | null
@@ -272,6 +273,8 @@ export async function sendPaymentEmail(
         refunded: money.refunded,
         stillToPay: money.stillToPay,
         currency: String(payment.currency ?? submission.terms?.currency ?? 'USD'),
+        // The term the owner agreed to (copied at finish), else the Settings'.
+        termMonths: num(submission.terms?.termMonths, settings.termMonths),
         downpaymentDueAt: dateOf(payment.downpaymentDueAt),
         balanceDueAt: dateOf(payment.balanceDueAt),
         // The days copied when the form was sent; the Settings for older rows.
