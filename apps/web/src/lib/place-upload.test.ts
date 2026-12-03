@@ -374,3 +374,26 @@ describe('placeSessionStatus', () => {
     expect(await status(world({ business: { submission: { status: 'pending' } } }))).toEqual(nf)
   })
 })
+
+// 2 December 2026: the session is opened at step 3, before any listing.
+describe('a photo sent before the listing exists', () => {
+  it('waits on the session (its own field and flag), with no listing written', async () => {
+    const f = world({ session: { business: null } })
+    const r = await upload(f, 'hero', jpeg())
+    expect(r).toEqual({ ok: true, slot: 'hero', logoReceived: false, heroReceived: true })
+    const media = f.creates.find((c) => c.collection === 'media')!
+    const stored = f.tables.media!.find((m) => m.alt === '')!.id
+    expect(media.data).toMatchObject({ alt: '', usageRights: 'supplied' })
+    expect(session(f)).toMatchObject({ hero: stored, heroReceived: true })
+    expect(f.updates.filter((u) => u.collection === 'businesses')).toHaveLength(0)
+  })
+
+  it('a replaced photo is deleted, the new one waits', async () => {
+    const f = world({ session: { business: null } })
+    await upload(f, 'logo', png())
+    const first = session(f).logo
+    await upload(f, 'logo', png())
+    expect(session(f).logo).not.toBe(first)
+    expect(f.tables.media!.some((m) => m.id === first)).toBe(false)
+  })
+})

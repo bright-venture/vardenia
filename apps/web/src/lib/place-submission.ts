@@ -31,7 +31,7 @@ import { slugify } from '../fields/slug'
 import { runInTransaction } from './branches'
 import { advisoryLock } from './partner-lock'
 import { downpaymentFor, fromCents, toCents } from './place-payment-rules'
-import { hardCapFrom } from './place-session'
+import { hardCapFrom, placeSessionLife, type SessionClock } from './place-session'
 import { uniqueViolation } from './db-errors'
 import { getPlaceSettings } from './place-settings'
 import { richText } from './rich-text'
@@ -89,6 +89,7 @@ export type SubmissionOutcome =
         | 'no-range'
         | 'kind-unavailable'
         | 'too-many-open'
+        | 'session-used'
         | 'error'
       message: string
       /**
@@ -547,7 +548,7 @@ export function followUpData(input: PlaceSubmission, reference: string) {
 }
 
 /** One place as the form asks for it. */
-interface AskedPlace {
+export interface AskedPlace {
   issue: number
   governorate: string
   city?: string | undefined
@@ -593,7 +594,7 @@ export function placeData(place: CheckedPlace, businessId: number, position: num
   }
 }
 
-type PlaceVerdict =
+export type PlaceVerdict =
   | { ok: true; place: CheckedPlace }
   | {
       ok: false
@@ -689,60 +690,186 @@ async function checkPlace(
 }
 
 /**
- * Starts a submission. The plain session token is in the result exactly once;
- * only its hash is stored. Never log or report the result.
+ * One place checked exactly as the form checks it, for staff changing the
+ * places of a form (lib/place-payments changePlaces): the issue, block, layout
+ * and number as they are now, with the layout's current price.
+ */
+export async function checkOnePlace(
+  payload: Payload,
+  wanted: AskedPlace,
+  downpaymentPercent: number,
+): Promise<PlaceVerdict> {
+  return checkPlace(payload, wanted, new Map<number, IssueRead>(), downpaymentPercent)
+}
+
+type Refused = Extract<SubmissionOutcome, { ok: false }>
+
+/** Every place of a form checked, and its total price, or why not. */
+interface CheckedForm {
+  ok: true
+  asked: AskedPlace[]
+  checked: CheckedPlace[]
+  price: number
+  downpaymentAmount: number
+  currency: string
+}
+
+/**
+ * The kind and every place of a form, checked against the issues as they are
+ * now, without writing anything: what step 3 asks before the photos (2
+ * December 2026: nothing is reserved there any more) and Submit asks again
+ * before it creates the listing.
+ */
+async function checkForm(payload: Payload, input: PlaceSubmission): Promise<CheckedForm | Refused> {
+  // The schema refuses a hidden kind too; the service does not rely on it.
+  if (!isSubmittableKind(input.kind)) {
+    return {
+      ok: false,
+      code: 'kind-unavailable',
+      message: 'That kind of place is not available yet.',
+    }
+  }
+
+  // The places asked for: the first in the top-level fields, the others in
+  // morePlaces (1 December 2026). Each is checked on its own exactly as one
+  // place always was, and all of them are reserved in one transaction.
+  const asked: AskedPlace[] = [
+    {
+      issue: input.issue,
+      governorate: input.governorate,
+      city: input.city,
+      layout: input.layout,
+      listingNumber: input.listingNumber,
+      description: input.description,
+      requestDescription: input.requestDescription,
+    },
+    ...(input.morePlaces ?? []),
+  ]
+  const settings = await getPlaceSettings(payload)
+  const issues = new Map<number, IssueRead>()
+  const checked: CheckedPlace[] = []
+  for (const [index, wanted] of asked.entries()) {
+    const verdict = await checkPlace(payload, wanted, issues, settings.downpaymentPercent)
+    if (!verdict.ok) return { ...verdict, place: index }
+    checked.push(verdict.place)
+  }
+  // The price snapshot: what each layout costs in its issue NOW, stored on
+  // each place and, added up, on the draft (submission.payment.price /
+  // downpaymentAmount). The finish step copies the total into the terms and
+  // payment records instead of reading Settings, so a later price change in
+  // the admin cannot change what this owner was shown.
+  return {
+    ok: true,
+    asked,
+    checked,
+    price: fromCents(checked.reduce((sum, p) => sum + toCents(p.price), 0)),
+    downpaymentAmount: fromCents(checked.reduce((sum, p) => sum + toCents(p.downpaymentAmount), 0)),
+    currency: settings.currency,
+  }
+}
+
+export type OpenOutcome =
+  | {
+      ok: true
+      sessionToken: string
+      expiresAt: string
+      price: number
+      downpaymentAmount: number
+      currency: string
+    }
+  | Refused
+
+/**
+ * Step 3 of the form, "Submit your request" (2 December 2026): checks every
+ * place (so a number taken meanwhile is said now, not after the photos) and
+ * opens the photo session, with NO listing and nothing reserved. The listing
+ * is created only by submitPlaceSubmission, on the last step. The plain token
+ * is in the result exactly once; only its hash is stored. Never log the result.
+ */
+export async function openPlaceSession(args: {
+  payload: Payload
+  input: PlaceSubmission
+  /**
+   * The session this browser already has (the owner came back from a Submit
+   * that was refused): kept, with its photos, while it is live and unused.
+   */
+  token?: unknown
+  now?: Date
+}): Promise<OpenOutcome> {
+  const { payload, input } = args
+  const now = args.now ?? new Date()
+  try {
+    const form = await checkForm(payload, input)
+    if (!form.ok) return form
+    if (typeof args.token === 'string' && args.token && args.token.length <= 200) {
+      const found = await payload.find({
+        collection: 'place-upload-sessions',
+        where: { tokenHash: { equals: hashSessionToken(args.token) } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const kept = found.docs[0] as unknown as
+        (SessionClock & { business?: unknown; expiresAt: string }) | undefined
+      const settings = await getPlaceSettings(payload)
+      if (kept && !kept.business && placeSessionLife(kept, settings.holdMinutes, now) === 'live') {
+        return {
+          ok: true,
+          sessionToken: args.token,
+          expiresAt: kept.expiresAt,
+          price: form.price,
+          downpaymentAmount: form.downpaymentAmount,
+          currency: form.currency,
+        }
+      }
+    }
+    const sessionToken = randomBytes(32).toString('base64url')
+    const expiresAt = hardCapFrom(now)
+    await payload.create({
+      collection: 'place-upload-sessions',
+      data: {
+        tokenHash: hashSessionToken(sessionToken),
+        expiresAt,
+        logoReceived: false,
+        heroReceived: false,
+      },
+      overrideAccess: true,
+    } as never)
+    return {
+      ok: true,
+      sessionToken,
+      expiresAt,
+      price: form.price,
+      downpaymentAmount: form.downpaymentAmount,
+      currency: form.currency,
+    }
+  } catch (error) {
+    await reportError(error, { source: 'place-submission.open' })
+    return { ok: false, code: 'error', message: COULD_NOT_SAVE }
+  }
+}
+
+/**
+ * Creates the draft listing and reserves its places. Since 2 December 2026
+ * only Submit (submitPlaceSubmission) calls it, with the session the photos
+ * were sent to: the listing is made with those photos and the session is
+ * linked to it. Without a session (older callers, tests) it opens one, as
+ * before. The plain token is in the result exactly once; never log the result.
  */
 export async function startPlaceSubmission(args: {
   payload: Payload
   input: PlaceSubmission
+  /** The photo session from step 3, with its two photos. */
+  session?: { id: number; logo: number; hero: number }
 }): Promise<SubmissionOutcome> {
-  const { payload, input } = args
+  const { payload, input, session } = args
 
   try {
-    // The schema refuses a hidden kind too; the service does not rely on it.
-    if (!isSubmittableKind(input.kind)) {
-      return {
-        ok: false,
-        code: 'kind-unavailable',
-        message: 'That kind of place is not available yet.',
-      }
-    }
-
-    // The places asked for: the first in the top-level fields, the others in
-    // morePlaces (1 December 2026). Each is checked on its own exactly as one
-    // place always was, and all of them are reserved in one transaction.
-    const asked: AskedPlace[] = [
-      {
-        issue: input.issue,
-        governorate: input.governorate,
-        city: input.city,
-        layout: input.layout,
-        listingNumber: input.listingNumber,
-        description: input.description,
-        requestDescription: input.requestDescription,
-      },
-      ...(input.morePlaces ?? []),
-    ]
-    const settings = await getPlaceSettings(payload)
-    const issues = new Map<number, IssueRead>()
-    const checked: CheckedPlace[] = []
-    for (const [index, wanted] of asked.entries()) {
-      const verdict = await checkPlace(payload, wanted, issues, settings.downpaymentPercent)
-      if (!verdict.ok) return { ...verdict, place: index }
-      checked.push(verdict.place)
-    }
+    const form = await checkForm(payload, input)
+    if (!form.ok) return form
+    const { asked, checked, price, downpaymentAmount } = form
     const writingRequests = asked.filter((place) => place.requestDescription)
     const first = checked[0]!
-
-    // The price snapshot: what each layout costs in its issue NOW, stored on
-    // each place and, added up, on the draft (submission.payment.price /
-    // downpaymentAmount). The finish step copies the total into the terms and
-    // payment records instead of reading Settings, so a later price change in
-    // the admin cannot change what this owner was shown.
-    const price = fromCents(checked.reduce((sum, p) => sum + toCents(p.price), 0))
-    const downpaymentAmount = fromCents(
-      checked.reduce((sum, p) => sum + toCents(p.downpaymentAmount), 0),
-    )
     const sessionToken = randomBytes(32).toString('base64url')
     // The absolute end of the session (see lib/place-session): what the browser
     // is shown as expiresAt. The idle time-out (holdMinutes) is separate and
@@ -770,6 +897,8 @@ export async function startPlaceSubmission(args: {
       address: input.address,
       payments: { cash: false, card: false, whish: false, omt: false },
       _status: 'draft',
+      // The photos sent at step 3 (2 December 2026), on the listing from the start.
+      ...(session ? { logo: session.logo, heroImage: session.hero } : {}),
       // Public contact: shown on the listing page. Only these three come from
       // the form; the owner adds the rest later in the partner area.
       contact: {
@@ -793,6 +922,22 @@ export async function startPlaceSubmission(args: {
     for (const [i, slug] of attempts.entries()) {
       try {
         const started = await runInTransaction(payload, async (req) => {
+          if (session) {
+            // The session's own lock (the photo upload takes it too), then a
+            // fresh read: a second Submit (a double click) waits here, finds
+            // the listing the first one made, and makes none.
+            await advisoryLock(req, `vardenia.place-session:${session.id}`)
+            const claimed = (await payload
+              .findByID({
+                collection: 'place-upload-sessions',
+                id: session.id,
+                depth: 0,
+                req,
+                overrideAccess: true,
+              })
+              .catch(() => null)) as { business?: unknown; closedAt?: unknown } | null
+            if (!claimed || claimed.business || claimed.closedAt) return 'used' as const
+          }
           // One lock per owner email, then count: exact, not just race-tolerant.
           await advisoryLock(req, `vardenia.place-start-email:${input.ownerEmail}`)
           const open = await payload.find({
@@ -880,20 +1025,35 @@ export async function startPlaceSubmission(args: {
             } as never)
           }
 
-          await payload.create({
-            collection: 'place-upload-sessions',
-            data: {
-              tokenHash: hashSessionToken(sessionToken),
-              business: id,
-              expiresAt,
-              logoReceived: false,
-              heroReceived: false,
-            },
-            req,
-            overrideAccess: true,
-          })
+          if (session) {
+            // The step 3 session becomes this listing's: finish reads it.
+            await payload.update({
+              collection: 'place-upload-sessions',
+              id: session.id,
+              data: { business: id },
+              depth: 0,
+              req,
+              overrideAccess: true,
+            })
+          } else {
+            await payload.create({
+              collection: 'place-upload-sessions',
+              data: {
+                tokenHash: hashSessionToken(sessionToken),
+                business: id,
+                expiresAt,
+                logoReceived: false,
+                heroReceived: false,
+              },
+              req,
+              overrideAccess: true,
+            })
+          }
           return { listingId: id, reference }
         })
+        if (started === 'used') {
+          return { ok: false, code: 'session-used', message: 'This form was already sent.' }
+        }
         if (!started) {
           return {
             ok: false,
@@ -911,7 +1071,7 @@ export async function startPlaceSubmission(args: {
           expiresAt,
           price,
           downpaymentAmount,
-          currency: settings.currency,
+          currency: form.currency,
         }
       } catch (error) {
         if (!isSlugTaken(error) || i === attempts.length - 1) throw error

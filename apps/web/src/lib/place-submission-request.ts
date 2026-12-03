@@ -82,6 +82,8 @@ const STATUS_FOR = {
   'no-range': 422,
   'kind-unavailable': 400,
   'too-many-open': 429,
+  // Submit pressed twice: the second answers from the first (finish replays).
+  'session-used': 409,
   error: 500,
 } as const
 

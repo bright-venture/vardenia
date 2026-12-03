@@ -10,6 +10,50 @@ vi.mock('./partner-lock', async () => ({
   placeSubmissionLockKey: (id: number | string) => `lock-${id}`,
 }))
 
+const PRICES: Record<string, number> = {
+  'full-page': 1000,
+  'half-page': 500,
+  'quarter-page': 250,
+}
+const checkState = { taken: new Set<number>() }
+vi.mock('./place-submission', async (importActual) => ({
+  ...(await importActual<typeof import('./place-submission')>()),
+  checkOnePlace: async (
+    _payload: unknown,
+    wanted: {
+      issue: number
+      governorate: string
+      city?: string
+      layout: string
+      listingNumber: number
+    },
+  ) => {
+    if (checkState.taken.has(wanted.listingNumber)) {
+      return { ok: false, code: 'number-unavailable', message: 'taken' }
+    }
+    if (!(wanted.layout in PRICES)) {
+      return { ok: false, code: 'layout-unavailable', message: 'That layout is not available.' }
+    }
+    const price = PRICES[wanted.layout]!
+    return {
+      ok: true,
+      place: {
+        issue: wanted.issue,
+        issueTitle: 'Winter',
+        governorate: wanted.governorate || 'beirut',
+        city: wanted.city ?? null,
+        layout: wanted.layout,
+        listingNumber: wanted.listingNumber,
+        page: `Page ${wanted.listingNumber}`,
+        price,
+        downpaymentAmount: price / 2,
+        description: null,
+        writeDescription: false,
+      },
+    }
+  },
+}))
+
 import { notifyAfterChange } from './place-payment-notify'
 import { reportError } from './report'
 import { bindFakeLog, fakePayload, type FakePayload } from './place-submission-fake'
@@ -23,6 +67,7 @@ import {
   recordRefundSent,
   rejectNotAccepted,
   rejectUnpaid,
+  changePlaces,
   removePlace,
   undoMoneyEntry,
   waiveDownpayment,
@@ -1381,7 +1426,16 @@ describe('magazine places', () => {
     expect(notifyAfterChange).not.toHaveBeenCalled()
   })
 
-  it('works in review too, keeping what was received against the new total', async () => {
+  it('works in review while nothing was received (the downpayment was waived)', async () => {
+    withPlaces(business('pending', { issue: null, listingNumber: null }, { stage: 'waived' }), [
+      place(1),
+      place(2),
+    ])
+    const r = await remove(1)
+    expect(r).toMatchObject({ ok: true, status: 'pending', received: 0, stillToPay: 500 })
+  })
+
+  it('refuses to remove a place once money was received: no refunds, use Change places', async () => {
     withPlaces(
       business('pending', { issue: null, listingNumber: null }, { stage: 'downpayment_paid' }, [
         DOWN,
@@ -1389,7 +1443,9 @@ describe('magazine places', () => {
       [place(1), place(2)],
     )
     const r = await remove(1)
-    expect(r).toMatchObject({ ok: true, status: 'pending', received: 500, stillToPay: 0 })
+    expect(r).toMatchObject({ ok: false, code: 'wrong-state' })
+    expect((r as { message: string }).message).toContain('Change places')
+    expect(f.tables['magazine-places']).toHaveLength(2)
   })
 
   it('refuses the last place, a place of another form, and a reason left out', async () => {
@@ -1469,5 +1525,261 @@ describe('magazine places', () => {
       message: 'Number 12 was taken by another business since. The owner must send a new form.',
     })
     expect(sub().status).toBe('lapsed')
+  })
+})
+
+/**
+ * Change places (2 December 2026): staff move, add, replace or remove places of
+ * a form before it is published. No refunds: once money came in, the total
+ * never goes down.
+ */
+describe('change places', () => {
+  const place = (id: number, over: Row = {}) => ({
+    id,
+    business: 7,
+    issue: 3,
+    governorate: 'beirut',
+    listingNumber: 10 + id,
+    pageLayout: 'half-page',
+    page: `Page ${id}`,
+    price: 500,
+    downpaymentAmount: 250,
+    position: id,
+    ...over,
+  })
+  const setup = (b: Row, places: Row[] = [place(1), place(2)]) => {
+    f = fakePayload({ businesses: [b] as never, 'magazine-places': places as never })
+    bindFakeLog(f)
+    checkState.taken = new Set()
+    return f
+  }
+  const at = (layout: string, listingNumber: number) => ({
+    issue: 3,
+    governorate: 'beirut',
+    layout,
+    listingNumber,
+  })
+  const change = (places: unknown, over: Row = {}) =>
+    changePlaces({
+      payload: f.payload,
+      actor: asStaff,
+      businessId: 7,
+      now: NOW,
+      reason: 'Asked by phone',
+      baseIds: [1, 2],
+      places,
+      ...over,
+    } as never)
+  const rowsNow = () => f.tables['magazine-places']!
+  const KEEP_BOTH = [{ keep: 1 }, { keep: 2 }]
+  const awaiting = () => business('awaiting_downpayment', { issue: null, listingNumber: null })
+  const received = (amount: number) => [{ ...DOWN, amount }]
+
+  it('before any payment a cheaper move is fine: the total and the downpayment follow', async () => {
+    setup(awaiting())
+    const r = await change([{ keep: 1 }, { move: 2, to: at('quarter-page', 40) }])
+    expect(r).toMatchObject({ ok: true, status: 'awaiting_downpayment', stillToPay: 750 })
+    expect(sub().payment).toMatchObject({ price: 750, downpaymentAmount: 375 })
+    expect(rowsNow().map((p) => p.listingNumber)).toEqual([11, 40])
+    expect(rowsNow().find((p) => p.listingNumber === 40)).toMatchObject({
+      pageLayout: 'quarter-page',
+      price: 250,
+      position: 2,
+      business: 7,
+    })
+    expect(sub().history?.at(-1)).toMatchObject({ step: 'places_changed', by: 2 })
+    expect(String(sub().history?.at(-1)?.note)).toContain('Owner emailed.')
+    expect(notifyAfterChange).toHaveBeenCalledWith(
+      'E12',
+      expect.objectContaining({
+        businessId: 7,
+        placeChanges: [expect.objectContaining({ kind: 'moved' })],
+      }),
+    )
+  })
+
+  it('a moved place carries its printed text and photo to its new spot', async () => {
+    setup(awaiting(), [place(1, { description: 'Best coffee', photo: 55 }), place(2)])
+    const r = await change([{ move: 1, to: at('half-page', 77) }, { keep: 2 }])
+    expect(r.ok).toBe(true)
+    const moved = rowsNow().find((p) => p.listingNumber === 77)
+    expect(moved).toMatchObject({ description: 'Best coffee', photo: 55, position: 1 })
+    expect(rowsNow().some((p) => p.id === 1)).toBe(false)
+  })
+
+  it('adds a place with its own text and a photo copied from another place', async () => {
+    setup(awaiting(), [place(1, { photo: 55 }), place(2)])
+    const r = await change([
+      ...KEEP_BOTH,
+      { add: at('full-page', 90), description: 'Our new shop', photoFrom: 1 },
+    ])
+    expect(r).toMatchObject({ ok: true, stillToPay: 2000 })
+    expect(sub().payment).toMatchObject({ price: 2000, downpaymentAmount: 1000 })
+    expect(rowsNow().find((p) => p.listingNumber === 90)).toMatchObject({
+      description: 'Our new shop',
+      photo: 55,
+      position: 3,
+    })
+  })
+
+  it('replaces a place (one out, one in) at the same price: nothing more to pay', async () => {
+    setup(business('pending', {}, { stage: 'downpayment_paid' }, received(500)), [
+      place(1),
+      place(2),
+    ])
+    const r = await change([{ keep: 1 }, { add: at('half-page', 60) }])
+    expect(r).toMatchObject({ ok: true, status: 'pending', received: 500, stillToPay: 500 })
+    expect(rowsNow().map((p) => p.listingNumber)).toEqual([11, 60])
+  })
+
+  it('refuses a lower total once money was received: nothing is refunded, nothing changes', async () => {
+    setup(business('pending', {}, { stage: 'downpayment_paid' }, received(500)))
+    const removed = await change([{ keep: 1 }])
+    expect(removed).toMatchObject({ ok: false, code: 'wrong-state' })
+    const cheaper = await change([{ keep: 1 }, { move: 2, to: at('quarter-page', 40) }])
+    expect(cheaper).toMatchObject({ ok: false, code: 'wrong-state' })
+    expect(rowsNow().map((p) => p.listingNumber)).toEqual([11, 12])
+    expect(sub().payment).toMatchObject({ price: 1000 })
+    expect(notifyAfterChange).not.toHaveBeenCalled()
+  })
+
+  it('a higher total after the downpayment keeps the downpayment as it was', async () => {
+    setup(business('pending', {}, { stage: 'downpayment_paid' }, received(500)))
+    const r = await change([...KEEP_BOTH, { add: at('quarter-page', 41) }])
+    expect(r).toMatchObject({ ok: true, status: 'pending', received: 500, stillToPay: 750 })
+    expect(sub().payment).toMatchObject({ price: 1250, downpaymentAmount: 500 })
+  })
+
+  it('a waived downpayment received nothing, so a cheaper change is still fine', async () => {
+    setup(business('pending', {}, { stage: 'waived' }))
+    const r = await change([{ keep: 1 }])
+    expect(r).toMatchObject({ ok: true, status: 'pending', stillToPay: 500 })
+  })
+
+  it('a fully paid form whose total rises goes back to accepted with a fresh deadline', async () => {
+    setup(
+      business(
+        'paid',
+        {},
+        {
+          stage: 'fully_paid',
+          received: 1000,
+          stillToPay: 0,
+          balanceDueAt: '2026-10-01T00:00:00.000Z',
+          balanceReminderSentAt: '2026-09-25T00:00:00.000Z',
+        },
+        received(1000),
+      ),
+    )
+    const r = await change([...KEEP_BOTH, { add: at('half-page', 61) }])
+    expect(r).toMatchObject({ ok: true, status: 'accepted', received: 1000, stillToPay: 500 })
+    expect(sub().payment).toMatchObject({
+      stage: 'downpayment_paid',
+      price: 1500,
+      balanceDueAt: '2026-12-24T12:00:00.000Z',
+      balanceReminderSentAt: null,
+    })
+    expect(sub().history?.some((h) => h.step === 'deadline_extended')).toBe(true)
+  })
+
+  it('a fully paid form stays paid when the total is the same', async () => {
+    setup(
+      business('paid', {}, { stage: 'fully_paid', received: 1000, stillToPay: 0 }, received(1000)),
+    )
+    const r = await change([{ keep: 1 }, { move: 2, to: at('half-page', 62) }])
+    expect(r).toMatchObject({ ok: true, status: 'paid', stillToPay: 0 })
+    expect(sub().payment).toMatchObject({ stage: 'fully_paid', price: 1000 })
+  })
+
+  it('refuses a fully paid form that would end up cheaper', async () => {
+    setup(
+      business('paid', {}, { stage: 'fully_paid', received: 1000, stillToPay: 0 }, received(1000)),
+    )
+    expect(await change([{ keep: 1 }, { move: 2, to: at('quarter-page', 40) }])).toMatchObject({
+      ok: false,
+      code: 'wrong-state',
+    })
+  })
+
+  it('refuses a place that is taken, rolling everything back', async () => {
+    setup(awaiting())
+    checkState.taken = new Set([40])
+    const r = await change([{ keep: 1 }, { move: 2, to: at('quarter-page', 40) }])
+    expect(r).toMatchObject({ ok: false, code: 'number-taken' })
+    expect(rowsNow().map((p) => p.id)).toEqual([1, 2])
+    expect(sub().payment).toMatchObject({ price: 1000 })
+  })
+
+  it("refuses a number that is one of the form's own places", async () => {
+    setup(awaiting())
+    const r = await change([{ keep: 1 }, { add: at('half-page', 11) }])
+    expect(r).toMatchObject({ ok: false, code: 'number-taken' })
+  })
+
+  it('refuses a list made from an older view of the form', async () => {
+    setup(awaiting(), [place(1), place(2), place(3)])
+    const r = await change(KEEP_BOTH)
+    expect(r).toMatchObject({ ok: false, code: 'changed' })
+    expect(rowsNow()).toHaveLength(3)
+  })
+
+  it('refuses an empty list, a place of another form, a missing reason and nothing changed', async () => {
+    setup(awaiting())
+    expect(await change([])).toMatchObject({ ok: false, code: 'bad-input' })
+    expect(await change([{ keep: 1 }, { keep: 99 }])).toMatchObject({
+      ok: false,
+      code: 'not-found',
+    })
+    expect(await change(KEEP_BOTH, { reason: '' })).toMatchObject({ ok: false, code: 'bad-input' })
+    expect(await change(KEEP_BOTH)).toMatchObject({ ok: false, code: 'bad-input' })
+    expect(await change([{ keep: 1 }, { keep: 1 }])).toMatchObject({ ok: false })
+  })
+
+  it('does not email the owner when staff untick it, and the history says so', async () => {
+    setup(awaiting())
+    const r = await change([{ keep: 1 }, { move: 2, to: at('half-page', 62) }], {
+      sendEmail: false,
+    })
+    expect(r.ok).toBe(true)
+    expect(notifyAfterChange).not.toHaveBeenCalled()
+    expect(String(sub().history?.at(-1)?.note)).toContain('Owner not emailed.')
+  })
+
+  it('writes the one place left into the terms, so later emails name it', async () => {
+    setup(awaiting())
+    const r = await change([{ add: at('full-page', 90) }])
+    expect(r.ok).toBe(true)
+    expect(sub().terms).toMatchObject({
+      layout: 'Full page',
+      issue: 'Winter',
+      page: 'Page 90',
+      priceAtAcceptance: 1000,
+    })
+  })
+
+  it.each(['approved', 'rejected', 'lapsed', 'incomplete'])(
+    'refuses a form that is %s',
+    async (status) => {
+      setup(business(status))
+      expect(await change(KEEP_BOTH)).toMatchObject({ ok: false, code: 'wrong-state' })
+    },
+  )
+
+  it('refuses a published listing and anyone but staff', async () => {
+    setup(business('accepted', { _status: 'published' }))
+    expect(await change(KEEP_BOTH)).toMatchObject({ ok: false, code: 'published' })
+    setup(awaiting())
+    expect(await change(KEEP_BOTH, { actor: { user: partner } })).toMatchObject({
+      ok: false,
+      code: 'not-staff',
+    })
+  })
+
+  it('refuses an older listing that holds its number on the listing itself', async () => {
+    setup(business('awaiting_downpayment'), [])
+    expect(await change([{ add: at('half-page', 60) }], { baseIds: [] })).toMatchObject({
+      ok: false,
+      code: 'wrong-state',
+    })
   })
 })

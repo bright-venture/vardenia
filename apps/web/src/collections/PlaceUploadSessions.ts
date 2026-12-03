@@ -10,6 +10,11 @@ import type { CollectionConfig } from 'payload'
  * Closed to everyone, staff included, like rate-limits: the services in lib
  * read and write it with `overrideAccess` (the Local API), and there is no
  * public or admin API for it. Hidden from the admin navigation.
+ *
+ * Since 2 December 2026 a session is opened before any listing exists: the
+ * photos wait on it (`logo`, `hero`), and the listing is created, with them,
+ * only when the owner presses Submit on the last step (lib/place-submission
+ * submitPlaceSubmission). A session made before then still points at its draft.
  */
 export const PlaceUploadSessions: CollectionConfig = {
   slug: 'place-upload-sessions',
@@ -24,12 +29,16 @@ export const PlaceUploadSessions: CollectionConfig = {
   fields: [
     { name: 'tokenHash', type: 'text', required: true, unique: true, index: true },
     {
+      // Empty until Submit creates the listing; then the listing these photos
+      // and this form became.
       name: 'business',
       type: 'relationship',
       relationTo: 'businesses',
-      required: true,
       index: true,
     },
+    // The photos sent before the listing exists, moved onto it at Submit.
+    { name: 'logo', type: 'relationship', relationTo: 'media' },
+    { name: 'hero', type: 'relationship', relationTo: 'media' },
     { name: 'expiresAt', type: 'date', required: true, index: true },
     { name: 'logoReceived', type: 'checkbox', defaultValue: false },
     { name: 'heroReceived', type: 'checkbox', defaultValue: false },

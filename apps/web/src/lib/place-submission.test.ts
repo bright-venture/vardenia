@@ -39,6 +39,7 @@ import {
   listNumbersFor,
   openIssues,
   MAX_OPEN_STARTS_PER_EMAIL,
+  openPlaceSession,
   startPlaceSubmission,
 } from './place-submission'
 
@@ -1283,5 +1284,47 @@ describe('startPlaceSubmission: more places', () => {
     )
     const out = await startPlaceSubmission({ payload: s, input: input() })
     expect(out).toMatchObject({ ok: false, code: 'number-unavailable', place: 0 })
+  })
+})
+
+// 2 December 2026: step 3 checks and opens the photo session; the listing is
+// made only at Submit, with the session's photos.
+describe('openPlaceSession (step 3): nothing is saved but the photo session', () => {
+  it('checks the places and opens a session with no listing and nothing reserved', async () => {
+    const s = stub()
+    const out = await openPlaceSession({ payload: s, input: input() })
+    expect(out).toMatchObject({ ok: true, price: 500, currency: 'USD' })
+    expect(created(s, 'businesses')).toHaveLength(0)
+    expect(created(s, 'magazine-places')).toHaveLength(0)
+    const sessions = created(s, 'place-upload-sessions')
+    expect(sessions).toHaveLength(1)
+    expect(sessions[0]!.data).not.toHaveProperty('business')
+  })
+
+  it('refuses a taken number as before, opening nothing', async () => {
+    const s = stub({ held: [12] })
+    const out = await openPlaceSession({ payload: s, input: input({ listingNumber: 12 }) })
+    expect(out).toMatchObject({ ok: false, code: 'number-unavailable', place: 0 })
+    expect(s.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('startPlaceSubmission with the step 3 session', () => {
+  it('makes the listing with the session photos and links the session, opening no other', async () => {
+    const s = stub()
+    const out = await startPlaceSubmission({
+      payload: s,
+      input: input(),
+      session: { id: 77, logo: 900, hero: 901 },
+    })
+    expect(out).toMatchObject({ ok: true })
+    const listing = created(s, 'businesses')[0]!.data
+    expect(listing).toMatchObject({ logo: 900, heroImage: 901 })
+    expect(created(s, 'magazine-places')).toHaveLength(1)
+    expect(created(s, 'place-upload-sessions')).toHaveLength(0)
+    const link = s.update.mock.calls
+      .map((c) => c[0] as { collection: string; id?: unknown; data: unknown })
+      .find((a) => a.collection === 'place-upload-sessions')
+    expect(link).toMatchObject({ id: 77, data: { business: 555 } })
   })
 })

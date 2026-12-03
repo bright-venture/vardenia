@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 
 import { runInTransaction } from './branches'
-import { placeSessionLife, type SessionClock } from './place-session'
+import { placeSessionLife, placeSessionLockKey, type SessionClock } from './place-session'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { getPlaceSettings } from './place-settings'
 import { mediaIdsOf } from './place-upload'
@@ -93,8 +93,55 @@ export async function abandonIncomplete(args: {
   for (const session of open.docs as unknown as Array<{ id: number; business: unknown }>) {
     const businessId = idOf(session.business)
     try {
-      if (businessId === null) throw new Error('session has no business')
       const closedAt = now.toISOString()
+
+      // A form given up before Submit (2 December 2026): no listing was ever
+      // made, only its photos wait on the session. Close it and delete them.
+      if (businessId === null) {
+        const photos = await runInTransaction(payload, async (req) => {
+          await advisoryLock(req, placeSessionLockKey(session.id, null))
+          const fresh = (await payload
+            .findByID({
+              collection: 'place-upload-sessions',
+              id: session.id,
+              depth: 0,
+              req,
+              overrideAccess: true,
+            })
+            .catch(() => null)) as unknown as (SessionClock & { business?: unknown }) | null
+          if (!fresh || idOf(fresh.business) !== null) return null
+          const life = placeSessionLife(fresh, settings.holdMinutes, now)
+          if (life === 'closed' || life === 'live') return null
+          await payload.update({
+            collection: 'place-upload-sessions',
+            id: session.id,
+            data: { closedAt, logo: null, hero: null } as never,
+            depth: 0,
+            req,
+            overrideAccess: true,
+          })
+          return mediaIdsOf((fresh as { mediaIds?: unknown }).mediaIds)
+        })
+        if (photos === null) {
+          result.skipped++
+          continue
+        }
+        result.abandoned++
+        for (const id of photos) {
+          try {
+            await payload.delete({ collection: 'media', id, depth: 0, overrideAccess: true })
+            result.mediaDeleted++
+          } catch (error) {
+            result.mediaFailed++
+            await reportError(error, {
+              source: 'place-abandon.media',
+              level: 'warning',
+              extra: { sessionId: session.id, mediaId: id },
+            })
+          }
+        }
+        continue
+      }
 
       // Everything is decided under the submission's lock (finish takes the
       // same one) from a fresh read, so a finish that landed since the list

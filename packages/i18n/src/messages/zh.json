@@ -1266,6 +1266,7 @@
         "payment": "条款与付款"
       },
       "previewTitle": "页面预览",
+      "previewNote": "这里只显示您的位置在杂志中的哪里，并非最终设计。我们的团队会在印刷前设计您的页面。",
       "coverAlt": "All Lebanon 杂志封面",
       "coverHint": "选择尺寸和可用页面，即可在此查看您的信息。"
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "这里只显示您的位置在杂志中的哪里，并非最终设计。我们的团队会在印刷前设计您的页面。",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

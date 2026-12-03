@@ -217,6 +217,7 @@ const ALLOWED: Record<PaymentAction, SubmissionStatus[]> = {
   undoMoneyEntry: STATUSES.filter((s) => s !== 'approved'),
   extendDeadline: ['awaiting_downpayment', 'lapsed', 'accepted'],
   removePlace: ['awaiting_downpayment', 'pending'],
+  changePlaces: ['awaiting_downpayment', 'pending', 'accepted', 'paid'],
 }
 
 describe('refusalFor: the state machine', () => {

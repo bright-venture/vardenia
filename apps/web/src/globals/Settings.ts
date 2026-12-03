@@ -251,7 +251,7 @@ export const Settings: GlobalConfig = {
         {
           label: 'Magazine places',
           description:
-            'The Magazine Places form: how much of the price is paid first (the downpayment; the price itself is set per layout on each issue) and the deadlines for both payments, how long it lasts, how long an unfinished form is held, and the company number for Whish and WhatsApp. Read by lib/place-settings; the price, downpayment, deadlines and term are copied onto each submission when the owner sends the form, so changing them never rewrites one already sent.',
+            'The Magazine Places form: how much of the price is paid first (the downpayment; the price itself is set per layout on each issue) and the deadlines for both payments, how long it lasts, how long an unfinished form is held. Read by lib/place-settings; the price, downpayment, deadlines and term are copied onto each submission when the owner sends the form, so changing them never rewrites one already sent.',
           fields: [
             {
               name: 'magazinePlaces',
@@ -369,16 +369,6 @@ export const Settings: GlobalConfig = {
                   admin: {
                     description:
                       'How long an unfinished form keeps its page number while nobody touches it. After that the number is released.',
-                  },
-                },
-                {
-                  name: 'whishNumber',
-                  label: 'Company Whish number',
-                  type: 'text',
-                  defaultValue: '+96179300350',
-                  admin: {
-                    description:
-                      "Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.",
                   },
                 },
                 {

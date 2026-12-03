@@ -1266,6 +1266,7 @@
         "payment": "Условия и оплата"
       },
       "previewTitle": "Предпросмотр страницы",
+      "previewNote": "Здесь показано только место вашего заведения в журнале. Это не окончательный дизайн: наша команда оформит вашу страницу перед печатью.",
       "coverAlt": "Обложка журнала All Lebanon",
       "coverHint": "Выберите размер и свободную страницу, чтобы увидеть здесь своё объявление."
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "Здесь показано только место вашего заведения в журнале. Это не окончательный дизайн: наша команда оформит вашу страницу перед печатью.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

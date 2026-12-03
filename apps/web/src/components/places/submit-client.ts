@@ -16,6 +16,8 @@ export interface SubmissionParts {
   /** The object checked by placeSubmissionSchema; sent as `data` in the JSON body. */
   data: unknown
   turnstileToken: string | null
+  /** The session this browser already has (back from a refused Submit), so its photos are kept. */
+  sessionToken?: string | null
 }
 
 /**
@@ -32,7 +34,8 @@ export interface Quote {
 export type SubmitResult =
   | {
       kind: 'ok'
-      reference: string
+      /** Only from servers before 2 December 2026: the reference now comes with Submit. */
+      reference?: string
       sessionToken: string
       uploadUrl: string
       expiresAt: string
@@ -58,7 +61,11 @@ export type SubmitResult =
 export type SubmitKind = SubmitResult['kind']
 
 export function buildSubmissionBody(parts: SubmissionParts): string {
-  return JSON.stringify({ data: parts.data, turnstileToken: parts.turnstileToken })
+  return JSON.stringify({
+    data: parts.data,
+    turnstileToken: parts.turnstileToken,
+    ...(parts.sessionToken ? { sessionToken: parts.sessionToken } : {}),
+  })
 }
 
 /** The body as JSON when it is JSON, otherwise null. Never throws. */
@@ -117,15 +124,14 @@ export async function postSubmission(
   if (response.ok) {
     const body = await readJson(response)
     if (
-      typeof body?.reference === 'string' &&
-      typeof body.sessionToken === 'string' &&
+      typeof body?.sessionToken === 'string' &&
       typeof body.uploadUrl === 'string' &&
       typeof body.expiresAt === 'string'
     ) {
       const quote = quoteOf(body)
       return {
         kind: 'ok',
-        reference: body.reference,
+        ...(typeof body.reference === 'string' ? { reference: body.reference } : {}),
         sessionToken: body.sessionToken,
         uploadUrl: body.uploadUrl,
         expiresAt: body.expiresAt,

@@ -11,7 +11,8 @@ import { placeSubmissionEmails, teamAlertAddress } from './place-submission-emai
 import { notifyAfterChange } from './place-payment-notify'
 import { addHours, downpaymentFor } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
-import { hashSessionToken } from './place-submission'
+import { hashSessionToken, startPlaceSubmission, type SubmissionOutcome } from './place-submission'
+import type { PlaceSubmission } from '@vardenia/core'
 import { findPlaces, issueTitles, placeWords, type PlaceRow } from './magazine-places'
 import { reportError } from './report'
 
@@ -434,5 +435,123 @@ export function placeTerms(
       places.map((p) => p.page),
       '; ',
     ),
+  }
+}
+
+export type SubmitOutcome =
+  | FinishOutcome
+  /** A place or the kind was refused: the form goes back to it (as step 3 did). */
+  | { ok: false; code: 'refused'; refusal: Extract<SubmissionOutcome, { ok: false }> }
+
+/**
+ * The last step's Submit (2 December 2026): the ONE moment a listing is made.
+ * Everything the owner filled in, the places, the photos waiting on the step 3
+ * session and the accepted terms become the draft listing together:
+ *
+ *  1. the session must be live and hold both photos, and the terms be accepted;
+ *  2. the form is checked again and the listing created with its places and
+ *     photos (startPlaceSubmission, with the session, which it links);
+ *  3. it is then sent as before (finishPlaceSubmission: awaiting the
+ *     downpayment, the terms snapshot, E1 and the team alert).
+ *
+ * If 3 fails after 2 succeeded, the listing is deleted again (its places go
+ * with it) and the session unlinked, so the owner can press Submit again and
+ * nothing half-made is left. A session already linked (a double click, a
+ * retry, or a form started before this change) goes straight to 3, which
+ * finishes it or replays its reference.
+ */
+export async function submitPlaceSubmission(args: {
+  payload: Payload
+  token: string
+  input: PlaceSubmission
+  acceptedTerms: boolean
+  locale?: Locale
+  now?: Date
+}): Promise<SubmitOutcome> {
+  const { payload, token, input, acceptedTerms, locale = 'en' } = args
+  const now = args.now ?? new Date()
+  const notFound: FinishOutcome = { ok: false, code: 'not-found' }
+  const finish = () => finishPlaceSubmission({ payload, token, acceptedTerms, locale, now })
+
+  try {
+    if (typeof token !== 'string' || !token || token.length > 200) return notFound
+    const found = await payload.find({
+      collection: 'place-upload-sessions',
+      where: { tokenHash: { equals: hashSessionToken(token) } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const session = found.docs[0] as unknown as
+      | (SessionClock & {
+          id: number
+          business?: unknown
+          logo?: unknown
+          hero?: unknown
+          logoReceived?: boolean | null
+          heroReceived?: boolean | null
+        })
+      | undefined
+    if (!session) return notFound
+    if (idOf(session.business) !== null) return await finish()
+
+    const settings = await getPlaceSettings(payload)
+    if (placeSessionLife(session, settings.holdMinutes, now) !== 'live') return notFound
+    if (acceptedTerms !== true) return { ok: false, code: 'terms-not-accepted' }
+    const logo = idOf(session.logo)
+    const hero = idOf(session.hero)
+    if (logo === null || hero === null || !session.logoReceived || !session.heroReceived) {
+      return { ok: false, code: 'photos-missing' }
+    }
+
+    const started = await startPlaceSubmission({
+      payload,
+      input,
+      session: { id: session.id, logo, hero },
+    })
+    if (!started.ok) {
+      // Another Submit made the listing meanwhile: finish it, or replay it.
+      if (started.code === 'session-used') return await finish()
+      if (started.code === 'error') return { ok: false, code: 'error' }
+      return { ok: false, code: 'refused', refusal: started }
+    }
+
+    const done = await finish()
+    if (done.ok) return done
+    // Undo: nothing half-made stays behind, and Submit can be pressed again.
+    await undoStart(payload, started.listingId, session.id)
+    return done
+  } catch (error) {
+    await reportError(error, { source: 'place-submission.submit' })
+    return { ok: false, code: 'error' }
+  }
+}
+
+/** Deletes a listing Submit just made (its places go with it) and frees the session. */
+async function undoStart(payload: Payload, listingId: number, sessionId: number) {
+  try {
+    await runInTransaction(payload, async (req) => {
+      await payload.update({
+        collection: 'place-upload-sessions',
+        id: sessionId,
+        data: { business: null },
+        depth: 0,
+        req,
+        overrideAccess: true,
+      } as never)
+      await payload.delete({
+        collection: 'businesses',
+        id: listingId,
+        depth: 0,
+        req,
+        overrideAccess: true,
+        context: { skipAutoTranslate: true, skipQrGeneration: true },
+      })
+    })
+  } catch (error) {
+    await reportError(error, {
+      source: 'place-submission.submit-undo',
+      extra: { listingId },
+    })
   }
 }

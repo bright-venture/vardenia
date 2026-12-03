@@ -1266,6 +1266,7 @@
         "payment": "शर्तें और भुगतान"
       },
       "previewTitle": "पेज का पूर्वावलोकन",
+      "previewNote": "यह केवल दिखाता है कि पत्रिका में आपकी जगह कहाँ है। यह अंतिम डिज़ाइन नहीं है: छपाई से पहले हमारी टीम आपका पेज डिज़ाइन करती है।",
       "coverAlt": "All Lebanon पत्रिका का कवर",
       "coverHint": "यहाँ अपनी लिस्टिंग देखने के लिए आकार और उपलब्ध पेज चुनें।"
     }
@@ -1507,6 +1508,7 @@
     "jumpRegion": "Jump to a region",
     "wholeMagazine": "Whole magazine",
     "viewerLabel": "Magazine pages",
+    "notFinal": "यह केवल दिखाता है कि पत्रिका में आपकी जगह कहाँ है। यह अंतिम डिज़ाइन नहीं है: छपाई से पहले हमारी टीम आपका पेज डिज़ाइन करती है।",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
   }

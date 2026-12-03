@@ -483,7 +483,14 @@ export function PlaceSubmissionForm({
     // What was sent, in order: a refusal names a place by its index here.
     const sent = placesToSend(state, pick)
     try {
-      const result = await postSubmission({ data: checked.data, turnstileToken })
+      // Checks the places and opens the photo session: nothing is saved as a
+      // listing until Submit (2 December 2026). Back from a refused Submit, the
+      // same session is sent, so the photos already sent are kept.
+      const result = await postSubmission({
+        data: checked.data,
+        turnstileToken,
+        sessionToken: session?.token ?? null,
+      })
       if (!mounted.current || mine !== generation.current) return
       // A Turnstile token is single use, and the route checks it before
       // anything else, so every answer needs a fresh one (step 3 draws its own).
@@ -494,10 +501,30 @@ export function PlaceSubmissionForm({
           uploadUrl: result.uploadUrl,
           quote: result.quote ?? null,
         })
-        setReference(result.reference)
+        if (result.reference) setReference(result.reference)
         setStep(2)
         return
       }
+      showRefusal(result, sent)
+    } finally {
+      if (mine === generation.current) {
+        submitting.current = false
+        if (mounted.current) setBusy(false)
+      }
+    }
+  }
+
+  /**
+   * A refusal of the form's places or fields, at step 3 or at Submit: the
+   * owner is taken back to what needs changing, with nothing typed lost.
+   * `sent`: the places in the order they were sent (a refusal names one by
+   * its index there).
+   */
+  function showRefusal(
+    result: Exclude<SubmitResult, { kind: 'ok' }>,
+    sent: ReturnType<typeof placesToSend>,
+  ) {
+    {
       if (result.kind === 'field-errors') {
         showFieldErrors(normaliseErrors(result.errors))
         return
@@ -529,11 +556,6 @@ export function PlaceSubmissionForm({
         if (result.kind === 'number-taken') setNumberNotice(t('numbers.justTaken'))
       }
       setProblem(failure(result))
-    } finally {
-      if (mine === generation.current) {
-        submitting.current = false
-        if (mounted.current) setBusy(false)
-      }
     }
   }
 
@@ -554,10 +576,22 @@ export function PlaceSubmissionForm({
     }
   }
 
-  /** Step 3 "Submit": finish with a FRESH Turnstile token. */
+  /**
+   * The last step's "Submit", with a FRESH Turnstile token: the whole form
+   * goes with it, and the listing is created from it there and then, with
+   * its places, photos and terms (2 December 2026).
+   */
   async function finish() {
     if (submitting.current || !session) return
     setFinishProblem(null)
+    const checked = checkSubmission(state, pick, locale)
+    if (!checked.ok) {
+      // Cannot happen after step 3, but never send a form the server would refuse.
+      setStep(1)
+      showFieldErrors(checked.errors)
+      return
+    }
+    const sent = placesToSend(state, pick)
     submitting.current = true
     setBusy(true)
     const mine = generation.current
@@ -566,8 +600,22 @@ export function PlaceSubmissionForm({
         token: session.token,
         turnstileToken,
         locale,
+        data: checked.data,
       })
       if (!mounted.current || mine !== generation.current) return
+      if (
+        result.kind === 'field-errors' ||
+        result.kind === 'number-taken' ||
+        result.kind === 'no-range' ||
+        result.kind === 'too-many-open'
+      ) {
+        // Back to the form: the session and its photos are kept for the
+        // next Submit.
+        turnstile.current?.reset()
+        setStep(1)
+        showRefusal(result, sent)
+        return
+      }
       if (result.kind === 'ok') {
         // The token is spent: drop it with the rest of the session.
         setSession(null)
@@ -1601,6 +1649,9 @@ export function PlaceSubmissionForm({
               <span>{(previewPlace?.issue ?? state.issue)?.title}</span>
             )}
           </div>
+          <p data-preview-note role="note">
+            {t('sales.previewNote')}
+          </p>
           {previewPlace ? (
             <IssuePagePreview
               issueId={previewPlace.issue.issueId}

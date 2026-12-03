@@ -17,7 +17,8 @@ import {
   historyRows,
   isAdminRole,
   isStaffRole,
-  canRemovePlace,
+  canChangePlaces,
+  currencyOf,
   layoutWords,
   moneyBody,
   moneyDefaults,
@@ -39,6 +40,7 @@ import {
   type PanelDoc,
   whishTimeMax,
 } from '../../lib/payment-panel'
+import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
 import { RESEND_LABELS, type ResendEvent } from '../../lib/payment-resend'
 
@@ -105,7 +107,7 @@ export function PaymentReviewPanel() {
   const [loadError, setLoadError] = useState(false)
   const [open, setOpen] = useState<PanelAction | null>(null)
   const [undoing, setUndoing] = useState<string | null>(null)
-  const [removing, setRemoving] = useState<string | number | null>(null)
+  const [changing, setChanging] = useState(false)
   const staff = isStaffRole(user as never)
 
   useEffect(() => {
@@ -173,7 +175,7 @@ export function PaymentReviewPanel() {
   const actions = panelActions(view, user as never, doc)
   const money = (n: number) => formatMoney(n, facts.currency)
   const places = panelPlaces(doc)
-  const removable = canRemovePlace(view, user as never, doc)
+  const changeable = canChangePlaces(view, user as never, doc)
   // One layout line for an older listing; a form with places lists them below.
   const layout = places.length > 0 ? null : layoutWords(doc)
   const hint = publishHint(doc)
@@ -246,32 +248,26 @@ export function PaymentReviewPanel() {
                   >
                     Edit printed text or photo
                   </a>
-                  {removable && typeof place.listingNumber === 'number' && removing === null ? (
-                    <button
-                      type="button"
-                      style={styles.danger}
-                      onClick={() => setRemoving(place.id)}
-                    >
-                      Remove this place
-                    </button>
-                  ) : null}
                 </div>
-                {removing === place.id ? (
-                  <ReasonAction
-                    title="Remove this place"
-                    text={`Takes ${placeLine(place)} off this form: its number is free at once, and ${typeof place.price === 'number' ? money(place.price) : 'its price'} comes off the total. The owner is not emailed: tell them. Not possible if they already paid more than the new total (reject and refund instead).`}
-                    reasonLabel="Reason (required)"
-                    reasonRequired
-                    confirm="Yes, remove it"
-                    path="/remove-place"
-                    body={{ businessId: doc.id, placeId: place.id }}
-                    danger
-                    onCancel={() => setRemoving(null)}
-                  />
-                ) : null}
               </li>
             ))}
           </ol>
+          {changeable && !changing ? (
+            <p style={styles.buttons}>
+              <button type="button" onClick={() => setChanging(true)}>
+                Change places
+              </button>
+            </p>
+          ) : null}
+          {changeable && changing ? (
+            <ChangePlaces
+              doc={doc}
+              view={view}
+              places={places}
+              currency={currencyOf(doc)}
+              onClose={() => setChanging(false)}
+            />
+          ) : null}
         </>
       ) : null}
 

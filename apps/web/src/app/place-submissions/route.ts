@@ -1,7 +1,7 @@
 import { getPayload } from 'payload'
 import config from '../../payload.config'
 import { siteOrigin } from '../../lib/auth-email'
-import { startPlaceSubmission } from '../../lib/place-submission'
+import { openPlaceSession } from '../../lib/place-submission'
 import { placeUploadUrl } from '../../lib/place-upload-url'
 import { parseSubmission, readBody, statusForOutcome } from '../../lib/place-submission-request'
 import { withRateLimit } from '../../lib/rate-limit'
@@ -50,7 +50,14 @@ export const POST = withRateLimit(
     if (!parsed.ok) return json(parsed.body, parsed.status)
 
     const payload = await getPayload({ config })
-    const outcome = await startPlaceSubmission({ payload, input: parsed.input })
+    // Step 3 (2 December 2026): checks the places and opens the photo session.
+    // No listing is created and nothing is reserved until Submit (/finish).
+    const outcome = await openPlaceSession({
+      payload,
+      input: parsed.input,
+      // Back from a refused Submit: the same session, with its photos.
+      token: read.body.sessionToken,
+    })
 
     if (!outcome.ok) {
       return json(
@@ -68,7 +75,6 @@ export const POST = withRateLimit(
     return json(
       {
         ok: true,
-        reference: outcome.reference,
         sessionToken: outcome.sessionToken,
         expiresAt: outcome.expiresAt,
         price: outcome.price,

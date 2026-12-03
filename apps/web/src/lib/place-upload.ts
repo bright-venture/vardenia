@@ -5,7 +5,12 @@ import { PHOTO_MAX_BYTES } from '../hooks/limitUploadSize'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { checkPhoto } from './place-photo-check'
-import { placeSessionLife, touchPlaceSession, type SessionClock } from './place-session'
+import {
+  placeSessionLife,
+  placeSessionLockKey,
+  touchPlaceSession,
+  type SessionClock,
+} from './place-session'
 import { getPlaceSettings } from './place-settings'
 import { hashSessionToken } from './place-submission'
 import { reportError } from './report'
@@ -62,6 +67,9 @@ type SessionDoc = SessionClock & {
   logoReceived?: boolean | null
   heroReceived?: boolean | null
   mediaIds?: unknown
+  /** The photos of a session opened before its listing exists. */
+  logo?: unknown
+  hero?: unknown
 }
 
 interface BusinessDoc {
@@ -82,6 +90,8 @@ export const mediaIdsOf = (value: unknown): number[] =>
   Array.isArray(value) ? value.filter((id): id is number => typeof id === 'number') : []
 
 const FIELD = { logo: 'logo', hero: 'heroImage' } as const
+/** Where a session without a listing keeps each photo until Submit. */
+const SESSION_FIELD = { logo: 'logo', hero: 'hero' } as const
 
 async function sessionFor(payload: Payload, token: unknown): Promise<SessionDoc | null> {
   if (typeof token !== 'string' || !token || token.length > 200) return null
@@ -141,10 +151,14 @@ export async function attachPlacePhoto(args: {
     if (!session) return notFound
     const settings = await getPlaceSettings(payload)
     if (placeSessionLife(session, settings.holdMinutes, now) !== 'live') return notFound
+    // No listing yet (2 December 2026): the photo waits on the session and
+    // moves onto the listing when Submit creates it. An older session still
+    // writes straight onto its draft.
     businessId = idOf(session.business) ?? undefined
-    if (businessId === undefined) return notFound
-    const peek = await businessOf(payload, businessId)
-    if (!peek || peek.submission?.status !== 'incomplete') return notFound
+    const peek = businessId !== undefined ? await businessOf(payload, businessId) : null
+    if (businessId !== undefined && (!peek || peek.submission?.status !== 'incomplete')) {
+      return notFound
+    }
 
     // The file, by its bytes. Size first, so a huge file is not read.
     const file = args.file
@@ -165,7 +179,7 @@ export async function attachPlacePhoto(args: {
     const created = await payload.create({
       collection: 'media',
       data: {
-        alt: String(peek.name ?? ''),
+        alt: String(peek?.name ?? ''),
         usageRights: 'supplied',
         attached: false,
       } as never,
@@ -184,7 +198,7 @@ export async function attachPlacePhoto(args: {
     const owner = businessId
 
     const done = await runInTransaction(payload, async (req) => {
-      await advisoryLock(req, placeSubmissionLockKey(owner))
+      await advisoryLock(req, placeSessionLockKey(session.id, owner ?? null))
 
       // Everything is decided again from a fresh read, under the lock.
       const fresh = (await payload
@@ -199,8 +213,8 @@ export async function attachPlacePhoto(args: {
       if (!fresh || placeSessionLife(fresh, settings.holdMinutes, now) !== 'live') {
         return { kind: 'not-found' as const }
       }
-      const business = await businessOf(payload, owner, req as never)
-      if (!business || business.submission?.status !== 'incomplete') {
+      const business = owner !== undefined ? await businessOf(payload, owner, req as never) : null
+      if (owner !== undefined && (!business || business.submission?.status !== 'incomplete')) {
         return { kind: 'not-found' as const }
       }
 
@@ -209,21 +223,22 @@ export async function attachPlacePhoto(args: {
         return { kind: 'not-found' as const }
       }
 
-      const field = FIELD[slot]
-      const previous = idOf(business[field])
+      const previous = business ? idOf(business[FIELD[slot]]) : idOf(fresh[SESSION_FIELD[slot]])
       const own = mediaIdsOf(fresh.mediaIds)
       // A replaced image goes only if this session made it.
       const dropPrevious = previous !== null && own.includes(previous) ? previous : null
 
-      await payload.update({
-        collection: 'businesses',
-        id: owner,
-        data: { [field]: storedId } as never,
-        depth: 0,
-        req,
-        overrideAccess: true,
-        context: { skipAutoTranslate: true, skipQrGeneration: true },
-      })
+      if (owner !== undefined) {
+        await payload.update({
+          collection: 'businesses',
+          id: owner,
+          data: { [FIELD[slot]]: storedId } as never,
+          depth: 0,
+          req,
+          overrideAccess: true,
+          context: { skipAutoTranslate: true, skipQrGeneration: true },
+        })
+      }
 
       const flags = {
         logoReceived: slot === 'logo' ? true : Boolean(fresh.logoReceived),
@@ -235,6 +250,8 @@ export async function attachPlacePhoto(args: {
         data: {
           mediaIds: [...own.filter((id) => id !== dropPrevious), storedId],
           ...flags,
+          // Without a listing the photo itself waits here.
+          ...(owner === undefined ? { [SESSION_FIELD[slot]]: storedId } : {}),
         } as never,
         depth: 0,
         req,
@@ -288,10 +305,12 @@ export async function placeSessionStatus(args: {
     const settings = await getPlaceSettings(payload)
     const life = placeSessionLife(session, settings.holdMinutes, now)
     if (life === 'closed') return notFound
+    // A session opened before its listing exists answers from itself alone.
     const businessId = idOf(session.business)
-    if (businessId === null) return notFound
-    const business = await businessOf(payload, businessId)
-    if (!business || business.submission?.status !== 'incomplete') return notFound
+    if (businessId !== null) {
+      const business = await businessOf(payload, businessId)
+      if (!business || business.submission?.status !== 'incomplete') return notFound
+    }
     return {
       ok: true,
       logoReceived: Boolean(session.logoReceived),

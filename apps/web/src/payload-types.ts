@@ -780,7 +780,8 @@ export interface Business {
             | 'payment_undone'
             | 'deadline_extended'
             | 'email_resent'
-            | 'place_removed';
+            | 'place_removed'
+            | 'places_changed';
           at: string;
           by?: (number | null) | User;
           note?: string | null;
@@ -2026,7 +2027,9 @@ export interface RateLimit {
 export interface PlaceUploadSession {
   id: number;
   tokenHash: string;
-  business: number | Business;
+  business?: (number | null) | Business;
+  logo?: (number | null) | Media;
+  hero?: (number | null) | Media;
   expiresAt: string;
   logoReceived?: boolean | null;
   heroReceived?: boolean | null;
@@ -3115,6 +3118,8 @@ export interface RateLimitsSelect<T extends boolean = true> {
 export interface PlaceUploadSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
   business?: T;
+  logo?: T;
+  hero?: T;
   expiresAt?: T;
   logoReceived?: T;
   heroReceived?: T;
@@ -3253,10 +3258,6 @@ export interface Setting {
      */
     holdMinutes?: number | null;
     /**
-     * Owners send their Whish payments here: the emails show it wherever they pay by Whish. Write it with the country code, like +96179300350. The emails' WhatsApp links use the site's WhatsApp number (NEXT_PUBLIC_WHATSAPP_NUMBER in Netlify), not this one.
-     */
-    whishNumber?: string | null;
-    /**
      * A label for the terms owners agree to, copied onto each form when it is sent. Change it whenever the terms text changes, for example to the date of the change.
      */
     termsVersion?: string | null;
@@ -3290,7 +3291,6 @@ export interface SettingsSelect<T extends boolean = true> {
         balanceDeadlineDays?: T;
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;
-        whishNumber?: T;
         termsVersion?: T;
       };
   signupsPaused?: T;
