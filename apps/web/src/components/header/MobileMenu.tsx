@@ -6,8 +6,10 @@ import { usePathname } from '../../i18n/routing'
 export function MobileMenu({ label, children }: { label: string; children: ReactNode }) {
   const root = useRef<HTMLDetailsElement>(null)
   const pathname = usePathname()
+  const previousPath = useRef(pathname)
   useEffect(() => {
-    if (root.current) root.current.open = false
+    if (root.current && previousPath.current !== pathname) root.current.open = false
+    previousPath.current = pathname
   }, [pathname])
   useEffect(() => {
     const outside = (event: PointerEvent) => {

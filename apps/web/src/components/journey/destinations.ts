@@ -93,12 +93,12 @@ export const DESTINATIONS = [
     feeling: 'mountain',
     // A stone lane and arch (11 Nov 2026; it was the Fakhreddine Mosque). A
     // new file name, so no cache keeps serving the old picture.
-    image: 'deir-el-qamar-lane.webp',
+    image: 'deir-el-qamar-village.webp',
     lat: 33.698,
     lon: 35.5645,
-    alt: 'A cobbled lane between old stone houses, leading to an arched passage in Deir el Qamar',
-    note: 'A cobbled lane, an old arch and the warm stone of a Chouf village.',
-    noteAr: 'زقاق مرصوف وقنطرة قديمة ودفء الحجر في إحدى قرى الشوف.',
+    alt: 'Stone houses and red roofs of Deir el Qamar in the evening light',
+    note: 'Warm stone houses and red roofs in the evening light of a Chouf village.',
+    noteAr: 'بيوت حجرية دافئة وسقوف حمراء في ضوء المساء في إحدى قرى الشوف.',
     source: 'https://commons.wikimedia.org/wiki/Category:Fakhreddine_Mosque',
   },
   // Matn, the seventh region (11 Nov 2026). Last, so the places that refer to

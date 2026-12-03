@@ -131,6 +131,7 @@ export async function TripBar({
       <form
         action={getPathname({ href: base, locale })}
         method="get"
+        data-vd-trip-form={nights ? 'stay' : 'short'}
         className={`mt-4 grid grid-cols-2 items-end gap-3 ${
           nights
             ? 'sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_6rem_6rem_6rem_auto]'

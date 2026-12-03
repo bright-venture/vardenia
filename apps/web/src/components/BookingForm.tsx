@@ -355,7 +355,7 @@ function BookingFormFields({
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       {model.leadTimeMinutes >= 60 ? (
-        <p className={NOTICE_INFO}>
+        <p className="text-ink-500 -mb-2 text-sm">
           {t('leadTime', { hours: Math.round(model.leadTimeMinutes / 60) })}
         </p>
       ) : null}

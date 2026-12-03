@@ -32,14 +32,15 @@ import {
 } from './destinations'
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const assets = '/journey/'
+// The homepage leaves Raouche out (team, 3 Dec 2026); the rest of the site keeps it.
+const HOME_DESTINATIONS = DESTINATIONS.filter((d) => d.id !== 'beirut')
 // The photographs on the "Leave room for a detour" postcards.
 const POSTCARD_PHOTOS: Record<string, { file: string; alt: string }> = {
   byblos: { file: 'postcard-byblos.webp', alt: 'The old harbour and sea castle of Byblos' },
   bsharri: { file: 'postcard-bsharri.webp', alt: 'Bsharri village on the mountainside' },
-  beirut: { file: 'postcard-beirut.webp', alt: 'Pigeon Rocks at Raouché in Beirut' },
   baalbek: { file: 'postcard-baalbek.webp', alt: 'The Temple of Bacchus at Baalbek' },
   tyre: { file: 'postcard-tyre.webp', alt: 'A colourful alley in Tyre' },
-  'deir-el-qamar': { file: 'postcard-deir-el-qamar.webp', alt: 'A stone church in Deir el Qamar' },
+  'deir-el-qamar': { file: 'deir-el-qamar-village.webp', alt: 'Stone houses and red roofs of Deir el Qamar in the evening light' },
   broummana: { file: 'postcard-broummana.webp', alt: 'A flowered stone house in Broummana' },
 }
 // The film from the media bucket when storage is configured; see lib/film.
@@ -91,12 +92,12 @@ export function CinematicJourney({
   }, [motion, englishHome])
   const [feeling, setFeeling] = useState<Feeling>('all'),
     [active, setActive] = useState<string>('batroun-harbour')
-  const [cityIndex, setCityIndex] = useState(3)
+  const [cityIndex, setCityIndex] = useState(2)
   const cityRoot = useRef<HTMLElement>(null)
   const [cityHover, setCityHover] = useState(false)
   const [cityFocus, setCityFocus] = useState(false)
   const advanceCity = useCallback(() => {
-    setCityIndex((old) => (old + 1) % DESTINATIONS.length)
+    setCityIndex((old) => (old + 1) % HOME_DESTINATIONS.length)
   }, [])
   useCityAutoplay(
     cityRoot,
@@ -104,7 +105,7 @@ export function CinematicJourney({
     advanceCity,
     cityIndex,
   )
-  const city = DESTINATIONS[cityIndex]!
+  const city = HOME_DESTINATIONS[cityIndex]!
   const [flipped, setFlipped] = useState<string[]>([]),
     [pointerMotion, setPointerMotion] = useState(true)
   // The photo face opens on hover or tap in the English edition.
@@ -191,9 +192,9 @@ export function CinematicJourney({
   }
   const cityLoaded =
     pageReady && citiesShown
-      ? [leavingCity, cityIndex, (cityIndex + 1) % DESTINATIONS.length]
+      ? [leavingCity, cityIndex, (cityIndex + 1) % HOME_DESTINATIONS.length]
           .filter((index): index is number => index !== null)
-          .map((index) => DESTINATIONS[index]!.id)
+          .map((index) => HOME_DESTINATIONS[index]!.id)
       : []
   useEffect(() => {
     const el = film.current
@@ -727,7 +728,7 @@ export function CinematicJourney({
           }}
         >
           <div className="vd-stone-image vd-city-images" aria-hidden>
-            {DESTINATIONS.filter((p) => cityLoaded.includes(p.id)).map((p) => (
+            {HOME_DESTINATIONS.filter((p) => cityLoaded.includes(p.id)).map((p) => (
               <img
                 key={p.id}
                 className={p.id === city.id ? 'vd-city-current' : ''}
@@ -995,7 +996,7 @@ export function CinematicJourney({
           role="region"
           aria-label={t('detourA') + ' ' + t('detourB')}
         >
-          {DESTINATIONS.map((p) => {
+          {HOME_DESTINATIONS.map((p) => {
             const back =
               flipped.includes(p.id) ||
               (desktopPostcards &&
