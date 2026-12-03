@@ -86,6 +86,19 @@ describe('desktop discovery disclosure', () => {
     outside.remove()
   })
 
+  it('stays open when a tap moves focus nowhere, so the tapped link still opens (Safari)', () => {
+    render()
+    act(() => summary().focus())
+    open()
+    // Safari does not focus a link on a tap: the summary blurs to nothing
+    // while the link is pressed, before its click.
+    act(() => summary().blur())
+    expect(disclosure().open).toBe(true)
+    // The link's click then closes the menu as it navigates.
+    act(() => container.querySelector('a')!.click())
+    expect(disclosure().open).toBe(false)
+  })
+
   it('dismisses on client navigation', () => {
     render()
     open()

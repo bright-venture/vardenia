@@ -102,7 +102,14 @@ export function DropdownNav({
         }, HOVER_CLOSE_DELAY_MS)
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        // Closes only when focus moves to something outside (a keyboard user
+        // tabbing away). Safari does not focus a link on a tap or click, so
+        // focus leaves for nowhere (relatedTarget null) while the link is being
+        // pressed: closing then hid the link before its click, and on iPad no
+        // menu link opened (3 December 2026). A tap outside is closed by the
+        // pointerdown listener above.
+        const next = event.relatedTarget as Node | null
+        if (next && !event.currentTarget.contains(next)) {
           event.currentTarget.open = false
         }
       }}
