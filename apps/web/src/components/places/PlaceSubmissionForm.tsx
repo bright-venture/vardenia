@@ -1679,10 +1679,11 @@ export function PlaceSubmissionForm({
                 // (the server saves the same: categoryOfKind; 4 December 2026).
                 category: categoryOfKind(state.kind) ?? '',
                 governorate: previewPlace.governorate,
-                // No street address on the preview (team feedback, 1 Dec 2026).
+                // No street address (team feedback, 1 Dec 2026) and no phone
+                // number (4 Dec 2026) on the preview.
                 address: '',
                 hours: '',
-                phone: state.publicPhone.trim(),
+                phone: '',
                 description: previewPlace.description.trim(),
                 photoUrl: null,
               }}

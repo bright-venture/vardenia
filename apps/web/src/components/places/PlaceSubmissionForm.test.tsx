@@ -426,7 +426,7 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(listing.querySelector('h3')?.textContent).toBe('Le Petit Jardin')
       expect(listing.textContent).toContain('Seasonal Lebanese cooking.')
       expect(listing.textContent).not.toContain('Old Port, Byblos')
-      expect(listing.textContent).toContain('+961 1 000 000')
+      expect(listing.textContent).not.toContain('1 000 000')
       expect(listing.textContent).not.toContain('owner@example.com')
       // The kind's section, as the listing will print (4 December 2026: shown again).
       expect(listing.querySelector('.uppercase')?.textContent).toBe(

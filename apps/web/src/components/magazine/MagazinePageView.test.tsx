@@ -125,6 +125,14 @@ describe('MagazinePageView layouts', () => {
     for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
       expect(printed.textContent).not.toContain(hidden)
     }
+    act(() => root.unmount())
+    host.remove()
+    // The form's own draft, on a page with no designer's artwork: no phone either.
+    const draft = draw(listings('full-page', [1]), [business(1)], { draftPhotoLabel: 'Main photo' })
+    expect(draft.querySelector('[data-number="1"]')?.textContent).toContain('Name 1')
+    for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
+      expect(draft.textContent).not.toContain(hidden)
+    }
   })
 
   it('draws a placeholder, not a crash, with no photo and no description', () => {
