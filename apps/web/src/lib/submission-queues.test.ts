@@ -49,7 +49,7 @@ function valuesOn(where: Where | null, path: string): string[] {
 }
 
 describe('quick filters (PRD v4 7.1)', () => {
-  it('are the ten chips, in order', () => {
+  it('are the eleven chips, in order', () => {
     expect(SUBMISSION_QUEUES.map((q) => q.label)).toEqual([
       'Awaiting downpayment',
       'Downpayment received, to review',
@@ -58,10 +58,27 @@ describe('quick filters (PRD v4 7.1)', () => {
       'Refunds to send',
       'Closed',
       'Incomplete',
+      'Photos missing',
       'All',
       'Sample listings',
       'Real listings',
     ])
+  })
+
+  it('has a Photos missing chip: a sent, open form without its logo or main photo', () => {
+    const chip = SUBMISSION_QUEUES.find((q) => q.key === 'photos-missing')!
+    const open = ['awaiting_downpayment', 'pending', 'accepted', 'paid']
+    expect(chip.where).toEqual({
+      or: [
+        { and: [{ 'submission.status': { in: open } }, { logo: { exists: false } }] },
+        { and: [{ 'submission.status': { in: open } }, { heroImage: { exists: false } }] },
+      ],
+    })
+    const values: unknown[] = []
+    expect(whereToSql(chip.where!, values)).toBe(
+      '(("submission_status"::text = any($1::text[]) and "logo_id" is null) or ("submission_status"::text = any($2::text[]) and "hero_image_id" is null))',
+    )
+    expect(values).toEqual([open, open])
   })
 
   it('has Sample and Real chips on the isSample flag, and All is still unfiltered', () => {
@@ -195,6 +212,7 @@ describe('counts: one SQL statement', () => {
       'refunds',
       'closed',
       'incomplete',
+      'photos-missing',
       'all',
       'sample',
       'real',
@@ -204,7 +222,7 @@ describe('counts: one SQL statement', () => {
     ])
     for (let i = 0; i < keys.length; i++) expect(text).toContain(` as c${i}`)
     expect(text).toMatch(/from "payload"\."businesses" where deleted_at is null$/)
-    expect(text).toContain('count(*)::int as c7')
+    expect(text).toContain('count(*)::int as c8')
     // Values are bound, never interpolated.
     expect(text).not.toContain('pending')
     expect(text).not.toContain(now.toISOString())
@@ -255,7 +273,7 @@ describe('counts: one SQL statement', () => {
     expect(counts['to-review']).toBe(1)
     expect(counts['ready-to-publish']).toBe(0)
     expect(counts.refunds).toBe(0)
-    expect(counts['due-within']).toBe(12)
+    expect(counts['due-within']).toBe(13)
   })
 
   it('is staff only: anyone else gets null and no query runs', async () => {
@@ -290,7 +308,7 @@ describe('counts: one SQL statement', () => {
     )
     expect(query).toHaveBeenCalledTimes(1)
     expect(counts?.['awaiting-downpayment']).toBe(1)
-    expect(counts?.all).toBe(8)
+    expect(counts?.all).toBe(9)
   })
 })
 

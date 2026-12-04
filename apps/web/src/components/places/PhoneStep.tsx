@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ERROR_TEXT, HINT, LABEL, NOTICE_ERROR, PRIMARY_BUTTON } from '../formStyles'
+import { ERROR_TEXT, HINT, LABEL, NOTICE_ERROR, NOTICE_INFO, PRIMARY_BUTTON } from '../formStyles'
 import { PHOTO_ACCEPT, PhotoError, isAcceptedPhoto, preparePhoto } from './photos'
 import { PlaceQr } from './PlaceQr'
 import { postPlacePhoto, type PhotoSlot } from './upload-client'
@@ -16,6 +16,11 @@ import { usePhotoStatus } from './use-photo-status'
  * The upload link and the session token come from the parent's memory and
  * stay in this subtree only while the step is on screen. The link is shown as
  * text only inside the collapsed "Can't scan?" block.
+ *
+ * "I'll add photos later" (4 December 2026): an owner without a logo or a
+ * main photo at hand ticks it and continues; the note says what happens next
+ * (an emailed link for 14 days, then a new link or a call). A photo already
+ * sent is kept. lib/place-photo-later does the rest.
  */
 
 const SLOTS: Array<{ slot: PhotoSlot; row: 'logoRow' | 'heroRow' }> = [
@@ -33,9 +38,14 @@ export function PhoneStep({
   onContinue,
   onGone,
   onActivity,
+  photosLater = false,
+  onPhotosLater,
 }: {
   token: string
   uploadUrl: string
+  /** The owner chose to add the photos later. */
+  photosLater?: boolean
+  onPhotosLater?: (later: boolean) => void
   /** A sentence from the last attempt to finish (for example the photos are missing). */
   problem?: string | null
   onContinue: () => void
@@ -100,6 +110,9 @@ export function PhoneStep({
   }
 
   const both = status.logo && status.hero
+  // Both photos in: nothing is left for later.
+  const later = photosLater && !both
+  const ready = both || later
 
   return (
     <section className="flex flex-col gap-6" aria-labelledby="place-step-photos">
@@ -167,13 +180,15 @@ export function PhoneStep({
                   <label
                     id={`${id}-button`}
                     htmlFor={id}
-                    className="border-cedar-900 text-cedar-900 hover:bg-cedar-900 hover:text-surface-base peer-focus-visible:outline-gold-300 inline-flex min-h-11 cursor-pointer items-center border rounded-md px-4 text-sm font-semibold transition-colors peer-disabled:cursor-not-allowed peer-disabled:opacity-60 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2"
+                    className="border-cedar-900 text-cedar-900 hover:bg-cedar-900 hover:text-surface-base peer-focus-visible:outline-gold-300 inline-flex min-h-11 cursor-pointer items-center rounded-md border px-4 text-sm font-semibold transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
                   >
                     {got ? t('upload.replace') : t('upload.choose')}
                   </label>
                   <span
                     aria-live="polite"
-                    className={got ? 'text-cedar-900 text-sm font-semibold' : 'text-ink-500 text-sm'}
+                    className={
+                      got ? 'text-cedar-900 text-sm font-semibold' : 'text-ink-500 text-sm'
+                    }
                   >
                     {sending === slot
                       ? t('upload.sending')
@@ -193,19 +208,38 @@ export function PhoneStep({
         </div>
       </div>
 
+      {both || !onPhotosLater ? null : (
+        <div data-photos-later className="flex flex-col gap-2">
+          <label className="text-ink-900 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              name="photosLater"
+              checked={later}
+              onChange={(event) => onPhotosLater(event.target.checked)}
+              aria-describedby="place-photos-later-note"
+              className="accent-cedar-900 size-4 shrink-0"
+            />
+            {t('flow.photosLater')}
+          </label>
+          <p id="place-photos-later-note" className={`${NOTICE_INFO} max-w-2xl`}>
+            {t('flow.photosLaterNote')}
+          </p>
+        </div>
+      )}
+
       <div className="flex flex-col gap-3">
         <div>
           <button
             type="button"
             className={PRIMARY_BUTTON}
-            disabled={!both}
-            aria-describedby={both ? undefined : 'place-continue-needs'}
+            disabled={!ready}
+            aria-describedby={ready ? undefined : 'place-continue-needs'}
             onClick={onContinue}
           >
             {t('flow.continue')}
           </button>
         </div>
-        {both ? null : (
+        {ready ? null : (
           <p id="place-continue-needs" className={HINT}>
             {t('flow.continueNeeds')}
           </p>

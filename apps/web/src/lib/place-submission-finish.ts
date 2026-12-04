@@ -6,7 +6,8 @@ import { toSlots } from '../collections/Issues'
 import { siteOrigin } from './auth-email'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
-import { placeSessionLife, type SessionClock } from './place-session'
+import { isLaterSession, placeSessionLife, type SessionClock } from './place-session'
+import { openPhotoLink, photosMissing, type PhotoLink } from './place-photo-later'
 import { placeSubmissionEmails, teamAlertAddress } from './place-submission-email'
 import { notifyAfterChange } from './place-payment-notify'
 import { addHours, downpaymentFor } from './place-payment-rules'
@@ -108,9 +109,16 @@ export async function finishPlaceSubmission(args: {
   acceptedTerms: boolean
   /** Language of the owner's email only; never stored. */
   locale?: Locale
+  /**
+   * The owner chose "I'll add photos later" (4 December 2026): the form is
+   * sent without the photos it lacks, and E1 carries a photo link
+   * (lib/place-photo-later).
+   */
+  photosLater?: boolean
   now?: Date
 }): Promise<FinishOutcome> {
   const { payload, token, acceptedTerms, locale = 'en' } = args
+  const photosLater = args.photosLater === true
   const now = args.now ?? new Date()
   const notFound: FinishOutcome = { ok: false, code: 'not-found' }
 
@@ -125,8 +133,15 @@ export async function finishPlaceSubmission(args: {
       overrideAccess: true,
     })
     const session = found.docs[0] as unknown as
-      (Session & { expiresAt: string; updatedAt?: string; createdAt?: string }) | undefined
-    if (!session) return notFound
+      | (Session & {
+          expiresAt: string
+          updatedAt?: string
+          createdAt?: string
+          purpose?: string | null
+        })
+      | undefined
+    // The emailed photo link is not a form: it can never send one.
+    if (!session || isLaterSession(session)) return notFound
 
     const settings = await getPlaceSettings(payload)
     const businessId = idOf(session.business)
@@ -185,12 +200,14 @@ export async function finishPlaceSubmission(args: {
       }
       // The photos come from the phone (lib/place-upload): the listing must
       // hold both AND the session must say both arrived.
+      // "I'll add photos later" sends it with what it has.
       const received = fresh as { logoReceived?: boolean | null; heroReceived?: boolean | null }
       if (
-        !hasMedia(business.heroImage) ||
-        !hasMedia(business.logo) ||
-        received.logoReceived !== true ||
-        received.heroReceived !== true
+        !photosLater &&
+        (!hasMedia(business.heroImage) ||
+          !hasMedia(business.logo) ||
+          received.logoReceived !== true ||
+          received.heroReceived !== true)
       ) {
         return { code: 'photos-missing' as const }
       }
@@ -318,11 +335,31 @@ export async function finishPlaceSubmission(args: {
       firstPlace: done.firstPlace,
       firstIssueTitle: done.firstIssueTitle,
     })
-    await notifyAfterChange('E1', { payload, businessId, locale, now })
+    // A photo still missing: a link for later, emailed inside E1.
+    const photoLink = photosMissing(business)
+      ? await openLaterLink(payload, businessId, business, locale, now)
+      : null
+    await notifyAfterChange('E1', { payload, businessId, locale, now, photoLink })
     return { ok: true, reference }
   } catch (error) {
     await reportError(error, { source: 'place-submission.finish' })
     return { ok: false, code: 'error' }
+  }
+}
+
+/** Best effort: without a link the team still sees "Photos missing" and can send one. */
+async function openLaterLink(
+  payload: Payload,
+  businessId: number,
+  business: BusinessDoc,
+  locale: Locale,
+  now: Date,
+): Promise<PhotoLink | null> {
+  try {
+    return await openPhotoLink({ payload, businessId, business, locale, now })
+  } catch (error) {
+    await reportError(error, { source: 'place-photo-later.open', extra: { listingId: businessId } })
+    return null
   }
 }
 
@@ -466,12 +503,16 @@ export async function submitPlaceSubmission(args: {
   input: PlaceSubmission
   acceptedTerms: boolean
   locale?: Locale
+  /** "I'll add photos later": send it without the photos it lacks. */
+  photosLater?: boolean
   now?: Date
 }): Promise<SubmitOutcome> {
   const { payload, token, input, acceptedTerms, locale = 'en' } = args
+  const photosLater = args.photosLater === true
   const now = args.now ?? new Date()
   const notFound: FinishOutcome = { ok: false, code: 'not-found' }
-  const finish = () => finishPlaceSubmission({ payload, token, acceptedTerms, locale, now })
+  const finish = () =>
+    finishPlaceSubmission({ payload, token, acceptedTerms, locale, photosLater, now })
 
   try {
     if (typeof token !== 'string' || !token || token.length > 200) return notFound
@@ -492,15 +533,16 @@ export async function submitPlaceSubmission(args: {
           heroReceived?: boolean | null
         })
       | undefined
-    if (!session) return notFound
+    if (!session || isLaterSession(session)) return notFound
     if (idOf(session.business) !== null) return await finish()
 
     const settings = await getPlaceSettings(payload)
     if (placeSessionLife(session, settings.holdMinutes, now) !== 'live') return notFound
     if (acceptedTerms !== true) return { ok: false, code: 'terms-not-accepted' }
-    const logo = idOf(session.logo)
-    const hero = idOf(session.hero)
-    if (logo === null || hero === null || !session.logoReceived || !session.heroReceived) {
+    // Only a photo the session says arrived counts.
+    const logo = session.logoReceived ? idOf(session.logo) : null
+    const hero = session.heroReceived ? idOf(session.hero) : null
+    if (!photosLater && (logo === null || hero === null)) {
       return { ok: false, code: 'photos-missing' }
     }
 

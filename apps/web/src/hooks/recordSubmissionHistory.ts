@@ -26,9 +26,23 @@ export const HISTORY_STEPS = [
   { label: 'Payment email resent', value: 'email_resent' },
   { label: 'Magazine place removed', value: 'place_removed' },
   { label: 'Magazine places changed', value: 'places_changed' },
+  // "I'll add photos later" (4 December 2026, lib/place-photo-later).
+  { label: 'Photo link sent', value: 'photo_link_sent' },
+  { label: 'Photos added', value: 'photos_added' },
 ] as const
 
 export type HistoryStep = (typeof HISTORY_STEPS)[number]['value']
+
+/**
+ * A sent, still open form, in which photos can still be added ("I'll add
+ * photos later"). lib/place-photo-later uses the same list.
+ */
+export const PHOTO_STEP_STATUSES: ReadonlySet<string> = new Set([
+  'awaiting_downpayment',
+  'pending',
+  'accepted',
+  'paid',
+])
 
 /**
  * Lines the payment engine adds in the same write, passed in the request
@@ -72,7 +86,26 @@ export const recordSubmissionHistory: CollectionBeforeChangeHook = ({ data, orig
   const next = submission.status
   const before = (originalDoc?.submission as { status?: string } | undefined)?.status
   const statusChanged = typeof next === 'string' && !!next && before !== next
-  const extra = engine?.entries ?? []
+  const extra = [...(engine?.entries ?? [])]
+
+  // Staff uploaded the photos the owner sent them ("I'll add photos later",
+  // 4 December 2026): the save that completes both photos on a sent form says
+  // so. The owner's own upload through the link brings its own line.
+  const user = req?.user as { collection?: string } | null | undefined
+  const has = (doc: Record<string, unknown> | undefined, field: string) =>
+    doc?.[field] !== null && doc?.[field] !== undefined && doc?.[field] !== ''
+  const bothNow = has(data, 'logo') && has(data, 'heroImage')
+  const bothBefore = has(originalDoc, 'logo') && has(originalDoc, 'heroImage')
+  if (
+    user?.collection === 'users' &&
+    bothNow &&
+    !bothBefore &&
+    typeof before === 'string' &&
+    PHOTO_STEP_STATUSES.has(before) &&
+    !extra.some((e) => e.step === 'photos_added')
+  ) {
+    extra.push({ step: 'photos_added', note: 'Added by staff' })
+  }
 
   const past = ((originalDoc?.submission as { history?: Entry[] } | undefined)?.history ?? []).map(
     (line) => ({
@@ -92,7 +125,6 @@ export const recordSubmissionHistory: CollectionBeforeChangeHook = ({ data, orig
     // stamp, an admin edit) wiped the history that way.
     return { ...data, submission: { ...submission, history: past } }
   }
-  const user = req?.user as { collection?: string } | null | undefined
   const by = engine ? engine.by : user?.collection === 'users' ? idOf(user) : null
   const at = new Date().toISOString()
   const lines: Entry[] = extra.map((e) => ({

@@ -42,7 +42,11 @@ import { editionsBucket, editionsPublicBase, mediaPublicBase } from './lib/stora
 import { resendAdapter } from '@payloadcms/email-resend'
 import { importListingsEndpoint } from './import/endpoint'
 import { rejectSubmissionEndpoint } from './submissions/reject-endpoint'
-import { paymentEndpoints, resendPaymentEmailEndpoint } from './submissions/payment-endpoints'
+import {
+  paymentEndpoints,
+  resendPaymentEmailEndpoint,
+  resendPhotoLinkEndpoint,
+} from './submissions/payment-endpoints'
 import { allowedOrigins } from './lib/origins'
 import { emailSettings, emailWarning } from './lib/email'
 import { withSendCap } from './lib/email-cap'
@@ -210,6 +214,7 @@ export default buildConfig({
     rejectSubmissionEndpoint,
     ...paymentEndpoints,
     resendPaymentEmailEndpoint,
+    resendPhotoLinkEndpoint,
   ],
 
   // The admin menu follows this order, group by group: Directory, Bookings,

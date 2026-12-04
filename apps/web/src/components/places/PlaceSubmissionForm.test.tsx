@@ -1070,6 +1070,33 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(String(call![0])).not.toContain(TOKEN)
     })
 
+    it("lets the owner go on without photos (I'll add photos later), the note saying what comes next", async () => {
+      await toStep2()
+      expect(button(m.flow.continue).disabled).toBe(true)
+      const later = q<HTMLInputElement>('input[name="photosLater"]')
+      expect(later.checked).toBe(false)
+      expect(later.getAttribute('aria-describedby')).toBe('place-photos-later-note')
+      expect(q('#place-photos-later-note').textContent).toBe(m.flow.photosLaterNote)
+      expect(m.flow.photosLaterNote).toMatch(/14 days/)
+      expect(m.flow.photosLaterNote).toMatch(/new link, or our team will call you/)
+      await click(later)
+      expect(button(m.flow.continue).disabled).toBe(false)
+      await click(button(m.flow.continue))
+      expect(q('[data-step]').textContent).toBe('Step 3 of 4')
+      await click(q('input[name="acceptTerms"]'))
+      await click(button(m.flow.submit))
+      const sent = calls('/place-submissions/finish')
+      expect(bodyOf(sent[sent.length - 1]!)).toMatchObject({ photosLater: true })
+    })
+
+    it('offers no "later" once both photos are in', async () => {
+      await toStep2()
+      routes['/place-submissions/status'] = () => status(true, true)
+      await tick(2000)
+      expect(container.querySelector('input[name="photosLater"]')).toBeNull()
+      expect(button(m.flow.continue).disabled).toBe(false)
+    })
+
     it('ticks each row when its photo arrives and enables Continue only when both are in', async () => {
       await toStep2()
       const row = (slot: string) => q(`[data-slot="${slot}"]`)

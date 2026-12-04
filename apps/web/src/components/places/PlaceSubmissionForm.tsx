@@ -145,6 +145,8 @@ export function PlaceSubmissionForm({
   const fid = (key: string) => `${ids}-${key}`
 
   const [step, setStep] = useState<Step>(1)
+  // "I'll add photos later" on the photo step (4 December 2026).
+  const [photosLater, setPhotosLater] = useState(false)
   // Step 1 one section at a time (designer, 29 Nov 2026): seven groups of
   // fields. Hidden, not unmounted, so the
   // form keeps every answer and a Back keeps what was typed.
@@ -262,6 +264,7 @@ export function PlaceSubmissionForm({
     setSession(null)
     setReference(null)
     setTurnstileToken(null)
+    setPhotosLater(false)
     setBusy(false)
     submitting.current = false
     setStep(1)
@@ -601,6 +604,7 @@ export function PlaceSubmissionForm({
         turnstileToken,
         locale,
         data: checked.data,
+        photosLater,
       })
       if (!mounted.current || mine !== generation.current) return
       if (
@@ -759,6 +763,8 @@ export function PlaceSubmissionForm({
             }}
             onGone={expire}
             onActivity={idle.stay}
+            photosLater={photosLater}
+            onPhotosLater={setPhotosLater}
           />
         ) : null}
         {step === 3 ? (

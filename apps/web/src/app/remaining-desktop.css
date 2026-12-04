@@ -391,7 +391,7 @@
     .vd-password-rules [data-required] { grid-column: 1 / -1; }
     .vd-verify-help { display: block; color: theme('colors.ink.700'); }
     .vd-verify-help + a { display: none; }
-    [data-upload-dead] ~ .vd-upload-return { display: inline-flex; margin-block-start: 20px; }
+    [data-upload-dead]:not([data-later]) ~ .vd-upload-return { display: inline-flex; margin-block-start: 20px; }
     .vd-issue-header a[data-sample-primary='true'] {
       display: inline-flex;
       margin-block-start: 16px;

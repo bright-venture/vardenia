@@ -5,7 +5,10 @@ import { PHOTO_MAX_BYTES } from '../hooks/limitUploadSize'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { checkPhoto } from './place-photo-check'
+import { ENGINE_HISTORY_KEY, type EngineHistory } from '../hooks/recordSubmissionHistory'
+import { PHOTO_LATER_STATUSES } from './place-photo-later'
 import {
+  isLaterSession,
   placeSessionLife,
   placeSessionLockKey,
   touchPlaceSession,
@@ -47,7 +50,15 @@ import { reportError } from './report'
  * Media is created with overrideAccess inside this lib code only, usageRights
  * `supplied`, the business name as alt (written in the default locale, which is
  * where the form stores the name whatever language the owner used).
+ *
+ * The emailed "add your photos later" link (purpose 'later', 4 December 2026,
+ * lib/place-photo-later) uses the same path, with three differences: its form
+ * is already sent (awaiting the downpayment, in review, accepted or paid,
+ * never `incomplete`), it has no idle clock to restart, and once both photos
+ * are on the listing it closes and the history says "Photos added".
  */
+const statusFits = (later: boolean, status: string | undefined) =>
+  later ? PHOTO_LATER_STATUSES.has(status ?? '') : status === 'incomplete'
 
 export type PlaceSlot = 'logo' | 'hero'
 
@@ -155,8 +166,10 @@ export async function attachPlacePhoto(args: {
     // moves onto the listing when Submit creates it. An older session still
     // writes straight onto its draft.
     businessId = idOf(session.business) ?? undefined
+    const later = isLaterSession(session)
+    if (later && businessId === undefined) return notFound
     const peek = businessId !== undefined ? await businessOf(payload, businessId) : null
-    if (businessId !== undefined && (!peek || peek.submission?.status !== 'incomplete')) {
+    if (businessId !== undefined && (!peek || !statusFits(later, peek.submission?.status))) {
       return notFound
     }
 
@@ -214,12 +227,13 @@ export async function attachPlacePhoto(args: {
         return { kind: 'not-found' as const }
       }
       const business = owner !== undefined ? await businessOf(payload, owner, req as never) : null
-      if (owner !== undefined && (!business || business.submission?.status !== 'incomplete')) {
+      if (owner !== undefined && (!business || !statusFits(later, business.submission?.status))) {
         return { kind: 'not-found' as const }
       }
 
       // Restarts the idle clock; it checks session life and status itself.
-      if (!(await touchPlaceSession({ payload, sessionId: session.id, req, now }))) {
+      // The emailed link has no idle clock.
+      if (!later && !(await touchPlaceSession({ payload, sessionId: session.id, req, now }))) {
         return { kind: 'not-found' as const }
       }
 
@@ -228,21 +242,34 @@ export async function attachPlacePhoto(args: {
       // A replaced image goes only if this session made it.
       const dropPrevious = previous !== null && own.includes(previous) ? previous : null
 
-      if (owner !== undefined) {
-        await payload.update({
-          collection: 'businesses',
-          id: owner,
-          data: { [FIELD[slot]]: storedId } as never,
-          depth: 0,
-          req,
-          overrideAccess: true,
-          context: { skipAutoTranslate: true, skipQrGeneration: true },
-        })
-      }
-
       const flags = {
         logoReceived: slot === 'logo' ? true : Boolean(fresh.logoReceived),
         heroReceived: slot === 'hero' ? true : Boolean(fresh.heroReceived),
+      }
+      // The emailed link is done once both photos are on the listing.
+      const laterDone = later && flags.logoReceived && flags.heroReceived
+
+      if (owner !== undefined) {
+        const history: EngineHistory = {
+          entries: [{ step: 'photos_added', note: 'Added by the owner from the photo link' }],
+          by: null,
+        }
+        await payload.update({
+          collection: 'businesses',
+          id: owner,
+          data: {
+            [FIELD[slot]]: storedId,
+            ...(laterDone ? { submission: {} } : {}),
+          } as never,
+          depth: 0,
+          req,
+          overrideAccess: true,
+          context: {
+            skipAutoTranslate: true,
+            skipQrGeneration: true,
+            ...(laterDone ? { [ENGINE_HISTORY_KEY]: history } : {}),
+          },
+        })
       }
       await payload.update({
         collection: 'place-upload-sessions',
@@ -252,6 +279,7 @@ export async function attachPlacePhoto(args: {
           ...flags,
           // Without a listing the photo itself waits here.
           ...(owner === undefined ? { [SESSION_FIELD[slot]]: storedId } : {}),
+          ...(laterDone ? { closedAt: now.toISOString() } : {}),
         } as never,
         depth: 0,
         req,
@@ -309,7 +337,9 @@ export async function placeSessionStatus(args: {
     const businessId = idOf(session.business)
     if (businessId !== null) {
       const business = await businessOf(payload, businessId)
-      if (!business || business.submission?.status !== 'incomplete') return notFound
+      if (!business || !statusFits(isLaterSession(session), business.submission?.status)) {
+        return notFound
+      }
     }
     return {
       ok: true,

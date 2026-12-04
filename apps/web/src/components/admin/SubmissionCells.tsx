@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { cache } from 'react'
 import type { DefaultServerCellComponentProps, Payload } from 'payload'
 import { PAGE_LAYOUT_LABELS, isPageLayout, slotLabel, type Slot } from '@vardenia/core'
+import { PHOTO_STEP_STATUSES } from '../../hooks/recordSubmissionHistory'
 import { formatMoney } from '../../lib/place-payment-rules'
 import {
   STAGE_LABELS,
@@ -28,6 +29,8 @@ import {
 type Props = DefaultServerCellComponentProps
 
 interface Row {
+  logo?: unknown
+  heroImage?: unknown
   issue?: number | string | { id?: number | string; title?: string | null } | null
   listingNumber?: number | null
   pageLayout?: string | null
@@ -235,12 +238,22 @@ export function StatusCell(props: Props) {
       : status === 'rejected' && submission?.rejectionKind === 'not_accepted'
         ? 'not accepted'
         : null
+  // Sent with "I'll add photos later" and a photo still missing (4 December 2026).
+  const data = row(props)
+  const empty = (value: unknown) => value === null || value === undefined || value === ''
+  const photosMissing =
+    PHOTO_STEP_STATUSES.has(status) && (empty(data.logo) || empty(data.heroImage))
   return (
     <span>
       <span className={PILL[STATUS_TONE[status] ?? 'plain']}>
         {STATUS_LABELS[status] ?? status}
       </span>
       {kind ? <span style={muted}>{kind}</span> : null}
+      {photosMissing ? (
+        <span style={{ display: 'block', marginTop: '0.25rem' }}>
+          <span className={PILL.warn}>Photos missing</span>
+        </span>
+      ) : null}
     </span>
   )
 }

@@ -29,6 +29,21 @@ export const PlaceUploadSessions: CollectionConfig = {
   fields: [
     { name: 'tokenHash', type: 'text', required: true, unique: true, index: true },
     {
+      // 'form': the QR session of the form itself (idle time-out, 24 hours at
+      // most). 'later': the link emailed when the owner chose "I'll add photos
+      // later" (4 December 2026): works for PHOTO_LINK_DAYS with no idle
+      // time-out, on a form already sent (lib/place-photo-later). Empty on
+      // rows made before then, which are all form sessions.
+      name: 'purpose',
+      type: 'select',
+      options: [
+        { label: 'Form', value: 'form' },
+        { label: 'Photos later', value: 'later' },
+      ],
+      defaultValue: 'form',
+      index: true,
+    },
+    {
       // Empty until Submit creates the listing; then the listing these photos
       // and this form became.
       name: 'business',

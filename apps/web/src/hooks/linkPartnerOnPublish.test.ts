@@ -444,6 +444,21 @@ describe('refusePublishingUnfinished', () => {
 
   it('lets a fully paid submission through', () => {
     const data = { _status: 'published' }
+    const doc = { _status: 'draft', logo: 1, heroImage: 2, submission: { status: 'paid' } }
+    expect(run(data, doc)).toBe(data)
+  })
+
+  it.each([
+    ['the logo', { heroImage: 2 }],
+    ['the main photo', { logo: 1 }],
+    ['both photos', {}],
+  ])("refuses a fully paid submission still missing %s (I'll add photos later)", (_, photos) => {
+    const doc = { _status: 'draft', ...photos, submission: { status: 'paid' } }
+    expect(() => run({ _status: 'published' }, doc)).toThrow(/logo and main photo/)
+  })
+
+  it('takes the photos from the save itself when staff add them in the same save', () => {
+    const data = { _status: 'published', logo: 1, heroImage: 2 }
     expect(run(data, { _status: 'draft', submission: { status: 'paid' } })).toBe(data)
   })
 

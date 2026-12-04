@@ -1,5 +1,6 @@
 import type { Payload, Where } from 'payload'
 import { isStaffUser } from '../access/index'
+import { PHOTO_STEP_STATUSES } from '../hooks/recordSubmissionHistory'
 import { rawDb } from './db'
 
 /**
@@ -43,6 +44,7 @@ export type QueueKey =
   | 'refunds'
   | 'closed'
   | 'incomplete'
+  | 'photos-missing'
   | 'all'
   | 'sample'
   | 'real'
@@ -114,6 +116,20 @@ export const SUBMISSION_QUEUES: readonly Queue[] = [
     hint: 'Forms still being filled in. Their number is held for a short while.',
     where: only({ [STATUS]: { equals: 'incomplete' } }),
     sort: '-createdAt',
+  },
+  {
+    // "I'll add photos later" (4 December 2026): sent forms still missing the
+    // logo or the main photo. Call them, or press Resend photo link.
+    key: 'photos-missing',
+    label: 'Photos missing',
+    hint: 'Sent without the logo or the main photo. Send a new photo link, or call and upload what they send. Oldest first.',
+    where: {
+      or: [
+        { and: [{ [STATUS]: { in: [...PHOTO_STEP_STATUSES] } }, { logo: { exists: false } }] },
+        { and: [{ [STATUS]: { in: [...PHOTO_STEP_STATUSES] } }, { heroImage: { exists: false } }] },
+      ],
+    },
+    sort: 'submission.submittedAt',
   },
   {
     key: 'all',
@@ -253,18 +269,23 @@ export function isShowing(
  * list is a programming error and throws: the SQL below interpolates only these
  * constants, never a path or a value from a request.
  */
-const COLUMNS: Record<string, { column: string; type: 'text' | 'timestamptz' | 'boolean' }> = {
+const COLUMNS: Record<
+  string,
+  { column: string; type: 'text' | 'timestamptz' | 'boolean' | 'ref' }
+> = {
   [STATUS]: { column: 'submission_status', type: 'text' },
   [STAGE]: { column: 'submission_payment_stage', type: 'text' },
   [DOWNPAYMENT_DUE]: { column: 'submission_payment_downpayment_due_at', type: 'timestamptz' },
   [BALANCE_DUE]: { column: 'submission_payment_balance_due_at', type: 'timestamptz' },
   isSample: { column: 'is_sample', type: 'boolean' },
+  logo: { column: 'logo_id', type: 'ref' },
+  heroImage: { column: 'hero_image_id', type: 'ref' },
 }
 
 /**
  * A chip's `where` as a SQL condition, every value bound as a parameter.
  * Supports what the chips use: and, or, equals, not_equals, in,
- * less_than, greater_than_equal. An empty `and` is true; an empty `or` is false.
+ * less_than, greater_than_equal, and exists on a relation. An empty `and` is true; an empty `or` is false.
  */
 export function whereToSql(where: Where, values: unknown[]): string {
   const parts: string[] = []
@@ -279,6 +300,11 @@ export function whereToSql(where: Where, values: unknown[]): string {
     if (!target) throw new Error(`submission-queues: no column for ${JSON.stringify(key)}`)
     const column = target.type === 'text' ? `"${target.column}"::text` : `"${target.column}"`
     for (const [operator, value] of Object.entries(condition as Record<string, unknown>)) {
+      if (operator === 'exists') {
+        // No parameter: a relation is set or it is not.
+        parts.push(`${column} is ${value ? 'not ' : ''}null`)
+        continue
+      }
       values.push(value)
       const p = `$${values.length}`
       const cast = target.type === 'timestamptz' ? '::timestamptz' : ''

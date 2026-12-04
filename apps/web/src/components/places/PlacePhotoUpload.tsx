@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, ImageUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { tokenFromHash } from '../../lib/place-upload-url'
+import { isLaterHash, tokenFromHash } from '../../lib/place-upload-url'
 import { ERROR_TEXT, HINT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS } from '../formStyles'
 import { PHOTO_ACCEPT, preparePhoto } from './photos'
+import { postStatus } from './flow-client'
 import { postPlacePhoto, type PhotoSlot, type UploadResult } from './upload-client'
 
 /**
@@ -50,15 +51,18 @@ const SLOTS: PhotoSlot[] = ['logo', 'hero']
  * address bar (history.replaceState), so it is not in the history, a bookmark
  * or a screenshot. Idempotent; the cache keeps the snapshot stable.
  */
-let captured: { token: string | null } | undefined
+let captured: { token: string | null; later: boolean } | undefined
 
 function captureToken(): string | null {
   if (!captured) {
     const token = tokenFromHash(window.location.hash)
+    // The emailed "add your photos later" link (4 December 2026) says so in
+    // its fragment: there is no form on a computer to go back to.
+    const later = isLaterHash(window.location.hash)
     if (window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search)
     }
-    captured = { token }
+    captured = { token, later }
   }
   return captured.token
 }
@@ -76,6 +80,30 @@ export function PlacePhotoUpload() {
   // undefined until the browser has read it; null when there is none.
   const token = useSyncExternalStore(subscribe, captureToken, serverToken)
   const [expired, setExpired] = useState(false)
+  // The emailed link: what the server says arrived, so a photo already on the
+  // listing counts and "all done" shows once both are in.
+  const [serverDone, setServerDone] = useState(false)
+  const later = token ? captured?.later === true : false
+  // Whether the server has answered for this link yet (4 December 2026): an
+  // old or ended link says so as soon as it is opened, not only after the
+  // owner picks a photo. A network error shows the page as before; the
+  // upload still checks.
+  const [checked, setChecked] = useState(false)
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    void postStatus(token).then((status) => {
+      if (!active) return
+      if (status.kind === 'gone' || (status.kind === 'ok' && !status.live)) setExpired(true)
+      else if (status.kind === 'ok' && status.logoReceived && status.heroReceived) {
+        setServerDone(true)
+      }
+      setChecked(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [token])
   const [slots, setSlots] = useState<Record<PhotoSlot, SlotState>>({
     logo: { kind: 'idle' },
     hero: { kind: 'idle' },
@@ -111,6 +139,7 @@ export function PlacePhotoUpload() {
         return { ...current, [slot]: { name: file.name, preview } }
       })
       set(slot, { kind: 'received' })
+      if (result.logoReceived && result.heroReceived) setServerDone(true)
     } else if (result.kind === 'dead') setExpired(true)
     else set(slot, { kind: 'error', reason: result.kind })
   }
@@ -119,20 +148,40 @@ export function PlacePhotoUpload() {
 
   if (token === null || expired) {
     return (
-      <section data-upload-dead aria-live="polite">
+      // data-later: the emailed link has no form to return to, so the page's
+      // "Return to the listing form" link stays hidden (remaining-desktop.css).
+      <section data-upload-dead data-later={later ? '' : undefined} aria-live="polite">
         <h2 className="font-display text-ink-900 text-2xl">{t('deadTitle')}</h2>
         <p className={`${NOTICE_ERROR} mt-4`} role="alert">
-          {t('dead')}
+          {t(later ? 'laterDead' : 'dead')}
         </p>
       </section>
     )
   }
 
-  const bothDone = slots.logo.kind === 'received' && slots.hero.kind === 'received'
+  // A moment while the link is checked, so the photo buttons do not flash up
+  // on a link that has ended.
+  if (!checked) return null
+
+  const bothDone =
+    (slots.logo.kind === 'received' && slots.hero.kind === 'received') || (later && serverDone)
+
+  // The emailed link closes once both photos are in, so "Choose another" would
+  // only lead to "This link has ended": the owner sees just the thank-you.
+  if (later && bothDone) {
+    return (
+      <section data-upload data-upload-done>
+        <p className={NOTICE_SUCCESS} role="status">
+          {t('laterDone')}
+        </p>
+      </section>
+    )
+  }
 
   return (
     <section data-upload className="space-y-6">
-      <p className="text-ink-700 text-sm">{t('intro')}</p>
+      {/* The emailed link has no form open on a computer. */}
+      <p className="text-ink-700 text-sm">{t(later ? 'laterIntro' : 'intro')}</p>
       {SLOTS.map((slot) => {
         const state = slots[slot]
         const id = `place-upload-${slot}`
