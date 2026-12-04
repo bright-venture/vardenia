@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
-import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
+import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
@@ -1667,7 +1667,9 @@ export function PlaceSubmissionForm({
                 number: previewPlace.number,
                 name: state.name.trim(),
                 tagline: '',
-                category: '',
+                // The section the chosen kind belongs to, as the listing will print it
+                // (the server saves the same: categoryOfKind; 4 December 2026).
+                category: categoryOfKind(state.kind) ?? '',
                 governorate: previewPlace.governorate,
                 // No street address on the preview (team feedback, 1 Dec 2026).
                 address: '',

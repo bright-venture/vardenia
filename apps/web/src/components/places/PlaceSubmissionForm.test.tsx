@@ -6,6 +6,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
 import type { Locale } from '@vardenia/i18n'
+import { categoryOfKind } from '@vardenia/core/taxonomy'
+import { categoryLabel } from '../../lib/labels'
 
 // The canvas half of photo handling needs a real browser; here a photo passes
 // through unchanged so the form logic around it can be exercised.
@@ -426,7 +428,10 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(listing.textContent).not.toContain('Old Port, Byblos')
       expect(listing.textContent).toContain('+961 1 000 000')
       expect(listing.textContent).not.toContain('owner@example.com')
-      expect(listing.querySelector('.uppercase')).toBeNull()
+      // The kind's section, as the listing will print (4 December 2026: shown again).
+      expect(listing.querySelector('.uppercase')?.textContent).toBe(
+        categoryLabel(categoryOfKind('restaurants'), 'en'),
+      )
       expect(calls('/place-submissions')).toHaveLength(0)
     })
 
