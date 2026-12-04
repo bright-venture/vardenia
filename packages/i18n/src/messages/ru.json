@@ -1252,6 +1252,7 @@
       "sameAsFirst": "Как у моего первого места",
       "add": "Добавить это место",
       "addHint": "Можно забронировать несколько мест, в одном выпуске или в разных. Добавьте это место, затем выберите следующее.",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "В одной заявке может быть до {max} мест.",
       "line": "{issue} · {place} · {layout} · № {n}",
       "noDescription": "Нет описания для этого места.",

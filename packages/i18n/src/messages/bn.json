@@ -1252,6 +1252,7 @@
       "sameAsFirst": "আমার প্রথম জায়গার মতো",
       "add": "এই জায়গাটি যোগ করুন",
       "addHint": "আপনি একাধিক জায়গা সংরক্ষণ করতে পারেন, এক সংখ্যায় বা কয়েকটিতে। এটি যোগ করুন, তারপর পরেরটি বেছে নিন।",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "একটি ফর্মে সর্বোচ্চ {max}টি জায়গা থাকতে পারে।",
       "line": "{issue} · {place} · {layout} · নং {n}",
       "noDescription": "এই জায়গার কোনো বিবরণ নেই।",

@@ -1312,6 +1312,14 @@ export function PlaceSubmissionForm({
                 </p>
               ) : null}
               <p className={HINT}>{t('places.together')}</p>
+              {/* On the tablet the number, description and "Add this place"
+                  show once a size is chosen, and adding a place clears the
+                  size for the next one: say where to start (4 December 2026). */}
+              {salesView && !state.layout && !full ? (
+                <p className="text-ink-900 text-sm" data-add-another>
+                  {t('places.addAnother')}
+                </p>
+              ) : null}
               {errorLine('places')}
             </section>
           ) : null}

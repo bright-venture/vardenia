@@ -1252,6 +1252,7 @@
       "sameAsFirst": "Same as my first place",
       "add": "Add this place",
       "addHint": "Have more than one branch? Each extra place is a branch of the same business: same name and contact details, its own place in the magazine. Add this one, then choose the next.",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "One form can hold up to {max} places.",
       "line": "{issue} · {place} · {layout} · No. {n}",
       "noDescription": "No description for this place.",

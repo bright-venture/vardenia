@@ -1252,6 +1252,7 @@
       "sameAsFirst": "与我的第一个版位相同",
       "add": "添加此版位",
       "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再选择下一个。",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "一份表格最多可包含 {max} 个版位。",
       "line": "{issue} · {place} · {layout} · 第 {n} 号",
       "noDescription": "此版位暂无介绍。",

@@ -1252,6 +1252,7 @@
       "sameAsFirst": "Igual ao meu primeiro espaço",
       "add": "Adicionar este espaço",
       "addHint": "Pode reservar mais de um espaço, numa edição ou em várias. Adicione este e depois escolha o seguinte.",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "Um formulário aceita até {max} espaços.",
       "line": "{issue} · {place} · {layout} · N.º {n}",
       "noDescription": "Sem descrição para este espaço.",

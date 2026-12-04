@@ -1252,6 +1252,7 @@
       "sameAsFirst": "میری پہلی جگہ جیسی",
       "add": "یہ جگہ شامل کریں",
       "addHint": "آپ ایک سے زیادہ جگہیں محفوظ کر سکتے ہیں، ایک شمارے میں یا کئی میں۔ یہ شامل کریں، پھر اگلی جگہ چنیں۔",
+      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
       "full": "ایک فارم میں زیادہ سے زیادہ {max} جگہیں ہو سکتی ہیں۔",
       "line": "{issue} · {place} · {layout} · نمبر {n}",
       "noDescription": "اس جگہ کی کوئی تفصیل نہیں۔",

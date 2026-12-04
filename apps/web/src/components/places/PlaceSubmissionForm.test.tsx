@@ -435,6 +435,21 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(calls('/place-submissions')).toHaveLength(0)
     })
 
+    it('says how to add another place once the size is cleared on the tablet', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      await chooseKeserwan()
+      await click(layoutRadio('full-page'))
+      await click(numberButton(4))
+      expect(container.querySelector('[data-add-another]')).toBeNull()
+      await click(q<HTMLButtonElement>('button[data-add-place]'))
+      // The place is on the list and the size is cleared for the next one.
+      expect(container.querySelectorAll('[data-place-row]')).toHaveLength(1)
+      expect(q('[data-add-another]').textContent).toBe(m.places.addAnother)
+      await click(layoutRadio('quarter-page'))
+      expect(container.querySelector('[data-add-another]')).toBeNull()
+      expect(q<HTMLButtonElement>('button[data-add-place]')).toBeTruthy()
+    })
+
     it('shows the terms and payment as the fourth mark on the tablet form', async () => {
       await act(async () => root.render(wrap('en', true)))
       const marks = [...container.querySelectorAll('.vd-place-stepper li')]
