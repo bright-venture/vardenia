@@ -1,5 +1,5 @@
+import { AllLebanonReader } from '../../../../../../components/magazine/AllLebanonReader'
 import { isReviewListing } from '../../../../../../lib/review-listing'
-import Image from 'next/image'
 import { JsonLd } from '../../../../../../components/JsonLd'
 import { issueSchema } from '../../../../../../lib/structured-data'
 import { ALL_LEBANON_DESCRIPTION, issueCover } from '../../../../../../lib/issue-presentation'
@@ -177,8 +177,8 @@ export default async function IssuePage({ params }: Params) {
                 in Beirut, then turn to Matn, Keserwan, the North, Chouf, the Bekaa and the South
                 for places to stay, eat and visit.
               </p>
-              <a className="vd-text-link" data-sample-primary={!edition} href="#beirut-spread">
-                Preview Beirut, pages 4–5
+              <a className="vd-text-link" data-sample-primary={!edition} href="#all-lebanon-edition">
+                Read the full edition
               </a>
             </div>
           )}
@@ -208,36 +208,7 @@ export default async function IssuePage({ params }: Params) {
         />
       ) : null}
 
-      {allLebanon && (
-        <section
-          id="beirut-spread"
-          aria-labelledby="beirut-spread-title"
-          className="mx-auto mt-16 max-w-4xl scroll-mt-24"
-        >
-          <h2 id="beirut-spread-title" className="font-display text-3xl">
-            Beirut, pages 4–5
-          </h2>
-          <p className="mt-3 max-w-2xl">
-            The Beirut chapter opens on the coast. These facing pages introduce the city through its
-            waterfront, neighbourhoods and late tables.
-          </p>
-          <div className="mt-6 grid grid-cols-2" dir="ltr">
-            {[4, 5].map((page) => (
-              <Image
-                key={page}
-                src={`/journey/magazine-pages/all-lebanon-00${page}.webp`}
-                alt={`All Lebanon, Beirut opening spread, page ${page}`}
-                width={1057}
-                height={1500}
-                sizes="(max-width: 900px) 45vw, 448px"
-              />
-            ))}
-          </div>
-          <Link className="vd-text-link mt-6" href="/destinations/byblos">
-            Explore the Byblos guide
-          </Link>
-        </section>
-      )}
+      {allLebanon && <AllLebanonReader />}
 
       {articlesShown && (!allLebanon || articles.length > 0) ? (
         <section className="mt-16">

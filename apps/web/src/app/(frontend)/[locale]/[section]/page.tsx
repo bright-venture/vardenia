@@ -172,6 +172,10 @@ export default async function SectionPage({ params, searchParams }: Props) {
               weddings: 5,
               lifestyle: 2,
               'getting-around': 4,
+              // Their own pictures, not Byblos (marketing team, 3 Dec 2026): the
+              // default had Services and Other repeating the Byblos guide's photo.
+              services: 5,
+              other: 6,
             } as Record<string, number>
           )[path] ?? 0
         }

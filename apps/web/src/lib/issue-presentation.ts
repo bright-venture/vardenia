@@ -2,7 +2,7 @@ import { isReviewListing } from './review-listing'
 import type { MediaField } from './media'
 
 export const ALL_LEBANON_DESCRIPTION =
-  'Explore Lebanon through seven regional journeys in Vardenia’s All Lebanon travel magazine. Preview Beirut on pages 4–5 and continue with the Byblos guide.'
+  'Explore Lebanon through seven regional journeys in Vardenia’s All Lebanon travel magazine. Read all 200 pages online, from Beirut to the South.'
 
 /** The import borrowed the Summer issue artwork. A genuine CMS cover always takes precedence. */
 export function issueCover(
