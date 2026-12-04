@@ -21,6 +21,8 @@ import { SignOutButton } from '../../../../components/SignOutButton'
 import { CancelBookingButton } from '../../../../components/CancelBookingButton'
 import { ChangeEmail, ChangeName, ChangePassword } from '../../../../components/ProfileForms'
 import { reviewEligibility } from '../../../../lib/review-eligibility'
+import { bookingCancelState } from '../../../../lib/cancel-notice'
+import { offerTodayFor } from '../../../../lib/booking-kind'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -247,6 +249,15 @@ async function BookingList({
                 )
               : 0
 
+          /*
+           * The listing's cancellation notice (Task 7; a hotel or guest house
+           * too since Task 12b, worded for the property): its current
+           * value, read with the booking. Inside it the cancel button goes and
+           * the rule stays, so the guest knows to call; the guard refuses the
+           * same cancel on the server.
+           */
+          const cancel = bookingCancelState(booking, now)
+
           const canReview = invite.has(String(booking.id))
           /*
            * The receipt of a visit that happened, sent on the "Did you go?"
@@ -305,6 +316,13 @@ async function BookingList({
                   {t('venueSaid', { reason: booking.declineReason })}
                 </p>
               ) : null}
+              {/* A restaurant's offer for today, written beside its refusal.
+                  Restaurants only, like the email (lib/booking-kind). */}
+              {booking.status === 'cancelled' && offerTodayFor(booking) ? (
+                <p dir="auto" className="text-ink-700 border-ink-100 mt-2 border-s-2 ps-3 text-sm">
+                  {t('venueOffers', { availability: offerTodayFor(booking) ?? '' })}
+                </p>
+              ) : null}
 
               <p className="text-ink-500 mt-1 text-xs">
                 {t('reference')} <span className="select-all font-mono">{booking.reference}</span>
@@ -313,10 +331,19 @@ async function BookingList({
               {/* Renders nothing for a booking that is already finished, by
                   status or by clock. See CancelBookingButton - the decision is
                   availableActions', not this page's. */}
+              {cancel.deadline ? (
+                <p className="text-ink-500 mt-3 text-sm">
+                  {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
+                    time: formatBeirut(cancel.deadline, dataLocale(locale)),
+                  })}
+                </p>
+              ) : null}
+
               <CancelBookingButton
                 id={booking.id}
                 status={booking.status as BookingStatus}
                 ended={booking.ended}
+                mayCancel={cancel.mayCancel}
               />
 
               {canReview ? (

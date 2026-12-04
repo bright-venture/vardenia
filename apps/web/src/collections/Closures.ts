@@ -1,6 +1,10 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { fixedOnceCreated, isStaff, isStaffUser, ownedBusinessIds } from '../access/index'
 import { guardClosureWrite } from '../hooks/guardClosureWrite'
+import {
+  revalidateClosuresAfterChange,
+  revalidateClosuresAfterDelete,
+} from '../hooks/revalidateClosures'
 
 /**
  * Days a listing is shut: a holiday, a refurbishment, the fortnight in August
@@ -121,6 +125,9 @@ export const Closures: CollectionConfig = {
 
   hooks: {
     beforeValidate: [guardClosureWrite],
+    // The guest page shows upcoming closures: rebuild it on the next load.
+    afterChange: [revalidateClosuresAfterChange],
+    afterDelete: [revalidateClosuresAfterDelete],
   },
 
   fields: [

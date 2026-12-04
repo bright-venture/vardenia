@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDay, isOpenNow, orderedHours, type OpeningHour } from './hours'
+import {
+  formatDay,
+  formatDaySessions,
+  hasUsableHours,
+  isOpenNow,
+  orderedHours,
+  sessionsOn,
+  type OpeningHour,
+} from './hours'
 
 /**
  * "Open now" is a claim made to a reader who may be about to drive somewhere.
@@ -213,5 +221,85 @@ describe('orderedHours', () => {
     const only = orderedHours([{ day: 'mon', opens: '09:00', closes: '17:00' }])
     expect(only).toHaveLength(7)
     expect(only.find((h) => h.day === 'tue')?.closed).toBe(true)
+  })
+})
+
+describe('several rows per day (split shifts)', () => {
+  const SPLIT: OpeningHour[] = [
+    { day: 'mon', opens: '19:00', closes: '23:00' },
+    { day: 'mon', opens: '12:00', closes: '15:00' },
+  ]
+  // 2026-01-12 is a Monday; Beirut is UTC+2 in winter.
+  const monday = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number)
+    return new Date(Date.UTC(2026, 0, 12, h! - 2, m))
+  }
+
+  it('sees every row of the day', () => {
+    expect(isOpenNow(SPLIT, monday('13:00'))).toBe(true)
+    expect(isOpenNow(SPLIT, monday('20:00'))).toBe(true)
+    expect(isOpenNow(SPLIT, monday('16:30'))).toBe(false)
+    expect(isOpenNow(SPLIT, monday('15:00'))).toBe(false)
+  })
+
+  it('a past-midnight Sunday row keeps Monday 01:00 open', () => {
+    const hours: OpeningHour[] = [{ day: 'sun', opens: '20:00', closes: '02:00' }]
+    expect(isOpenNow(hours, monday('01:00'))).toBe(true)
+    expect(isOpenNow(hours, monday('02:00'))).toBe(false)
+  })
+
+  it('sessionsOn returns sorted sessions and skips closed rows', () => {
+    expect(sessionsOn(SPLIT, 'mon')).toEqual([
+      { opens: 720, closes: 900 },
+      { opens: 1140, closes: 1380 },
+    ])
+    expect(sessionsOn([{ day: 'mon', closed: true }], 'mon')).toEqual([])
+    expect(sessionsOn(null, 'mon')).toEqual([])
+    expect(sessionsOn(SPLIT, 'tue')).toEqual([])
+  })
+
+  it('formatDaySessions puts all rows on one line', () => {
+    expect(formatDaySessions(SPLIT, 'mon')).toBe('12:00 - 15:00, 19:00 - 23:00')
+    expect(formatDaySessions(SPLIT, 'tue')).toBeNull()
+  })
+
+  it('leaves single-row listings unchanged', () => {
+    expect(isOpenNow(THURSDAY_DAYTIME, at('2026-01-15T12:00:00Z'))).toBe(true)
+    expect(isOpenNow(THURSDAY_DAYTIME, at('2026-01-15T06:00:00Z'))).toBe(false)
+    expect(isOpenNow(THURSDAY_DAYTIME, at('2026-01-15T21:00:00Z'))).toBe(false)
+    expect(formatDaySessions(THURSDAY_DAYTIME, 'thu')).toBe('09:00 - 23:00')
+  })
+})
+
+/**
+ * Final review round 2: "usable" is what the booking path can book against
+ * (sessionsOn). 24:00 passes the admin's time rule but is not parsed there, so
+ * a listing whose only session closes at 24:00 has no usable hours.
+ */
+describe('hasUsableHours', () => {
+  it('refuses a week whose only session closes at 24:00', () => {
+    const hours: OpeningHour[] = [{ day: 'fri', opens: '12:00', closes: '24:00' }]
+    expect(sessionsOn(hours, 'fri')).toEqual([])
+    expect(hasUsableHours(hours)).toBe(false)
+  })
+  it('accepts a mix with one session the booking path can read', () => {
+    expect(
+      hasUsableHours([
+        { day: 'fri', opens: '12:00', closes: '24:00' },
+        { day: 'sat', opens: '12:00', closes: '00:00' },
+      ]),
+    ).toBe(true)
+  })
+  it('refuses closed rows, empty times, a missing day, and nothing at all', () => {
+    expect(hasUsableHours([{ day: 'mon', closed: true, opens: '12:00', closes: '23:00' }])).toBe(
+      false,
+    )
+    expect(hasUsableHours([{ day: 'mon', opens: '', closes: '' }])).toBe(false)
+    expect(hasUsableHours([{ opens: '12:00', closes: '23:00' }])).toBe(false)
+    expect(hasUsableHours([])).toBe(false)
+    expect(hasUsableHours(null)).toBe(false)
+  })
+  it('accepts an ordinary session', () => {
+    expect(hasUsableHours([{ day: 'mon', opens: '12:00', closes: '23:00' }])).toBe(true)
   })
 })

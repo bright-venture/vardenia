@@ -141,7 +141,6 @@ describe('parseFilterState', () => {
       city: 'jounieh',
       amenities: ['pool', 'wifi'],
       openNow: false,
-      bookable: false,
       trip: null,
     })
   })
@@ -192,7 +191,6 @@ describe('parseFilterState', () => {
       priceRange: undefined,
       amenities: [],
       openNow: false,
-      bookable: false,
       trip: null,
     })
   })
@@ -219,5 +217,43 @@ describe('compact region row', () => {
   it('hides empty unselected regions and preserves the no-count fallback', () => {
     expect(inlineRegions({})).toEqual([])
     expect(inlineRegions(undefined)).toEqual(GOVERNORATES)
+  })
+})
+
+describe('bookable choice (restaurants only)', () => {
+  const kids = [{ slug: 'restaurants' }, { slug: 'cafes' }]
+
+  it('round-trips both values', () => {
+    expect(
+      filterHref('/eat-and-drink', state({ subcategory: 'restaurants' }), { bookable: 'book' }),
+    ).toBe('/eat-and-drink?filter=restaurants&book=1')
+    expect(
+      filterHref('/eat-and-drink', state({ subcategory: 'restaurants' }), { bookable: 'walk-in' }),
+    ).toBe('/eat-and-drink?filter=restaurants&book=walk-in')
+    expect(parseFilterState({ filter: 'restaurants', book: 'walk-in' }, kids).bookable).toBe(
+      'walk-in',
+    )
+    expect(parseFilterState({ filter: 'restaurants', book: 'book' }, kids).bookable).toBe('book')
+  })
+
+  it('still reads the legacy ?book=1 and ?bookable=book as book', () => {
+    expect(parseFilterState({ filter: 'restaurants', book: '1' }, kids).bookable).toBe('book')
+    expect(parseFilterState({ book: '1' }, kids).bookable).toBe('book')
+    expect(parseFilterState({ bookable: 'book' }, kids).bookable).toBe('book')
+    expect(parseFilterState({ bookable: '1' }, kids).bookable).toBe('book')
+  })
+
+  it('ignores walk-in outside Restaurants', () => {
+    expect(parseFilterState({ filter: 'cafes', book: 'walk-in' }, kids).bookable).toBeUndefined()
+    expect(parseFilterState({ book: 'walk-in' }, kids).bookable).toBeUndefined()
+    expect(parseFilterState({ book: 'junk' }, kids).bookable).toBeUndefined()
+  })
+
+  it('drops walk-in when the kind of place changes away from restaurants', () => {
+    const current = state({ subcategory: 'restaurants', bookable: 'walk-in' })
+    expect(filterHref('/eat-and-drink', current, { subcategory: 'cafes' })).toBe(
+      '/eat-and-drink?filter=cafes',
+    )
+    expect(filterHref('/eat-and-drink', current, { subcategory: undefined })).toBe('/eat-and-drink')
   })
 })

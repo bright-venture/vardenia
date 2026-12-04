@@ -40,6 +40,7 @@ import { commissionField } from '../fields/commission'
 import { bookingRulesField } from '../fields/bookingRules'
 import { featuresField, stayField } from '../fields/stay'
 import { guardKindFields } from '../hooks/guardKindFields'
+import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
@@ -432,6 +433,8 @@ export const Businesses: CollectionConfig = {
     // See hooks/guardKindFields.
     // Seating areas are never removed or shrunk under upcoming bookings
     // (Task 8). See hooks/protectSeatingAreaBookings.
+    // A restaurant cannot switch booking on without opening hours, nor lose
+    // them while it is on (final review D2). See hooks/guardBookingHours.
     beforeValidate: [
       refusePublishingRejected,
       requireRejectionReason,
@@ -439,6 +442,7 @@ export const Businesses: CollectionConfig = {
       requireContractToPublish,
       fillLocationFromMapUrl,
       guardKindFields,
+      guardBookingHours,
       protectSeatingAreaBookings,
     ],
     beforeChange: [

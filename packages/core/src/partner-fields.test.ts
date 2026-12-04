@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { PARTNER_EDITABLE_FIELDS, STAFF_ONLY_LISTING_FIELDS } from './partner-fields'
+import {
+  PARTNER_EDITABLE_BOOKING_KEYS,
+  PARTNER_EDITABLE_FIELDS,
+  RESTAURANT_ONLY_BOOKING_KEYS,
+  STAFF_ONLY_LISTING_FIELDS,
+} from './partner-fields'
 
 /**
  * The allow-list a partner edits their listing through.
@@ -44,6 +49,51 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
     expect(overlap).toEqual([])
   })
 
+  /**
+   * `booking` is on the partner's list, but only through the nested list
+   * (restaurant booking, 4 December 2026). It is the tripwire for the booking
+   * rules the team keeps: whether a booking confirms itself, how many may
+   * overlap, and the rest.
+   */
+  it('allows booking only through PARTNER_EDITABLE_BOOKING_KEYS', () => {
+    expect(PARTNER_EDITABLE_FIELDS).toContain('booking')
+    expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
+      'enabled',
+      'cancellationNoticeHours',
+      'durationMode',
+      'leadTimeMinutes',
+    ])
+    for (const staffOnly of [
+      'autoConfirm',
+      'capacity',
+      'minPartySize',
+      'maxPartySize',
+      'maxAdvanceDays',
+      'minDurationMinutes',
+      'maxDurationMinutes',
+      'roomTypes',
+      'checkInTime',
+      'checkOutTime',
+      'cancellationPolicy',
+    ]) {
+      expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[], staffOnly).not.toContain(staffOnly)
+    }
+    expect(Object.isFrozen(PARTNER_EDITABLE_BOOKING_KEYS)).toBe(true)
+  })
+
+  // Task 12b: the notice is every service's; switching on and the table
+  // duration stay with restaurants.
+  it('keeps enabled and durationMode for restaurants only, never the notice', () => {
+    expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual(['enabled', 'durationMode'])
+    expect(RESTAURANT_ONLY_BOOKING_KEYS as readonly string[]).not.toContain(
+      'cancellationNoticeHours',
+    )
+    for (const key of RESTAURANT_ONLY_BOOKING_KEYS) {
+      expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[]).toContain(key)
+    }
+    expect(Object.isFrozen(RESTAURANT_ONLY_BOOKING_KEYS)).toBe(true)
+  })
+
   it('names every field the brief keeps with the team', () => {
     for (const name of [
       '_status',
@@ -56,7 +106,6 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'commission',
       'salesOwner',
       'internalNotes',
-      'booking',
       'issue',
       'listingNumber',
       'submission',

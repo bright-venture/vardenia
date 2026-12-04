@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
-import { BOOKING_STATUSES, type BookingStatus } from '@vardenia/core'
+import { BOOKING_STATUSES, isRestaurantListing, type BookingStatus } from '@vardenia/core'
 import { Link } from '../../../../../i18n/routing'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
 import {
@@ -20,6 +20,7 @@ import {
 import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../lib/beirut'
 import { LINK, NOTICE_INFO } from '../../../../../components/formStyles'
 import { seatingAreaLabel } from '../../../../../lib/seating-label'
+import { ownerStayNights } from '../../../../../lib/booking-kind'
 import { BookingActions } from '../../../../../components/BookingActions'
 
 /**
@@ -507,16 +508,12 @@ async function BookingList({
                */
               const guestName = row.guest?.name || t('guestUnknown')
 
-              /** Nights, when the booking ends on a later Beirut day than it starts. */
-              const firstDay = beirutDate(new Date(row.start))
-              const lastDay = beirutDate(new Date(row.end))
-              const stay =
-                lastDay > firstDay
-                  ? Math.round(
-                      (Date.parse(`${lastDay}T00:00:00Z`) - Date.parse(`${firstDay}T00:00:00Z`)) /
-                        86_400_000,
-                    )
-                  : 0
+              /**
+               * Nights, when a stay ends on a later Beirut day than it starts.
+               * Never for a restaurant table (PRD §7): an 'open' table past
+               * midnight is not a night, and the owner sees no end time.
+               */
+              const stay = ownerStayNights(row)
               const requested = row.status === 'pending' ? ago(row.createdAt, locale) : null
 
               return (
@@ -696,6 +693,13 @@ async function BookingList({
                       status={row.status as BookingStatus}
                       ended={row.ended}
                       amount={typeof row.amount === 'number' ? row.amount : null}
+                      restaurant={
+                        typeof business === 'object' &&
+                        business !== null &&
+                        isRestaurantListing(
+                          Array.isArray(business.subcategories) ? business.subcategories : [],
+                        )
+                      }
                     />
                   </div>
 

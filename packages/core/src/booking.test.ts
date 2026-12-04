@@ -274,6 +274,29 @@ describe('availableActions', () => {
     expect(availableActions('customer', 'pending', true)).toEqual([])
   })
 
+  /**
+   * The restaurant cancellation notice (Task 7): the caller decides with
+   * core customerMayCancel and passes the answer; it only ever takes the
+   * customer's cancel away, never an owner's or staff's.
+   */
+  it('takes cancellation away from a customer when the notice rule says no', () => {
+    expect(availableActions('customer', 'confirmed', false, { customerMayCancel: false })).toEqual(
+      [],
+    )
+    expect(availableActions('customer', 'confirmed', false, { customerMayCancel: true })).toEqual([
+      'cancelled',
+    ])
+  })
+
+  it('never limits an owner or staff by the notice rule', () => {
+    expect(availableActions('owner', 'confirmed', false, { customerMayCancel: false })).toContain(
+      'cancelled',
+    )
+    expect(availableActions('staff', 'confirmed', false, { customerMayCancel: false })).toContain(
+      'cancelled',
+    )
+  })
+
   it('leaves the owner able to void a booking after the fact', () => {
     expect(availableActions('owner', 'confirmed', true)).toContain('cancelled')
   })

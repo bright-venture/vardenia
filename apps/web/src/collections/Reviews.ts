@@ -6,14 +6,15 @@ import type { Access, CollectionConfig, Where } from 'payload'
 import { fixedOnceCreated, isAdmin, isStaff, isStaffFieldLevel, isStaffUser } from '../access/index'
 
 /**
- * A customer's review of a listing they actually booked.
+ * A customer's review of a listing: one per customer per listing.
  *
  * # Written by guests, approved by staff, shown to everyone
  *
  * A review is only ever created through the /reviews endpoint, which is the one
- * door: it proves the writer is a verified customer with a *completed* booking
- * for the listing, and refuses otherwise. So `create` is closed here - a generic
- * REST create would let anyone with an account review a place they never went.
+ * door: it proves the writer is a verified customer and, for a listing with
+ * booking on, that they have a *completed* booking there (a walk-in listing needs
+ * none), and refuses otherwise. So `create` is closed here - a generic REST
+ * create would skip those checks and the one-review-per-listing rule.
  *
  * Every review lands as `pending` and shows to nobody until a staff member
  * publishes it. That is the curation the brand rests on, and the spam and abuse
@@ -163,7 +164,7 @@ export const Reviews: CollectionConfig = {
       access: { read: isStaffFieldLevel, update: fixedOnceCreated },
       admin: {
         description:
-          'The completed booking that allowed the review, filled in automatically. Empty only for a review added by hand.',
+          'The completed booking that allowed the review, filled in automatically. Empty for a review of a walk-in listing (no booking needed) and for one added by hand.',
       },
     },
   ],

@@ -29,6 +29,23 @@ describe('asking the guest', () => {
     ).toBe(false)
   })
 
+  it("asks an 'open' booking at its end, with no wait (Task 8)", () => {
+    const open = { status: 'confirmed' as const, durationMode: 'open' as const }
+    expect(shouldAskGuest({ ...open, end: hoursAgo(0.01) }, NOW)).toBe(true)
+    expect(shouldAskGuest({ ...open, end: NOW }, NOW)).toBe(true)
+    expect(shouldAskGuest({ ...open, end: hoursAgo(-1) }, NOW)).toBe(false)
+    expect(shouldAskGuest({ ...open, end: daysAgo(8) }, NOW)).toBe(false)
+    expect(shouldAskGuest({ ...open, end: hoursAgo(1), askedAt: hoursAgo(0.5) }, NOW)).toBe(false)
+  })
+
+  it("still waits two hours for '2h', null and old bookings without the field", () => {
+    for (const durationMode of ['2h' as const, null, undefined]) {
+      const f = { status: 'confirmed' as const, durationMode }
+      expect(shouldAskGuest({ ...f, end: hoursAgo(1) }, NOW)).toBe(false)
+      expect(shouldAskGuest({ ...f, end: hoursAgo(3) }, NOW)).toBe(true)
+    }
+  })
+
   it('asks about no-shows too, since that is where the leak is', () => {
     expect(shouldAskGuest({ status: 'no-show', end: hoursAgo(3) }, NOW)).toBe(true)
   })

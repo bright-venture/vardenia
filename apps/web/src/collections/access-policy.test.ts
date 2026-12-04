@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Access, CollectionConfig, Field, FieldAccess } from 'payload'
+import { PARTNER_EDITABLE_BOOKING_KEYS } from '@vardenia/core'
 import { Businesses } from './Businesses'
 import { Articles } from './Articles'
 import { Issues } from './Issues'
@@ -536,23 +537,56 @@ describe('Bookings access', () => {
  * Booking rules belong to us, not to the business. Capacity is the number both
  * the availability check and the database trigger read, so an owner able to
  * raise it could accept more covers than the room holds.
+ *
+ * Restaurant booking (4 December 2026): the owner may switch booking on or off
+ * and set the two restaurant settings (core PARTNER_EDITABLE_BOOKING_KEYS).
+ * Every other key, auto-confirm and capacity above all, stays staff-only.
  */
 describe('Businesses: the booking rules group', () => {
-  it('is writable only by staff', () => {
-    const group = Businesses.fields
-      .flatMap((f) => (f.type === 'tabs' ? f.tabs.flatMap((t) => t.fields) : [f]))
-      .find((f) => 'name' in f && f.name === 'booking') as
-      { access?: { create?: FieldAccess; update?: FieldAccess } } | undefined
+  const group = Businesses.fields
+    .flatMap((f) => (f.type === 'tabs' ? f.tabs.flatMap((t) => t.fields) : [f]))
+    .find((f) => 'name' in f && f.name === 'booking') as { fields: Field[] } | undefined
+  // Named fields, looking through rows.
+  const flat = (fields: Field[]): Field[] =>
+    fields.flatMap((f) => ('name' in f ? [f] : 'fields' in f ? flat(f.fields as Field[]) : []))
+  const subFields = () =>
+    flat(group!.fields) as (Field & {
+      name: string
+      access?: { create?: FieldAccess; update?: FieldAccess }
+    })[]
+  const owner = { id: 20, collection: 'business-users', businesses: [7] }
 
+  it('exists', () => {
     expect(group, 'booking rules group is missing').toBeDefined()
+  })
 
-    const owner = { id: 20, collection: 'business-users', businesses: [7] }
-    for (const action of ['create', 'update'] as const) {
-      const rule = group!.access?.[action]
-      expect(rule, `booking.${action} has no rule`).toBeDefined()
-      expect(rule!(fieldCtx(owner))).toBe(false)
-      expect(rule!(fieldCtx(null))).toBe(false)
-      expect(rule!(fieldCtx(staff))).toBe(true)
+  it('keeps every rule but the owner keys writable only by staff', () => {
+    const staffOnly = subFields().filter(
+      (f) => !(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[]).includes(f.name),
+    )
+    expect(staffOnly.map((f) => f.name)).toEqual(
+      expect.arrayContaining(['autoConfirm', 'capacity', 'maxPartySize', 'cancellationPolicy']),
+    )
+    for (const field of staffOnly) {
+      for (const action of ['create', 'update'] as const) {
+        const rule = field.access?.[action]
+        expect(rule, `booking.${field.name}.${action} has no rule`).toBeDefined()
+        expect(rule!(fieldCtx(owner)), field.name).toBe(false)
+        expect(rule!(fieldCtx(null)), field.name).toBe(false)
+        expect(rule!(fieldCtx(staff)), field.name).toBe(true)
+      }
+    }
+  })
+
+  it('lets staff and the owner change the owner keys, and nobody else', () => {
+    for (const name of PARTNER_EDITABLE_BOOKING_KEYS) {
+      const field = subFields().find((f) => f.name === name)
+      expect(field, `booking.${name} is missing`).toBeDefined()
+      const rule = field!.access?.update
+      expect(rule, `booking.${name}.update has no rule`).toBeDefined()
+      expect(rule!(fieldCtx(owner)), name).toBe(true)
+      expect(rule!(fieldCtx(staff)), name).toBe(true)
+      expect(rule!(fieldCtx(null)), name).toBe(false)
     }
   })
 })

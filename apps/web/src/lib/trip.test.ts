@@ -66,7 +66,7 @@ describe('filters carry the plans', () => {
     )
     // A date far ahead is dropped against today, so build a near one instead.
     expect(state.trip).toBeNull()
-    expect(state.bookable).toBe(true)
+    expect(state.bookable).toBe('book')
 
     const href = filterHref('/stay', { amenities: [], governorate: 'beirut' }, { trip: trip() })
     expect(href).toBe('/stay?where=beirut&date=2026-10-03&time=20:00&party=4')
@@ -251,7 +251,8 @@ describe('tripVerdictFor at a restaurant with seating areas', () => {
     )
   })
 
-  it('is full when every area is', () => {
+  // Task 4 (4 December 2026): a restaurant counts no tables (this used to be 'full').
+  it('is free even when every area is taken', () => {
     expect(
       tripVerdictFor(
         listing,
@@ -260,6 +261,6 @@ describe('tripVerdictFor at a restaurant with seating areas', () => {
         [],
         NOW,
       ),
-    ).toEqual({ kind: 'full' })
+    ).toEqual({ kind: 'free' })
   })
 })

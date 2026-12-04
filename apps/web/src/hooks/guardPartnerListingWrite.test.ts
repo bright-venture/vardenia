@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { CollectionBeforeOperationHook, CollectionConfig } from 'payload'
-import { PARTNER_EDITABLE_FIELDS, STAFF_ONLY_LISTING_FIELDS } from '@vardenia/core'
+import {
+  PARTNER_EDITABLE_BOOKING_KEYS,
+  PARTNER_EDITABLE_FIELDS,
+  STAFF_ONLY_LISTING_FIELDS,
+} from '@vardenia/core'
 import { Businesses } from '../collections/Businesses'
 import { isStaff, staffOrOwnedListing } from '../access/index'
 import { guardPartnerListingWrite } from './guardPartnerListingWrite'
@@ -92,6 +96,9 @@ describe('a partner editing their own listing', () => {
 
   it('accepts every name on the allow-list as a real listing field', async () => {
     for (const name of PARTNER_EDITABLE_FIELDS) {
+      // `booking` cannot be cleared and is for restaurants only: see
+      // guardPartnerListingWrite.booking.test.ts.
+      if (name === 'booking') continue
       const { promise } = run({ data: { [name]: null }, user: owner })
       await expect(promise, name).resolves.toBeTruthy()
     }
@@ -293,6 +300,26 @@ describe('media a partner attaches', () => {
     await expect(promise).resolves.toBeTruthy()
   })
 
+  it("replaces a saved menu with the owner's own upload", async () => {
+    const { promise } = run({
+      user: owner,
+      saved: { ...saved, menu: 31 },
+      data: { menu: 32 },
+      media: [{ id: 32, uploadedBy: 5 }],
+    })
+    await expect(promise).resolves.toBeTruthy()
+  })
+
+  it('refuses replacing a saved menu with a file the owner did not upload', async () => {
+    const { promise } = run({
+      user: owner,
+      saved: { ...saved, menu: 31 },
+      data: { menu: 33 },
+      media: [{ id: 33, uploadedBy: 6 }],
+    })
+    await expect(promise).rejects.toMatchObject({ status: 403 })
+  })
+
   it('keeps media already on the listing, whoever uploaded it', async () => {
     const { promise, find } = run({
       user: owner,
@@ -423,6 +450,9 @@ describe('the allow-list against the Businesses config', () => {
   const anon = { req: { user: null } } as never
   const owner5 = { req: { user: owner } } as never
 
+  /** Groups a partner reaches only in part, and the keys they may send inside. */
+  const nested: Record<string, readonly string[]> = { booking: PARTNER_EDITABLE_BOOKING_KEYS }
+
   const walk = (field: Field, path: string, out: string[]) => {
     const access = (field as { access?: Record<string, (a: never) => unknown> }).access
     if (access?.read && access.read(anon) !== true) out.push(`${path} is not public`)
@@ -430,7 +460,13 @@ describe('the allow-list against the Businesses config', () => {
       if (access?.[op] && access[op](owner5) !== true) out.push(`${path} denies a partner ${op}`)
     }
     const inner = (field as { fields?: Field[] }).fields
-    if (inner) for (const sub of dataFields(inner)) walk(sub, `${path}.${sub.name}`, out)
+    const only = nested[path]
+    if (inner) {
+      for (const sub of dataFields(inner)) {
+        if (only && !only.includes(sub.name)) continue
+        walk(sub, `${path}.${sub.name}`, out)
+      }
+    }
   }
 
   it('names only real, public, partner-writable fields', () => {
@@ -441,6 +477,14 @@ describe('the allow-list against the Businesses config', () => {
       else walk(field, name, problems)
     }
     expect(problems).toEqual([])
+  })
+
+  it('finds every key of a partly-open group in the config', () => {
+    for (const [group, keys] of Object.entries(nested)) {
+      const inner = (top.get(group) as { fields?: Field[] } | undefined)?.fields ?? []
+      const names = dataFields(inner).map((f) => f.name)
+      for (const key of keys) expect(names, `${group}.${key}`).toContain(key)
+    }
   })
 
   it('leaves out every field the team keeps that exists today', () => {

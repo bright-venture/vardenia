@@ -79,14 +79,48 @@ describe('seatingAreasProblem', () => {
     expect(problem).toMatch(/once/)
   })
 
+  /*
+   * Restaurant booking (4 December 2026, plan Task 4): a restaurant has no
+   * capacity, so it no longer gives a number of tables, and the number is no
+   * longer checked. Areas exist only on restaurants (canHaveSeatingAreas), so
+   * this used to refuse `tables` 0, 2.5, -1 and a missing number; only the
+   * setting is still checked.
+   */
+  it.each([[{ setting: 'roof' }], [{ setting: 'roof', tables: 2 }], [{ tables: 2 }], [null]])(
+    'refuses a bad row %j',
+    (row) => {
+      expect(seatingAreasProblem({ subcategories: ['restaurants'], areas: [row] })).toMatch(
+        /indoor or outdoor/,
+      )
+    },
+  )
+
   it.each([
+    [{ setting: 'indoor' }],
+    [{ setting: 'indoor', tables: null }],
+    [{ setting: 'outdoor', smoking: true, label: 'Terrace' }],
+    [{ setting: 'indoor', tables: 10 }],
     [{ setting: 'indoor', tables: 0 }],
     [{ setting: 'indoor', tables: 2.5 }],
-    [{ setting: 'indoor' }],
-    [{ setting: 'indoor', tables: -1 }],
-    [{ setting: 'roof', tables: 2 }],
-  ])('refuses a bad row %j', (row) => {
-    expect(seatingAreasProblem({ subcategories: ['restaurants'], areas: [row] })).not.toBeNull()
+  ])('accepts a restaurant row whatever its tables, even none: %j', (row) => {
+    expect(seatingAreasProblem({ subcategories: ['restaurants'], areas: [row] })).toBeNull()
+  })
+
+  it('still refuses areas without tables on any other kind of place', () => {
+    for (const kind of ['hotels', 'getaways', 'cafes']) {
+      expect(
+        seatingAreasProblem({ subcategories: [kind], areas: [{ setting: 'indoor' }] }),
+      ).toMatch(/only for restaurants/)
+    }
+  })
+
+  it('still refuses the same area twice when no tables are given', () => {
+    expect(
+      seatingAreasProblem({
+        subcategories: ['restaurants'],
+        areas: [{ setting: 'outdoor' }, { setting: 'outdoor', tables: null }],
+      }),
+    ).toMatch(/Outdoor.*twice/)
   })
 
   it('refuses more than 8 rows', () => {
@@ -103,13 +137,52 @@ describe('seatingAreasOf', () => {
         seatingAreas: [
           { id: 'a', setting: 'indoor', smoking: false, tables: 10, label: 'Hall' },
           { id: 'b', setting: 'outdoor', smoking: true, tables: 3 },
-          { id: 'c', setting: 'outdoor', tables: 0 },
+          { id: 'c', setting: 'roof', tables: 2 },
         ],
       }),
     ).toEqual([
       { key: 'indoor', setting: 'indoor', smoking: false, tables: 10, label: 'Hall' },
       { key: 'outdoor-smoking', setting: 'outdoor', smoking: true, tables: 3, label: null },
     ])
+  })
+
+  /*
+   * Task 4: an area without a usable number of tables is still an area
+   * (before, a row with `tables: 0` was skipped; a row without tables could
+   * not be saved). Old whole numbers are read as they were.
+   */
+  it('keeps an area without tables, its number empty', () => {
+    expect(
+      seatingAreasOf({
+        subcategories: ['restaurants'],
+        seatingAreas: [
+          { setting: 'indoor' },
+          { setting: 'outdoor', tables: 0 },
+          { setting: 'outdoor', smoking: true, tables: null, label: 'Terrace' },
+          { setting: 'indoor', smoking: true, tables: 6 },
+        ],
+      }),
+    ).toEqual([
+      { key: 'indoor', setting: 'indoor', smoking: false, tables: null, label: null },
+      { key: 'outdoor', setting: 'outdoor', smoking: false, tables: null, label: null },
+      { key: 'outdoor-smoking', setting: 'outdoor', smoking: true, tables: null, label: 'Terrace' },
+      { key: 'indoor-smoking', setting: 'indoor', smoking: true, tables: 6, label: null },
+    ])
+  })
+
+  it('a duplicate keeps the number it has, as min() in the database ignores an empty one', () => {
+    const tablesOf = (rows: unknown[]) =>
+      seatingAreasOf({ subcategories: ['restaurants'], seatingAreas: rows }).map((area) => [
+        area.key,
+        area.tables,
+      ])
+    expect(tablesOf([{ setting: 'indoor' }, { setting: 'indoor', tables: 4 }])).toEqual([
+      ['indoor', 4],
+    ])
+    expect(tablesOf([{ setting: 'indoor', tables: 4 }, { setting: 'indoor' }])).toEqual([
+      ['indoor', 4],
+    ])
+    expect(tablesOf([{ setting: 'indoor' }, { setting: 'indoor' }])).toEqual([['indoor', null]])
   })
 
   it('ignores areas stored on a listing that is not a restaurant', () => {
@@ -232,6 +305,16 @@ describe('seatingAreaShrinkProblem (removing or shrinking an area with bookings)
     expect(problem).toMatch(/at least 2 tables/)
   })
 
+  it('never asks for tables an area has no number for (Task 4: restaurants give none)', () => {
+    expect(
+      seatingAreaShrinkProblem({
+        before,
+        after: [{ setting: 'indoor' }, { setting: 'outdoor', smoking: true }],
+        bookings,
+      }),
+    ).toBeNull()
+  })
+
   it('treats moving an area to smoking as removing the old one', () => {
     const problem = seatingAreaShrinkProblem({
       before,
@@ -312,6 +395,21 @@ describe('areaCapacityVerdict (the trigger rule)', () => {
       ),
     ).toBe('no-area')
     expect(areaCapacityVerdict(listing([]), row({ area: 'indoor' }), [])).toBe('no-area')
+  })
+
+  /*
+   * Task 4: the area branch, as the SQL reads it: min() of no number is NULL,
+   * which raises "not offered here". A restaurant never reaches it any more
+   * (migration 20261205_100000_restaurant_booking returns first).
+   */
+  it('an area with no number of tables is not counted against, as in the SQL', () => {
+    expect(
+      areaCapacityVerdict(
+        { capacity: 1, areas: [{ setting: 'indoor' }] },
+        row({ area: 'indoor' }),
+        [],
+      ),
+    ).toBe('no-area')
   })
 
   it('an old booking without an area at a listing with areas counts only against other such bookings', () => {

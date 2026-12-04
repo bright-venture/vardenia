@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PARTNER_EDITABLE_FIELDS } from '@vardenia/core'
+import { PARTNER_EDITABLE_BOOKING_KEYS, PARTNER_EDITABLE_FIELDS } from '@vardenia/core'
 import { Businesses } from '../collections/Businesses'
 import { checkAllowedBody } from './field-shape'
 import {
@@ -452,5 +452,234 @@ describe('review fixes: numbers typed by hand (M1)', () => {
     })
     expect(problems).toEqual({ 'stay.maxGuests': 'number' })
     expect(body).toEqual({})
+  })
+})
+
+describe('restaurant booking: opening hours and booking settings (Task 6)', () => {
+  const RESTAURANT: ListingKinds = { hotel: false, getaway: false, seating: true }
+  const options = { descriptionEditable: true, dir: 'ltr' as const }
+
+  it('sends nothing when nothing changed', () => {
+    expect(buildListingPatch(emptyDraft(), emptyDraft(), RESTAURANT, options).body).toEqual({})
+  })
+
+  it('sends the hours whole, keeping row ids, and no React keys', () => {
+    const draft = emptyDraft()
+    draft.openingHours = [
+      { id: 'h1', day: 'mon', opens: '12:00', closes: '15:00', closed: false },
+      { day: 'mon', opens: ' 19:00 ', closes: '23:00', closed: false },
+    ]
+    const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
+    expect(body.openingHours).toEqual([
+      { id: 'h1', day: 'mon', opens: '12:00', closes: '15:00', closed: false },
+      { day: 'mon', opens: '19:00', closes: '23:00', closed: false },
+    ])
+  })
+
+  it('sends exactly the three owner booking keys, and only when one changed', () => {
+    const draft = emptyDraft()
+    draft.booking = {
+      enabled: true,
+      cancellationNoticeHours: 12,
+      durationMode: 'open',
+      leadTimeMinutes: 60,
+    }
+    const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
+    expect(body.booking).toEqual({
+      enabled: true,
+      cancellationNoticeHours: 12,
+      durationMode: 'open',
+      leadTimeMinutes: 60,
+    })
+    expect(Object.keys(body.booking as object).sort()).toEqual([
+      'cancellationNoticeHours',
+      'durationMode',
+      'enabled',
+      'leadTimeMinutes',
+    ])
+    expect(Object.keys(body)).toEqual(['booking'])
+  })
+
+  it('an empty notice is sent as null', () => {
+    const initial = emptyDraft()
+    initial.booking = {
+      enabled: true,
+      cancellationNoticeHours: 6,
+      durationMode: '2h',
+      leadTimeMinutes: 60,
+    }
+    const draft = { ...initial, booking: { ...initial.booking, cancellationNoticeHours: null } }
+    expect(buildListingPatch(initial, draft, RESTAURANT, options).body.booking).toMatchObject({
+      cancellationNoticeHours: null,
+    })
+  })
+
+  it.each([-1, 73, 1.5])('refuses a notice of %s hours locally', (hours) => {
+    const draft = emptyDraft()
+    draft.booking = {
+      enabled: true,
+      cancellationNoticeHours: hours,
+      durationMode: '2h',
+      leadTimeMinutes: 60,
+    }
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
+    expect(body).toEqual({})
+    expect(problems).toEqual({ 'booking.cancellationNoticeHours': 'number' })
+  })
+
+  /*
+   * Flipped in Task 12b: hotels and guest houses now send their cancellation
+   * notice - and only that key, as the guard refuses `enabled` and
+   * `durationMode` from them. Hours, the menu and the other booking keys stay
+   * with restaurants, and any other kind still sends nothing.
+   */
+  it('hotels and guest houses send only the notice; never hours, enabled or duration', () => {
+    const draft = emptyDraft()
+    draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }]
+    draft.booking = {
+      enabled: true,
+      cancellationNoticeHours: 1,
+      durationMode: 'open',
+      leadTimeMinutes: 60,
+    }
+    for (const kinds of [
+      { hotel: true, getaway: false, seating: false },
+      { hotel: false, getaway: true, seating: false },
+    ]) {
+      expect(buildListingPatch(emptyDraft(), draft, kinds, options).body).toEqual({
+        booking: { cancellationNoticeHours: 1, leadTimeMinutes: 60 },
+      })
+    }
+    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({})
+  })
+
+  it('a hotel sends nothing when only enabled or duration differ', () => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, enabled: true, durationMode: 'open', leadTimeMinutes: 60 }
+    const HOTEL: ListingKinds = { hotel: true, getaway: false, seating: false }
+    expect(buildListingPatch(emptyDraft(), draft, HOTEL, options).body).toEqual({})
+  })
+
+  it.each([-1, 73, 1.5])('refuses a hotel notice of %s hours locally', (hours) => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, cancellationNoticeHours: hours }
+    const HOTEL: ListingKinds = { hotel: true, getaway: false, seating: false }
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, HOTEL, options)
+    expect(body).toEqual({})
+    expect(problems).toEqual({ 'booking.cancellationNoticeHours': 'number' })
+  })
+
+  it('a hotel+restaurant sends the three keys, as a restaurant', () => {
+    const draft = emptyDraft()
+    draft.booking = {
+      enabled: true,
+      cancellationNoticeHours: 4,
+      durationMode: 'open',
+      leadTimeMinutes: 60,
+    }
+    const both: ListingKinds = { hotel: true, getaway: false, seating: true }
+    expect(buildListingPatch(emptyDraft(), draft, both, options).body.booking).toEqual({
+      enabled: true,
+      cancellationNoticeHours: 4,
+      durationMode: 'open',
+      leadTimeMinutes: 60,
+    })
+  })
+
+  it('places the notice error beside its field at a hotel, not hours or duration', () => {
+    const HOTEL: ListingKinds = { hotel: true, getaway: false, seating: false }
+    const fields = {
+      'booking.cancellationNoticeHours': 'Whole hours',
+      'booking.durationMode': 'x',
+      'openingHours.0.opens': 'Use 24-hour time',
+      menu: 'x',
+    }
+    expect(
+      splitFieldErrors(fields, HOTEL, true)
+        .unplaced.map((u) => u.path)
+        .sort(),
+    ).toEqual(['booking.durationMode', 'menu', 'openingHours.0.opens'].sort())
+  })
+
+  it('the guard shape check accepts a hotel body', () => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, cancellationNoticeHours: 24 }
+    const HOTEL: ListingKinds = { hotel: true, getaway: false, seating: false }
+    const { body } = buildListingPatch(emptyDraft(), draft, HOTEL, options)
+    expect(() =>
+      checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS, {
+        booking: PARTNER_EDITABLE_BOOKING_KEYS,
+      }),
+    ).not.toThrow()
+  })
+
+  it('the guard accepts the body for the real collection', () => {
+    const draft = emptyDraft()
+    draft.openingHours = [{ day: 'sun', opens: '10:00', closes: '02:00', closed: false }]
+    draft.booking = {
+      enabled: true,
+      cancellationNoticeHours: 0,
+      durationMode: '2h',
+      leadTimeMinutes: 60,
+    }
+    const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
+    expect(() =>
+      checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS, {
+        booking: PARTNER_EDITABLE_BOOKING_KEYS,
+      }),
+    ).not.toThrow()
+  })
+})
+
+describe('restaurant menu upload (Task 11)', () => {
+  const RESTAURANT: ListingKinds = { hotel: false, getaway: false, seating: true }
+  const options = { descriptionEditable: true, dir: 'ltr' as const }
+  const pdf = { id: 41, url: '/media/menu-a.pdf', name: 'menu.pdf', mimeType: 'application/pdf' }
+
+  it('starts with no menu and sends nothing when it did not change', () => {
+    expect(emptyDraft().menu).toBeNull()
+    const draft = { ...emptyDraft(), menu: pdf }
+    expect(buildListingPatch(draft, { ...draft }, RESTAURANT, options).body).toEqual({})
+  })
+
+  it('submits the menu as a media id: attach, replace, remove', () => {
+    const none = emptyDraft()
+    const photo = { id: 42, url: '/media/menu-b.webp', name: 'menu.webp', mimeType: 'image/webp' }
+    expect(buildListingPatch(none, { ...none, menu: pdf }, RESTAURANT, options).body).toEqual({
+      menu: 41,
+    })
+    expect(
+      buildListingPatch({ ...none, menu: pdf }, { ...none, menu: photo }, RESTAURANT, options).body,
+    ).toEqual({ menu: 42 })
+    expect(buildListingPatch({ ...none, menu: pdf }, none, RESTAURANT, options).body).toEqual({
+      menu: null,
+    })
+  })
+
+  it('passes the same guard check as the server runs, naming only an allowed field', () => {
+    const none = emptyDraft()
+    const { body } = buildListingPatch(none, { ...none, menu: pdf }, RESTAURANT, options)
+    expect(() =>
+      checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS, {
+        booking: PARTNER_EDITABLE_BOOKING_KEYS,
+      }),
+    ).not.toThrow()
+  })
+
+  it('hotels and guest houses never send a menu from this form', () => {
+    const none = emptyDraft()
+    for (const kinds of [
+      NONE,
+      { hotel: true, getaway: false, seating: false },
+      { hotel: false, getaway: true, seating: false },
+    ]) {
+      expect(buildListingPatch(none, { ...none, menu: pdf }, kinds, options).body).toEqual({})
+    }
+  })
+
+  it('shows a menu error beside the control on a restaurant only', () => {
+    const fields = { menu: 'Not allowed' }
+    expect(splitFieldErrors(fields, RESTAURANT, true).placed).toEqual(fields)
+    expect(splitFieldErrors(fields, NONE, true).unplaced).toHaveLength(1)
   })
 })

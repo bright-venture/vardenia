@@ -31,6 +31,10 @@ const BASE = {
   end: new Date('2027-03-01T21:00:00.000Z'),
   partySize: 4,
   locale: 'en' as const,
+  // A fixed clock, before every cut-off below, so these tests do not change
+  // their answer once the dates pass (final review: a past cut-off is worded
+  // differently).
+  now: new Date('2027-02-01T00:00:00.000Z'),
 }
 
 describe('a confirmed booking', () => {
@@ -179,6 +183,299 @@ describe('a request nobody answered', () => {
     // Silence and a refusal look the same in the status; only the sweep knows.
     expect(outcomeFor('pending', 'cancelled')).toBe('declined')
   })
+})
+
+describe('a decline with what the restaurant can offer today', () => {
+  const declined = { ...BASE, outcome: 'declined' as const }
+
+  it('prints the reason and, under it, the availability', () => {
+    const mail = bookingOutcomeContent({
+      ...declined,
+      reason: 'Fully booked',
+      availability: 'A table for 2 at 21:30',
+    })
+    expect(mail.text).toContain('The business said: Fully booked')
+    expect(mail.text).toContain('What the restaurant can offer today: A table for 2 at 21:30')
+    expect(mail.text.indexOf('Fully booked')).toBeLessThan(mail.text.indexOf('21:30'))
+    expect(mail.html).toContain('A table for 2 at 21:30')
+  })
+
+  it('prints only the reason when that is all there is', () => {
+    const mail = bookingOutcomeContent({ ...declined, reason: 'Fully booked' })
+    expect(mail.text).toContain('Fully booked')
+    expect(mail.text).not.toContain('can offer today')
+  })
+
+  it('prints only the availability when there is no reason', () => {
+    const mail = bookingOutcomeContent({ ...declined, availability: 'Tables from 22:00' })
+    expect(mail.text).toContain('What the restaurant can offer today: Tables from 22:00')
+    expect(mail.text).not.toContain('The business said')
+  })
+
+  it('keeps the default sentence when neither is given', () => {
+    const plain = bookingOutcomeContent(declined)
+    const blank = bookingOutcomeContent({ ...declined, reason: ' ', availability: '  ' })
+    expect(blank.text).toBe(plain.text)
+    expect(plain.text).not.toContain('can offer today')
+  })
+
+  it('escapes it in the html', () => {
+    const mail = bookingOutcomeContent({ ...declined, availability: '<b>x</b>' })
+    expect(mail.html).not.toContain('<b>x</b>')
+  })
+
+  it('is not printed on a confirmation or an expired request', () => {
+    for (const outcome of ['confirmed', 'expired'] as const) {
+      const mail = bookingOutcomeContent({ ...BASE, outcome, availability: 'Tables from 22:00' })
+      expect(mail.text, outcome).not.toContain('Tables from 22:00')
+    }
+  })
+
+  it.each(['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)(
+    'is labelled in %s, not in English',
+    (locale) => {
+      const mail = bookingOutcomeContent({ ...declined, locale, availability: 'Tables from 22:00' })
+      expect(mail.text).toContain('Tables from 22:00')
+      expect(mail.text).not.toContain('What the restaurant can offer today')
+    },
+  )
+})
+
+/**
+ * A restaurant's cancellation notice (Task 7, B10), stated in the
+ * confirmation: "Free cancellation until {time}; after that, please call the
+ * restaurant", the time in Beirut. 2 h before a 21:00 table is 19:00.
+ */
+describe('the cancellation notice in the confirmation', () => {
+  const cancelUntil = new Date('2027-03-01T17:00:00.000Z') // 19:00 in Beirut
+
+  it('is stated on a booking confirmed on the spot', () => {
+    const mail = bookingConfirmationContent({ ...BASE, status: 'confirmed', cancelUntil })!
+    expect(mail.text).toMatch(
+      /Free cancellation until .*19:00; after that, please call the restaurant\./,
+    )
+    expect(mail.text).toContain('Monday')
+    expect(mail.html).toContain('please call the restaurant')
+  })
+
+  it('is stated when the restaurant accepts a request', () => {
+    const mail = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', cancelUntil })
+    expect(mail.text).toMatch(
+      /Free cancellation until .*19:00; after that, please call the restaurant\./,
+    )
+  })
+
+  it('is not stated without a notice', () => {
+    const mail = bookingConfirmationContent({ ...BASE, status: 'confirmed' })!
+    expect(mail.text).not.toContain('Free cancellation')
+    const outcome = bookingOutcomeContent({ ...BASE, outcome: 'confirmed' })
+    expect(outcome.text).not.toContain('Free cancellation')
+  })
+
+  it('is not stated on a request still waiting, or on bad news', () => {
+    const pending = bookingConfirmationContent({ ...BASE, status: 'pending', cancelUntil })!
+    expect(pending.text).not.toContain('Free cancellation')
+    for (const outcome of ['declined', 'cancelled', 'expired', 'completed'] as const) {
+      const mail = bookingOutcomeContent({ ...BASE, outcome, cancelUntil })
+      expect(mail.text, outcome).not.toContain('Free cancellation')
+    }
+  })
+
+  it.each(['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)(
+    'is written in %s, not in English',
+    (locale) => {
+      const en = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', cancelUntil })
+      const mail = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', locale, cancelUntil })
+      const plain = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', locale })
+      expect(mail.text).not.toContain('Free cancellation')
+      expect(mail.text).not.toBe(plain.text)
+      expect(en.text).toContain('Free cancellation')
+    },
+  )
+})
+
+/**
+ * Task 12b: a hotel room or guest-house stay states the same cut-off, worded
+ * for the property (no "free": a room rate may be non-refundable, see the
+ * report), and only on a confirmed booking.
+ */
+describe('the cancellation notice for a stay', () => {
+  const cancelUntil = new Date('2027-02-28T13:00:00.000Z') // 15:00 in Beirut
+
+  it('is stated on a stay confirmed on the spot, and on acceptance', () => {
+    const now = bookingConfirmationContent({
+      ...BASE,
+      status: 'confirmed',
+      cancelUntil,
+      cancelWording: 'stay',
+    })!
+    const later = bookingOutcomeContent({
+      ...BASE,
+      outcome: 'confirmed',
+      cancelUntil,
+      cancelWording: 'stay',
+    })
+    for (const mail of [now, later]) {
+      expect(mail.text).toMatch(
+        /You can cancel online until .*15:00; after that, please contact the property\./,
+      )
+      expect(mail.text).not.toMatch(/restaurant|Free cancellation/)
+      expect(mail.html).toContain('please contact the property')
+    }
+  })
+
+  it('is not stated on a stay request still waiting', () => {
+    const pending = bookingConfirmationContent({
+      ...BASE,
+      status: 'pending',
+      cancelUntil,
+      cancelWording: 'stay',
+    })!
+    expect(pending.text).not.toContain('cancel online')
+  })
+
+  it.each(['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)(
+    'is written in %s, and differs from the restaurant line',
+    (locale) => {
+      const stay = bookingOutcomeContent({
+        ...BASE,
+        outcome: 'confirmed',
+        locale,
+        cancelUntil,
+        cancelWording: 'stay',
+      })
+      const table = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', locale, cancelUntil })
+      expect(stay.text).not.toContain('contact the property')
+      expect(stay.text).not.toBe(table.text)
+    },
+  )
+})
+
+/**
+ * Final review (minor): a booking accepted after its cut-off has passed. "Free
+ * cancellation until <a time already gone>" was printed; now a neutral line
+ * says online cancellation has closed and to call or contact the venue. The
+ * stay wording never says "free".
+ */
+describe('a cancellation cut-off already passed', () => {
+  const cancelUntil = new Date('2027-03-01T17:00:00.000Z')
+  const after = new Date('2027-03-01T17:30:00.000Z')
+  const atCutoff = cancelUntil
+
+  it('says online cancellation has closed for a table, on acceptance and on the spot', () => {
+    for (const now of [after, atCutoff]) {
+      const later = bookingOutcomeContent({ ...BASE, now, outcome: 'confirmed', cancelUntil })
+      const spot = bookingConfirmationContent({
+        ...BASE,
+        now,
+        status: 'confirmed',
+        cancelUntil,
+      })!
+      for (const mail of [later, spot]) {
+        expect(mail.text).not.toContain('Free cancellation')
+        expect(mail.text).toContain(
+          'Online cancellation has closed for this booking; to cancel, please call the restaurant.',
+        )
+        expect(mail.html).toContain('Online cancellation has closed')
+      }
+    }
+  })
+
+  it('says it for a stay without "free"', () => {
+    const mail = bookingOutcomeContent({
+      ...BASE,
+      now: after,
+      outcome: 'confirmed',
+      cancelUntil,
+      cancelWording: 'stay',
+    })
+    expect(mail.text).toContain(
+      'Online cancellation has closed for this booking; to cancel, please contact the property.',
+    )
+    expect(mail.text).not.toMatch(/free|cancel online until/i)
+  })
+
+  it('still states the cut-off while it is ahead', () => {
+    const mail = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', cancelUntil })
+    expect(mail.text).toMatch(/Free cancellation until .*19:00/)
+    expect(mail.text).not.toContain('has closed')
+  })
+
+  it.each(['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)(
+    'is written in %s for a table and a stay',
+    (locale) => {
+      const open = bookingOutcomeContent({ ...BASE, locale, outcome: 'confirmed', cancelUntil })
+      const table = bookingOutcomeContent({
+        ...BASE,
+        locale,
+        now: after,
+        outcome: 'confirmed',
+        cancelUntil,
+      })
+      const stay = bookingOutcomeContent({
+        ...BASE,
+        locale,
+        now: after,
+        outcome: 'confirmed',
+        cancelUntil,
+        cancelWording: 'stay',
+      })
+      expect(table.text).not.toContain('Online cancellation')
+      expect(table.text).not.toBe(open.text)
+      expect(stay.text).not.toBe(table.text)
+    },
+  )
+})
+
+/**
+ * PRD B3 (final review): a restaurant guest is told how long the table is
+ * held, in the confirmation and on acceptance. Nothing for any other place.
+ */
+describe('the duration tag of a restaurant table', () => {
+  it('says two hours for a 2h table', () => {
+    const spot = bookingConfirmationContent({ ...BASE, status: 'confirmed', heldFor: '2h' })!
+    const later = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', heldFor: '2h' })
+    for (const mail of [spot, later]) {
+      expect(mail.text).toContain('Your table is held for 2 hours.')
+      expect(mail.html).toContain('Your table is held for 2 hours.')
+    }
+  })
+
+  it('waits for acceptance: not on a request still pending', () => {
+    const pending = bookingConfirmationContent({ ...BASE, status: 'pending', heldFor: '2h' })!
+    expect(pending.text).not.toContain('held for')
+  })
+
+  it('says until closing for an open table', () => {
+    const mail = bookingOutcomeContent({ ...BASE, outcome: 'confirmed', heldFor: 'open' })
+    expect(mail.text).toContain('Open booking: your table is yours until the restaurant closes.')
+  })
+
+  it('says nothing without a tag (hotels, guest houses), nor on bad news', () => {
+    const stay = bookingOutcomeContent({ ...BASE, outcome: 'confirmed' })
+    expect(stay.text).not.toMatch(/table is|Open booking/)
+    for (const outcome of ['declined', 'cancelled', 'expired', 'completed'] as const) {
+      const mail = bookingOutcomeContent({ ...BASE, outcome, heldFor: '2h' })
+      expect(mail.text, outcome).not.toContain('held for')
+    }
+  })
+
+  it.each(['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)(
+    'is written in %s',
+    (locale) => {
+      const plain = bookingOutcomeContent({ ...BASE, locale, outcome: 'confirmed' })
+      const twoHours = bookingOutcomeContent({
+        ...BASE,
+        locale,
+        outcome: 'confirmed',
+        heldFor: '2h',
+      })
+      const open = bookingOutcomeContent({ ...BASE, locale, outcome: 'confirmed', heldFor: 'open' })
+      expect(twoHours.text).not.toBe(plain.text)
+      expect(open.text).not.toBe(twoHours.text)
+      expect(twoHours.text).not.toContain('held for')
+    },
+  )
 })
 
 describe('statuses that are not written about', () => {
@@ -562,6 +859,19 @@ describe('venueRequestContent', () => {
     })
     expect(stay.text).toContain('Until:')
     expect(stay.text).toContain('Room: Sea-view suite')
+  })
+
+  it('never gives a restaurant table an end, even one past midnight (PRD §7)', () => {
+    const late = {
+      ...base,
+      start: new Date('2026-09-01T20:00:00Z'), // 23:00 Beirut
+      end: new Date('2026-09-01T23:00:00Z'), // 02:00 the next day
+    }
+    expect(venueRequestContent({ ...late, confirmed: false, restaurant: true }).text).not.toContain(
+      'Until',
+    )
+    // A stay keeps its last day.
+    expect(venueRequestContent({ ...late, confirmed: false }).text).toContain('Until:')
   })
 
   it('is written in both languages, because we never asked the venue', () => {

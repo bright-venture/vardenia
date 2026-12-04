@@ -6,14 +6,20 @@ import {
   canHaveRoomTypes,
   canTakeBookings,
   canTransition,
+  customerMayCancel,
+  isRestaurantListing,
   isRetrospective,
   splitParty,
   OCCUPYING_STATUSES,
   resolveSeatingArea,
+  cancelNoticeFor,
+  cancelNoticeWording,
   seatingAreasOf,
   type BookingActor,
   type BookingStatus,
+  type DurationMode,
 } from '@vardenia/core'
+import { isUsableInterval } from '@vardenia/core/booking'
 import { checkAvailability, unavailableMessage, type ExistingBooking } from '../lib/availability'
 import { closedPeriods } from '../lib/booking-service'
 import { checkRoomRequest } from '../lib/room-availability'
@@ -22,7 +28,9 @@ import { checkStayRequest, isWholeProperty, stayConfigOf } from '../lib/stay-boo
 import { transactionDb } from '../lib/transaction-db'
 import { lockBookingSlots } from '../lib/booking-lock'
 import { checkSeatingRequest } from '../lib/seating-booking'
+import { checkRestaurantRequest, restaurantBookingInterval } from '../lib/restaurant-booking'
 import { DuplicateBookingError, findRecentTwin } from '../lib/duplicate-booking'
+import { cancelNoticeRefusal } from '../lib/cancel-notice'
 
 /**
  * Which collection a session came from, as a role.
@@ -355,6 +363,67 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         )
       }
     }
+
+    /**
+     * The cancellation notice (Task 7, B10; Task 12b): a guest cannot cancel
+     * an accepted booking at a restaurant, hotel or guest house inside the
+     * last `cancellationNoticeHours` before its start (check-in, for a stay),
+     * nor after the start (core customerMayCancel). Pending requests
+     * are not limited, so only `confirmed` is looked at, and only the
+     * customer: owners and staff never are.
+     *
+     * The notice is the listing's value now, read here on every cancel, never
+     * a copy stored with the booking. The times are the stored booking's, not
+     * the request's, so nothing sent can move the cut-off. Any other kind of
+     * place has no notice (core cancelNoticeFor). A listing that is gone has none
+     * either; a failed read throws, so the cancel is refused rather than let
+     * through unchecked. The account page hides the button by the same rule;
+     * this is the rule itself.
+     */
+    if (actor === 'customer' && to === 'cancelled' && from === 'confirmed') {
+      const businessId = idOf(originalDoc.business)
+      const listing =
+        businessId === null
+          ? null
+          : await payload.findByID({
+              collection: 'businesses',
+              id: businessId,
+              depth: 0,
+              overrideAccess: true,
+              disableErrors: true,
+              req,
+            })
+      const rooms = (originalDoc as { rooms?: unknown }).rooms
+      const subcategories = (listing as { subcategories?: string[] | null } | null)?.subcategories
+      const noticeHours = listing
+        ? cancelNoticeFor({
+            subcategories,
+            noticeHours: (listing as { booking?: { cancellationNoticeHours?: unknown } | null })
+              .booking?.cancellationNoticeHours,
+          })
+        : null
+
+      if (
+        noticeHours !== null &&
+        !customerMayCancel({
+          status: from,
+          start: asDate(originalDoc.start) ?? new Date(Number.NaN),
+          end: asDate(originalDoc.end) ?? new Date(Number.NaN),
+          noticeHours,
+          now: new Date(),
+        })
+      ) {
+        const wording = cancelNoticeWording({
+          subcategories,
+          roomBooking: Array.isArray(rooms) && rooms.length > 0,
+        })
+        throw new APIError(
+          cancelNoticeRefusal(noticeHours, (originalDoc as { locale?: unknown }).locale, wording),
+          403,
+          { code: 'cancel-notice', hours: noticeHours, wording },
+        )
+      }
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -401,23 +470,9 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
   if (businessId === null) return data
 
   const start = asDate(data.start ?? originalDoc?.start)
-  const end = asDate(data.end ?? originalDoc?.end)
-  if (!start || !end) return data
-
-  /**
-   * The same booking sent twice (QA CORE-R11). A request with no attempt id has
-   * nothing else to tell it from a repeat, so under the listing's booking lock
-   * - a second identical request waits here until the first has committed - a
-   * customer's identical pending or confirmed booking made in the last two
-   * minutes is refused as a duplicate, and the booking service answers with
-   * that booking instead (lib/duplicate-booking). Staff entering bookings in
-   * the admin are not asked.
-   */
-  if (operation === 'create' && user?.collection !== 'users' && data.customer) {
-    await lockBookingSlots(req, businessId)
-    const twin = await findRecentTwin(payload, { ...data, business: businessId, start, end })
-    if (twin) throw new DuplicateBookingError(twin.id)
-  }
+  let end = asDate(data.end ?? originalDoc?.end)
+  // A new restaurant booking may arrive without an end: it is worked out below.
+  if (!start || (!end && operation !== 'create')) return data
 
   const business = await payload
     .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: true })
@@ -462,7 +517,53 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
       : []
   })
 
+  /**
+   * A restaurant table (Task 4, 4 December 2026, lib/restaurant-booking): no
+   * capacity, and the end is the server's - two hours, or to the session's
+   * close, by the listing's `durationMode`. On create it is set here for
+   * everyone but staff, so a crafted end cannot hold a table all night (the
+   * booking service sends the same value). Staff entering a booking agreed on
+   * the phone keep an end they typed; left empty, it is worked out too. A
+   * hotel also filed as a restaurant still books its room lines as a hotel.
+   */
+  const restaurantMode = (rules as { durationMode?: DurationMode | null } | undefined)?.durationMode
+  const atRestaurant =
+    isRestaurantListing((business as { subcategories?: string[] | null }).subcategories ?? []) &&
+    !(roomLines && roomLines.length > 0)
+  if (atRestaurant && operation === 'create' && !(user?.collection === 'users' && end)) {
+    const interval = restaurantBookingInterval(hours, start, restaurantMode)
+    // Outside every session: no end, and the check below refuses it as closed.
+    end = interval?.end ?? null
+    if (interval) data.end = interval.end.toISOString()
+  }
+  // Any other kind without an end: the collection's required field refuses it.
+  if (!end && !atRestaurant) return data
+
+  /**
+   * The same booking sent twice (QA CORE-R11). A request with no attempt id has
+   * nothing else to tell it from a repeat, so under the listing's booking lock
+   * - a second identical request waits here until the first has committed - a
+   * customer's identical pending or confirmed booking made in the last two
+   * minutes is refused as a duplicate, and the booking service answers with
+   * that booking instead (lib/duplicate-booking). Staff entering bookings in
+   * the admin are not asked.
+   */
+  if (operation === 'create' && user?.collection !== 'users' && data.customer && end) {
+    await lockBookingSlots(req, businessId)
+    const twin = await findRecentTwin(payload, { ...data, business: businessId, start, end })
+    if (twin) throw new DuplicateBookingError(twin.id)
+  }
+
+  /** Set on a new booking from the listing's own choice; see the end of this hook. */
+  const decideStatus = () => {
+    if (operation === 'create' && (user?.collection !== 'users' || !data.status)) {
+      const autoConfirm = (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm === true
+      data.status = autoConfirm ? 'confirmed' : 'pending'
+    }
+  }
+
   if (roomLines && roomLines.length > 0) {
+    if (!end) return data
     /*
      * Rooms only at a hotel (core ROOM_TYPE_SUBCATEGORIES; getaways stopped
      * having room types on 20 November 2026). New bookings only: a booking
@@ -498,10 +599,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     })
     if (!verdict.ok) throw new APIError(unavailableMessage(verdict.reason), 400)
 
-    if (operation === 'create' && (user?.collection !== 'users' || !data.status)) {
-      const autoConfirm = (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm === true
-      data.status = autoConfirm ? 'confirmed' : 'pending'
-    }
+    decideStatus()
     return data
   }
 
@@ -568,6 +666,40 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     // Every area removed meanwhile: the listing books as one without areas.
     if (areas.length === 0) data.area = null
   }
+
+  /*
+   * A restaurant: the rules, the sessions and the area, and no count of other
+   * bookings (lib/restaurant-booking). A booking made before the listing had
+   * areas, moved by staff, stays without one rather than being asked for one.
+   */
+  if (atRestaurant) {
+    const legacy = areas.length > 0 && self !== null && !requestedArea
+    const closures = await closedPeriods(payload, businessId, start, start)
+    const verdict = checkRestaurantRequest({
+      rules,
+      hours,
+      closures,
+      areas: legacy ? [] : areas,
+      area: requestedArea,
+      start,
+      partySize: Number(data.partySize ?? originalDoc?.partySize),
+      mode: restaurantMode ?? null,
+    })
+    if (!verdict.ok) throw new APIError(unavailableMessage(verdict.reason), 400)
+    // An end staff typed, or kept while moving the start, must still follow it.
+    if (end && !isUsableInterval({ start, end })) {
+      throw new APIError(unavailableMessage('invalid-interval'), 400)
+    }
+    if (areas.length > 0 && !legacy) {
+      const resolved = resolveSeatingArea(areas, requestedArea)
+      if (resolved.ok && resolved.area) data.area = resolved.area.key
+    }
+    decideStatus()
+    return data
+  }
+
+  // Every other kind has its end by now (checked above).
+  if (!end) return data
 
   /**
    * Only the bookings that could conflict, filtered in the database.
@@ -698,10 +830,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
    * Staff may still set a status explicitly - they are often entering a booking
    * that was agreed on the phone.
    */
-  if (operation === 'create' && (user?.collection !== 'users' || !data.status)) {
-    const autoConfirm = (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm === true
-    data.status = autoConfirm ? 'confirmed' : 'pending'
-  }
+  decideStatus()
 
   return data
 }

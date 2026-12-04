@@ -309,7 +309,8 @@ describe('a partner editing their guest house (the real guard)', () => {
     [{ stay: { packages: 'all' } }, 'stay.packages'],
     [{ stay: 'free' }, 'stay'],
     [{ features: { hotTub: true } }, 'features.hotTub'],
-    [{ booking: { capacity: 4 } }, 'booking'],
+    // booking is open to the owner only through PARTNER_EDITABLE_BOOKING_KEYS.
+    [{ booking: { capacity: 4 } }, 'booking.capacity'],
   ])('refuses %j at %s', async (data, path) => {
     const error = await run(data).catch((e: Error) => e)
     expect(error).toBeInstanceOf(Error)

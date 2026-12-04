@@ -61,11 +61,18 @@ export function BookingActions({
    * closed without one - by the team, after the seven days - offers to add it.
    */
   amount = null,
+  restaurant = false,
 }: {
   id: number | string
   status: BookingStatus
   ended: boolean
   amount?: number | null
+  /**
+   * A restaurant's decline also asks what it can offer today (Task 5). Any
+   * other listing keeps the single reason field. Decided on the server
+   * (isRestaurantListing) and handed down.
+   */
+  restaurant?: boolean
 }) {
   const t = useTranslations('partner')
   const common = useTranslations('common')
@@ -90,6 +97,7 @@ export function BookingActions({
    */
   const [asking, setAsking] = useState<BookingStatus | null>(null)
   const [reason, setReason] = useState('')
+  const [availability, setAvailability] = useState('')
   /**
    * "Did not arrive" is final and follows the guest: the count shows on their
    * next request to this venue. It was one click, next to "Completed", on the
@@ -118,7 +126,12 @@ export function BookingActions({
    */
   const primary: BookingStatus = status === 'pending' && ended ? 'cancelled' : 'confirmed'
 
-  async function change(to: BookingStatus, withReason = '', spentAmount: number | null = null) {
+  async function change(
+    to: BookingStatus,
+    withReason = '',
+    spentAmount: number | null = null,
+    withAvailability = '',
+  ) {
     setProblem(null)
     setBusy(to)
 
@@ -136,6 +149,7 @@ export function BookingActions({
         body: JSON.stringify({
           ...(to === status ? {} : { status: to }),
           ...(withReason ? { declineReason: withReason } : {}),
+          ...(withAvailability ? { availabilityToday: withAvailability } : {}),
           ...(spentAmount !== null ? { amount: spentAmount } : {}),
         }),
       })
@@ -143,6 +157,7 @@ export function BookingActions({
       if (response.ok) {
         setAsking(null)
         setReason('')
+        setAvailability('')
         setAskingSpent(null)
         setSpent('')
         // The list is server-rendered, so the new status only appears once the
@@ -277,7 +292,7 @@ export function BookingActions({
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            void change(asking, reason.trim())
+            void change(asking, reason.trim(), null, restaurant ? availability.trim() : '')
           }}
           className="border-ink-100 mt-1 border-s-2 ps-3"
         >
@@ -293,11 +308,29 @@ export function BookingActions({
             onChange={(event) => setReason(event.target.value)}
             // Matches the field on the Bookings collection, so the limit is felt
             // where it is typed rather than reported as an error afterwards.
-            maxLength={200}
+            maxLength={500}
             autoFocus
             placeholder={t('declineReasonPlaceholder')}
             className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
           />
+
+          {restaurant ? (
+            <>
+              <label className="text-ink-700 mt-3 block text-xs" htmlFor={`availability-${id}`}>
+                {t('declineAvailabilityLabel')}
+              </label>
+              <p className="text-ink-500 mt-0.5 text-[11px]">{t('declineAvailabilityHint')}</p>
+              <textarea
+                id={`availability-${id}`}
+                value={availability}
+                onChange={(event) => setAvailability(event.target.value)}
+                maxLength={300}
+                rows={2}
+                placeholder={t('declineAvailabilityPlaceholder')}
+                className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
+              />
+            </>
+          ) : null}
 
           <div className="mt-2 flex flex-wrap gap-2">
             <button
@@ -313,6 +346,7 @@ export function BookingActions({
               onClick={() => {
                 setAsking(null)
                 setReason('')
+                setAvailability('')
               }}
               className={`${SECONDARY_BUTTON} px-4 py-2 text-xs`}
             >

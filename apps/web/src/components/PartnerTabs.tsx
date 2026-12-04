@@ -29,10 +29,15 @@ export function PartnerTabs({
   branches,
   details,
 }: {
-  bookings: string
+  /**
+   * Bookings and Statements are left out for an owner whose every listing is a
+   * restaurant with booking off (Task 6, lib/partner-tabs); otherwise passed
+   * as before.
+   */
+  bookings?: string
   listing: string
   scans: string
-  statements: string
+  statements?: string
   /** Shown only to a partner with a hotel. */
   rooms?: string
   /** Shown only to a partner with a restaurant (Task 12a). */
@@ -59,14 +64,16 @@ export function PartnerTabs({
   return (
     <nav
       className={`${styles.navigation} vd-partner-tabs border-ink-100 mt-8 gap-6 border-b`}
-      aria-label={bookings}
+      aria-label={bookings ?? listing}
     >
-      <Tab
-        href="/partner"
-        active={!onListing && !onDetails && !onScans && !onStatements && !onRooms && !onBranches}
-      >
-        {bookings}
-      </Tab>
+      {bookings ? (
+        <Tab
+          href="/partner"
+          active={!onListing && !onDetails && !onScans && !onStatements && !onRooms && !onBranches}
+        >
+          {bookings}
+        </Tab>
+      ) : null}
       <Tab href="/partner/listing" active={onListing}>
         {listing}
       </Tab>
@@ -78,9 +85,11 @@ export function PartnerTabs({
       <Tab href="/partner/scans" active={onScans}>
         {scans}
       </Tab>
-      <Tab href="/partner/statements" active={onStatements}>
-        {statements}
-      </Tab>
+      {statements ? (
+        <Tab href="/partner/statements" active={onStatements}>
+          {statements}
+        </Tab>
+      ) : null}
       {rooms ? (
         <Tab href="/partner/rooms" active={onRooms}>
           {rooms}

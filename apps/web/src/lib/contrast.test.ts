@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { colors } from '@vardenia/tokens'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * Every colour that carries text, against every ground it can land on.
@@ -182,7 +184,7 @@ describe('ink.300 is only ever an icon', () => {
   })
 
   it('appears in the source only alongside an icon size', async () => {
-    const { readFileSync, readdirSync, statSync } = await import('node:fs')
+    const { readdirSync, statSync } = await import('node:fs')
     const { join } = await import('node:path')
 
     const walk = (dir: string): string[] =>
@@ -211,5 +213,49 @@ describe('ink.300 is only ever an icon', () => {
       offenders,
       'text-ink-300 without a size- class is text, and ink.300 measures 2.11',
     ).toEqual([])
+  })
+})
+
+/**
+ * The "Request booking" button label is #fff in every state (lead, 4 Dec 2026).
+ * Read from the stylesheet, so a later rule cannot quietly turn it back.
+ */
+describe('booking request button label', () => {
+  const css = readFileSync(join(__dirname, '../app/inner-pages.css'), 'utf8')
+  const rules = [...css.matchAll(/([^{}]*\.vd-booking-submit[^{}]*)\{([^}]*)\}/g)]
+
+  it('sets color #fff for normal, hover, focus, active and disabled', () => {
+    const colour = rules.find((r) => /color:\s*#fff\b/.test(r[2]!))
+    expect(colour).toBeDefined()
+    const sel = colour![1]!
+    for (const state of [':hover', ':focus-visible', ':active', ':disabled']) {
+      expect(sel).toContain(state)
+    }
+  })
+
+  it('white clears AA on the button grounds', () => {
+    expect(contrast('#ffffff', colors.cedar[900])).toBeGreaterThanOrEqual(AA_NORMAL)
+    expect(contrast('#ffffff', colors.cedar[700])).toBeGreaterThanOrEqual(AA_NORMAL)
+  })
+
+  it('disabled opacity keeps the label legible (>= 4.5 after fading into the page)', () => {
+    const op = rules.map((r) => /opacity:\s*([\d.]+)/.exec(r[2]!)?.[1]).find(Boolean)
+    expect(op).toBeDefined()
+    const o = Number(op)
+    const mix = (hex: string) => {
+      const c = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+      const [f, b] = [c(hex), c(colors.surface.base)]
+      return (
+        '#' +
+        f
+          .map((v, i) =>
+            Math.round(v * o + b![i]! * (1 - o))
+              .toString(16)
+              .padStart(2, '0'),
+          )
+          .join('')
+      )
+    }
+    expect(contrast(mix('#ffffff'), mix(colors.cedar[900]))).toBeGreaterThanOrEqual(AA_NORMAL)
   })
 })

@@ -50,6 +50,10 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
       stay: true,
       features: true,
       seatingAreas: true,
+      openingHours: true,
+      // Only the three keys an owner may change are read into the form
+      // (partner-listing-read); the rest of the group stays on the server.
+      booking: true,
     },
   })
   // Name and stay in every language, for the required values (see toEditable).
@@ -62,9 +66,22 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
     locale: 'all',
     select: { name: true, stay: true },
   })
+  // The menu file, read one level deep so the form can show its name and link.
+  // Its own small query: the main one stays at depth 0.
+  const menus = await payload.find({
+    collection: 'businesses',
+    where: { id: { in: owner.businessIds } },
+    limit: owner.businessIds.length,
+    depth: 1,
+    overrideAccess: true,
+    select: { menu: true },
+  })
+  const menuOf = new Map(
+    menus.docs.map((doc) => [String(doc.id), (doc as { menu?: unknown }).menu]),
+  )
   return result.docs.map((doc) =>
     toEditable(
-      doc as unknown as Record<string, unknown>,
+      { ...(doc as unknown as Record<string, unknown>), menu: menuOf.get(String(doc.id)) },
       (all.docs.find((other) => String(other.id) === String(doc.id)) ?? null) as Record<
         string,
         unknown

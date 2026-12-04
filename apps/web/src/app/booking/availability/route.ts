@@ -3,7 +3,9 @@ import {
   availabilityQuerySchema,
   canHaveRoomTypes,
   fieldErrors,
+  isRestaurantListing,
   seatingAreasOf,
+  type DurationMode,
 } from '@vardenia/core'
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import config from '../../../payload.config'
@@ -21,6 +23,7 @@ import {
 } from '../../../lib/stay-booking'
 import { withRateLimit } from '../../../lib/rate-limit'
 import { anyAreaVerdict, areaAvailability, checkSeatingRequest } from '../../../lib/seating-booking'
+import { checkRestaurantRequest } from '../../../lib/restaurant-booking'
 
 /**
  * Is this slot bookable?
@@ -109,8 +112,16 @@ export const GET = withRateLimit(async (request: Request) => {
    * refused. Access overridden: a guest cannot read the Closures collection, and
    * only the verdict leaves this route.
    */
+  /*
+   * A restaurant (Task 4, 4 December 2026) counts no capacity, so its
+   * bookings are not read: the answer is the one the booking service gives
+   * (lib/restaurant-booking), never "fully booked". A hotel also filed as a
+   * restaurant still answers from its room types below.
+   */
+  const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
+  const atRestaurant = !wholeProperty && isRestaurantListing(subcategoriesOf)
   const [existing, closures] = await Promise.all([
-    overlappingBookings(payload, business.id, start, end),
+    atRestaurant ? Promise.resolve([]) : overlappingBookings(payload, business.id, start, end),
     closedPeriods(payload, business.id, start, end),
   ])
 
@@ -133,7 +144,41 @@ export const GET = withRateLimit(async (request: Request) => {
     areas,
     request: { interval: { start, end }, partySize },
   }
-  const perArea = areas.length > 0 ? { areas: areaAvailability(seatingCheck) } : {}
+  /*
+   * At a restaurant each area is judged by the restaurant check with that
+   * area: every one is available whenever the time is, and none carries a
+   * table count (`capacity`, `taken`), since tables no longer limit it.
+   */
+  const restaurantCheck = (areaKey: string | null, withAreas: boolean) =>
+    checkRestaurantRequest({
+      rules: seatingCheck.rules,
+      hours: seatingCheck.hours,
+      closures,
+      areas: withAreas ? areas : [],
+      area: areaKey,
+      start,
+      partySize,
+      mode: (seatingCheck.rules as { durationMode?: DurationMode | null } | undefined)
+        ?.durationMode,
+    })
+  const perArea =
+    areas.length === 0
+      ? {}
+      : atRestaurant
+        ? {
+            areas: areas.map((area) => {
+              const verdict = restaurantCheck(area.key, true)
+              return {
+                area: area.key,
+                setting: area.setting,
+                smoking: area.smoking,
+                label: area.label,
+                ok: verdict.ok,
+                ...(verdict.ok ? {} : { reason: verdict.reason }),
+              }
+            }),
+          }
+        : { areas: areaAvailability(seatingCheck) }
 
   /*
    * A hotel with room types is judged as the booking service judges it
@@ -141,7 +186,6 @@ export const GET = withRateLimit(async (request: Request) => {
    * hours or single capacity. Judged as a sitting it was answered "That
    * booking is too long" for any stay over the 4 hours the rules default to.
    */
-  const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
   const hotelTypes =
     !wholeProperty && canHaveRoomTypes(subcategoriesOf)
       ? ((await roomTypesFor(payload, [Number(business.id)], { locale })).get(
@@ -201,17 +245,20 @@ export const GET = withRateLimit(async (request: Request) => {
           stay: stayConfigOf(business),
           request: { interval: { start, end }, adults: partySize - children, children },
         })
-      : areas.length > 0
-        ? parsed.data.area
-          ? checkSeatingRequest({ ...seatingCheck, area: parsed.data.area })
-          : anyAreaVerdict(seatingCheck)
-        : checkAvailability({
-            rules: (business as { booking?: never }).booking,
-            hours: (business as { openingHours?: never }).openingHours,
-            closures,
-            existing,
-            request: { interval: { start, end }, partySize },
-          })
+      : atRestaurant
+        ? // The area asked for, or (none asked) any area: free when the time is.
+          restaurantCheck(parsed.data.area ?? null, Boolean(parsed.data.area))
+        : areas.length > 0
+          ? parsed.data.area
+            ? checkSeatingRequest({ ...seatingCheck, area: parsed.data.area })
+            : anyAreaVerdict(seatingCheck)
+          : checkAvailability({
+              rules: (business as { booking?: never }).booking,
+              hours: (business as { openingHours?: never }).openingHours,
+              closures,
+              existing,
+              request: { interval: { start, end }, partySize },
+            })
 
   /*
    * The price the booking would store (Task 7), from the same functions the

@@ -6,6 +6,7 @@ import {
   type BookingStatus,
   type GuestAnswer,
 } from '@vardenia/core'
+import { UPLOAD_MAX_BYTES } from './upload-limits'
 import { alertTeam, recordGuestAnswer } from './attendance'
 import { readSpent } from './spent'
 import { RECEIPT_CURRENCIES } from '../collections/Receipts'
@@ -25,7 +26,7 @@ import { openReading, readingConcerns } from './receipt-reading'
  * the file. The page shrinks a large photo before sending (ReceiptPicker), so
  * a phone camera's full-size picture still fits.
  */
-export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024
+export const RECEIPT_MAX_BYTES = UPLOAD_MAX_BYTES
 
 export type ReceiptCurrency = (typeof RECEIPT_CURRENCIES)[number]
 

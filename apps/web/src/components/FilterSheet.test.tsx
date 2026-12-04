@@ -17,7 +17,7 @@ const initial: FilterState = {
   city: 'jounieh',
   amenities: ['wifi'],
   openNow: true,
-  bookable: true,
+  bookable: 'book',
   trip: { date: '2026-12-01', time: '19:00', nights: 2, party: 3 },
 }
 const click = (button: Element) =>

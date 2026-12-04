@@ -43,6 +43,13 @@ const ASKABLE: readonly BookingStatus[] = ['confirmed', 'completed', 'no-show']
 export interface AttendanceFacts {
   status: BookingStatus
   end: Date
+  /**
+   * The restaurant duration tag the booking was made with (Task 8). `'open'`
+   * means the end is the closing time of the session, so the guest is asked at
+   * closing. Anything else, and bookings made before the tag existed, wait
+   * `ASK_AFTER_HOURS` as always.
+   */
+  durationMode?: 'open' | '2h' | null
   guestAnswer?: GuestAnswer | null
   verdict?: AttendanceVerdict | null
   /** What the venue says the guest spent, in US dollars. */
@@ -137,9 +144,9 @@ export function shouldAskGuest(
   if (!ASKABLE.includes(facts.status)) return false
   const end = facts.end.getTime()
   if (!Number.isFinite(end) || facts.end < ATTENDANCE_START) return false
+  const waitHours = facts.durationMode === 'open' ? 0 : ASK_AFTER_HOURS
   return (
-    end + ASK_AFTER_HOURS * HOUR_MS <= now.getTime() &&
-    end + ASK_WITHIN_DAYS * DAY_MS > now.getTime()
+    end + waitHours * HOUR_MS <= now.getTime() && end + ASK_WITHIN_DAYS * DAY_MS > now.getTime()
   )
 }
 

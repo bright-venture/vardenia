@@ -2,10 +2,11 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../lib/session'
+import { currentOwner, ownerListings, ownerOpenBookingCount } from '../../../../../lib/session'
 import { SignOutButton } from '../../../../../components/SignOutButton'
 import { PartnerTabs } from '../../../../../components/PartnerTabs'
 import { ownsRestaurant } from '../../../../../lib/partner-listing-details'
+import { bookingTabs } from '../../../../../lib/partner-tabs'
 
 /**
  * The chrome around the partner dashboard: who you are, and which part of it.
@@ -55,6 +56,12 @@ export default async function DashboardLayout({
 
   const [listings, restaurant] = await Promise.all([ownerListings(), ownsRestaurant()])
 
+  // Counted only when the tabs would otherwise go: a restaurant-only owner with
+  // booking off keeps Bookings while a request is waiting for an answer or a
+  // confirmed booking is not yet marked completed or no-show.
+  const tabs = bookingTabs(listings, 0)
+  const shown = tabs.bookings ? tabs : bookingTabs(listings, await ownerOpenBookingCount())
+
   const venues = listings.map((listing) => listing.name).join(' · ')
 
   return (
@@ -91,11 +98,16 @@ export default async function DashboardLayout({
         <SignOutButton collection="business-users" redirectTo="/partner/login" />
       </header>
 
+      {/* Bookings and Statements are left out for an owner whose every listing is
+          a restaurant with booking off (lib/partner-tabs); Bookings stays while a
+          request is pending or a confirmed booking is unresolved. The pages stay where
+          they are, so a pending request is still answerable and the tabs return
+          when booking is switched on. */}
       <PartnerTabs
-        bookings={t('tabBookings')}
         listing={t('tabListing')}
         scans={t('tabScans')}
-        statements={t('tabStatements')}
+        {...(shown.bookings ? { bookings: t('tabBookings') } : {})}
+        {...(shown.statements ? { statements: t('tabStatements') } : {})}
         {...(listings.length > 0 ? { details: t('tabDetails') } : {})}
         {...(listings.some((listing) => listing.hasRooms) ? { rooms: t('tabRooms') } : {})}
         {...(restaurant ? { branches: t('tabBranches') } : {})}

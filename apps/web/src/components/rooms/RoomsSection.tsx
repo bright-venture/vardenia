@@ -41,6 +41,11 @@ interface Props {
   checkInTime: string
   checkOutTime: string
   autoConfirm: boolean
+  /**
+   * The hotel's cancellation notice in hours (Task 12b), stated with the
+   * reference once booked; absent when none.
+   */
+  cancelNoticeHours?: number
 }
 
 type Kind = 'all' | 'room' | 'suite'
@@ -58,6 +63,7 @@ export function RoomsSection({
   checkInTime,
   checkOutTime,
   autoConfirm,
+  cancelNoticeHours,
 }: Props) {
   const t = useTranslations('rooms')
   const tb = useTranslations('booking')
@@ -296,6 +302,12 @@ export function RoomsSection({
           <p className="font-mono text-2xl" dir="ltr">
             {done.reference}
           </p>
+          {/* The hotel's cancellation notice (Task 12b), stated with the booking. */}
+          {cancelNoticeHours ? (
+            <p className="mt-3 text-xs">
+              {tb('cancelNoticeRuleStay', { hours: cancelNoticeHours })}
+            </p>
+          ) : null}
         </div>
       </section>
     )

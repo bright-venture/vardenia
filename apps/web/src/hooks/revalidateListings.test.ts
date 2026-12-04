@@ -44,6 +44,27 @@ describe('listing cache invalidation', () => {
     expect(tags()).toEqual(['businesses'])
   })
 
+  it.each([
+    ['booking switch', { booking: { enabled: true } }, { booking: { enabled: false } }],
+    ['cancellation notice', { booking: { cancellationNoticeHours: 24 } }, { booking: {} }],
+    ['duration mode', { booking: { durationMode: 'fixed' } }, { booking: {} }],
+    ['opening hours', { openingHours: [{ day: 'mon' }] }, { openingHours: [] }],
+    ['seating areas', { seatingAreas: [{ name: 'Terrace' }] }, { seatingAreas: [] }],
+    ['menu', { menu: 5 }, { menu: null }],
+    ['description', { description: 'New' }, { description: 'Old' }],
+  ])(
+    'a %s edit rebuilds the page at every language and clears the directory cache',
+    async (_name, change, before) => {
+      const base = { id: 1, slug: 'watar', _status: 'published' }
+      await revalidateListingsAfterChange({
+        doc: { ...base, ...change },
+        previousDoc: { ...base, ...before },
+      } as never)
+      expect(paths()).toEqual(listingPaths(['watar']))
+      expect(tags()).toEqual(['businesses'])
+    },
+  )
+
   it('rebuilds both addresses and clears QR destinations when the slug changes', async () => {
     const doc = { id: 1, slug: 'rashfet-bann', _status: 'published' }
     const previousDoc = { ...doc, slug: 'rashfet-bon' }

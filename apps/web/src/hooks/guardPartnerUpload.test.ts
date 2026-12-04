@@ -63,7 +63,7 @@ const HTML = Buffer.from('<!doctype html><script>alert(1)</script>')
 
 const run = (opts: {
   user: unknown
-  file?: { data: Buffer; mimetype: string; size?: number }
+  file?: { data: Buffer; mimetype: string; size?: number; name?: string }
   operation?: 'create' | 'update' | 'read' | 'delete'
   overrideAccess?: boolean
   recent?: number
@@ -86,7 +86,7 @@ const run = (opts: {
       req,
     } as never),
   ).finally(() => req.release?.())
-  return { promise, count, args }
+  return { promise, count, args, req }
 }
 
 describe('what a partner may upload', () => {
@@ -327,5 +327,39 @@ describe('the hourly cap under parallel uploads', () => {
     const { rows } = await race(PARTNER_UPLOADS_PER_HOUR - 3, 10)
     expect(rows.length).toBeGreaterThan(PARTNER_UPLOADS_PER_HOUR)
     lockMode.off = false
+  })
+})
+
+describe('the stored extension of a partner upload (Task 11)', () => {
+  it.each([
+    ['menu.html', 'application/pdf', PDF, 'pdf'],
+    ['menu.svg', 'application/pdf', PDF, 'pdf'],
+    ['menu', 'application/pdf', PDF, 'pdf'],
+    ['photo.php', 'image/jpeg', JPEG, 'jpg'],
+    ['photo.JPEG', 'image/jpeg', JPEG, 'jpg'],
+  ])(
+    '%s sent as %s is stored with the %s extension of what it really is',
+    async (name, mimetype, data, ext) => {
+      const { promise, req } = run({ user: partner, file: { data, mimetype, name } })
+      await promise
+      const stored = (req.file as { name: string }).name
+      expect(stored.endsWith(`.${ext}`)).toBe(true)
+      expect(stored).not.toMatch(/\.(html|svg|php)$/)
+    },
+  )
+})
+
+describe('the final stored name through both upload hooks (Task 11)', () => {
+  it.each([
+    ['.pdf', /^pdf-[0-9a-f]{24}\.pdf$/],
+    ['a.pdf.html', /^a-pdf-[0-9a-f]{24}\.pdf$/],
+  ])('%s is stored as a .pdf with an unguessable stem', async (name, expected) => {
+    const { promise, req } = run({
+      user: partner,
+      file: { data: PDF, mimetype: 'application/pdf', name },
+    })
+    await promise
+    await unguessableFilename({ req, operation: 'create' } as never)
+    expect((req.file as { name: string }).name).toMatch(expected)
   })
 })

@@ -43,3 +43,37 @@ describe('mobile partner tab visibility', () => {
     expect(markup).toContain('href="/partner/statements" aria-current="page"')
   })
 })
+
+describe('partner navigation: restaurants with booking off (Task 6)', () => {
+  it('omits Bookings and Statements when they are not passed, and keeps the rest', () => {
+    state.pathname = '/partner/listing'
+    const markup = renderToStaticMarkup(<PartnerTabs listing="Listing" scans="Scans" />)
+    expect(markup).not.toContain('Bookings')
+    expect(markup).not.toContain('Statements')
+    expect(markup).not.toContain('href="/partner"')
+    expect(markup).not.toContain('href="/partner/statements"')
+    expect(markup).toContain('href="/partner/listing" aria-current="page"')
+    expect(markup).toContain('href="/partner/scans"')
+  })
+
+  it('shows both when they are passed (hotels, and restaurants with booking on)', () => {
+    state.pathname = '/partner'
+    const markup = renderToStaticMarkup(
+      <PartnerTabs bookings="Bookings" listing="Listing" scans="Scans" statements="Statements" />,
+    )
+    expect(markup).toContain('href="/partner" aria-current="page"')
+    expect(markup).toContain('href="/partner/statements"')
+  })
+})
+
+describe('partner navigation: pending request with booking off (Task 6 fix)', () => {
+  it('shows Bookings without Statements', () => {
+    state.pathname = '/partner'
+    const markup = renderToStaticMarkup(
+      <PartnerTabs bookings="Bookings" listing="Listing" scans="Scans" />,
+    )
+    expect(markup).toContain('href="/partner" aria-current="page"')
+    expect(markup).not.toContain('Statements')
+    expect(markup).not.toContain('href="/partner/statements"')
+  })
+})

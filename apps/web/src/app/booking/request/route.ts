@@ -1,6 +1,6 @@
 import { headers as nextHeaders } from 'next/headers'
 import { getPayload } from 'payload'
-import { bookingRequestSchema, fieldErrors } from '@vardenia/core'
+import { bookingRequestSchema, cancelDeadline, fieldErrors } from '@vardenia/core'
 import config from '../../../payload.config'
 import { CUSTOMER_COLLECTION } from '../../../access/index'
 import { createBooking } from '../../../lib/booking-service'
@@ -125,7 +125,7 @@ export const POST = withRateLimit(
       // attached - lib/report would scrub it anyway, and a booking that failed is
       // a bug in our code rather than a fact about the customer.
       if (outcome.code === 'error') {
-        await reportError(new Error(outcome.message), {
+        await reportError(outcome.cause ?? new Error(outcome.message), {
           source: 'booking.request',
           path: '/booking/request',
           group: 'booking.request.unexpected',
@@ -145,6 +145,10 @@ export const POST = withRateLimit(
        * request rather than surfacing as an unhandled rejection with no context.
        * It still cannot fail the booking - see the note at the top.
        */
+      const cancelUntil = cancelDeadline(
+        new Date(outcome.start ?? parsed.data.start),
+        outcome.cancelNoticeHours,
+      )
       await sendBookingConfirmation({
         payload,
         // The account's address and name, not the form's. Nothing else would make
@@ -154,12 +158,22 @@ export const POST = withRateLimit(
         reference: outcome.reference,
         status: outcome.status,
         start: new Date(outcome.start ?? parsed.data.start),
-        end: new Date(outcome.end ?? parsed.data.end),
+        end: new Date(outcome.end ?? parsed.data.end ?? parsed.data.start),
         partySize: parsed.data.partySize,
         locale: parsed.data.locale ?? 'en',
         ...(outcome.roomType ? { roomType: outcome.roomType } : {}),
         // The server's own quote, as stored (Task 7); never the client's.
         ...(outcome.total !== undefined ? { total: outcome.total } : {}),
+        // The free-cancellation cut-off (restaurant booking Task 7; hotels and
+        // guest houses since Task 12b, worded for the property).
+        ...(cancelUntil
+          ? {
+              cancelUntil,
+              ...(outcome.cancelWording ? { cancelWording: outcome.cancelWording } : {}),
+            }
+          : {}),
+        // How long a restaurant table is held (PRD B3, final review).
+        ...(outcome.durationMode ? { heldFor: outcome.durationMode } : {}),
       }).catch(async (error) => {
         /**
          * The most consequential silent failure in the product. The booking is real
@@ -186,11 +200,13 @@ export const POST = withRateLimit(
         guestName: String(customer.name ?? ''),
         reference: outcome.reference,
         start: new Date(outcome.start ?? parsed.data.start),
-        end: new Date(outcome.end ?? parsed.data.end),
+        end: new Date(outcome.end ?? parsed.data.end ?? parsed.data.start),
         partySize: parsed.data.partySize,
         roomType: outcome.roomType,
         ...(outcome.total !== undefined ? { total: outcome.total } : {}),
         confirmed: outcome.status === 'confirmed',
+        // A table shows the venue no end (PRD §7, final review).
+        restaurant: outcome.durationMode !== undefined,
       })
     }
 

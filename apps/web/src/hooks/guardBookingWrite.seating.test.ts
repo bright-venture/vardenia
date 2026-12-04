@@ -114,16 +114,18 @@ describe('a new booking at a restaurant with seating areas', () => {
   })
 
   /**
-   * The overlap refusal that fails without the per-area check: the listing's
-   * own capacity (10) has room, the outdoor smoking area (1 table) does not.
+   * Task 4 (4 December 2026): a restaurant counts no tables. This used to be
+   * refused as fully booked (the area's one table held); now it is taken and
+   * the owner decides.
    */
-  it('refuses when the area is full even though the listing capacity has room', async () => {
-    const error = await run({
-      data: { area: 'outdoor-smoking' },
-      business: restaurant(twoAreas, 10),
-      existing: [booked('outdoor-smoking', 1)],
-    }).catch((e: Error) => e)
-    expect((error as Error).message).toMatch(/fully booked/i)
+  it("takes a booking even when the area's tables are all held", async () => {
+    await expect(
+      run({
+        data: { area: 'outdoor-smoking' },
+        business: restaurant(twoAreas, 10),
+        existing: [booked('outdoor-smoking', 1)],
+      }),
+    ).resolves.toMatchObject({ area: 'outdoor-smoking', status: 'pending' })
   })
 
   it('takes the booking lock for an area booking (once for the duplicate guard, once for the area count)', async () => {
@@ -131,7 +133,8 @@ describe('a new booking at a restaurant with seating areas', () => {
     expect(lockCalls).toEqual([7, 7])
   })
 
-  it('re-checks when staff move a booking to another area', async () => {
+  // Task 4: moved without a table count (this used to be refused as full).
+  it('lets staff move a booking to another area without counting its tables', async () => {
     const req: Record<string, unknown> & { release?: () => void } = {
       user: staff,
       payload: {
@@ -140,7 +143,7 @@ describe('a new booking at a restaurant with seating areas', () => {
       },
     }
     held.push(req)
-    const error = await guardBookingWrite({
+    const moved = guardBookingWrite({
       data: { area: 'outdoor-smoking' },
       req,
       operation: 'update',
@@ -153,13 +156,14 @@ describe('a new booking at a restaurant with seating areas', () => {
         area: 'indoor',
         ...slot,
       },
-    } as unknown as Args).catch((e: Error) => e)
-    expect((error as Error).message).toMatch(/fully booked/i)
+    } as unknown as Args)
+    await expect(moved).resolves.toMatchObject({ area: 'outdoor-smoking' })
   })
 })
 
-describe('a restaurant without seating areas (unchanged)', () => {
-  it('counts every booking against the listing capacity, and stores no area', async () => {
+describe('a restaurant without seating areas', () => {
+  // Task 4: no capacity (this used to refuse the second booking at capacity 2).
+  it('counts no capacity, and stores no area', async () => {
     const data = await run({
       data: { area: 'indoor' },
       business: restaurant([], 2),
@@ -169,12 +173,13 @@ describe('a restaurant without seating areas (unchanged)', () => {
     expect((data as Record<string, unknown>).area).toBeNull()
     // The first save's transaction ends before the next begins.
     for (const req of held.splice(0)) req.release?.()
-    const error = await run({
-      data: {},
-      business: restaurant([], 2),
-      existing: [booked(null, 1), booked(null, 2)],
-    }).catch((e: Error) => e)
-    expect((error as Error).message).toMatch(/fully booked/i)
+    await expect(
+      run({
+        data: {},
+        business: restaurant([], 2),
+        existing: [booked(null, 1), booked(null, 2)],
+      }),
+    ).resolves.toMatchObject({ status: 'pending' })
   })
 
   it('takes no area lock: only the duplicate guard locks, the trigger counts as before', async () => {
@@ -221,16 +226,16 @@ describe('two guests racing for the last table in an area', () => {
     return { rows, allowed: results.filter(Boolean).length }
   }
 
-  it('lets exactly one through', async () => {
+  /*
+   * Task 4 (4 December 2026): a restaurant counts no tables, so there is no
+   * last table to race for. This used to let exactly one through (and a twin
+   * test showed it double-booked without the lock); now every request is
+   * taken, pending, and the owner decides.
+   */
+  it('lets every request through: there is no table count', async () => {
     const { rows, allowed } = await race(5)
-    expect(allowed).toBe(1)
-    expect(rows.length).toBe(1)
-  })
-
-  it('double-books without the lock (shows the test bites)', async () => {
-    lockMode.off = true
-    const { allowed } = await race(5)
-    expect(allowed).toBeGreaterThan(1)
+    expect(allowed).toBe(5)
+    expect(rows.length).toBe(5)
   })
 })
 
@@ -287,7 +292,8 @@ describe('seating areas, after review', () => {
     expect(findByID).toHaveBeenCalledTimes(2)
   })
 
-  it('and fewer tables set meanwhile count', async () => {
+  // Task 4: tables no longer limit a restaurant (this used to refuse as full).
+  it('and fewer tables set meanwhile do not refuse it', async () => {
     let reads = 0
     const shrunk = [twoAreas[0], { ...twoAreas[1], tables: 1 }]
     const wide = [twoAreas[0], { ...twoAreas[1], tables: 2 }]
@@ -299,12 +305,13 @@ describe('seating areas, after review', () => {
       },
     }
     held.push(req)
-    const error = await guardBookingWrite({
-      data: { business: 7, customer: 5, partySize: 2, area: 'outdoor-smoking', ...slot },
-      req,
-      operation: 'create',
-    } as unknown as Args).catch((e: Error) => e)
-    expect((error as Error).message).toMatch(/fully booked/i)
+    await expect(
+      guardBookingWrite({
+        data: { business: 7, customer: 5, partySize: 2, area: 'outdoor-smoking', ...slot },
+        req,
+        operation: 'create',
+      } as unknown as Args),
+    ).resolves.toMatchObject({ area: 'outdoor-smoking' })
   })
 
   it('clears an area set by staff on a listing without areas, on update too', async () => {

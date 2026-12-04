@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, type ComponentProps } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { NextIntlClientProvider } from 'next-intl'
+import { getMessages } from '@vardenia/i18n/messages'
+import { BookingForm } from './BookingForm'
+import { bookingFormModel } from '../lib/booking-form'
+import type { BookingRules } from '../lib/availability'
+
+/**
+ * The restaurant form (Task 4, 4 December 2026): a day and a time, no
+ * duration, and only `start` sent - the server works out the end.
+ */
+
+;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+vi.mock('../i18n/routing', () => ({
+  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  usePathname: () => '/directory/em-sherif',
+}))
+
+const NOW = new Date('2026-12-10T08:00:00Z')
+const rules: BookingRules = { enabled: true, minDurationMinutes: 90, maxDurationMinutes: 180 }
+
+let root: Root | undefined
+let container: HTMLDivElement
+
+async function mount(restaurant: boolean, over: Partial<BookingRules> = {}) {
+  container = document.createElement('div')
+  document.body.append(container)
+  await act(async () => {
+    root = createRoot(container)
+    root.render(
+      <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
+        <BookingForm
+          businessId={42}
+          model={bookingFormModel({ ...rules, ...over }, NOW, { restaurant })}
+          locale="en"
+        />
+      </NextIntlClientProvider>,
+    )
+  })
+}
+
+async function submit() {
+  await act(async () => {
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  })
+}
+
+const sent = (fetchMock: ReturnType<typeof vi.fn>) =>
+  JSON.parse(fetchMock.mock.calls[0]?.[1].body) as Record<string, unknown>
+
+afterEach(async () => {
+  await act(async () => root?.unmount())
+  container?.remove()
+  vi.unstubAllGlobals()
+})
+
+describe('BookingForm at a restaurant', () => {
+  it('shows no duration select', async () => {
+    await mount(true)
+    expect(container.querySelector('select[id$="-duration"]')).toBeNull()
+    expect(container.querySelector('input[type="time"]')).not.toBeNull()
+  })
+
+  it('sends only start: no end', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetchMock)
+    await mount(true)
+    await submit()
+    const body = sent(fetchMock)
+    expect(typeof body.start).toBe('string')
+    expect(body).not.toHaveProperty('end')
+  })
+})
+
+/** PRD B3 (final review): the guest sees how long the table is held. */
+describe('BookingForm at a restaurant: the duration tag', () => {
+  it('says the table is held for two hours, unset included', async () => {
+    await mount(true)
+    expect(container.textContent).toContain('Your table is held for 2 hours.')
+  })
+
+  it('says until closing for an open booking', async () => {
+    await mount(true, { durationMode: 'open' } as Partial<BookingRules>)
+    expect(container.textContent).toContain(
+      'Open booking: your table is yours until the restaurant closes.',
+    )
+    expect(container.textContent).not.toContain('held for 2 hours')
+  })
+})
+
+describe('BookingForm elsewhere (unchanged)', () => {
+  it('says nothing about a table being held', async () => {
+    await mount(false)
+    expect(container.textContent).not.toMatch(/held for|Open booking/)
+  })
+
+  it('keeps the duration select and sends an end', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetchMock)
+    await mount(false)
+    expect(container.querySelector('select[id$="-duration"]')).not.toBeNull()
+    await submit()
+    const body = sent(fetchMock)
+    expect(new Date(String(body.end)).getTime() - new Date(String(body.start)).getTime()).toBe(
+      90 * 60_000,
+    )
+  })
+})

@@ -562,13 +562,51 @@ export const Bookings: CollectionConfig = {
       },
     },
     {
+      /**
+       * The restaurant duration tag the booking was made with (Task 8):
+       * '2h' or 'open' (to the session's close). A snapshot of the listing's
+       * `booking.durationMode`, written by the booking service only, so the
+       * "Did you go?" email goes out at closing for 'open' bookings. Empty on
+       * older bookings and everything but restaurants (read as '2h'). Matches
+       * bookings.duration_mode (migration 20261205_100000_restaurant_booking);
+       * no enumName, so the type is enum_bookings_duration_mode.
+       */
+      name: 'durationMode',
+      type: 'select',
+      options: [
+        { label: '2 hours', value: '2h' },
+        { label: 'Open (to closing)', value: 'open' },
+      ],
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        description: 'Set automatically when a restaurant booking is made.',
+      },
+    },
+    {
       name: 'declineReason',
       type: 'text',
-      maxLength: 200,
+      maxLength: 500,
+      access: { update: isStaffOrOwnerFieldLevel },
+      admin: {
+        description: 'Optional. Sent to the guest when a booking is declined or called off.',
+      },
+    },
+    {
+      /**
+       * A restaurant's offer when it turns a request down: "we are full at 20:00
+       * but have a table at 21:30". Printed under the reason in the email and in
+       * My bookings. Matches the column bookings.availability_today (migration
+       * 20261205_100000_restaurant_booking). Restaurants only in practice: the
+       * email drops it for any other kind of listing.
+       */
+      name: 'availabilityToday',
+      type: 'text',
+      maxLength: 300,
       access: { update: isStaffOrOwnerFieldLevel },
       admin: {
         description:
-          'Optional. Sent to the guest when a booking is declined or called off. One line.',
+          'Optional. What the restaurant can offer the guest today, sent with a decline.',
       },
     },
 

@@ -254,11 +254,21 @@ export function availableActions(
   actor: BookingActor,
   from: BookingStatus,
   ended: boolean = true,
+  /**
+   * A restaurant's cancellation notice (Task 7): the answer of core
+   * restaurant-booking `customerMayCancel`, worked out by the caller, which
+   * owns the clock and the listing. `false` takes the customer's cancel away;
+   * an owner's and staff's never. Absent: no notice rule, as before.
+   */
+  rule?: { customerMayCancel?: boolean },
 ): BookingStatus[] {
   return BOOKING_STATUSES.filter((to) => {
     if (to === from) return false
     if (!ended && isRetrospective(to)) return false
     if (ended && actor === 'customer' && to === 'cancelled') return false
+    if (actor === 'customer' && to === 'cancelled' && rule?.customerMayCancel === false) {
+      return false
+    }
     return canActorTransition(actor, from, to)
   })
 }

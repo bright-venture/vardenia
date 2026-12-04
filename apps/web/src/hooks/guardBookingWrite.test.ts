@@ -33,7 +33,12 @@ const run = (args: {
 }) =>
   guardBookingWrite({
     data: args.data,
-    req: { user: args.user },
+    // The listing a customer cancel reads its notice from (Task 7): not a
+    // restaurant here, so only the timing rules below apply.
+    req: {
+      user: args.user,
+      payload: { findByID: async () => ({ id: 10, subcategories: ['hotels'] }) },
+    },
     operation: 'update',
     originalDoc: args.originalDoc,
     context: args.context ?? {},

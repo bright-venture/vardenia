@@ -132,3 +132,126 @@ describe('POST /booking/request and the price', () => {
     expect(answer).toMatchObject({ ok: false, message: 'That package is not offered here.' })
   })
 })
+
+/** A restaurant's cancellation notice in the confirmation email (Task 7, B10). */
+describe('POST /booking/request and the cancellation notice', () => {
+  const table = {
+    business: 7,
+    start: '2030-06-01T17:00:00.000Z',
+    partySize: 2,
+  }
+
+  it('passes the cut-off, start minus the notice, to the guest email', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: true,
+      reference: 'REF00002',
+      status: 'confirmed',
+      bookingId: 2,
+      businessId: 7,
+      businessName: 'Em Sherif',
+      start: '2030-06-01T17:00:00.000Z',
+      end: '2030-06-01T19:00:00.000Z',
+      cancelNoticeHours: 2,
+    })
+    await post(table)
+    expect(vi.mocked(sendBookingConfirmation).mock.calls[0]![0]).toMatchObject({
+      cancelUntil: new Date('2030-06-01T15:00:00.000Z'),
+    })
+  })
+
+  // Task 12b: a hotel or guest-house outcome carries the stay wording through.
+  it('passes the wording of a stay to the guest email', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: true,
+      reference: 'REF00004',
+      status: 'confirmed',
+      bookingId: 4,
+      businessId: 7,
+      businessName: 'Beit Douma',
+      start: '2030-06-01T12:00:00.000Z',
+      end: '2030-06-03T08:00:00.000Z',
+      cancelNoticeHours: 24,
+      cancelWording: 'stay',
+    })
+    await post(table)
+    expect(vi.mocked(sendBookingConfirmation).mock.calls[0]![0]).toMatchObject({
+      cancelUntil: new Date('2030-05-31T12:00:00.000Z'),
+      cancelWording: 'stay',
+    })
+  })
+
+  it('passes none without a notice', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: true,
+      reference: 'REF00003',
+      status: 'confirmed',
+      bookingId: 3,
+      businessId: 7,
+      businessName: 'Em Sherif',
+      start: '2030-06-01T17:00:00.000Z',
+      end: '2030-06-01T19:00:00.000Z',
+    })
+    await post(table)
+    expect(vi.mocked(sendBookingConfirmation).mock.calls[0]![0]).not.toHaveProperty('cancelUntil')
+  })
+})
+
+/**
+ * Final review: a restaurant table's duration tag reaches the guest's
+ * confirmation (PRD B3), and the venue's email shows it no end (PRD §7).
+ * Hotels and guest houses: neither.
+ */
+describe('POST /booking/request and a restaurant table', () => {
+  const table = { business: 7, start: '2030-06-01T17:00:00.000Z', partySize: 2 }
+
+  it('passes the tag to the guest and marks the venue email as a table', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: true,
+      reference: 'REF00005',
+      status: 'confirmed',
+      bookingId: 5,
+      businessId: 7,
+      businessName: 'Em Sherif',
+      start: '2030-06-01T20:00:00.000Z',
+      end: '2030-06-01T23:00:00.000Z',
+      durationMode: 'open',
+    })
+    await post(table)
+    expect(vi.mocked(sendBookingConfirmation).mock.calls[0]![0]).toMatchObject({
+      heldFor: 'open',
+    })
+    expect(vi.mocked(notifyVenueOfBooking).mock.calls[0]![0]).toMatchObject({ restaurant: true })
+  })
+
+  it('passes neither for a stay', async () => {
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: true,
+      reference: 'REF00006',
+      status: 'confirmed',
+      bookingId: 6,
+      businessId: 7,
+      businessName: 'Beit Douma',
+      start: '2030-06-01T12:00:00.000Z',
+      end: '2030-06-03T08:00:00.000Z',
+    })
+    await post({ ...table, end: '2030-06-03T08:00:00.000Z' })
+    expect(vi.mocked(sendBookingConfirmation).mock.calls[0]![0]).not.toHaveProperty('heldFor')
+    expect(vi.mocked(notifyVenueOfBooking).mock.calls[0]![0]).toMatchObject({ restaurant: false })
+  })
+})
+
+describe('POST /booking/request unexpected failure (Task 12, B8)', () => {
+  it('reports the real cause when the service carries one', async () => {
+    const { reportError } = await import('../../../lib/report')
+    vi.mocked(reportError).mockClear()
+    const cause = new Error('insert failed: relation missing')
+    vi.mocked(createBooking).mockResolvedValue({
+      ok: false,
+      code: 'error',
+      message: 'Could not book.',
+      cause,
+    })
+    expect((await post(body)).status).toBe(500)
+    expect(vi.mocked(reportError).mock.calls[0]![0]).toBe(cause)
+  })
+})

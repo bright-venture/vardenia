@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import { formatDay, orderedHours, type OpeningHour } from '../lib/hours'
+import { DAY_ORDER, formatDaySessions, type OpeningHour } from '../lib/hours'
 
 /**
  * Hours, always in week order and always with every day listed. A day missing
@@ -10,7 +10,7 @@ export function OpeningHoursTable({ hours }: { hours: OpeningHour[] | null | und
   /**
    * Nothing published means nothing to show, not "closed all week".
    *
-   * `orderedHours` fills every day so the table is never gappy, which is right
+   * every day is listed so the table is never gappy, which is right
    * once there are hours to fill around. Given an empty array it filled all
    * seven as closed - so a business that deliberately publishes no hours,
    * because they vary by season, was rendered as permanently shut. A ski resort
@@ -21,14 +21,11 @@ export function OpeningHoursTable({ hours }: { hours: OpeningHour[] | null | und
    */
   if (!Array.isArray(hours) || hours.length === 0) return null
 
-  const rows = orderedHours(hours)
-  if (rows.length === 0) return null
-
   return (
     <dl className="divide-ink-100 divide-y text-sm">
-      {rows.map((entry) => {
-        const day = entry.day ?? 'mon'
-        const range = formatDay(entry)
+      {DAY_ORDER.map((day) => {
+        // A day can have several rows (split shifts); all go on one line.
+        const range = formatDaySessions(hours, day)
         return (
           <div key={day} className="flex items-baseline justify-between gap-4 py-2">
             <dt className="text-ink-700">{t(`days.${day}`)}</dt>

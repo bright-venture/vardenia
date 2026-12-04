@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation'
 import { Image as ImageIcon } from 'lucide-react'
 import { ListingTags } from '../../../../../components/listing/ListingTags'
 import { BookingSlot } from '../../../../../components/listing/BookingSlot'
+import { ListingMenu } from '../../../../../components/ListingMenu'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ListingCarousel } from '../../../../../components/ListingCarousel'
 import { RichText } from '@payloadcms/richtext-lexical/react'
@@ -46,7 +47,7 @@ import { isWholeProperty, stayConfigOf, stayFormRules } from '../../../../../lib
 import { RoomsSection } from '../../../../../components/rooms/RoomsSection'
 import { listingRoomTypes } from '../../../../../lib/room-display'
 import { bookingFormModel } from '../../../../../lib/booking-form'
-import { canHaveRoomTypes } from '@vardenia/core'
+import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
@@ -56,6 +57,11 @@ import type { PaymentsAccepted } from '../../../../../components/BookingPanel'
 import { Eyebrow, Stars } from '../../../../../components/ui'
 import { listingReviews, reviewHighlights, SCORE_MIN_REVIEWS } from '../../../../../lib/reviews'
 import { listingAnswerHours } from '../../../../../lib/answer-time'
+import { getPayload } from 'payload'
+import config from '../../../../../payload.config'
+import { closuresForListing } from '../../../../../lib/upcoming-closures'
+import { beirutDate } from '../../../../../lib/beirut'
+import { ClosedDatesNotice } from '../../../../../components/ClosedDatesNotice'
 import { ListingExtras } from '../../../../../components/listing/ListingExtras'
 import { bookingExtrasOf } from '../../../../../lib/listing-public'
 
@@ -242,18 +248,6 @@ export default async function ListingPage({ params }: Params) {
   const hasFacts = hasRows || hours.length > 0
 
   /**
-   * The menu, when a file is attached. It is a PDF or a photo in the media
-   * collection, opened in a new tab rather than embedded - a PDF cannot be shown
-   * inline reliably and a menu photo is large. `depth: 2` on the fetch means the
-   * upload is populated, so its URL is on the document here.
-   */
-  const menu = listing.menu
-  const menuHref =
-    menu && typeof menu === 'object' && typeof (menu as { url?: unknown }).url === 'string'
-      ? (menu as { url: string }).url
-      : null
-
-  /**
    * Real rooms, for a hotel with room types (17 November 2026).
    * When there are any, they replace the simple room labels and the stay form:
    * the guest picks dates and rooms in the list, and the sidebar points there.
@@ -268,7 +262,8 @@ export default async function ListingPage({ params }: Params) {
     checkOutTime?: string | null
     autoConfirm?: boolean | null
   }
-  const stayModel = bookingFormModel(stayRules)
+  // `subcategories`: a hotel's cancellation notice for the rooms (Task 12b).
+  const stayModel = bookingFormModel(stayRules, undefined, { subcategories })
 
   const tRooms = await getTranslations('rooms')
   const tBooking = await getTranslations('booking')
@@ -277,11 +272,9 @@ export default async function ListingPage({ params }: Params) {
   const topImages = editorial
     ? emSherifPhotos
     : [
-    ...(hero && !isSeedTitleArt(photo)
-      ? [{ src: hero.src, alt: listing.name ?? '' }]
-      : []),
-    ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
-  ]
+        ...(hero && !isSeedTitleArt(photo) ? [{ src: hero.src, alt: listing.name ?? '' }] : []),
+        ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
+      ]
 
   const reviews = await listingReviews(listing.id)
   const highlights = reviewHighlights(reviews.reviews)
@@ -292,6 +285,14 @@ export default async function ListingPage({ params }: Params) {
     bookable && (listing.booking as { autoConfirm?: boolean } | null)?.autoConfirm !== true
       ? await listingAnswerHours(listing.id)
       : null
+
+  // Closed dates beside the booking form: a restaurant, hotel or guest house
+  // with booking on (Task 12b).
+  const closedDates = await closuresForListing(
+    () => getPayload({ config }),
+    { id: listing.id, subcategories, bookable },
+    beirutDate(),
+  )
 
   const related = await findRelatedListings({
     locale,
@@ -329,25 +330,27 @@ export default async function ListingPage({ params }: Params) {
     : schema
 
   const bookingPanel = bookable ? (
-    <BookingPanel
-      businessId={listing.id}
-      rules={
-        // A guest house books whole nights, at least its minimum,
-        // up to its guest cap (lib/stay-booking, Task 6).
-        (isWholeProperty(listing)
-          ? stayFormRules(
-              listing.booking as BookingRules | null,
-              stayConfigOf(listing),
-            )
-          : listing.booking) as never
-      }
-      locale={locale as Locale}
-      venue={listing.name}
-      payments={(listing as { payments?: PaymentsAccepted | null }).payments}
-      answerHours={answerHours}
-      roomsOnPage={realRooms.length > 0}
-      extras={bookingExtrasOf(listing)}
-    />
+    <>
+      <BookingPanel
+        businessId={listing.id}
+        rules={
+          // A guest house books whole nights, at least its minimum,
+          // up to its guest cap (lib/stay-booking, Task 6).
+          (isWholeProperty(listing)
+            ? stayFormRules(listing.booking as BookingRules | null, stayConfigOf(listing))
+            : listing.booking) as never
+        }
+        locale={locale as Locale}
+        venue={listing.name}
+        payments={(listing as { payments?: PaymentsAccepted | null }).payments}
+        answerHours={answerHours}
+        roomsOnPage={realRooms.length > 0}
+        extras={bookingExtrasOf(listing)}
+        restaurant={isRestaurantListing(subcategories)}
+        subcategories={subcategories}
+      />
+      <ClosedDatesNotice periods={closedDates} locale={locale as Locale} />
+    </>
   ) : null
 
   const topTags = [
@@ -380,9 +383,7 @@ export default async function ListingPage({ params }: Params) {
           data-split
           className="vd-listing-top bg-surface-base relative isolate"
         >
-          <div
-            className="mx-auto grid w-full max-w-6xl items-start gap-6 px-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:pt-10"
-          >
+          <div className="mx-auto grid w-full max-w-6xl items-start gap-6 px-6 pb-10 pt-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 lg:pt-10">
             {/* Always a carousel frame (designer, 1 Dec 2026): until a place
                 has its own photographs it shows a placeholder, so every
                 listing page has the same shape. */}
@@ -701,9 +702,7 @@ export default async function ListingPage({ params }: Params) {
                   opening hours (17 November 2026). */}
               {realRooms.length > 0 ? (
                 <div className="border-ink-100 grid grid-cols-[96px_1fr] gap-3 border-b py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                  <span className="text-ink-500 text-xs">
-                    {tRooms('checkInOut')}
-                  </span>
+                  <span className="text-ink-500 text-xs">{tRooms('checkInOut')}</span>
                   <span className="text-ink-900 text-sm" dir="auto">
                     {tRooms('times', {
                       in: stayRules.checkInTime || '15:00',
@@ -714,9 +713,7 @@ export default async function ListingPage({ params }: Params) {
               ) : hours.length > 0 ? (
                 <details className="border-ink-100 group border-b py-3">
                   <summary className="grid cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-                    <span className="text-ink-500 text-xs">
-                      {t('openingHours')}
-                    </span>
+                    <span className="text-ink-500 text-xs">{t('openingHours')}</span>
                     <span className="text-ink-700 text-sm">
                       {t('showWeek')}
                       <span
@@ -758,27 +755,14 @@ export default async function ListingPage({ params }: Params) {
                 checkInTime={stayRules.checkInTime || '15:00'}
                 checkOutTime={stayRules.checkOutTime || '11:00'}
                 autoConfirm={stayRules.autoConfirm === true}
+                {...(stayModel.cancelNoticeHours
+                  ? { cancelNoticeHours: stayModel.cancelNoticeHours }
+                  : {})}
               />
             ) : null}
 
-            {/* The menu, as a link to the file. Restaurants and cafes keep one as a
-              PDF or a photo; it opens in a new tab. */}
-            {menuHref ? (
-              <section className="mt-10">
-                <h2 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
-                  {t('menu')}
-                </h2>
-                <a
-                  href={menuHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border-ink-100 text-ink-900 hover:bg-surface-raised mt-4 inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors"
-                >
-                  {t('viewMenu')}
-                  <span aria-hidden>&#8599;</span>
-                </a>
-              </section>
-            ) : null}
+            {/* The menu, as a link to the file; opens in a new tab. */}
+            <ListingMenu menu={listing.menu} title={t('menu')} label={t('viewMenu')} />
 
             {gallery.length > 0 ? (
               <section className="mt-10">

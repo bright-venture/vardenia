@@ -292,8 +292,19 @@ function checkObject(
 /**
  * Check a write body against an allow-list of top-level names and the field
  * config beneath them. Returns the media ids the body names, in order.
+ *
+ * `nested` narrows an allowed group to some of its keys: for a top-level name
+ * listed there, only those keys may appear inside it (core
+ * PARTNER_EDITABLE_BOOKING_KEYS for `booking`). Any other key in that group is
+ * refused, naming it, even though the group itself is allowed. The value must
+ * be an object: `null` would clear the keys the partner may not touch.
  */
-export function checkAllowedBody(data: unknown, fields: Field[], allowed: readonly string[]): Id[] {
+export function checkAllowedBody(
+  data: unknown,
+  fields: Field[],
+  allowed: readonly string[],
+  nested: Readonly<Record<string, readonly string[]>> = {},
+): Id[] {
   if (!isPlainObject(data)) throw new ShapeProblem('body', 'must be an object of fields.')
   const media: Id[] = []
   const known = new Map(dataFields(fields).map((field) => [field.name, field]))
@@ -301,6 +312,15 @@ export function checkAllowedBody(data: unknown, fields: Field[], allowed: readon
     const field = known.get(key)
     if (!allowed.includes(key) || !field) {
       throw new ShapeProblem(key, 'cannot be changed from a partner account.')
+    }
+    const only = Object.hasOwn(nested, key) ? nested[key] : undefined
+    if (only) {
+      if (!isPlainObject(value)) throw new ShapeProblem(key, 'must be an object.')
+      for (const sub of Object.keys(value)) {
+        if (!only.includes(sub)) {
+          throw new ShapeProblem(`${key}.${sub}`, 'cannot be changed from a partner account.')
+        }
+      }
     }
     checkValue(value, field, key, media)
   }

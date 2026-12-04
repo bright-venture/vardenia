@@ -38,7 +38,12 @@ const run = (
 ) =>
   guardBookingWrite({
     data,
-    req: { user, ...(body ? { data: body } : {}) },
+    req: {
+      user,
+      // Not a restaurant: no cancellation notice applies (Task 7).
+      payload: { findByID: async () => ({ id: 10, subcategories: ['hotels'] }) },
+      ...(body ? { data: body } : {}),
+    },
     operation: 'update',
     originalDoc: original,
     context: {},

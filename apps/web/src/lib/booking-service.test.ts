@@ -500,6 +500,17 @@ describe('createBooking at a guest house', () => {
     if (outcome.ok) expect(outcome.start).toBe(data.start)
   })
 
+  it('stores no duration tag, even if the listing carries one (restaurants only, Task 8)', async () => {
+    const h = harness()
+    ;(h.payload.findByID as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...getaway,
+      booking: { ...getaway.booking, durationMode: 'open' },
+    })
+    await createBooking({ payload: h.payload, request: request(2), customerId: 5, now: NOW })
+    const data = (h.create.mock.calls[0] as unknown as [{ data: Record<string, unknown> }])[0].data
+    expect(data).not.toHaveProperty('durationMode')
+  })
+
   it('refuses a second overlapping stay even though capacity says 4, and writes nothing', async () => {
     const h = harness([
       {
@@ -691,19 +702,25 @@ describe('createBooking at a restaurant with seating areas', () => {
   const book = (payload: Payload, area?: string) =>
     createBooking({ payload, request: request(area), customerId: 5, now: NOW })
 
-  it('fills two areas of different sizes independently', async () => {
+  /*
+   * Task 4 (4 December 2026): a restaurant counts no tables, so an area's
+   * `tables` no longer limits it. This test used to show the single outdoor
+   * smoking table filling up; now every request is taken and the owner decides.
+   */
+  it('takes every request in an area, whatever its tables: the owner decides', async () => {
     const h = harness(restaurant(areas, 1))
     expect(await book(h.payload, 'outdoor-smoking')).toMatchObject({ ok: true })
-    // The single outdoor smoking table is taken; indoor (2 tables) is not touched.
-    expect(await book(h.payload, 'outdoor-smoking')).toEqual({
-      ok: false,
-      code: 'unavailable',
-      message: unavailableMessage('at-capacity'),
-    })
+    expect(await book(h.payload, 'outdoor-smoking')).toMatchObject({ ok: true })
     expect(await book(h.payload, 'indoor')).toMatchObject({ ok: true })
     expect(await book(h.payload, 'indoor')).toMatchObject({ ok: true })
-    expect(await book(h.payload, 'indoor')).toMatchObject({ ok: false, code: 'unavailable' })
-    expect(h.rows.map((row) => row.area)).toEqual(['outdoor-smoking', 'indoor', 'indoor'])
+    expect(await book(h.payload, 'indoor')).toMatchObject({ ok: true })
+    expect(h.rows.map((row) => row.area)).toEqual([
+      'outdoor-smoking',
+      'outdoor-smoking',
+      'indoor',
+      'indoor',
+      'indoor',
+    ])
   })
 
   it('requires an area when the restaurant has them, and writes nothing', async () => {
@@ -726,12 +743,13 @@ describe('createBooking at a restaurant with seating areas', () => {
     expect(h.create).not.toHaveBeenCalled()
   })
 
-  it('a restaurant without areas: one capacity for everything, no area stored', async () => {
+  // Task 4: no capacity at a restaurant without areas either (it used to stop at 2).
+  it('a restaurant without areas: no capacity, no area stored', async () => {
     const h = harness(restaurant([], 2))
     expect(await book(h.payload, 'indoor')).toMatchObject({ ok: true })
     expect(await book(h.payload)).toMatchObject({ ok: true })
-    expect(await book(h.payload)).toMatchObject({ ok: false, code: 'unavailable' })
-    expect(h.rows.map((row) => row.area ?? null)).toEqual([null, null])
+    expect(await book(h.payload)).toMatchObject({ ok: true })
+    expect(h.rows.map((row) => row.area ?? null)).toEqual([null, null, null])
   })
 
   it('translates the trigger refusing an area the listing no longer has', () => {
@@ -806,5 +824,19 @@ describe('createBooking at a hotel with room types, without room lines', () => {
       ([args]) => args.collection === 'bookings' && JSON.stringify(args.where).includes('"end"'),
     )
     expect(JSON.stringify(overlap?.[0].where)).toContain('roomCount')
+  })
+})
+
+describe('translateInsertError unexpected path (Task 12, B8)', () => {
+  it('keeps the original error as the cause so the route reports its stack', () => {
+    const original = new Error('connection terminated unexpectedly')
+    const outcome = translateInsertError(original)
+    expect(outcome).toMatchObject({ ok: false, code: 'error' })
+    expect((outcome as { cause?: unknown }).cause).toBe(original)
+  })
+
+  it('a known refusal (fully booked) carries no cause: it is an answer, not a bug', () => {
+    const outcome = translateInsertError(pgError('This place is fully booked at that time.'))
+    expect('cause' in outcome).toBe(false)
   })
 })

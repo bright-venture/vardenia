@@ -75,6 +75,7 @@ interface AskRow {
   status: BookingStatus
   start: string
   end: string
+  durationMode?: 'open' | '2h' | null
   locale?: string | null
   attendanceAskedAt?: string | null
   guestAnswer?: GuestAnswer | null
@@ -92,7 +93,8 @@ export interface AskResult {
 }
 
 /**
- * Sends "Did you go?" for visits that ended a couple of hours ago.
+ * Sends "Did you go?" for visits that ended a couple of hours ago, or, for
+ * restaurant bookings tagged `open`, that have just ended (their end is closing).
  *
  * Each booking is claimed before its email goes: `attendanceAskedAt` is set
  * only where it is still empty, so two runs at once cannot both ask the same
@@ -113,7 +115,19 @@ export async function askGuestsAboutVisits(
     where: {
       and: [
         { status: { in: ['confirmed', 'completed', 'no-show'] } },
-        { end: { less_than_equal: latestEnd.toISOString() } },
+        {
+          or: [
+            { end: { less_than_equal: latestEnd.toISOString() } },
+            // Open-ended restaurant bookings are asked at closing, no wait
+            // (shouldAskGuest decides). Bookings with no tag keep the wait.
+            {
+              and: [
+                { durationMode: { equals: 'open' } },
+                { end: { less_than_equal: now.toISOString() } },
+              ],
+            },
+          ],
+        },
         { end: { greater_than: earliestEnd.toISOString() } },
         { attendanceAskedAt: { exists: false } },
         { guestAnswer: { exists: false } },
@@ -133,6 +147,7 @@ export async function askGuestsAboutVisits(
     const facts = {
       status: doc.status,
       end: new Date(doc.end),
+      durationMode: doc.durationMode ?? null,
       askedAt: doc.attendanceAskedAt ? new Date(doc.attendanceAskedAt) : null,
       guestAnswer: doc.guestAnswer ?? null,
     }

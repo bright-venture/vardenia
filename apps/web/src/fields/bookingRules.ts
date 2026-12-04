@@ -1,6 +1,12 @@
 import type { Field } from 'payload'
-import { canHaveRoomTypes, canTakeBookings, isWholePropertyStay } from '@vardenia/core'
-import { isStaffFieldLevel } from '../access/index'
+import {
+  canHaveRoomTypes,
+  canTakeBookings,
+  isRestaurantListing,
+  isServiceListing,
+  isWholePropertyStay,
+} from '@vardenia/core'
+import { isStaffFieldLevel, isStaffOrOwnerFieldLevel } from '../access/index'
 
 /**
  * How a listing takes bookings.
@@ -19,11 +25,48 @@ import { isStaffFieldLevel } from '../access/index'
  * Every value here has a default in lib/availability, so a listing with bookings
  * switched on and nothing else filled in behaves sensibly rather than refusing
  * everything.
+ *
+ * Restaurant booking (4 December 2026): a restaurant's owner may now switch
+ * booking on or off and set the cancellation notice and how long a table is
+ * held (core PARTNER_EDITABLE_BOOKING_KEYS). Access is therefore per field
+ * rather than on the group: those three are open to staff and the owner,
+ * everything else - auto-confirm and capacity above all - says staff-only
+ * explicitly. Field access cannot see the kind of place, so which kind may
+ * set what is hooks/guardPartnerListingWrite's: the notice at a restaurant,
+ * hotel or guest house (Task 12b), the other two at a restaurant only, and
+ * `booking` refused outright from the owner of any other listing. The guard
+ * is the load-bearing half, as for every other field a partner edits; this
+ * keeps the admin and the API in step with it. It also checks the notice's
+ * 0-72 range itself: the condition below sees only the request body on an
+ * owner's save, so Payload skips this field's validate there (Task 12b fix).
  */
+
+/** A booking rule the team keeps, whoever asks. */
+const staffOnly = { create: isStaffFieldLevel, update: isStaffFieldLevel }
+
+/** A booking setting the owner may change from the partner dashboard. */
+const staffOrOwner = { update: isStaffOrOwnerFieldLevel }
+
+/**
+ * The restaurant-only settings show on a restaurant, whether or not booking is
+ * on yet. Deliberately not tied to `enabled`: Payload skips the validation of
+ * a field whose condition is false, so an owner could otherwise save any
+ * number while booking is switched off.
+ */
+const onRestaurant = (data: Partial<{ subcategories: string[] }> | undefined): boolean =>
+  isRestaurantListing(data?.subcategories ?? [])
+
+/**
+ * The cancellation notice shows at a restaurant, a hotel and a guest house
+ * (core isServiceListing, Task 12b), for the same reason: shown means
+ * validated, and the owner of any of the three may set it.
+ */
+const onService = (data: Partial<{ subcategories: string[] }> | undefined): boolean =>
+  isServiceListing(data?.subcategories ?? [])
+
 export const bookingRulesField: Field = {
   name: 'booking',
   type: 'group',
-  access: { create: isStaffFieldLevel, update: isStaffFieldLevel },
   admin: {
     description: 'Only fill this in once the business has agreed to take bookings through us.',
   },
@@ -32,6 +75,7 @@ export const bookingRulesField: Field = {
       name: 'enabled',
       type: 'checkbox',
       defaultValue: false,
+      access: staffOrOwner,
       admin: {
         description:
           'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',
@@ -52,6 +96,8 @@ export const bookingRulesField: Field = {
       name: 'autoConfirm',
       type: 'checkbox',
       defaultValue: false,
+      // Staff only: an owner cannot make bookings confirm themselves.
+      access: staffOnly,
       admin: {
         condition: (_, siblings) => siblings?.enabled === true,
         description:
@@ -64,6 +110,8 @@ export const bookingRulesField: Field = {
       type: 'number',
       min: 1,
       defaultValue: 1,
+      // Staff only: the number the database trigger enforces.
+      access: staffOnly,
       admin: {
         condition: (_, siblings) => siblings?.enabled === true,
         description:
@@ -92,6 +140,7 @@ export const bookingRulesField: Field = {
         {
           name: 'minPartySize',
           type: 'number',
+          access: staffOnly,
           min: 1,
           defaultValue: 1,
           admin: {
@@ -102,6 +151,7 @@ export const bookingRulesField: Field = {
         {
           name: 'maxPartySize',
           type: 'number',
+          access: staffOnly,
           min: 1,
           defaultValue: 8,
           admin: {
@@ -118,6 +168,10 @@ export const bookingRulesField: Field = {
         {
           name: 'leadTimeMinutes',
           type: 'number',
+          // The owner of any of the three services may set it too (core
+          // PARTNER_EDITABLE_BOOKING_KEYS); its 0-1440 range is checked in
+          // hooks/guardPartnerListingWrite, not here, so staff keep their reach.
+          access: staffOrOwner,
           min: 0,
           defaultValue: 60,
           admin: {
@@ -129,6 +183,7 @@ export const bookingRulesField: Field = {
         {
           name: 'maxAdvanceDays',
           type: 'number',
+          access: staffOnly,
           min: 1,
           defaultValue: 180,
           admin: {
@@ -146,6 +201,7 @@ export const bookingRulesField: Field = {
         {
           name: 'minDurationMinutes',
           type: 'number',
+          access: staffOnly,
           min: 1,
           defaultValue: 60,
           admin: {
@@ -157,6 +213,7 @@ export const bookingRulesField: Field = {
         {
           name: 'maxDurationMinutes',
           type: 'number',
+          access: staffOnly,
           min: 1,
           defaultValue: 240,
           admin: {
@@ -183,6 +240,7 @@ export const bookingRulesField: Field = {
       name: 'roomTypes',
       label: 'Simple room labels (old)',
       type: 'array',
+      access: staffOnly,
       // Hidden and unused since 18 November 2026: room types replace them
       // (the Rooms tab). Kept so no saved data is lost.
       hidden: true,
@@ -237,6 +295,7 @@ export const bookingRulesField: Field = {
           name: 'checkInTime',
           label: 'Check-in from',
           type: 'text',
+          access: staffOnly,
           defaultValue: '15:00',
           validate: (value: unknown) =>
             !value || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))
@@ -247,6 +306,7 @@ export const bookingRulesField: Field = {
           name: 'checkOutTime',
           label: 'Check-out until',
           type: 'text',
+          access: staffOnly,
           defaultValue: '11:00',
           validate: (value: unknown) =>
             !value || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))
@@ -269,11 +329,63 @@ export const bookingRulesField: Field = {
       name: 'cancellationPolicy',
       type: 'textarea',
       localized: true,
+      access: staffOnly,
       admin: {
         condition: (_, siblings) => siblings?.enabled === true,
         description:
           'Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.',
       },
+    },
+
+    /*
+     * Restaurant booking (4 December 2026). Both are the owner's to set from
+     * the partner dashboard. The cancellation notice applies at a restaurant,
+     * a hotel and a guest house (Task 12b, core isServiceListing); how long a
+     * table is held at a restaurant only (core isRestaurantListing). The admin
+     * shows each where it applies, and hooks/guardPartnerListingWrite refuses
+     * it from any other owner. Empty means not set: no notice.
+     */
+    {
+      type: 'row',
+      admin: {
+        condition: (data) => onService(data),
+      },
+      fields: [
+        {
+          name: 'cancellationNoticeHours',
+          label: 'Cancellation notice (hours)',
+          type: 'number',
+          min: 0,
+          max: 72,
+          access: staffOrOwner,
+          admin: {
+            width: '50%',
+            description:
+              'How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.',
+          },
+          validate: (value: unknown) =>
+            value === null ||
+            value === undefined ||
+            (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 72)
+              ? true
+              : 'The cancellation notice is a whole number of hours, 0 to 72.',
+        },
+        {
+          name: 'durationMode',
+          label: 'Table held for',
+          type: 'select',
+          options: [
+            { label: '2 hours', value: '2h' },
+            { label: 'Open (no end time)', value: 'open' },
+          ],
+          access: staffOrOwner,
+          admin: {
+            width: '50%',
+            description: 'How long a table is kept for one booking. Restaurants only.',
+            condition: (data) => onRestaurant(data),
+          },
+        },
+      ],
     },
   ],
 }
