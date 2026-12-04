@@ -129,6 +129,10 @@ export async function TripBar({
       </div>
 
       <form
+        // Remounted when the plans change, so "Clear dates" empties the fields:
+        // the inputs are uncontrolled, and a new defaultValue never replaces what
+        // is already typed into a field that stays mounted.
+        key={trip ? JSON.stringify(trip) : 'no-trip'}
         action={getPathname({ href: base, locale })}
         method="get"
         data-vd-trip-form={nights ? 'stay' : 'short'}

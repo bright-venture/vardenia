@@ -813,3 +813,30 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body { line-
   html body .vd-subcategories li span + span { font-size: 11px; opacity: .75; }
   html body .vd-directory-categories { margin-top: 24px; padding-block: 4px; }
 }
+
+/* Round 46 (marketing team notes, 3 Dec 2026, on iPad). */
+/* Top bar: more air between the search, heart, account and language. */
+@media (min-width: 701px) {
+  .vd-header .vd-header-tools { gap: 20px; }
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  .vd-header .vd-header-tools { gap: 16px; }
+}
+/* Safari gives a date or time field a width of its own and lets it run over
+   its neighbour (Date over Nights, Check-in over Nights). Keep every field
+   inside its column. */
+main form :is(input[type='date'], input[type='time'], select) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+main form input[type='date'],
+main form input[type='time'] {
+  width: 100%;
+  text-align: start;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px; /* an empty date field has no height of its own in Safari */
+  display: block;
+}
+main form :is(.grid, [data-vd-trip-form]) > * { min-width: 0; }

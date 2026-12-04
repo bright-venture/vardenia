@@ -189,9 +189,12 @@ export function directoryFor(p: { where: string }) {
 }
 
 export const BYBLOS_GUIDE_PATH = '/destinations/byblos'
+export const BEIRUT_GUIDE_PATH = '/destinations/beirut'
 
 export function destinationHref(place: { id: string; where: string }, locale: string): string {
-  return locale === 'en' && place.id === 'byblos' ? BYBLOS_GUIDE_PATH : directoryFor(place)
+  if (locale === 'en' && place.id === 'byblos') return BYBLOS_GUIDE_PATH
+  if (locale === 'en' && place.id === 'beirut') return BEIRUT_GUIDE_PATH
+  return directoryFor(place)
 }
 
 /** Scenic photographs open the destination they actually depict. */

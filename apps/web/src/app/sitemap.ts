@@ -8,7 +8,7 @@ import {
   isComingSoonCategory,
 } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
-import { BYBLOS_GUIDE_PATH } from '../components/journey/destinations'
+import { BEIRUT_GUIDE_PATH, BYBLOS_GUIDE_PATH } from '../components/journey/destinations'
 import { alternatesFor } from '../lib/seo'
 import { CONTENT_PAGE_SLUGS } from '../lib/pages'
 import { hiddenPages, isHrefHidden } from '../lib/hidden-pages'
@@ -113,6 +113,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // nothing and other crawlers do read it.
   push('/', CHANGE_FREQUENCY.index, 1)
   entries.push({ url: `${base}${BYBLOS_GUIDE_PATH}`, changeFrequency: CHANGE_FREQUENCY.article })
+  entries.push({ url: `${base}${BEIRUT_GUIDE_PATH}`, changeFrequency: CHANGE_FREQUENCY.article })
   push('/directory', CHANGE_FREQUENCY.index, 0.9)
 
   /**
