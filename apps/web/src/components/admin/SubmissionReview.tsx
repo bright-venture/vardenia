@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import { useFormFields } from '@payloadcms/ui'
+import { PHOTO_STEP_STATUSES } from '../../hooks/recordSubmissionHistory'
 import { reviewRows, type ReviewValues } from '../../lib/submission-review'
+import { PhotoFollowUp } from './PhotoFollowUp'
 
 /**
  * Everything staff need to review a submitted business, in one place at the top
@@ -80,6 +82,15 @@ export function SubmissionReview() {
   const hero = usePhoto(mediaId(values.hero))
   const logo = usePhoto(mediaId(values.logo))
   const rows = reviewRows(values)
+  // Sent with "I'll add photos later" and a photo still missing.
+  const missing = [
+    ...(mediaId(values.logo) === null ? ['Logo'] : []),
+    ...(mediaId(values.hero) === null ? ['Main photo'] : []),
+  ]
+  const followUp =
+    missing.length > 0 &&
+    typeof values.status === 'string' &&
+    PHOTO_STEP_STATUSES.has(values.status)
 
   return (
     <section style={styles.wrap} aria-label="Submission review">
@@ -95,6 +106,7 @@ export function SubmissionReview() {
         <Picture label="Main photo" photo={hero} />
         <Picture label="Logo" photo={logo} />
       </div>
+      {followUp ? <PhotoFollowUp missing={missing} /> : null}
     </section>
   )
 }

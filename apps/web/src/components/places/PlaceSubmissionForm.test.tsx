@@ -6,6 +6,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
 import type { Locale } from '@vardenia/i18n'
+import { categoryOfKind } from '@vardenia/core/taxonomy'
+import { categoryLabel } from '../../lib/labels'
 
 // The canvas half of photo handling needs a real browser; here a photo passes
 // through unchanged so the form logic around it can be exercised.
@@ -424,10 +426,28 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(listing.querySelector('h3')?.textContent).toBe('Le Petit Jardin')
       expect(listing.textContent).toContain('Seasonal Lebanese cooking.')
       expect(listing.textContent).not.toContain('Old Port, Byblos')
-      expect(listing.textContent).toContain('+961 1 000 000')
+      expect(listing.textContent).not.toContain('1 000 000')
       expect(listing.textContent).not.toContain('owner@example.com')
-      expect(listing.querySelector('.uppercase')).toBeNull()
+      // The kind's section, as the listing will print (4 December 2026: shown again).
+      expect(listing.querySelector('.uppercase')?.textContent).toBe(
+        categoryLabel(categoryOfKind('restaurants'), 'en'),
+      )
       expect(calls('/place-submissions')).toHaveLength(0)
+    })
+
+    it('says how to add another place once the size is cleared on the tablet', async () => {
+      await act(async () => root.render(wrap('en', true)))
+      await chooseKeserwan()
+      await click(layoutRadio('full-page'))
+      await click(numberButton(4))
+      expect(container.querySelector('[data-add-another]')).toBeNull()
+      await click(q<HTMLButtonElement>('button[data-add-place]'))
+      // The place is on the list and the size is cleared for the next one.
+      expect(container.querySelectorAll('[data-place-row]')).toHaveLength(1)
+      expect(q('[data-add-another]').textContent).toBe(m.places.addAnother)
+      await click(layoutRadio('quarter-page'))
+      expect(container.querySelector('[data-add-another]')).toBeNull()
+      expect(q<HTMLButtonElement>('button[data-add-place]')).toBeTruthy()
     })
 
     it('shows the terms and payment as the fourth mark on the tablet form', async () => {
@@ -1068,6 +1088,33 @@ describe('PlaceSubmissionForm, the four steps', () => {
       const [call] = calls('/place-submissions/status')
       expect(bodyOf(call!)).toEqual({ sessionToken: TOKEN })
       expect(String(call![0])).not.toContain(TOKEN)
+    })
+
+    it("lets the owner go on without photos (I'll add photos later), the note saying what comes next", async () => {
+      await toStep2()
+      expect(button(m.flow.continue).disabled).toBe(true)
+      const later = q<HTMLInputElement>('input[name="photosLater"]')
+      expect(later.checked).toBe(false)
+      expect(later.getAttribute('aria-describedby')).toBe('place-photos-later-note')
+      expect(q('#place-photos-later-note').textContent).toBe(m.flow.photosLaterNote)
+      expect(m.flow.photosLaterNote).toMatch(/14 days/)
+      expect(m.flow.photosLaterNote).toMatch(/new link, or our team will call you/)
+      await click(later)
+      expect(button(m.flow.continue).disabled).toBe(false)
+      await click(button(m.flow.continue))
+      expect(q('[data-step]').textContent).toBe('Step 3 of 4')
+      await click(q('input[name="acceptTerms"]'))
+      await click(button(m.flow.submit))
+      const sent = calls('/place-submissions/finish')
+      expect(bodyOf(sent[sent.length - 1]!)).toMatchObject({ photosLater: true })
+    })
+
+    it('offers no "later" once both photos are in', async () => {
+      await toStep2()
+      routes['/place-submissions/status'] = () => status(true, true)
+      await tick(2000)
+      expect(container.querySelector('input[name="photosLater"]')).toBeNull()
+      expect(button(m.flow.continue).disabled).toBe(false)
     })
 
     it('ticks each row when its photo arrives and enables Continue only when both are in', async () => {

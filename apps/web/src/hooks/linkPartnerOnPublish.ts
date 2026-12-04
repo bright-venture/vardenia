@@ -135,6 +135,23 @@ export const refusePublishingUnfinished: CollectionBeforeValidateHook = ({ data,
   if (status === 'incomplete' || status === 'abandoned' || status === 'lapsed') {
     throw new APIError(`This submission is ${status}, so it cannot be published.`, 400, null, true)
   }
+  // "I'll add photos later" (4 December 2026): a fully paid form listing
+  // still needs both photos before it goes live, so a missing one never
+  // reaches the website or the printed magazine.
+  if (status === 'paid') {
+    const has = (field: 'logo' | 'heroImage') => {
+      const value = data && field in data ? data[field] : originalDoc?.[field]
+      return value !== null && value !== undefined && value !== ''
+    }
+    if (!has('logo') || !has('heroImage')) {
+      throw new APIError(
+        'This listing still needs its logo and main photo. Send the owner a new photo link from the submission, or upload the photos they sent you, then publish.',
+        400,
+        null,
+        true,
+      )
+    }
+  }
   if (typeof status !== 'string' || !NOT_PAID.has(status)) return data
   throw new APIError(
     status === 'accepted'

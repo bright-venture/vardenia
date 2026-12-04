@@ -170,6 +170,8 @@ export async function postFinish(
     locale: string
     /** The whole form, checked as step 3 checked it: the listing is made from it. */
     data?: unknown
+    /** "I'll add photos later": send it without the photos it lacks. */
+    photosLater?: boolean
   },
   fetchImpl: typeof fetch = fetch,
 ): Promise<FinishResult> {
@@ -184,6 +186,7 @@ export async function postFinish(
         turnstileToken: parts.turnstileToken,
         locale: parts.locale,
         ...(parts.data !== undefined ? { data: parts.data } : {}),
+        ...(parts.photosLater ? { photosLater: true } : {}),
       }),
       credentials: 'same-origin',
     })

@@ -129,6 +129,8 @@ export interface PaymentNotifyContext {
   now?: Date
   /** E12: what staff changed (removed, added, moved), for the email's list. */
   placeChanges?: PlaceChangeFact[]
+  /** E1: the "add your photos later" link (lib/place-photo-later), when one was opened. */
+  photoLink?: { url: string; expiresAt: string } | null
 }
 
 export interface NotifyBusiness {
@@ -328,6 +330,7 @@ export async function sendPaymentEmail(
         // one method): Whish to the number it came from, cash or desk at the
         // office. Empty until a downpayment is recorded.
         refundBy: refundMethod(submission.payments ?? []),
+        photoLink: event === 'E1' ? (ctx.photoLink ?? null) : null,
         ...(ctx.placeChanges ? { placeChanges: ctx.placeChanges } : {}),
         formState: ['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(
           String(submission.status),

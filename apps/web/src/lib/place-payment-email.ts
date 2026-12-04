@@ -105,6 +105,11 @@ export interface PaymentEmailFacts {
   businessId?: number
   /** When the email is written (ISO); E6 says "the deadline was" only once it has passed. */
   now?: string
+  /**
+   * E1: the "add your photos later" link, when the form was sent without a
+   * photo (lib/place-photo-later). Only E1 shows it.
+   */
+  photoLink?: { url: string; expiresAt: string } | null
 }
 
 const EMAIL_TIME_ZONE = 'Asia/Beirut'
@@ -420,6 +425,29 @@ function priceLabel(f: PaymentEmailFacts, locale: EmailLocale): string {
     : `Price for ${n} ${n === 1 ? 'month' : 'months'}`
 }
 
+/**
+ * The sentences E1 adds when photos are missing, and the body of the "Add
+ * your photos" email staff resend (lib/place-photo-later). One wording, so
+ * both say the same.
+ */
+export function photoLinkParagraphs(f: { locale: EmailLocale; expiresAt: string }): string[] {
+  const until = emailDate(f.expiresAt, f.locale)
+  return f.locale === 'ar'
+    ? [
+        `أضف شعارك وصورتك الرئيسية من هاتفك عبر الرابط أدناه. يعمل الرابط حتى ${until}.`,
+        'بعد ذلك، يمكننا إرسال رابط جديد لك، أو يتصل بك فريقنا: ترسل لنا الصور، ونضيفها ونراجعها معك قبل أي طباعة أو نشر.',
+      ]
+    : [
+        `Add your logo and main photo from your phone with the link below. It works until ${until}.`,
+        'After that, we can send you a new link, or our team will call you: you can send us the photos, and we’ll add them and check them with you before anything is printed or published.',
+      ]
+}
+
+export const photoLinkAction = (f: { locale: EmailLocale; url: string }) => ({
+  href: f.url,
+  label: f.locale === 'ar' ? 'أضف صورك' : 'Add your photos',
+})
+
 /** E1 combines the first payment request and the magazine reservation details. */
 function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
   const locale = f.locale === 'ar' ? 'ar' : 'en'
@@ -465,6 +493,8 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
               : 'Paid at the kiosk? We’ll review your submission.',
           ]
         : []),
+      // Last, just above its button.
+      ...(f.photoLink ? photoLinkParagraphs({ locale, expiresAt: f.photoLink.expiresAt }) : []),
     ],
     details: {
       heading: reservationDetailsHeading(locale),
@@ -493,6 +523,8 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
               : []),
           ],
     },
+    // Sent without a photo ("I'll add photos later"): the link to add them.
+    ...(f.photoLink ? { action: photoLinkAction({ locale, url: f.photoLink.url }) } : {}),
   })
 
   return {

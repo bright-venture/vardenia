@@ -181,3 +181,72 @@ describe('submitPlaceSubmission', () => {
     expect(start.fn).not.toHaveBeenCalled()
   })
 })
+
+describe("submitPlaceSubmission: I'll add photos later (4 December 2026)", () => {
+  it('sends the form without the missing photo, keeps the one sent, and emails a 14-day link with E1', async () => {
+    const { notifyAfterChange } = await import('./place-payment-notify')
+    vi.mocked(notifyAfterChange).mockClear()
+    world({ hero: null, heroReceived: false, mediaIds: [200] })
+    startWrites()
+    expect(await submit({ photosLater: true })).toEqual({ ok: true, reference: 'VD-101' })
+    expect(start.fn).toHaveBeenCalledWith(
+      expect.objectContaining({ session: { id: 9, logo: 200, hero: null } }),
+    )
+    const listing = f.row('businesses')
+    expect(listing.logo).toBe(200)
+    expect(listing.heroImage ?? null).toBeNull()
+    expect((listing.submission as { status: string }).status).toBe('awaiting_downpayment')
+
+    const link = f.tables['place-upload-sessions']!.find((s) => s.purpose === 'later')!
+    expect(link).toMatchObject({
+      business: listing.id,
+      logoReceived: true,
+      heroReceived: false,
+      expiresAt: new Date(NOW.getTime() + 14 * 86_400_000).toISOString(),
+    })
+    expect(typeof link.tokenHash).toBe('string')
+    const ctx = vi.mocked(notifyAfterChange).mock.calls[0]![1] as {
+      photoLink?: { url: string; expiresAt: string }
+    }
+    expect(vi.mocked(notifyAfterChange).mock.calls[0]![0]).toBe('E1')
+    expect(ctx.photoLink?.expiresAt).toBe(link.expiresAt)
+    // The token is only in the link, in the fragment, and only its hash is stored.
+    const token = /#t=([^&]+)&later=1$/.exec(ctx.photoLink!.url)![1]!
+    expect(hashSessionToken(decodeURIComponent(token))).toBe(link.tokenHash)
+  })
+
+  it('works with no photo at all', async () => {
+    world({ logo: null, hero: null, logoReceived: false, heroReceived: false, mediaIds: [] })
+    startWrites()
+    expect(await submit({ photosLater: true })).toEqual({ ok: true, reference: 'VD-101' })
+    expect(start.fn).toHaveBeenCalledWith(
+      expect.objectContaining({ session: { id: 9, logo: null, hero: null } }),
+    )
+  })
+
+  it('opens no link when both photos came after all', async () => {
+    const { notifyAfterChange } = await import('./place-payment-notify')
+    vi.mocked(notifyAfterChange).mockClear()
+    world()
+    startWrites()
+    expect(await submit({ photosLater: true })).toEqual({ ok: true, reference: 'VD-101' })
+    expect(f.tables['place-upload-sessions']!.some((s) => s.purpose === 'later')).toBe(false)
+    expect(vi.mocked(notifyAfterChange).mock.calls[0]![1]).toMatchObject({ photoLink: null })
+  })
+
+  it('a photo the session never received does not count, even if one waits on it', async () => {
+    world({ heroReceived: false })
+    startWrites()
+    await submit({ photosLater: true })
+    expect(start.fn).toHaveBeenCalledWith(
+      expect.objectContaining({ session: { id: 9, logo: 200, hero: null } }),
+    )
+  })
+
+  it('the emailed link can never send a form', async () => {
+    world({ purpose: 'later' })
+    startWrites()
+    expect(await submit({ photosLater: true })).toEqual({ ok: false, code: 'not-found' })
+    expect(start.fn).not.toHaveBeenCalled()
+  })
+})

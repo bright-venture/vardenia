@@ -68,6 +68,10 @@ export async function abandonIncomplete(args: {
     where: {
       and: [
         { closedAt: { exists: false } },
+        // Form sessions only: an emailed photo link (purpose 'later') belongs
+        // to a form already sent, and simply stops working at its end date.
+        // Older rows have no purpose, so "not later" is spelled out.
+        { or: [{ purpose: { exists: false } }, { purpose: { equals: 'form' } }] },
         {
           or: [
             { expiresAt: { less_than: now.toISOString() } },

@@ -1077,7 +1077,7 @@
   max-width: none;
   font-size: clamp(36px, 4vw, 60px);
 }
-.vd-listing > header[data-split] :is(.text-surface-base, [class*='text-cedar-100']) {
+.vd-listing > header[data-split] :is(.text-surface-base, [class*='text-cedar-100']):not(button, [class*='bg-cedar']) {
   color: var(--vd-ink);
 }
 .vd-listing > header[data-split] [class*='text-cedar-100'] { opacity: 0.75; }

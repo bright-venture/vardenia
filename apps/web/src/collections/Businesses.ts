@@ -173,7 +173,19 @@ const idOf = (value: unknown): number | string | null => {
 }
 
 /** Submission states in which a listing may have no main photo yet. */
-const PHOTO_OPTIONAL_STATUSES = new Set(['incomplete', 'abandoned', 'rejected'])
+const PHOTO_OPTIONAL_STATUSES = new Set([
+  'incomplete',
+  'abandoned',
+  'rejected',
+  // "I'll add photos later" (4 December 2026): a sent form may wait for its
+  // photos until it is published (refusePublishingUnfinished requires both
+  // then), and one that lapses without them must still be able to lapse.
+  'awaiting_downpayment',
+  'pending',
+  'accepted',
+  'paid',
+  'lapsed',
+])
 
 /**
  * The main photo is required for every listing (staff-created ones, and every
@@ -499,13 +511,14 @@ export const Businesses: CollectionConfig = {
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
-              // Required, except while a Magazine Places form is unfinished
-              // (the photo comes later, from the phone) or given up. The
-              // column is nullable to match (migration 20261124_120000).
+              // Required, except while a Magazine Places form is not yet
+              // published (the photo comes later, from the phone or the
+              // emailed photo link) or given up. The column is nullable to
+              // match (migration 20261124_120000).
               validate: validHeroImage,
               admin: {
                 description:
-                  'Required for every listing except a submission that is still incomplete, abandoned or rejected.',
+                  'Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up. A form cannot be published without it.',
               },
             },
             {

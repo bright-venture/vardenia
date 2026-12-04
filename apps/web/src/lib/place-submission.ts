@@ -859,8 +859,11 @@ export async function openPlaceSession(args: {
 export async function startPlaceSubmission(args: {
   payload: Payload
   input: PlaceSubmission
-  /** The photo session from step 3, with its two photos. */
-  session?: { id: number; logo: number; hero: number }
+  /**
+   * The photo session from step 3, with its photos. One or both are null when
+   * the owner chose "I'll add photos later" (lib/place-photo-later).
+   */
+  session?: { id: number; logo: number | null; hero: number | null }
 }): Promise<SubmissionOutcome> {
   const { payload, input, session } = args
 
@@ -898,7 +901,8 @@ export async function startPlaceSubmission(args: {
       payments: { cash: false, card: false, whish: false, omt: false },
       _status: 'draft',
       // The photos sent at step 3 (2 December 2026), on the listing from the start.
-      ...(session ? { logo: session.logo, heroImage: session.hero } : {}),
+      ...(session?.logo != null ? { logo: session.logo } : {}),
+      ...(session?.hero != null ? { heroImage: session.hero } : {}),
       // Public contact: shown on the listing page. Only these three come from
       // the form; the owner adds the rest later in the partner area.
       contact: {

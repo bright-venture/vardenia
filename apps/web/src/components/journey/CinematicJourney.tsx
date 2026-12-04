@@ -669,18 +669,11 @@ export function CinematicJourney({
               {t('coastB')}
             </h3>
             <p data-vd-reveal>{t('coastBody')}</p>
-            <a
-              className="vd-button"
-              href="#destinations"
-              onClick={() => {
-                // The first scene is Beirut now (its photo is downtown): open
-                // the destinations on Beirut, among the city and heritage ones.
-                setFeeling('heritage')
-                setActive('beirut-skyline')
-              }}
-            >
-              {t('coastLink')} <LinkArrow />
-            </a>
+            {(locale === 'en' || directoryShown) && (
+              <Link className="vd-button" href={sceneDirectoryFor('beirut-downtown', locale)}>
+                {t('coastLink')} <LinkArrow />
+              </Link>
+            )}
           </div>
           {scenePhoto('arz', 'vd-photo-city', -12)}
         </div>

@@ -58,9 +58,8 @@ export function ListingCard({
       {draftPhotoLabel && <span style={{ fontSize: u(style.body) }}>{draftPhotoLabel}</span>}
     </div>
   )
-  const contact = draftPhotoLabel
-    ? [business.address, business.phone, business.hours].filter(Boolean)
-    : []
+  // No address, phone or hours on any preview (4 December 2026): the page
+  // shows where the place sits, not its contact details.
   const wide = style.kind === 'wide'
   return (
     <article
@@ -98,16 +97,6 @@ export function ListingCard({
             {description}
           </p>
         ) : null}
-        {contact.length > 0 && (
-          <p className="text-ink-500 mt-auto" style={clampStyle(2)}>
-            {contact.map((part, i) => (
-              <span key={i}>
-                {i > 0 && ' · '}
-                {part === business.phone ? <bdi dir="ltr">{part}</bdi> : part}
-              </span>
-            ))}
-          </p>
-        )}
       </div>
       {highlighted ? <YouBadge labels={labels} /> : null}
     </article>

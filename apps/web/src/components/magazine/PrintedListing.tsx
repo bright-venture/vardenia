@@ -1,170 +1,302 @@
 /* eslint-disable @next/next/no-img-element -- a same-origin media path, sized by the page */
 import { useEffect, useState } from 'react'
-import type { PageLayout } from '@vardenia/core/page-layouts'
-import { DESCRIPTION_MAX, NAME_MAX, clampStyle, clampText } from '../places/preview-model'
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  PAGE_HEIGHT,
+  clampStyle,
+  clampText,
+} from '../places/preview-model'
 import type { MagazineLabels } from './magazine-labels'
+import { placeIn, type Box, type TemplateSlot } from './template-boxes'
 import type { MagazineBusiness } from './types'
 
 /**
- * A business drawn into its slot on the designer's printed page (29 November
- * 2026), in the design's own style: the page's paper colour, the photo, the
- * category, the name in navy and the description, so a reserved slot reads
- * as the printed listing instead of a placeholder with a label over it.
+ * A business drawn INTO its slot of the designer's printed page (4 December
+ * 2026; it used to be a card of the site's own over the whole slot, with the
+ * photo on its own side and no QR box). The design stays as drawn: its frame,
+ * its QR box and "Call to action". The business takes the design's places
+ * (template-boxes): its photo fills the design's photo box, and its category,
+ * name and description are set where the placeholder words were, in the
+ * design's type (a plain bold sans, navy names, the category in the colour
+ * the design gives that slot), over a patch of the page's own paper that
+ * hides the placeholder words.
  *
- * The card covers the whole slot (to the page edges), which hides the
- * placeholder whatever the page's design puts there. Sizes are in `u` (one
- * page width / 100), like the rest of the page.
+ * With no photo yet, the design's empty photo box shows (in the form, with
+ * "Main photo" on it). Sizes are in `u` (one page width / 100).
  */
 
 const u = (n: number) => `calc(var(--u) * ${n})`
 
-type Arrangement = 'photo-top' | 'photo-beside' | 'spread'
+/**
+ * The design's type, measured from the pages (a page is 925 px wide, so 1u is
+ * 9.25 px): category capitals 16 px, the name 36 px bold, the description
+ * 18 px on 20 px lines. The offsets put each line's capitals where the
+ * design's are: the name's 3u under the category's, the description's 8u
+ * under the name's.
+ */
+const TYPE = {
+  family: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+  category: 2.42,
+  name: 3.85,
+  nameLeading: 1.05,
+  body: 2,
+  bodyLeading: 2.3,
+  /** From the top of the category's capitals up to the top of its line. */
+  categoryLeading: 1.25,
+  capTop: 0.618,
+  afterCategory: 0.02,
+  /**
+   * Room above the first line inside the text box, which clips at its edges:
+   * letters are never cut at the top, whatever the font's own spacing.
+   */
+  headroom: 0.8,
+  beforeDescription: 4.24,
+  /** Where the description's first line starts, under a one-line name. */
+  descriptionTop: 11.33,
+}
+const NAVY = 'rgb(12, 22, 52)'
+const BODY_INK = 'rgb(40, 40, 44)'
+/** The design's paper and category colour, until the page image has been read. */
+const PAPER = 'rgb(240, 239, 235)'
 
-const STYLE: Record<
-  PageLayout,
-  { arrange: Arrangement; name: number; body: number; lines: number; photo: number }
-> = {
-  'full-spread': { arrange: 'spread', name: 4.6, body: 2.4, lines: 12, photo: 72 },
-  'full-page': { arrange: 'photo-top', name: 4.6, body: 2.5, lines: 6, photo: 58 },
-  'half-page': { arrange: 'photo-beside', name: 3.8, body: 2.2, lines: 8, photo: 46 },
-  'three-third': { arrange: 'photo-beside', name: 3.2, body: 2, lines: 4, photo: 40 },
-  'quarter-page': { arrange: 'photo-top', name: 3.2, body: 2, lines: 3, photo: 50 },
+/** How many description lines fit in the slot's text box under a one-line name. */
+export function descriptionLines(text: Box): number {
+  const room = (text.y1 - text.y0) * PAGE_HEIGHT - TYPE.descriptionTop
+  return Math.max(1, Math.floor(room / TYPE.bodyLeading))
 }
 
 export function PrintedListing({
   business,
-  layout,
-  index,
-  paper,
+  slot,
+  artwork,
   labels,
+  draftPhotoLabel,
 }: {
   business: MagazineBusiness
-  layout: PageLayout
-  /** The slot's place on the page: half page and 1/3 alternate the photo's side, as the design does. */
-  index: number
-  /** The page's paper colour, or null for the site's. */
-  paper: string | null
+  slot: TemplateSlot
+  artwork: Artwork
   labels: MagazineLabels
+  /** In the form, on the owner's own slot: "Main photo" on the empty photo box. */
+  draftPhotoLabel?: string
 }) {
-  const s = STYLE[layout]
+  const { card, photo, text } = slot
   const description = clampText(business.description, DESCRIPTION_MAX)
-  const photo = (
-    <div className="bg-ink-100 min-h-0 min-w-0 overflow-hidden" style={photoBox(s)}>
-      {business.photoUrl ? (
-        <img
-          src={business.photoUrl}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover"
-          data-photo
-        />
-      ) : (
-        <div data-photo-placeholder className="h-full w-full" aria-hidden />
-      )}
-    </div>
-  )
-  const text = (
-    <div
-      // The palette's navy and grey, the nearest to the design's name and category colours.
-      className="text-ink-900 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-      style={{ gap: u(1), fontSize: u(s.body) }}
-    >
-      {business.category ? (
-        <p className="text-ink-500 uppercase" style={{ fontSize: u(s.body * 0.85) }}>
-          {labels.category(business.category)}
-        </p>
-      ) : null}
-      {/* The design sets names in a bold sans, not the site's display serif. */}
-      <h3
-        className="font-body font-bold leading-tight [overflow-wrap:anywhere]"
-        style={{ fontSize: u(s.name), ...clampStyle(2) }}
-      >
-        {clampText(business.name, NAME_MAX)}
-      </h3>
-      {description ? (
-        <p
-          className="opacity-80 [overflow-wrap:anywhere]"
-          style={clampStyle(s.lines)}
-          data-description
-        >
-          {description}
-        </p>
-      ) : null}
-    </div>
-  )
-  // Half page and 1/3: the first slot has its photo at the end, the next at
-  // the start, and so on (the design's zigzag).
-  const photoFirst = s.arrange === 'photo-top' || (s.arrange === 'photo-beside' && index % 2 === 1)
-  const row = s.arrange !== 'photo-top'
+  const paper = (b: Box) => artwork.paperIn(b) ?? PAPER
+  // The text starts at the design's place and may run down to the box's end.
+  const { height: maxHeight, ...placed } = placeIn(text, card)
+  const textBox = { ...placed, maxHeight: `calc(${maxHeight} + ${u(TYPE.headroom)})` }
   return (
-    <article
+    <div
       data-listing={business.number}
-      className={`bg-surface-base flex h-full w-full ${row ? 'flex-row' : 'flex-col'}`}
-      style={{
-        ...(paper ? { backgroundColor: paper } : {}),
-        gap: u(3),
-        padding: s.arrange === 'spread' ? `${u(8)} ${u(6)}` : `${u(5)} ${u(6)}`,
-      }}
+      className="absolute inset-0"
+      // Hidden for the moment the page image is read, so the placeholder
+      // words never show through a patch of the wrong colour.
+      style={{ opacity: artwork.state === 'loading' ? 0 : 1 }}
     >
-      {photoFirst ? photo : null}
-      {text}
-      {photoFirst ? null : photo}
-    </article>
+      {slot.covers.map((cover, i) => (
+        <div
+          key={i}
+          aria-hidden
+          style={{ ...placeIn(cover, card), backgroundColor: paper(cover) }}
+        />
+      ))}
+      <div style={placeIn(photo, card)} className="overflow-hidden" data-photo-box>
+        {business.photoUrl ? (
+          <img
+            src={business.photoUrl}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover"
+            data-photo
+          />
+        ) : draftPhotoLabel ? (
+          <span
+            data-photo-placeholder
+            className="absolute inset-x-0 bottom-[12%] text-center"
+            style={{ fontFamily: TYPE.family, fontSize: u(2.2), color: BODY_INK }}
+          >
+            {draftPhotoLabel}
+          </span>
+        ) : (
+          <span data-photo-placeholder hidden />
+        )}
+      </div>
+      <div
+        dir="auto"
+        className="flex flex-col overflow-hidden"
+        style={{
+          ...textBox,
+          marginTop: u(-(TYPE.capTop + TYPE.headroom)),
+          paddingTop: u(TYPE.headroom),
+          fontFamily: TYPE.family,
+        }}
+      >
+        {business.category ? (
+          <p
+            className="uppercase"
+            style={{
+              fontFamily: TYPE.family,
+              fontSize: u(TYPE.category),
+              lineHeight: TYPE.categoryLeading,
+              letterSpacing: '0.02em',
+              marginBottom: u(TYPE.afterCategory),
+              color: artwork.inkIn(slot.category) ?? NAVY,
+            }}
+          >
+            {labels.category(business.category)}
+          </p>
+        ) : (
+          <p
+            aria-hidden
+            style={{ height: u(TYPE.category * TYPE.categoryLeading + TYPE.afterCategory) }}
+          />
+        )}
+        <h3
+          className="[overflow-wrap:anywhere]"
+          style={{
+            // The site styles headings in its display serif: the design's own sans, set here.
+            fontFamily: TYPE.family,
+            fontWeight: 700,
+            letterSpacing: 'normal',
+            fontSize: u(TYPE.name),
+            lineHeight: TYPE.nameLeading,
+            color: NAVY,
+            ...clampStyle(2),
+          }}
+        >
+          {clampText(business.name, NAME_MAX)}
+        </h3>
+        {description ? (
+          <p
+            className="[overflow-wrap:anywhere]"
+            style={{
+              fontFamily: TYPE.family,
+              fontSize: u(TYPE.body),
+              lineHeight: u(TYPE.bodyLeading),
+              marginTop: u(TYPE.beforeDescription),
+              color: BODY_INK,
+              ...clampStyle(descriptionLines(text)),
+            }}
+            data-description
+          >
+            {description}
+          </p>
+        ) : null}
+      </div>
+    </div>
   )
 }
 
-function photoBox(s: (typeof STYLE)[PageLayout]): React.CSSProperties {
-  if (s.arrange === 'photo-top') return { height: `${s.photo}%`, flexShrink: 0 }
-  return { width: `${s.photo}%`, flexShrink: 0, alignSelf: 'stretch' }
+/** What a printed page's image tells the listings drawn on it. */
+export interface Artwork {
+  /** 'loading' until the image is read; 'unavailable' where it cannot be (no canvas, an error). */
+  state: 'loading' | 'ready' | 'unavailable'
+  /** The paper colour inside a box of the page (the commonest colour there), or null. */
+  paperIn: (box: Box) => string | null
+  /** The colour of the ink inside a box (what differs most from its paper), or null. */
+  inkIn: (box: Box) => string | null
 }
+
+const NOTHING = () => null
 
 /**
- * The paper colour of a printed page, read from its image: the commonest
- * colour that is not the grey of an empty photo box. Null until the image is
- * read, when the page is all photo, or where canvas is unavailable (tests).
+ * Reads a printed page's image once, so the listings on it can match its
+ * paper and its category colours. Only when the page has a listing to draw
+ * (`wanted`): a page of free slots shows the design alone and reads nothing.
  */
-export function usePaperColour(src: string | undefined): string | null {
-  const [read, setRead] = useState<{ src: string; colour: string | null } | null>(null)
+export function useArtwork(src: string | undefined, wanted: boolean): Artwork {
+  const [read, setRead] = useState<{ src: string; pixels: Pixels | null } | null>(null)
   useEffect(() => {
-    if (!src || typeof document === 'undefined') return
+    if (!src || !wanted || typeof document === 'undefined') return
     let live = true
     const img = new Image()
     img.onload = () => {
-      if (live) setRead({ src, colour: paperOf(img) })
+      if (live) setRead({ src, pixels: pixelsOf(img) })
+    }
+    img.onerror = () => {
+      if (live) setRead({ src, pixels: null })
     }
     img.src = src
     return () => {
       live = false
     }
-  }, [src])
-  return read && read.src === src ? read.colour : null
+  }, [src, wanted])
+  const pixels = read && read.src === src ? read.pixels : undefined
+  if (pixels === undefined) return { state: 'loading', paperIn: NOTHING, inkIn: NOTHING }
+  if (pixels === null) return { state: 'unavailable', paperIn: NOTHING, inkIn: NOTHING }
+  return {
+    state: 'ready',
+    paperIn: (b) => paperOf(pixels, b),
+    inkIn: (b) => inkOf(pixels, b),
+  }
 }
 
-function paperOf(img: HTMLImageElement): string | null {
+interface Pixels {
+  data: Uint8ClampedArray
+  width: number
+  height: number
+}
+
+function pixelsOf(img: HTMLImageElement): Pixels | null {
   try {
     const canvas = document.createElement('canvas')
-    canvas.width = 30
-    canvas.height = 42
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
     const ctx = canvas.getContext('2d')
-    if (!ctx) return null
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    if (!ctx || !canvas.width || !canvas.height) return null
+    ctx.drawImage(img, 0, 0)
     const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const counts = new Map<string, number>()
-    for (let i = 0; i < data.length; i += 4) {
-      const [r, g, b] = [data[i]!, data[i + 1]!, data[i + 2]!]
-      // Paper is light; the empty photo boxes are a flat grey (222).
-      if (r + g + b < 3 * 200) continue
-      if (Math.abs(r - g) < 4 && Math.abs(g - b) < 4 && r < 232) continue
-      const key = `${r},${g},${b}`
-      counts.set(key, (counts.get(key) ?? 0) + 1)
-    }
-    let best: string | null = null
-    let most = 0
-    for (const [key, n] of counts) {
-      if (n > most) [best, most] = [key, n]
-    }
-    return best ? `rgb(${best})` : null
+    return { data, width: canvas.width, height: canvas.height }
   } catch {
     return null
   }
+}
+
+/** Each pixel of a box (on the first page of a spread: the image is one page). */
+function* pixelsIn(p: Pixels, b: Box) {
+  const x0 = Math.max(0, Math.floor(b.x0 * p.width))
+  const x1 = Math.min(p.width, Math.ceil(b.x1 * p.width))
+  const y0 = Math.max(0, Math.floor(b.y0 * p.height))
+  const y1 = Math.min(p.height, Math.ceil(b.y1 * p.height))
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * p.width + x) * 4
+      yield [p.data[i]!, p.data[i + 1]!, p.data[i + 2]!] as const
+    }
+  }
+}
+
+function paperRgb(p: Pixels, b: Box): [number, number, number] | null {
+  const counts = new Map<number, number>()
+  let best = -1
+  let most = 0
+  for (const [r, g, bl] of pixelsIn(p, b)) {
+    const key = (r << 16) | (g << 8) | bl
+    const n = (counts.get(key) ?? 0) + 1
+    counts.set(key, n)
+    if (n > most) [best, most] = [key, n]
+  }
+  return best < 0 ? null : [(best >> 16) & 255, (best >> 8) & 255, best & 255]
+}
+
+function paperOf(p: Pixels, b: Box): string | null {
+  const rgb = paperRgb(p, b)
+  return rgb ? `rgb(${rgb.join(', ')})` : null
+}
+
+function inkOf(p: Pixels, b: Box): string | null {
+  const paper = paperRgb(p, b)
+  if (!paper) return null
+  let [r, g, bl, n] = [0, 0, 0, 0]
+  for (const px of pixelsIn(p, b)) {
+    const far = Math.abs(px[0] - paper[0]) + Math.abs(px[1] - paper[1]) + Math.abs(px[2] - paper[2])
+    // The letters' cores, not their soft edges.
+    if (far < 160) continue
+    r += px[0]
+    g += px[1]
+    bl += px[2]
+    n++
+  }
+  return n ? `rgb(${[r, g, bl].map((v) => Math.round(v / n)).join(', ')})` : null
 }

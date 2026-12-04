@@ -56,6 +56,7 @@ function draw(
     region?: string | null
     dir?: 'ltr' | 'rtl'
     imageFor?: ((page: number) => string | null) | null
+    draftPhotoLabel?: string
   } = {},
 ) {
   host = document.createElement('div')
@@ -71,6 +72,7 @@ function draw(
         labels={labels}
         dir={over.dir ?? 'ltr'}
         imageFor={over.imageFor ?? null}
+        draftPhotoLabel={over.draftPhotoLabel}
       />,
     ),
   )
@@ -122,6 +124,14 @@ describe('MagazinePageView layouts', () => {
     expect(printed.querySelector('[data-listing="1"]')?.textContent).toContain('Name 1')
     for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
       expect(printed.textContent).not.toContain(hidden)
+    }
+    act(() => root.unmount())
+    host.remove()
+    // The form's own draft, on a page with no designer's artwork: no phone either.
+    const draft = draw(listings('full-page', [1]), [business(1)], { draftPhotoLabel: 'Main photo' })
+    expect(draft.querySelector('[data-number="1"]')?.textContent).toContain('Name 1')
+    for (const hidden of ['Mon-Fri 09:00-23:00', 'Hamra', '01 234 567']) {
+      expect(draft.textContent).not.toContain(hidden)
     }
   })
 
@@ -201,14 +211,61 @@ describe('MagazinePageView on a printed page', () => {
     expect(el.querySelector('[data-slot="59"]')?.children).toHaveLength(0)
   })
 
-  it('zigzags the photo on half pages, as the design does', () => {
+  it("puts the photo in the design's photo box: right then left on a half page", () => {
     const el = draw(listings('half-page', [58, 59]), [business(58), business(59)], {
       imageFor: printed,
     })
-    const first = (n: number) =>
-      el.querySelector(`[data-listing="${n}"]`)!.firstElementChild!.querySelector('[data-photo]')
-    expect(first(58)).toBeNull()
-    expect(first(59)).not.toBeNull()
+    const left = (n: number) =>
+      parseFloat(
+        el.querySelector<HTMLElement>(`[data-listing="${n}"] [data-photo-box]`)!.style.left,
+      )
+    expect(left(58)).toBeGreaterThan(50)
+    expect(left(59)).toBe(0)
+    // Each slot sits on its own half of the page.
+    const top = (n: number) =>
+      parseFloat(el.querySelector<HTMLElement>(`[data-slot="${n}"]`)!.style.top)
+    expect(top(58)).toBe(0)
+    expect(top(59)).toBeGreaterThan(45)
+  })
+
+  it("leaves the design's frame and QR box: covers only the placeholder words", () => {
+    const el = draw(listings('quarter-page', [8, 9, 10, 11]), [business(9)], {
+      imageFor: printed,
+    })
+    const card = el.querySelector('[data-listing="9"]')!
+    // Two patches of paper (category and name; description), not a card over the slot.
+    expect(card.querySelectorAll('[aria-hidden]').length).toBeGreaterThanOrEqual(2)
+    expect(el.querySelector('[data-number]')).toBeNull()
+    // The second card of the top row.
+    const slot = el.querySelector<HTMLElement>('[data-slot="9"]')!
+    expect(parseFloat(slot.style.left)).toBeGreaterThan(50)
+    expect(parseFloat(slot.style.top)).toBeLessThan(10)
+  })
+
+  it('hides a listing until the page image is read, so no placeholder word shows through', () => {
+    const el = draw(listings('full-page', [1]), [business(1)], { imageFor: printed })
+    expect(el.querySelector<HTMLElement>('[data-listing="1"]')!.style.opacity).toBe('0')
+  })
+
+  it("draws the owner's draft into the design too, with Main photo on the empty box", () => {
+    const el = draw(listings('three-third', [5, 6, 7]), [business(6, { photoUrl: null })], {
+      imageFor: printed,
+      highlight: 6,
+      draftPhotoLabel: 'Main photo',
+    })
+    const mine = el.querySelector('[data-you]')!
+    expect(mine.getAttribute('data-slot')).toBe('6')
+    expect(mine.querySelector('[data-listing="6"] h3')?.textContent).toBe('Name 6')
+    expect(mine.querySelector('[data-photo-placeholder]')?.textContent).toBe('Main photo')
+    // Not the site's own card.
+    expect(el.querySelector('article')).toBeNull()
+  })
+
+  it('draws a spread across both pages, its text on the first', () => {
+    const el = draw(listings('full-spread', [57], 2), [business(57)], { imageFor: printed })
+    expect(el.querySelectorAll('[data-printed] > img')).toHaveLength(2)
+    const slot = el.querySelector<HTMLElement>('[data-slot="57"]')!
+    expect(slot.style.width).toBe('100%')
   })
 
   it("rings the reader's slot: You over their listing, or alone on a free slot", () => {

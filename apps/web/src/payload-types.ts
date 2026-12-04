@@ -251,7 +251,7 @@ export interface Business {
     [k: string]: unknown;
   } | null;
   /**
-   * Required for every listing except a submission that is still incomplete, abandoned or rejected.
+   * Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up. A form cannot be published without it.
    */
   heroImage?: (number | null) | Media;
   /**
@@ -781,7 +781,9 @@ export interface Business {
             | 'deadline_extended'
             | 'email_resent'
             | 'place_removed'
-            | 'places_changed';
+            | 'places_changed'
+            | 'photo_link_sent'
+            | 'photos_added';
           at: string;
           by?: (number | null) | User;
           note?: string | null;
@@ -2027,6 +2029,7 @@ export interface RateLimit {
 export interface PlaceUploadSession {
   id: number;
   tokenHash: string;
+  purpose?: ('form' | 'later') | null;
   business?: (number | null) | Business;
   logo?: (number | null) | Media;
   hero?: (number | null) | Media;
@@ -3117,6 +3120,7 @@ export interface RateLimitsSelect<T extends boolean = true> {
  */
 export interface PlaceUploadSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
+  purpose?: T;
   business?: T;
   logo?: T;
   hero?: T;

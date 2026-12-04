@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Globe } from 'lucide-react'
 import { LOCALES, LOCALE_META, type Locale } from '@vardenia/i18n'
-import { BYBLOS_GUIDE_PATH, directoryFor } from './journey/destinations'
+import { BEIRUT_GUIDE_PATH, BYBLOS_GUIDE_PATH, directoryFor } from './journey/destinations'
 import { getPathname, usePathname } from '../i18n/routing'
 
 /**
@@ -64,6 +64,19 @@ import { getPathname, usePathname } from '../i18n/routing'
  *
  * Styled in home-finish.css (.vd-lang-*).
  */
+const SHORT_CODE: Record<string, string> = {
+  en: 'ENG',
+  ar: 'ARA',
+  fr: 'FRA',
+  es: 'SPA',
+  pt: 'POR',
+  ru: 'RUS',
+  zh: 'ZHO',
+  hi: 'HIN',
+  bn: 'BEN',
+  ur: 'URD',
+}
+
 export function LanguageSwitcherLinks({
   current,
   search,
@@ -125,7 +138,9 @@ export function LanguageSwitcherLinks({
               prefetch={false}
               href={pathname === BYBLOS_GUIDE_PATH
                 ? getPathname({ href: directoryFor({ where: 'jbeil' }), locale })
-                : `${getPathname({ href: pathname, locale })}${search}`}
+                : pathname === BEIRUT_GUIDE_PATH
+                  ? getPathname({ href: directoryFor({ where: 'beirut' }), locale })
+                  : `${getPathname({ href: pathname, locale })}${search}`}
               hrefLang={locale}
               className="vd-lang-option"
             >
@@ -163,7 +178,9 @@ export function LanguageSwitcherLinks({
     <details ref={menu} className="vd-lang-menu">
       <summary aria-label={`${t('language')}: ${LOCALE_META[current].label}`}>
         <Globe aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
-        <span>{LOCALE_META[current].label}</span>
+        {/* A short code in the top bar (marketing team, 3 Dec 2026): ENG, not
+            English. The full name stays in aria-label and in the panel. */}
+        <span>{SHORT_CODE[current]}</span>
         <ChevronDown aria-hidden className="vd-lang-chevron" strokeWidth={1.75} />
       </summary>
       <div className="vd-lang-panel">
