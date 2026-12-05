@@ -265,9 +265,8 @@
   pointer-events: none;
 }
 /*
- * The hero photograph is not in this list: its file (journey/byblos-hero.webp)
- * has the same grade applied in advance. Filtering the largest image on the
- * first screen live cost about a third of a second before it could be painted.
+ * The hero picture is not in this list: it is the film's first frame
+ * (journey/hero-film-poster.webp), shown as the film draws it, ungraded.
  */
 .vd-city-autoplay span {
   display: block;

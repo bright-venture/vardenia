@@ -167,8 +167,8 @@ export function CinematicJourney({
           setPoster(
             assets +
               (window.matchMedia('(max-width:700px)').matches
-                ? 'byblos-hero-m.webp'
-                : 'byblos-hero.webp'),
+                ? 'hero-film-poster-m.webp'
+                : 'hero-film-poster.webp'),
           )
         })
       })
@@ -519,24 +519,27 @@ export function CinematicJourney({
             <link
               rel="preload"
               as="image"
-              href={assets + 'byblos-hero-m.webp'}
+              href={assets + 'hero-film-poster-m.webp'}
               media="(max-width:700px)"
               fetchPriority="high"
             />
             <link
               rel="preload"
               as="image"
-              href={assets + 'byblos-hero.webp'}
+              href={assets + 'hero-film-poster.webp'}
               media="(min-width:701px)"
               fetchPriority="high"
             />
             <picture>
-              <source media="(max-width:700px)" srcSet={assets + 'byblos-hero-m.webp'} />
+              <source media="(max-width:700px)" srcSet={assets + 'hero-film-poster-m.webp'} />
               <img
-                src={assets + 'byblos-hero.webp'}
-                alt="Byblos old harbour"
+                src={assets + 'hero-film-poster.webp'}
+                // The film's own first frame (5 December 2026): the film then
+                // takes over without a visible change. It was a Byblos photo,
+                // which swapped to the film a moment after the page loaded.
+                alt="The opening of the Vardenia film"
                 width="1600"
-                height="1200"
+                height="900"
                 fetchPriority="high"
               />
             </picture>
