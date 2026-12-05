@@ -1280,15 +1280,14 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 }
 
 /* No torn-paper edges on the homepage (designer, 29 Nov 2026): sections
-   meet on a straight line. */
-.vd-home.vd-home .vd-hero::after,
+   meet on a straight line. The one under the hero film came back on
+   5 December 2026. */
 .vd-home.vd-home .vd-stone::before,
 .vd-home.vd-home .vd-stone::after,
 .vd-home.vd-home .vd-magazine::before,
 .vd-home.vd-home .vd-magazine::after {
   display: none;
 }
-.vd-home.vd-home .vd-hero { --vd-hero-paper-edge: 0px; }
 
 /* The film's Sound button (5 December 2026): beside the down arrow, always
    visible, since phones only play the film's music after a tap. */
