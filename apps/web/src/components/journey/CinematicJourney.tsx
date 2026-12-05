@@ -1,7 +1,7 @@
 'use client'
 import { Caveat } from 'next/font/google'
 import { filmSources } from '../../lib/film'
-import { ArrowDown, ChevronDown, Image as PhotoIcon, Play } from 'lucide-react'
+import { ArrowDown, ChevronDown, Image as PhotoIcon, Play, Volume2, VolumeX } from 'lucide-react'
 import { EditionRegions, editionLabel } from './EditionRegions'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { LinkArrow } from '../LinkArrow'
@@ -40,7 +40,10 @@ const POSTCARD_PHOTOS: Record<string, { file: string; alt: string }> = {
   bsharri: { file: 'postcard-bsharri.webp', alt: 'Bsharri village on the mountainside' },
   baalbek: { file: 'postcard-baalbek.webp', alt: 'The Temple of Bacchus at Baalbek' },
   tyre: { file: 'postcard-tyre.webp', alt: 'A colourful alley in Tyre' },
-  'deir-el-qamar': { file: 'deir-el-qamar-village.webp', alt: 'Stone houses and red roofs of Deir el Qamar in the evening light' },
+  'deir-el-qamar': {
+    file: 'deir-el-qamar-village.webp',
+    alt: 'Stone houses and red roofs of Deir el Qamar in the evening light',
+  },
   broummana: { file: 'postcard-broummana.webp', alt: 'A flowered stone house in Broummana' },
 }
 // The film from the media bucket when storage is configured; see lib/film.
@@ -82,7 +85,10 @@ export function CinematicJourney({
   const postcards = useRef<HTMLDivElement>(null)
   const [motion, toggleMotion] = useJourneyMotion(),
     [playing, setPlaying] = useState(false),
-    [failed, setFailed] = useState(false)
+    [failed, setFailed] = useState(false),
+    // The film starts muted: phones and tablets only let a page play sound
+    // after a tap. The Sound button is that tap (5 December 2026).
+    [sound, setSound] = useState(false)
   const englishHome = useEnglishHomeEdition(locale)
   const citiesShown = !englishHome
   useEffect(() => {
@@ -141,7 +147,7 @@ export function CinematicJourney({
   const available = shown
   const place = available.find((p) => p.id === active) || available[0]
   /**
-   * The film waits for the page. It is 8 MB, and started with the page it
+   * The film waits for the page. It is 9 MB, and started with the page it
    * took the bandwidth the hero photograph needed, so the first view took
    * seconds to appear. The photograph (also the poster) shows at once; the
    * film begins once the page has loaded and the browser is idle.
@@ -203,7 +209,7 @@ export function CinematicJourney({
       cancelled = false
     /**
      * Not on its own on a connection that cannot afford it. The phone cut is
-     * 1.6 MB, which on a slow line or with Data Saver on is most of what the
+     * 3 MB, which on a slow line or with Data Saver on is most of what the
      * visit costs. The photograph stays, and the film's own Play button still
      * works for anyone who wants it.
      */
@@ -396,7 +402,10 @@ export function CinematicJourney({
     if (!el || el.clientWidth === 0 || Date.now() - stripLock.current < 700) return
     const slide = el.children[0] as HTMLElement | undefined
     const step = slide ? slide.offsetWidth + 12 : el.clientWidth
-    const at = Math.min(available.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)))
+    const at = Math.min(
+      available.length - 1,
+      Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)),
+    )
     const next = available[at]
     if (next && next.id !== place?.id) {
       setPointerMotion(false)
@@ -635,6 +644,33 @@ export function CinematicJourney({
               </button>
             </div>
           </details>
+          {!failed && (
+            <button
+              type="button"
+              className="vd-film-sound"
+              aria-pressed={sound}
+              onClick={() => {
+                const v = film.current
+                if (!v) return
+                const on = !sound
+                v.muted = !on
+                setSound(on)
+                // Asking for sound is asking for the film: play it if it waits
+                // (motion off, a slow line, or paused), inside this same tap.
+                if (on && v.paused) {
+                  userPaused.current = false
+                  userStarted.current = true
+                  void v.play().catch(() => {
+                    v.muted = true
+                    setSound(false)
+                  })
+                }
+              }}
+            >
+              {sound ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+              {t('sound')}
+            </button>
+          )}
           <a className="vd-hero-next" href="#ways" aria-label={t('begin')}>
             {englishHome ? <ArrowDown size={28} strokeWidth={1.4} aria-hidden /> : '↓'}
           </a>

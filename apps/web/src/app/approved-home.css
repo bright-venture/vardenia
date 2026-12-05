@@ -1289,3 +1289,39 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   display: none;
 }
 .vd-home.vd-home .vd-hero { --vd-hero-paper-edge: 0px; }
+
+/* The film's Sound button (5 December 2026): beside the down arrow, always
+   visible, since phones only play the film's music after a tap. */
+.vd-home .vd-film-sound {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: calc(var(--vd-gutter) + 56px);
+  bottom: var(--vd-hero-controls-bottom);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--vd-paper) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vd-ink) 35%, transparent);
+  color: var(--vd-paper);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.vd-home .vd-film-sound:hover { background: color-mix(in srgb, var(--vd-ink) 55%, transparent); }
+.vd-home .vd-film-sound[aria-pressed='true'] { background: var(--vd-paper); color: var(--vd-ink); }
+.vd-home .vd-film-sound:focus-visible { outline: 2px solid var(--vd-paper); outline-offset: 3px; }
+/* Phones: the hero is a grid there; the button shares the film control's row,
+   at its other end (the down arrow is hidden on phones). */
+@media (max-width: 700px) {
+  .vd-home .vd-film-sound {
+    grid-area: controls / 1 / film-end / 2;
+    position: relative;
+    inset: auto;
+    justify-self: end;
+    align-self: start;
+    margin: 8px var(--vd-gutter) 36px;
+  }
+}

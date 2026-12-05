@@ -13,7 +13,7 @@ describe('the home page film', () => {
     expect(filmBase(storage)).toBe(
       'https://abc.storage.supabase.co/storage/v1/object/public/media/site',
     )
-    expect(filmSources(filmBase(storage)).desktop).toMatch(/\/site\/hero-film-v1\.mp4$/)
+    expect(filmSources(filmBase(storage)).desktop).toMatch(/\/site\/hero-film-v2\.mp4$/)
     expect(filmOrigin(storage)).toEqual(['https://abc.storage.supabase.co'])
   })
 
