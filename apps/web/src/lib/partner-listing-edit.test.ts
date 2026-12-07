@@ -476,7 +476,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     ])
   })
 
-  it('sends exactly the three owner booking keys, and only when one changed', () => {
+  it('sends exactly the owner booking keys, never enabled (the admin switch)', () => {
     const draft = emptyDraft()
     draft.booking = {
       enabled: true,
@@ -486,7 +486,6 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     }
     const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
     expect(body.booking).toEqual({
-      enabled: true,
       cancellationNoticeHours: 12,
       durationMode: 'open',
       leadTimeMinutes: 60,
@@ -494,10 +493,15 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     expect(Object.keys(body.booking as object).sort()).toEqual([
       'cancellationNoticeHours',
       'durationMode',
-      'enabled',
       'leadTimeMinutes',
     ])
     expect(Object.keys(body)).toEqual(['booking'])
+  })
+
+  it('a restaurant sends nothing when only enabled differs', () => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, enabled: true }
+    expect(buildListingPatch(emptyDraft(), draft, RESTAURANT, options).body).toEqual({})
   })
 
   it('an empty notice is sent as null', () => {
@@ -569,7 +573,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     expect(problems).toEqual({ 'booking.cancellationNoticeHours': 'number' })
   })
 
-  it('a hotel+restaurant sends the three keys, as a restaurant', () => {
+  it('a hotel+restaurant sends the restaurant keys, as a restaurant', () => {
     const draft = emptyDraft()
     draft.booking = {
       enabled: true,
@@ -579,7 +583,6 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     }
     const both: ListingKinds = { hotel: true, getaway: false, seating: true }
     expect(buildListingPatch(emptyDraft(), draft, both, options).body.booking).toEqual({
-      enabled: true,
       cancellationNoticeHours: 4,
       durationMode: 'open',
       leadTimeMinutes: 60,

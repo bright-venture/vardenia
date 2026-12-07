@@ -43,24 +43,18 @@ const setValue = (input: HTMLInputElement, value: string) =>
   })
 
 describe('BookingSettings', () => {
-  it('emits exactly the three allowed keys when the switch is flipped', async () => {
-    const onChange = await mount({ enabled: false, noticeHours: 4, durationMode: '2h' })
-    const toggle = container.querySelector<HTMLInputElement>('input[role="switch"]')!
-    await act(async () => toggle.click())
-    expect(onChange).toHaveBeenCalledTimes(1)
-    const next = onChange.mock.calls[0]![0]
-    expect(Object.keys(next).sort()).toEqual([
-      'cancellationNoticeHours',
-      'durationMode',
-      'enabled',
-      'leadTimeMinutes',
-    ])
-    expect(next).toEqual({
-      enabled: true,
-      cancellationNoticeHours: 4,
-      durationMode: '2h',
-      leadTimeMinutes: 60,
-    })
+  // Booking on or off is the admin's switch (7 December 2026): the owner
+  // reads which, and gets no control for it.
+  it.each([
+    [true, 'on', 'Online booking is on.'],
+    [false, 'off', 'Online booking is off.'],
+  ])('shows booking as a sentence, with no switch (enabled %s)', async (enabled, state, text) => {
+    await mount({ enabled, noticeHours: 4, durationMode: '2h' })
+    expect(container.querySelector('input[role="switch"]')).toBeNull()
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull()
+    const status = container.querySelector(`[data-booking-status="${state}"]`)!
+    expect(status.textContent).toContain(text)
+    expect(status.textContent).toContain('contact the Vardenia team')
   })
 
   it('lead time: shown in hours, sent in minutes', async () => {

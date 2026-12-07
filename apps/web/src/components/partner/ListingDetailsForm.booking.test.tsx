@@ -57,9 +57,11 @@ const submit = () =>
   })
 
 describe('ListingDetailsForm: restaurant booking controls', () => {
-  it('shows hours and booking settings on a restaurant', async () => {
+  // Booking on or off is the admin's switch (7 December 2026): a sentence, no checkbox.
+  it('shows hours and the booking status (no switch) on a restaurant', async () => {
     await mount({ hotel: false, getaway: false, seating: true })
-    expect(container.querySelector('input[role="switch"]')).not.toBeNull()
+    expect(container.querySelector('[data-booking-status="off"]')).not.toBeNull()
+    expect(container.querySelector('input[role="switch"]')).toBeNull()
     expect(container.querySelector('[data-add-day="mon"]')).not.toBeNull()
   })
 
@@ -68,7 +70,7 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     ['a guest house', { hotel: false, getaway: true, seating: false }],
   ])('shows neither on %s', async (_name, kinds) => {
     await mount(kinds)
-    expect(container.querySelector('input[role="switch"]')).toBeNull()
+    expect(container.querySelector('[data-booking-status]')).toBeNull()
     expect(container.querySelector('[data-add-day]')).toBeNull()
   })
 
@@ -102,7 +104,7 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
   it('shows one notice, in the full settings, on a hotel that is also a restaurant', async () => {
     await mount({ hotel: true, getaway: false, seating: true })
     expect(noticeInputs()).toHaveLength(1)
-    expect(container.querySelector('input[role="switch"]')).not.toBeNull()
+    expect(container.querySelector('[data-booking-status]')).not.toBeNull()
   })
 
   it('saves a hotel notice as that one key', async () => {
@@ -123,13 +125,17 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     })
   })
 
-  it('refuses to switch booking on with no opening hours, and sends nothing', async () => {
+  const bookingOn: Partial<ListingDraft> = {
+    booking: { ...emptyDraft().booking, enabled: true },
+    openingHours: [{ id: 'h1', day: 'mon', opens: '12:00', closes: '23:00', closed: false }],
+  }
+  const restaurant = { hotel: false, getaway: false, seating: true }
+
+  it('refuses clearing the hours while booking is on, and sends nothing', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    await mount({ hotel: false, getaway: false, seating: true })
-    await act(async () =>
-      container.querySelector<HTMLInputElement>('input[role="switch"]')!.click(),
-    )
+    await mount(restaurant, bookingOn)
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-remove-row]')!.click())
     await submit()
     expect(fetchMock).not.toHaveBeenCalled()
     expect(container.textContent).toContain(
@@ -137,15 +143,12 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     )
   })
 
-  it('saves booking on once there are hours, sending the three keys only', async () => {
+  it('saves the booking settings without ever sending enabled', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ doc: {} }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
-    await mount(
-      { hotel: false, getaway: false, seating: true },
-      { openingHours: [{ id: 'h1', day: 'mon', opens: '12:00', closes: '23:00', closed: false }] },
-    )
+    await mount(restaurant, bookingOn)
     await act(async () =>
-      container.querySelector<HTMLInputElement>('input[role="switch"]')!.click(),
+      container.querySelector<HTMLInputElement>('input[type="radio"][value="open"]')!.click(),
     )
     await submit()
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -155,40 +158,23 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     expect(Object.keys(body.booking as object).sort()).toEqual([
       'cancellationNoticeHours',
       'durationMode',
-      'enabled',
       'leadTimeMinutes',
     ])
+    expect((body.booking as { durationMode: string }).durationMode).toBe('open')
   })
 
-  /*
-   * Final review round 2: the form and the server agree. A hotel also filed as
-   * a restaurant books rooms and may switch on without hours; a restaurant
-   * whose only session closes at 24:00 has no hours the booking path can read.
-   */
-  it('lets a hotel that is also a restaurant switch booking on without hours', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ doc: {} }), { status: 200 }))
-    vi.stubGlobal('fetch', fetchMock)
-    await mount({ hotel: true, getaway: false, seating: true })
-    await act(async () =>
-      container.querySelector<HTMLInputElement>('input[role="switch"]')!.click(),
-    )
-    await submit()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(container.textContent).not.toContain(
-      getMessages('en').partnerDetails.hoursRequiredForBooking,
-    )
-  })
-
-  it('refuses a restaurant whose only session closes at 24:00, and says to write 00:00', async () => {
+  it('refuses a restaurant whose only session closes at 24:00 while booking is on, and says to write 00:00', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    await mount(
-      { hotel: false, getaway: false, seating: true },
-      { openingHours: [{ id: 'h1', day: 'fri', opens: '12:00', closes: '24:00', closed: false }] },
-    )
-    await act(async () =>
-      container.querySelector<HTMLInputElement>('input[role="switch"]')!.click(),
-    )
+    await mount(restaurant, bookingOn)
+    const closes = container.querySelector<HTMLInputElement>('input[data-field="closes"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        closes,
+        '24:00',
+      )
+      closes.dispatchEvent(new Event('input', { bubbles: true }))
+    })
     await submit()
     expect(fetchMock).not.toHaveBeenCalled()
     const message = getMessages('en').partnerDetails.hoursRequiredForBooking

@@ -6,7 +6,8 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import { BOOKING_STATUSES, isRestaurantListing, type BookingStatus } from '@vardenia/core'
-import { Link } from '../../../../../i18n/routing'
+import { Link, redirect } from '../../../../../i18n/routing'
+import { bookingTabs } from '../../../../../lib/partner-tabs'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
 import {
   BOOKING_WINDOWS,
@@ -88,12 +89,18 @@ export default async function PartnerPage({ params, searchParams }: Props) {
     )
   }
 
+  // No Bookings tab (a restaurant-only owner with booking off, lib/partner-tabs):
+  // the dashboard opens on the Business profile instead of an empty book.
+  const listings = await ownerListings()
+  if (!bookingTabs(listings).bookings) redirect({ href: '/partner/listing', locale })
+
   const query = await searchParams
   const filter = parseBookingFilter(query)
-  const [{ docs, totalDocs, awaiting, page, totalPages }, listings] = await Promise.all([
-    ownerBookings(filter, 100, Number(query.page) || 1),
-    ownerListings(),
-  ])
+  const { docs, totalDocs, awaiting, page, totalPages } = await ownerBookings(
+    filter,
+    100,
+    Number(query.page) || 1,
+  )
 
   /**
    * Tonight, counted from what is already on the page.

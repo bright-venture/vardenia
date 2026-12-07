@@ -7,10 +7,11 @@ import { guardPartnerListingWrite } from './guardPartnerListingWrite'
 /**
  * What an owner may change inside `booking` (restaurant booking, Task 1).
  *
- * Only core PARTNER_EDITABLE_BOOKING_KEYS: switching booking on or off and
- * how long a table is held (restaurants only), and the cancellation notice
+ * Only core PARTNER_EDITABLE_BOOKING_KEYS: how long a table is held
+ * (restaurants only), the lead time, and the cancellation notice
  * (restaurants, hotels and guest houses, Task 12b). Auto-confirm, capacity and
- * every other rule stay with the team, and the owner of any other kind of
+ * every other rule stay with the team, and so does switching booking on or
+ * off (7 December 2026). The owner of any other kind of
  * place cannot touch `booking` at all. Runs the
  * real hook against the real Businesses config, `findByID` answering with the
  * listing as saved.
@@ -45,27 +46,31 @@ const hotel = { id: 10, subcategories: ['hotels'] }
 describe('an owner changing their booking settings', () => {
   it('lists exactly the keys an owner may change', () => {
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
-      'enabled',
       'cancellationNoticeHours',
       'durationMode',
       'leadTimeMinutes',
     ])
   })
 
-  it.each([[false], [true]])('switches booking on a restaurant to %s', async (enabled) => {
-    const { promise, args } = run({
-      user: owner,
-      saved: restaurant,
-      data: { booking: { enabled } },
-    })
-    await expect(promise).resolves.toBe(args)
-  })
+  // Booking on or off is the admin's switch (7 December 2026).
+  it.each([[false], [true]])(
+    'refuses booking.enabled (%s) from a restaurant owner, naming it',
+    async (enabled) => {
+      const data = { booking: { enabled } }
+      await expect(run({ user: owner, saved: restaurant, data }).promise).rejects.toMatchObject({
+        status: 400,
+      })
+      await expect(run({ user: owner, saved: restaurant, data }).promise).rejects.toThrow(
+        /booking\.enabled/,
+      )
+    },
+  )
 
   it('sets the cancellation notice and table duration on a restaurant', async () => {
     const { promise, args } = run({
       user: owner,
       saved: restaurant,
-      data: { booking: { enabled: true, cancellationNoticeHours: 24, durationMode: 'open' } },
+      data: { booking: { cancellationNoticeHours: 24, durationMode: 'open' } },
     })
     await expect(promise).resolves.toBe(args)
   })
@@ -106,7 +111,7 @@ describe('an owner changing their booking settings', () => {
   it('refuses an auto-confirm slipped in beside an allowed key', async () => {
     const { promise } = run({
       user: owner,
-      data: { booking: { enabled: true, autoConfirm: true } },
+      data: { booking: { durationMode: '2h', autoConfirm: true } },
     })
     await expect(promise).rejects.toThrow(/autoConfirm/)
   })
@@ -135,22 +140,21 @@ describe('an owner changing their booking settings', () => {
     },
   )
 
-  it.each([
-    ['enabled', false],
-    ['enabled', true],
-    ['durationMode', 'open'],
-  ])('refuses booking.%s (%j) from a hotel or guest-house owner, naming it', async (key, value) => {
-    for (const saved of [hotel, guestHouse, plainGuestHouse]) {
-      const data = { booking: { [key]: value } }
-      await expect(
-        run({ user: owner, saved, data }).promise,
-        saved.subcategories.join(),
-      ).rejects.toMatchObject({ status: 400 })
-      await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(
-        new RegExp(`"booking\\.${key}" can only be set on a restaurant`),
-      )
-    }
-  })
+  it.each([['durationMode', 'open']])(
+    'refuses booking.%s (%j) from a hotel or guest-house owner, naming it',
+    async (key, value) => {
+      for (const saved of [hotel, guestHouse, plainGuestHouse]) {
+        const data = { booking: { [key]: value } }
+        await expect(
+          run({ user: owner, saved, data }).promise,
+          saved.subcategories.join(),
+        ).rejects.toMatchObject({ status: 400 })
+        await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(
+          new RegExp(`"booking\\.${key}" can only be set on a restaurant`),
+        )
+      }
+    },
+  )
 
   it('refuses enabled slipped in beside the notice at a hotel', async () => {
     const data = { booking: { cancellationNoticeHours: 24, enabled: true } }
@@ -212,8 +216,6 @@ describe('an owner changing their booking settings', () => {
   })
 
   it.each([
-    ['enabled', false],
-    ['enabled', true],
     ['durationMode', 'open'],
     ['cancellationNoticeHours', 24],
   ])('refuses booking.%s (%j) on any other kind of place', async (key, value) => {
@@ -290,7 +292,7 @@ describe('the booking fields in the config', () => {
   const canUpdate = (name: string, user: unknown) =>
     (sub(name).access as { update: (a: never) => boolean }).update(ctx(user))
 
-  it('lets staff and the owner change enabled and the two restaurant settings', () => {
+  it('lets staff and the owner change the owner booking settings', () => {
     for (const name of PARTNER_EDITABLE_BOOKING_KEYS) {
       expect(canUpdate(name, owner), name).toBe(true)
       expect(canUpdate(name, staff), name).toBe(true)
@@ -300,6 +302,7 @@ describe('the booking fields in the config', () => {
 
   it('keeps auto-confirm, capacity and the other rules with staff', () => {
     for (const name of [
+      'enabled',
       'autoConfirm',
       'capacity',
       'minPartySize',
@@ -367,60 +370,13 @@ describe('the booking fields in the config', () => {
 })
 
 /*
- * Final review D2: booking needs opening hours to book against. An owner
- * cannot switch it on for a restaurant with no usable hours, nor clear the
- * hours while it is on. The saved listing is merged with the body: hours sent
- * in the same save count. A legacy row already on with no hours is not
- * blocked from unrelated edits.
+ * Final review D2: booking needs opening hours to book against. Switching it
+ * on is the admin's (7 December 2026, guardBookingHours covers staff); an
+ * owner still cannot clear the hours while it is on. A legacy row already on
+ * with no hours is not blocked from unrelated edits.
  */
 describe('booking needs opening hours (owner)', () => {
-  const bare = { id: 10, subcategories: ['restaurants'] }
-  const closedAllWeek = {
-    ...bare,
-    openingHours: [
-      { day: 'mon', closed: true },
-      { day: 'tue', opens: '', closes: '' },
-    ],
-  }
-  const legacy = { ...bare, booking: { enabled: true } }
-
-  it('refuses switching booking on without hours, with a 400 naming it', async () => {
-    for (const saved of [bare, closedAllWeek]) {
-      const data = { booking: { enabled: true } }
-      await expect(run({ user: owner, saved, data }).promise).rejects.toMatchObject({
-        status: 400,
-      })
-      await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(
-        /"booking\.enabled" needs opening hours/,
-      )
-    }
-  })
-
-  it('accepts hours sent in the same save', async () => {
-    const { promise, args } = run({
-      user: owner,
-      saved: bare,
-      data: { openingHours: HOURS, booking: { enabled: true } },
-    })
-    await expect(promise).resolves.toBe(args)
-  })
-
-  it('refuses hours sent in the same save that are not usable', async () => {
-    const data = {
-      openingHours: [{ day: 'mon', opens: '9am', closes: '23:00' }],
-      booking: { enabled: true },
-    }
-    await expect(run({ user: owner, saved: bare, data }).promise).rejects.toThrow(/opening hours/)
-  })
-
-  it('accepts saved hours', async () => {
-    const { promise, args } = run({
-      user: owner,
-      saved: restaurant,
-      data: { booking: { enabled: true } },
-    })
-    await expect(promise).resolves.toBe(args)
-  })
+  const legacy = { id: 10, subcategories: ['restaurants'], booking: { enabled: true } }
 
   it('refuses clearing the hours while booking is on', async () => {
     const saved = { ...restaurant, booking: { enabled: true } }
@@ -429,13 +385,17 @@ describe('booking needs opening hours (owner)', () => {
     ).rejects.toMatchObject({ status: 400 })
   })
 
-  it('accepts clearing the hours while switching booking off', async () => {
+  it('refuses hours whose only session closes at 24:00 while booking is on, saying how to write midnight', async () => {
     const saved = { ...restaurant, booking: { enabled: true } }
-    const { promise, args } = run({
-      user: owner,
-      saved,
-      data: { openingHours: [], booking: { enabled: false } },
-    })
+    const data = { openingHours: [{ day: 'fri', opens: '12:00', closes: '24:00' }] }
+    await expect(run({ user: owner, saved, data }).promise).rejects.toMatchObject({ status: 400 })
+    await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(/00:00/)
+  })
+
+  it('accepts new hours with one readable session while booking is on', async () => {
+    const saved = { ...restaurant, booking: { enabled: true } }
+    const data = { openingHours: [{ day: 'fri', opens: '12:00', closes: '24:00' }, ...HOURS] }
+    const { promise, args } = run({ user: owner, saved, data })
     await expect(promise).resolves.toBe(args)
   })
 
@@ -443,38 +403,12 @@ describe('booking needs opening hours (owner)', () => {
     for (const data of [
       { name: 'Em Sherif' },
       { booking: { cancellationNoticeHours: 2 } },
-      { booking: { enabled: true, durationMode: 'open' } },
+      { booking: { durationMode: 'open' } },
       { openingHours: [] },
     ]) {
       const { promise, args } = run({ user: owner, saved: legacy, data })
       await expect(promise, JSON.stringify(data)).resolves.toBe(args)
     }
-  })
-
-  it('leaves a hotel also filed as a restaurant alone: it switches on with no hours', async () => {
-    const saved = { id: 10, subcategories: ['hotels', 'restaurants'], booking: { enabled: false } }
-    const { promise, args } = run({ user: owner, saved, data: { booking: { enabled: true } } })
-    await expect(promise).resolves.toBe(args)
-  })
-
-  it('refuses hours whose only session closes at 24:00, saying how to write midnight', async () => {
-    const data = {
-      openingHours: [{ day: 'fri', opens: '12:00', closes: '24:00' }],
-      booking: { enabled: true },
-    }
-    await expect(run({ user: owner, saved: bare, data }).promise).rejects.toMatchObject({
-      status: 400,
-    })
-    await expect(run({ user: owner, saved: bare, data }).promise).rejects.toThrow(/00:00/)
-  })
-
-  it('accepts a mix with one readable session', async () => {
-    const data = {
-      openingHours: [{ day: 'fri', opens: '12:00', closes: '24:00' }, ...HOURS],
-      booking: { enabled: true },
-    }
-    const { promise, args } = run({ user: owner, saved: bare, data })
-    await expect(promise).resolves.toBe(args)
   })
 
   it('leaves hotels and guest houses alone', async () => {

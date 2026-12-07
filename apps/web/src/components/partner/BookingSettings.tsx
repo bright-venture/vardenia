@@ -7,12 +7,12 @@ import { ERROR_TEXT, HINT, INPUT, INPUT_ERROR, LABEL } from '../formStyles'
 
 /**
  * A restaurant owner's own booking settings (restaurant booking, 4 December
- * 2026): whether the listing takes bookings, how many hours before a booking
- * a guest may still cancel, and how long a table is held. A hotel's or guest
+ * 2026): how many hours before a booking a guest may still cancel, and how
+ * long a table is held. Whether the listing takes bookings at all is shown,
+ * not edited: the admin switches it (7 December 2026). A hotel's or guest
  * house's owner sees the notice alone (`noticeOnly`, Task 12b).
  *
- * Exactly the three keys core PARTNER_EDITABLE_BOOKING_KEYS lets an owner
- * write. It never shows or sends `autoConfirm` (or capacity): those stay with
+ * Only the keys core PARTNER_EDITABLE_BOOKING_KEYS lets an owner write. It never shows or sends `autoConfirm` (or capacity): those stay with
  * the team, and the guard refuses them from an owner anyway.
  *
  * Controlled: the parent keeps the values and sends them with the rest of the
@@ -72,17 +72,12 @@ export function BookingSettings({
 
   return (
     <div className="mt-4 space-y-5">
+      {/* Booking on or off is the admin's switch (7 December 2026): the owner
+          is told which, never offered a checkbox. */}
       {noticeOnly ? null : (
-        <label className="text-ink-900 flex min-h-[44px] items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={enabled}
-            checked={enabled}
-            onChange={(e) => onChange({ ...current, enabled: e.target.checked })}
-          />
-          {t('bookingEnabled')}
-        </label>
+        <p className="text-ink-900 text-sm" data-booking-status={enabled ? 'on' : 'off'}>
+          {t(enabled ? 'bookingStatusOn' : 'bookingStatusOff')}
+        </p>
       )}
 
       <div className="min-w-0 sm:max-w-xs">

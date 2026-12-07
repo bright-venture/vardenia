@@ -58,10 +58,10 @@ export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
  * open to the owner of all three services, like the cancellation notice.
  *
  * Never add `autoConfirm` or `capacity`: whether a booking is confirmed on its
- * own, and how many may overlap, stay with the team.
+ * own, and how many may overlap, stay with the team. Nor `enabled`: whether a
+ * place takes bookings at all is the admin's call (7 December 2026).
  */
 export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
-  'enabled',
   'cancellationNoticeHours',
   'durationMode',
   'leadTimeMinutes',
@@ -70,7 +70,7 @@ export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
 export type PartnerEditableBookingKey = (typeof PARTNER_EDITABLE_BOOKING_KEYS)[number]
 
 /** The booking keys only a restaurant's owner may send (Task 12b). */
-export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze(['enabled', 'durationMode'] as const)
+export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze(['durationMode'] as const)
 
 /**
  * Listing fields the team keeps, whatever a partner sends.

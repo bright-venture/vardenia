@@ -368,7 +368,7 @@ function builders(
     out.menu = (d) => ({ value: d.menu?.id ?? null })
     out.booking = (d) => ({
       value: {
-        enabled: d.booking.enabled,
+        // `enabled` is never sent: booking on or off is the admin's switch.
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         durationMode: d.booking.durationMode,
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
@@ -547,7 +547,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     out.push(
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
       /^openingHours(\.\d+\.(day|opens|closes|closed))?$/,
-      /^booking(\.(enabled|cancellationNoticeHours|durationMode|leadTimeMinutes))?$/,
+      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes))?$/,
       /^menu$/,
     )
   }

@@ -7,7 +7,7 @@ import { BUSINESS_USER_COLLECTION, CUSTOMER_COLLECTION, ownedBusinessIds } from 
 import { bookingFilterWhere, DEFAULT_FILTER, type BookingFilter } from './booking-filters'
 import { beirutDate } from './beirut'
 import { findEvery } from './find-every'
-import { openBookingsWhere, restaurantOnly } from './partner-tabs'
+import { restaurantOnly } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
 import { DEFAULT_LOCALE, type Locale } from '@vardenia/i18n'
 import type { Booking } from '../payload-types'
@@ -608,31 +608,6 @@ export interface OwnerBookingsResult {
   /** Which page of the result this is, from 1, and how many there are. */
   page: number
   totalPages: number
-}
-
-/**
- * How many bookings on this owner's listings still need them - pending
- * requests and confirmed bookings not yet marked completed or no-show
- * (lib/partner-tabs openBookingsWhere) - for whether the Bookings tab stays
- * when booking is off. One count, scoped by the bookings access rule like the
- * dashboard's own.
- */
-export async function ownerOpenBookingCount(): Promise<number> {
-  const payload = await getPayload({ config })
-  const auth = await payload
-    .auth({ headers: await nextHeaders() })
-    .catch(() => ({ user: null }) as { user: null })
-  const user = auth.user
-  if (!user || user.collection !== BUSINESS_USER_COLLECTION) return 0
-  const open = await payload.find({
-    collection: 'bookings',
-    where: openBookingsWhere(),
-    limit: 0,
-    depth: 0,
-    overrideAccess: false,
-    user,
-  })
-  return open.totalDocs
 }
 
 export async function ownerBookings(

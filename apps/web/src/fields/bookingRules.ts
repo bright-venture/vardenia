@@ -75,7 +75,9 @@ export const bookingRulesField: Field = {
       name: 'enabled',
       type: 'checkbox',
       defaultValue: false,
-      access: staffOrOwner,
+      // The admin's switch only (7 December 2026): an owner sees whether
+      // booking is on but never turns it on or off.
+      access: staffOnly,
       admin: {
         description:
           'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',

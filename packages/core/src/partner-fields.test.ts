@@ -58,12 +58,12 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
   it('allows booking only through PARTNER_EDITABLE_BOOKING_KEYS', () => {
     expect(PARTNER_EDITABLE_FIELDS).toContain('booking')
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
-      'enabled',
       'cancellationNoticeHours',
       'durationMode',
       'leadTimeMinutes',
     ])
     for (const staffOnly of [
+      'enabled',
       'autoConfirm',
       'capacity',
       'minPartySize',
@@ -81,10 +81,10 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
     expect(Object.isFrozen(PARTNER_EDITABLE_BOOKING_KEYS)).toBe(true)
   })
 
-  // Task 12b: the notice is every service's; switching on and the table
-  // duration stay with restaurants.
-  it('keeps enabled and durationMode for restaurants only, never the notice', () => {
-    expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual(['enabled', 'durationMode'])
+  // Task 12b: the notice is every service's; the table duration stays with
+  // restaurants. Switching booking on or off is the admin's (7 December 2026).
+  it('keeps durationMode for restaurants only, never the notice', () => {
+    expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual(['durationMode'])
     expect(RESTAURANT_ONLY_BOOKING_KEYS as readonly string[]).not.toContain(
       'cancellationNoticeHours',
     )
