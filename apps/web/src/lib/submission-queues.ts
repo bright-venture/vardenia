@@ -29,6 +29,8 @@ const DAY = 86_400_000
 export const DEADLINE_SOON_DAYS = 3
 
 const STATUS = 'submission.status'
+/** Which form sent it (7 December 2026): empty on older forms, all magazine ones. */
+const PLAN = 'submission.plan'
 const STAGE = 'submission.payment.stage'
 const DOWNPAYMENT_DUE = 'submission.payment.downpaymentDueAt'
 const BALANCE_DUE = 'submission.payment.balanceDueAt'
@@ -39,6 +41,8 @@ export const CLOSED_STATUSES = ['rejected', 'lapsed', 'abandoned', 'expired'] as
 export type QueueKey =
   | 'awaiting-downpayment'
   | 'to-review'
+  | 'website-awaiting'
+  | 'website-to-review'
   | 'awaiting-rest'
   | 'ready-to-publish'
   | 'refunds'
@@ -67,19 +71,39 @@ export interface Queue {
 /** One condition set, in the shape the Filters panel reads back. */
 const only = (...conditions: Where[]): Where => ({ or: [{ and: conditions }] })
 
+/** A magazine form: any form not sent from the website-only page (older ones have no plan). */
+const MAGAZINE: Where = { [PLAN]: { not_equals: 'website' } }
+const WEBSITE: Where = { [PLAN]: { equals: 'website' } }
+
 export const SUBMISSION_QUEUES: readonly Queue[] = [
   {
     key: 'awaiting-downpayment',
     label: 'Awaiting downpayment',
-    hint: 'Sent; the owner still has to pay the downpayment. Nearest deadline first.',
-    where: only({ [STATUS]: { equals: 'awaiting_downpayment' } }),
+    hint: 'Magazine forms sent; the owner still has to pay the downpayment. Nearest deadline first.',
+    where: only({ [STATUS]: { equals: 'awaiting_downpayment' } }, MAGAZINE),
     sort: DOWNPAYMENT_DUE,
   },
   {
     key: 'to-review',
     label: 'Downpayment received, to review',
-    hint: 'Downpayment received (or waived). Accept or reject. Longest waiting first.',
-    where: only({ [STATUS]: { equals: 'pending' } }),
+    hint: 'Magazine forms with the downpayment received (or waived). Accept or reject. Longest waiting first.',
+    where: only({ [STATUS]: { equals: 'pending' } }, MAGAZINE),
+    sort: 'submission.submittedAt',
+  },
+  {
+    // The website-only form (8 December 2026): one payment of the full price,
+    // so it has its own chips instead of the downpayment ones.
+    key: 'website-awaiting',
+    label: 'Website: awaiting payment',
+    hint: 'Website-only forms sent; the owner still has to pay the full price. Nearest deadline first.',
+    where: only({ [STATUS]: { equals: 'awaiting_downpayment' } }, WEBSITE),
+    sort: DOWNPAYMENT_DUE,
+  },
+  {
+    key: 'website-to-review',
+    label: 'Website: paid, to review',
+    hint: 'Website-only forms paid in full (or waived). Accept or reject. Longest waiting first.',
+    where: only({ [STATUS]: { equals: 'pending' } }, WEBSITE),
     sort: 'submission.submittedAt',
   },
   {
@@ -271,9 +295,11 @@ export function isShowing(
  */
 const COLUMNS: Record<
   string,
-  { column: string; type: 'text' | 'timestamptz' | 'boolean' | 'ref' }
+  { column: string; type: 'text' | 'timestamptz' | 'boolean' | 'ref'; nullable?: true }
 > = {
   [STATUS]: { column: 'submission_status', type: 'text' },
+  // Empty on every form sent before 7 December 2026.
+  [PLAN]: { column: 'submission_plan', type: 'text', nullable: true },
   [STAGE]: { column: 'submission_payment_stage', type: 'text' },
   [DOWNPAYMENT_DUE]: { column: 'submission_payment_downpayment_due_at', type: 'timestamptz' },
   [BALANCE_DUE]: { column: 'submission_payment_balance_due_at', type: 'timestamptz' },
@@ -318,7 +344,7 @@ export function whereToSql(where: Where, values: unknown[]): string {
           // chip count match the list. Other types keep `<>` (their columns are
           // matched on a set status, where excluding NULL is intended).
           parts.push(
-            target.type === 'boolean'
+            target.type === 'boolean' || target.nullable
               ? `${column} is distinct from ${p}${cast}`
               : `${column} <> ${p}${cast}`,
           )
@@ -406,6 +432,17 @@ export const STATUS_LABELS: Record<string, string> = {
   approved: 'Published',
   rejected: 'Rejected',
   expired: 'Expired',
+}
+
+/** The website-only form's words where they differ: one full payment (8 December 2026). */
+export const WEBSITE_STATUS_LABELS: Record<string, string> = {
+  awaiting_downpayment: 'Website: awaiting payment',
+  pending: 'Website: in review',
+}
+
+export const WEBSITE_STAGE_LABELS: Record<string, string> = {
+  downpayment_paid: 'Paid in full',
+  waived: 'Payment waived',
 }
 
 export const STAGE_LABELS: Record<string, string> = {

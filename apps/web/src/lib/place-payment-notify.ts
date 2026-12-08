@@ -17,7 +17,7 @@ import { hasLiveDownpayment, summarise, type PaymentEntry } from './place-paymen
 import { getPlaceSettings } from './place-settings'
 import { findPlaces, issueTitles } from './magazine-places'
 import { placeRejectionEmail, teamAlertAddress } from './place-submission-email'
-import { RESEND_LABELS, isResendEvent, resendEventFor } from './payment-resend'
+import { isResendEvent, resendEventFor, resendLabel } from './payment-resend'
 import { reportError } from './report'
 
 /**
@@ -510,10 +510,6 @@ export async function resendPaymentEmail(args: {
   }
   const event = args.event
   const by = (args.user as { id?: number | string }).id ?? null
-  const history: EngineHistory = {
-    entries: [{ step: 'email_resent', note: `Email resent: ${RESEND_LABELS[event]} (${event})` }],
-    by,
-  }
 
   // Read once to check this is still the form's step (the panel may be stale);
   // the send itself checks the state again under the lock.
@@ -531,13 +527,20 @@ export async function resendPaymentEmail(args: {
         submittedAt: sub.submittedAt,
       })
     : null
+  const website = sub?.plan === 'website'
+  const history: EngineHistory = {
+    entries: [
+      { step: 'email_resent', note: `Email resent: ${resendLabel(event, website)} (${event})` },
+    ],
+    by,
+  }
   if (expected !== event) {
     return {
       ok: false,
       status: 409,
       code: 'wrong-state',
       message: expected
-        ? `This form has moved on: the email to resend now is "${RESEND_LABELS[expected]}". Reload the page.`
+        ? `This form has moved on: the email to resend now is "${resendLabel(expected, website)}". Reload the page.`
         : 'There is no email to resend at this step.',
     }
   }

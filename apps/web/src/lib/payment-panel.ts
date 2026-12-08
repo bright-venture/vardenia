@@ -535,7 +535,7 @@ export function emailNotice(doc: PanelDoc): string | null {
     }
     const last = [...(doc.submission?.history ?? [])].reverse()[0]
     if (last?.step === 'deadline_extended' && /^Re-opened/.test(last.note ?? '')) {
-      return 'Re-opened: the "pay the downpayment" email (E1) was sent again automatically. Use Resend email only if the owner did not get it.'
+      return `Re-opened: the "pay the ${firstPaymentWord(doc)}" email (E1) was sent again automatically. Use Resend email only if the owner did not get it.`
     }
   }
   if (s === 'accepted' && !p.acceptedEmailSentAt) {
