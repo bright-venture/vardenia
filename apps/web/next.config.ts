@@ -26,6 +26,18 @@ function sentryEnvironment(): string {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
 
+  /**
+   * Sentry stamps the debug IDs itself, not Turbopack (8 December 2026).
+   *
+   * Turbopack's own debug ID is a hash of the source map, not of the file, so
+   * files whose maps match share one ID: a local build had 47 files on one ID.
+   * Sentry stores one file per ID, so a live error was matched to the wrong
+   * file and its stack trace read as minified code. Off here, Sentry's build
+   * step (withSentryConfig below) gives every file its own ID before the
+   * upload. Leave it off unless that step stops doing so.
+   */
+  turbopack: { debugIds: false },
+
   // Where the home page film is served from: the media bucket, when storage
   // is configured, so its megabytes do not count against the host's bandwidth.
   // See src/lib/film.
