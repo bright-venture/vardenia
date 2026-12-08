@@ -1220,6 +1220,25 @@ export const Businesses: CollectionConfig = {
             description: 'Changed only by the actions on this page (payments, accept, reject).',
           },
         },
+        {
+          // Which public form sent it (7 December 2026): the magazine form, or
+          // the website-only one (tier Bronze, no magazine place, paid in full
+          // in one payment). Written once by lib/place-submission; empty on
+          // listings staff made themselves and on forms sent before it existed,
+          // which are all magazine forms.
+          name: 'plan',
+          label: 'Form',
+          type: 'select',
+          options: [
+            { label: 'Magazine place (website included)', value: 'magazine' },
+            { label: 'Website only (Bronze, paid in full)', value: 'website' },
+          ],
+          access: engineAccess,
+          admin: {
+            readOnly: true,
+            description: 'Set by the public form that sent it. Never changed by hand.',
+          },
+        },
         { name: 'ownerName', type: 'text', access: submissionAccess },
         { name: 'ownerEmail', type: 'email', access: submissionAccess },
         { name: 'ownerPhone', type: 'text', access: submissionAccess },

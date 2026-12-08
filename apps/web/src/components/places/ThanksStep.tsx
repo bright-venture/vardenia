@@ -16,10 +16,13 @@ export function ThanksStep({
   reference,
   onDone,
   ms = THANKS_MS,
+  message,
 }: {
   reference: string
   onDone: () => void
   ms?: number
+  /** Another thank-you line (the website-only form, 7 December 2026). */
+  message?: string
 }) {
   const t = useTranslations('magazinePlaces')
   const ref = useRef<HTMLDivElement>(null)
@@ -37,7 +40,7 @@ export function ThanksStep({
   return (
     <section className="flex flex-col gap-4">
       <div ref={ref} tabIndex={-1} role="status" className={`${NOTICE_SUCCESS} focus:outline-none`}>
-        <p className="font-semibold">{t('flow.thanks')}</p>
+        <p className="font-semibold">{message ?? t('flow.thanks')}</p>
         <p className="mt-2" dir="auto">
           {t('flow.reference', { reference })}
         </p>

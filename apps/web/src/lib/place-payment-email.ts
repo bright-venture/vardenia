@@ -101,6 +101,11 @@ export interface PaymentEmailFacts {
   refundBy?: 'whish' | 'cash' | null
   /** siteOrigin() */
   origin: string
+  /**
+   * The website-only form (7 December 2026): one payment of the full price,
+   * no magazine place. Its emails have their own copy (WEBSITE_EN, WEBSITE_AR).
+   */
+  website?: boolean
   /** E6 team copy: the listing's id for the admin link. */
   businessId?: number
   /** When the email is written (ISO); E6 says "the deadline was" only once it has passed. */
@@ -210,7 +215,8 @@ type Labels = Record<
   | 'toReturn'
   | 'returned'
   | 'endsOn'
-  | 'apply',
+  | 'apply'
+  | 'payment',
   string
 >
 
@@ -230,6 +236,7 @@ const LABELS: Record<EmailLocale, Labels> = {
     returned: 'Returned',
     endsOn: 'Listed until',
     apply: 'Submit a new form',
+    payment: 'Full payment',
   },
   ar: {
     reference: 'المرجع',
@@ -246,6 +253,7 @@ const LABELS: Record<EmailLocale, Labels> = {
     returned: 'المبلغ المُعاد',
     endsOn: 'مُدرج حتى',
     apply: 'أرسل نموذجاً جديداً',
+    payment: 'المبلغ الكامل',
   },
 }
 
@@ -315,6 +323,12 @@ export function layoutLine(f: PaymentEmailFacts, locale: EmailLocale): string[] 
 const applyLink = (f: PaymentEmailFacts, l: Labels) => ({
   // English is the unprefixed address (localePrefix: as-needed).
   href: `${f.origin}${f.locale === 'ar' ? '/ar' : ''}/magazine-places`,
+  label: l.apply,
+})
+
+/** The website-only form's own page (7 December 2026). */
+const websiteApplyLink = (f: PaymentEmailFacts, l: Labels) => ({
+  href: `${f.origin}${f.locale === 'ar' ? '/ar' : ''}/website-listing`,
   label: l.apply,
 })
 
@@ -1170,16 +1184,316 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
   },
 }
 
+/*
+ * The website-only form (7 December 2026): one payment of the full price,
+ * then the review. The engine calls that payment the downpayment (it covers
+ * the price, so accepting makes it fully paid at once), but the owner is
+ * never told about a downpayment, a rest or a page number. Only the events a
+ * website form can reach have their own copy: E1, E1c, E2, E3paid, E7, E9 and
+ * E11. E5 (not accepted) and E8 (published) read the same for both forms;
+ * E3, E4, E6, E10 and E12 are about the rest or the magazine places, which a
+ * website form never has.
+ */
+
+const listingDetailsHeading = (locale: EmailLocale) =>
+  locale === 'ar' ? 'تفاصيل الإدراج' : 'Listing details'
+
+/** E1 for the website form: pay the full price, then we review. */
+function websitePaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
+  const locale = f.locale === 'ar' ? 'ar' : 'en'
+  const ar = locale === 'ar'
+  const l = LABELS[locale]
+  const deadline = deadlineHighlight(f.downpaymentDueAt, locale)
+  const cash = isCash(f)
+  const sameName = oneLine(f.businessName) === oneLine(f.ownerName)
+
+  const content = renderMagazineEmail({
+    locale,
+    origin: f.origin,
+    heading: ar ? 'إدراجك على موقع فاردينيا' : 'Your Vardenia website listing',
+    intro: [
+      magazineGreeting(f.ownerName, locale),
+      ar
+        ? `استلمنا طلب${sameName ? 'ك' : ` إدراج ${f.businessName}`} على موقع فاردينيا.`
+        : `We received ${sameName ? 'your website listing request' : `the website listing request for ${f.businessName}`}.`,
+    ],
+    highlights: [
+      { label: l.payment, value: amount(f.downpaymentAmount, f.currency), amount: true },
+      ...(deadline ? [deadline] : []),
+    ],
+    paragraphs: [
+      ar
+        ? `ادفع المبلغ كاملاً ${payTo(f, locale)}.${referenceNote(f, locale)}`
+        : `Pay the full amount ${payTo(f, locale)}.${referenceNote(f, locale)}`,
+      ...otherWay(f, locale),
+      ...(cash
+        ? [ar ? 'دفعت في الكشك؟ سنراجع طلبك.' : 'Paid at the kiosk? We’ll review your request.']
+        : []),
+      ...(f.photoLink ? photoLinkParagraphs({ locale, expiresAt: f.photoLink.expiresAt }) : []),
+    ],
+    details: {
+      heading: listingDetailsHeading(locale),
+      rows: [
+        [l.reference, f.reference],
+        [priceLabel(f, locale), amount(f.price, f.currency)],
+      ],
+    },
+    followup: {
+      heading: ar ? 'ماذا يحدث بعد الدفع؟' : 'What happens after payment',
+      paragraphs: ar
+        ? [
+            `نراجع طلبك بعد استلام المبلغ، ونتواصل معك. وإذا تعذّر قبول الطلب، نعيد إليك المبلغ ${refundTo(f, locale, 'it was')}.`,
+            ...(deadline ? ['إذا لم يصلنا المبلغ بحلول الموعد، ينتهي الطلب.'] : []),
+          ]
+        : [
+            `We review your request once we receive the payment, and we will contact you. If we decline it, we return your payment ${refundTo(f, locale, 'it was')}.`,
+            ...(deadline
+              ? ['If we don’t receive the payment by the deadline, the request ends.']
+              : []),
+          ],
+    },
+    ...(f.photoLink ? { action: photoLinkAction({ locale, url: f.photoLink.url }) } : {}),
+  })
+
+  return {
+    ...content,
+    subject: oneLine(
+      ar ? `ادفع مبلغ إدراج ${f.businessName}` : `Pay for the website listing of ${f.businessName}`,
+    ),
+  }
+}
+
+type WebsiteEvent = 'E1c' | 'E2' | 'E3paid' | 'E7' | 'E9' | 'E11'
+
+const WEBSITE_EN: Record<WebsiteEvent, Copy> = {
+  E1c: (f) => {
+    const l = LABELS.en
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
+    return {
+      subject: `Reminder: the payment for ${oneLine(f.businessName)}`,
+      heading: 'A reminder about your payment',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'en'),
+        `We have not received the payment of ${amount(f.downpaymentAmount, f.currency)} for the website listing of ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the request will end.${referenceNote(f, 'en')}`,
+        ...otherWay(f, 'en'),
+        'Already paid? Thank you.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, amount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+      ],
+    }
+  },
+  E2: (f) => ({
+    subject: 'We received your payment',
+    heading: 'Payment received',
+    paragraphs: [
+      magazineGreeting(f.ownerName, 'en'),
+      `We received your payment of ${amount(f.received, f.currency)} for the website listing of ${f.businessName}. Thank you.`,
+      'We are now reviewing your business and will contact you. If we do not accept it, we return your payment.',
+    ],
+    rows: [
+      [LABELS.en.reference, f.reference],
+      [priceLabel(f, 'en'), amount(f.price, f.currency)],
+      [LABELS.en.received, amount(f.received, f.currency)],
+    ],
+  }),
+  E3paid: (f) => ({
+    subject: `${oneLine(f.businessName)} is accepted`,
+    heading: 'Your business is accepted',
+    paragraphs: [
+      magazineGreeting(f.ownerName, 'en'),
+      `Good news: we accepted ${f.businessName} for the Vardenia website.`,
+      'There is nothing more to pay. We will let you know when your listing is published.',
+    ],
+    rows: [
+      [LABELS.en.reference, f.reference],
+      [LABELS.en.received, amount(f.received, f.currency)],
+    ],
+  }),
+  E7: (f) => {
+    const l = LABELS.en
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
+    return {
+      subject: 'The time to pay for your website listing is over',
+      heading: 'The time to pay is over',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'en'),
+        `We did not receive the payment for the website listing of ${f.businessName}${due ? ` by ${due}` : ' in time'}, so the request has ended.`,
+        'To appear on Vardenia, please submit a new form.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, amount(f.downpaymentAmount, f.currency)],
+      ],
+      link: websiteApplyLink(f, l),
+    }
+  },
+  E9: (f) => {
+    const l = LABELS.en
+    const due = emailDueTime(f.downpaymentDueAt, 'en')
+    return {
+      subject: `New deadline for ${oneLine(f.businessName)}: ${due}`,
+      heading: 'Your deadline has been extended',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'en'),
+        `We have extended the deadline to pay ${amount(f.downpaymentAmount, f.currency)} for the website listing of ${f.businessName}. The new date is ${due}.`,
+        `Pay it ${payTo(f, 'en')} by ${due || 'the new deadline'}.${referenceNote(f, 'en')}`,
+        ...otherWay(f, 'en'),
+        'This date replaces the one in our earlier emails.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, amount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+      ],
+    }
+  },
+  E11: (f) => {
+    const l = LABELS.en
+    const left = toReturn(f)
+    return {
+      subject: 'Your payment has been returned',
+      heading: 'We returned your payment',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'en'),
+        `We have returned ${amount(f.refunded, f.currency)} for ${f.businessName} ${refundTo(f, 'en', 'you')}.`,
+        ...(left > 0 ? [`The remaining ${amount(left, f.currency)} will follow soon.`] : []),
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.returned, amount(f.refunded, f.currency)],
+        ...(left > 0 ? ([[l.toReturn, amount(left, f.currency)]] as [string, string][]) : []),
+      ],
+    }
+  },
+}
+
+const WEBSITE_AR: Record<WebsiteEvent, Copy> = {
+  E1c: (f) => {
+    const l = LABELS.ar
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
+    return {
+      subject: `تذكير: مبلغ إدراج ${oneLine(f.businessName)}`,
+      heading: 'تذكير بالدفع',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'ar'),
+        `لم يصلنا بعد مبلغ ${arabicAmount(f.downpaymentAmount, f.currency)} لإدراج ${f.businessName} على الموقع. ادفعه ${payTo(f, 'ar')} قبل ${due || 'الموعد المحدد'}، وإلا ينتهي الطلب.${referenceNote(f, 'ar')}`,
+        ...otherWay(f, 'ar'),
+        'دفعت بالفعل؟ شكراً لك.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, arabicAmount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+      ],
+    }
+  },
+  E2: (f) => ({
+    subject: 'استلمنا دفعتك',
+    heading: 'تم استلام الدفعة',
+    paragraphs: [
+      magazineGreeting(f.ownerName, 'ar'),
+      `استلمنا دفعتك البالغة ${arabicAmount(f.received, f.currency)} لإدراج ${f.businessName} على الموقع. شكراً لك.`,
+      'نراجع الآن طلبك وسنتواصل معك. وإذا لم نقبله، نعيد إليك المبلغ.',
+    ],
+    rows: [
+      [LABELS.ar.reference, f.reference],
+      [priceLabel(f, 'ar'), arabicAmount(f.price, f.currency)],
+      [LABELS.ar.received, arabicAmount(f.received, f.currency)],
+    ],
+  }),
+  E3paid: (f) => ({
+    subject: `تم قبول ${oneLine(f.businessName)}`,
+    heading: 'تم قبول طلبك',
+    paragraphs: [
+      magazineGreeting(f.ownerName, 'ar'),
+      `خبر سار: قبلنا ${f.businessName} على موقع فاردينيا.`,
+      'لا يوجد أي مبلغ آخر للدفع. سنخبرك عند نشر إدراجك.',
+    ],
+    rows: [
+      [LABELS.ar.reference, f.reference],
+      [LABELS.ar.received, arabicAmount(f.received, f.currency)],
+    ],
+  }),
+  E7: (f) => {
+    const l = LABELS.ar
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
+    return {
+      subject: 'انتهت مهلة دفع مبلغ الإدراج',
+      heading: 'انتهت مهلة الدفع',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'ar'),
+        `لم يصلنا مبلغ إدراج ${f.businessName} على الموقع${due ? ` قبل ${due}` : ' في الوقت المحدد'}، لذلك انتهى الطلب.`,
+        'للظهور على فاردينيا، يرجى إرسال نموذج جديد.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, arabicAmount(f.downpaymentAmount, f.currency)],
+      ],
+      link: websiteApplyLink(f, l),
+    }
+  },
+  E9: (f) => {
+    const l = LABELS.ar
+    const due = emailDueTime(f.downpaymentDueAt, 'ar')
+    return {
+      subject: `موعد جديد لـ ${oneLine(f.businessName)}: ${due}`,
+      heading: 'تم تمديد المهلة',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'ar'),
+        `مدّدنا مهلة دفع ${arabicAmount(f.downpaymentAmount, f.currency)} لإدراج ${f.businessName} على الموقع. الموعد الجديد هو ${due}.`,
+        `ادفعه ${payTo(f, 'ar')} قبل ${due || 'الموعد الجديد'}.${referenceNote(f, 'ar')}`,
+        ...otherWay(f, 'ar'),
+        'يحلّ هذا الموعد محلّ الموعد المذكور في رسائلنا السابقة.',
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.payment, arabicAmount(f.downpaymentAmount, f.currency)],
+        [l.payBy, due],
+      ],
+    }
+  },
+  E11: (f) => {
+    const l = LABELS.ar
+    const left = toReturn(f)
+    return {
+      subject: 'تمت إعادة دفعتك',
+      heading: 'أعدنا إليك دفعتك',
+      paragraphs: [
+        magazineGreeting(f.ownerName, 'ar'),
+        `أعدنا ${arabicAmount(f.refunded, f.currency)} عن ${f.businessName} ${refundTo(f, 'ar', 'you')}.`,
+        ...(left > 0 ? [`سيصلك المبلغ المتبقي (${arabicAmount(left, f.currency)}) قريباً.`] : []),
+      ],
+      rows: [
+        [l.reference, f.reference],
+        [l.returned, arabicAmount(f.refunded, f.currency)],
+        ...(left > 0 ? ([[l.toReturn, arabicAmount(left, f.currency)]] as [string, string][]) : []),
+      ],
+    }
+  },
+}
+
+const isWebsiteEvent = (event: PaymentEvent): event is WebsiteEvent =>
+  event === 'E1c' ||
+  event === 'E2' ||
+  event === 'E3paid' ||
+  event === 'E7' ||
+  event === 'E9' ||
+  event === 'E11'
+
 type FollowupEvent = Exclude<PaymentEvent, 'E1'>
 
 const AMOUNT_HIGHLIGHTS: Partial<Record<FollowupEvent, (keyof Labels)[]>> = {
-  E1c: ['downpayment'],
+  // `payment`: the website-only form's one payment (7 December 2026).
+  E1c: ['downpayment', 'payment'],
   E2: ['received'],
   E3: ['payNow'],
   E3paid: ['received'],
   E4: ['payNow'],
   E5: ['toReturn'],
-  E9: ['payNow', 'downpayment'],
+  E9: ['payNow', 'downpayment', 'payment'],
   E10: ['received'],
   E12: ['payNow', 'downpayment'],
   // Refund sent: the amount returned, like E5 shows the amount to return.
@@ -1217,11 +1531,13 @@ function paymentHighlights(
 
 /** The owner's email for one payment event. */
 export function paymentEmail(event: PaymentEvent, facts: PaymentEmailFacts): PlaceSubmissionEmail {
-  if (event === 'E1') return downpaymentEmail(facts)
+  if (event === 'E1') return facts.website ? websitePaymentEmail(facts) : downpaymentEmail(facts)
   const locale = facts.locale === 'ar' ? 'ar' : 'en'
-  const { subject, heading, paragraphs, rows, placement, link } = (locale === 'ar' ? AR : EN)[
-    event
-  ](facts)
+  const copy =
+    facts.website && isWebsiteEvent(event)
+      ? (locale === 'ar' ? WEBSITE_AR : WEBSITE_EN)[event]
+      : (locale === 'ar' ? AR : EN)[event]
+  const { subject, heading, paragraphs, rows, placement, link } = copy(facts)
   const highlights = paymentHighlights(event, facts, rows)
   const detailRows = rows.filter(
     ([label, value]) =>
@@ -1236,7 +1552,11 @@ export function paymentEmail(event: PaymentEvent, facts: PaymentEmailFacts): Pla
       intro: highlights.length ? paragraphs.slice(0, 1) : paragraphs,
       highlights,
       paragraphs: highlights.length ? paragraphs.slice(1) : undefined,
-      details: { heading: reservationDetailsHeading(locale), rows: detailRows, placement },
+      details: {
+        heading: facts.website ? listingDetailsHeading(locale) : reservationDetailsHeading(locale),
+        rows: detailRows,
+        placement,
+      },
       action: link,
     }),
   }

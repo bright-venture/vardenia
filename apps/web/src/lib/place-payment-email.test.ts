@@ -676,3 +676,64 @@ describe('the logo loads from the live site', () => {
     expect(emailAssetOrigin('')).toBe('https://vardenia.com')
   })
 })
+
+describe('the website-only form (7 December 2026)', () => {
+  const WEBSITE: PaymentEmailFacts = {
+    ...BASE,
+    website: true,
+    pageNumber: null,
+    price: 120,
+    downpaymentAmount: 120,
+    stillToPay: 120,
+    balanceDueAt: null,
+  }
+  const site = (event: (typeof PAYMENT_EVENTS)[number], over: Partial<PaymentEmailFacts> = {}) => ({
+    en: paymentEmail(event, { ...WEBSITE, ...over, locale: 'en' }),
+    ar: paymentEmail(event, { ...WEBSITE, ...over, locale: 'ar' }),
+  })
+  const PAID = { received: 120, stillToPay: 0 }
+  const REFUNDED = { received: 120, refunded: 120, stillToPay: 0 }
+
+  it('E1 asks for the full amount, never a downpayment, a rest or a page number', () => {
+    const { en, ar } = site('E1')
+    expect(en.subject).toBe('Pay for the website listing of Cafe Cedar')
+    expect(en.text).toContain('Pay the full amount')
+    expect(en.text).toContain('$120')
+    expect(en.text).toContain('VD-42')
+    for (const word of ['downpayment', 'the rest', 'magazine', 'page number']) {
+      expect(en.text.toLowerCase()).not.toContain(word)
+    }
+    expect(ar.text).toContain('ادفع المبلغ كاملاً')
+    expect(ar.text).not.toContain('الدفعة الأولى')
+  })
+
+  it.each(['E1c', 'E2', 'E3paid', 'E7', 'E9', 'E11'] as const)(
+    '%s says payment, not downpayment, in en and ar',
+    (event) => {
+      const over = event === 'E2' || event === 'E3paid' ? PAID : event === 'E11' ? REFUNDED : {}
+      const { en, ar } = site(event, over)
+      expect(en.text).toContain('VD-42')
+      expect(en.subject.toLowerCase()).not.toContain('downpayment')
+      expect(en.text.toLowerCase()).not.toContain('downpayment')
+      expect(en.text.toLowerCase()).not.toContain('the rest')
+      expect(ar.text).not.toContain('الدفعة الأولى')
+      expect(ar.text).toContain('VD-42')
+    },
+  )
+
+  it('E7 links to the website form, not the magazine form', () => {
+    const { en } = site('E7')
+    expect(en.html).toContain('/website-listing')
+    expect(en.html).not.toContain('/magazine-places')
+  })
+
+  it('E3paid promises the listing, not a page', () => {
+    const { en } = site('E3paid', PAID)
+    expect(en.text).toContain('listing is published')
+    expect(en.text).not.toContain('your page')
+  })
+
+  it('leaves the magazine wording alone when the flag is off', () => {
+    expect(paymentEmail('E1', { ...BASE }).subject).toBe('Pay the downpayment for Cafe Cedar')
+  })
+})

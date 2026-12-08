@@ -57,6 +57,8 @@ export const PROTECTED_SORT_FIELDS = [
   'commission.waivedUntil',
   // What an owner typed into the public submission form.
   'submission.status',
+  // Which form, magazine or website only (7 December 2026).
+  'submission.plan',
   'submission.ownerName',
   'submission.ownerEmail',
   'submission.ownerPhone',

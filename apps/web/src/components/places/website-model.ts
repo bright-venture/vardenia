@@ -1,0 +1,117 @@
+import type { Locale } from '@vardenia/i18n'
+import { fieldErrors } from '@vardenia/core/booking-request'
+import { websiteSubmissionSchema } from '@vardenia/core/place-submission'
+import { normaliseErrors } from './form-model'
+
+/**
+ * The website-only form as data (7 December 2026): its state, what it sends
+ * and its check. Pure, so it is tested without a browser; WebsiteListingForm
+ * only renders it. The same fields as the magazine form's business, place,
+ * details and owner sections, without any issue, layout or number: the owner
+ * chooses the region and the city.
+ *
+ * Plain strings, built as `unknown` and checked with the schema the server
+ * runs, as in form-model.
+ */
+export interface WebsiteFormState {
+  name: string
+  tagline: string
+  description: string
+  kind: string
+  governorate: string
+  city: string
+  address: string
+  payVardenia: '' | 'whish' | 'cash'
+  publicPhone: string
+  instagram: string
+  facebook: string
+  ownerName: string
+  ownerEmail: string
+  ownerPhone: string
+}
+
+export function initialWebsiteState(): WebsiteFormState {
+  return {
+    name: '',
+    tagline: '',
+    description: '',
+    kind: '',
+    governorate: '',
+    city: '',
+    address: '',
+    payVardenia: '',
+    publicPhone: '',
+    instagram: '',
+    facebook: '',
+    ownerName: '',
+    ownerEmail: '',
+    ownerPhone: '',
+  }
+}
+
+/** A new region: the city chosen for the old one no longer belongs to it. */
+export function withGovernorate(state: WebsiteFormState, governorate: string): WebsiteFormState {
+  return governorate === state.governorate ? state : { ...state, governorate, city: '' }
+}
+
+/** What the form sends as `data`: `plan: 'website'` picks the server's schema. */
+export function buildWebsiteSubmission(state: WebsiteFormState, locale: Locale): unknown {
+  return {
+    plan: 'website',
+    name: state.name,
+    tagline: state.tagline,
+    description: state.description,
+    kind: state.kind,
+    governorate: state.governorate,
+    city: state.city,
+    address: state.address,
+    ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
+    publicPhone: state.publicPhone,
+    instagram: state.instagram,
+    facebook: state.facebook,
+    ownerName: state.ownerName,
+    ownerEmail: state.ownerEmail,
+    ownerPhone: state.ownerPhone,
+    locale,
+  }
+}
+
+/**
+ * The schema's verdict, keyed by input. An unchosen select fails as "not
+ * available" or an enum error; to the owner it is simply not filled in yet.
+ */
+export function checkWebsiteSubmission(
+  state: WebsiteFormState,
+  locale: Locale,
+): { ok: true; data: unknown } | { ok: false; errors: Record<string, string> } {
+  const data = buildWebsiteSubmission(state, locale)
+  const parsed = websiteSubmissionSchema.safeParse(data)
+  if (parsed.success) return { ok: true, data }
+  const errors = normaliseErrors(fieldErrors(parsed.error))
+  for (const key of ['kind', 'governorate', 'city', 'payVardenia'] as const) {
+    if (errors[key] && !state[key]) errors[key] = 'required'
+  }
+  return { ok: false, errors }
+}
+
+/** The four sections of the form, in order, and the inputs each holds. */
+export const WEBSITE_PARTS: readonly (readonly (keyof WebsiteFormState)[])[] = [
+  ['name', 'tagline', 'description', 'kind'],
+  ['governorate', 'city', 'address'],
+  ['payVardenia', 'publicPhone', 'instagram', 'facebook'],
+  ['ownerName', 'ownerEmail', 'ownerPhone'],
+]
+
+/** The first section with an error, to go back to it; null when none has one. */
+export function firstPartWithError(errors: Record<string, string>): number | null {
+  const index = WEBSITE_PARTS.findIndex((part) => part.some((key) => key in errors))
+  return index >= 0 ? index : null
+}
+
+/** The errors of one section only, so Next stops on its own mistakes and no others. */
+export function partErrors(errors: Record<string, string>, part: number): Record<string, string> {
+  const keys = WEBSITE_PARTS[part] ?? []
+  return Object.fromEntries(
+    Object.entries(errors).filter(([key]) => (keys as readonly string[]).includes(key)),
+  )
+}

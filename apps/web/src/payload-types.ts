@@ -739,6 +739,10 @@ export interface Business {
           | 'expired'
         )
       | null;
+    /**
+     * Set by the public form that sent it. Never changed by hand.
+     */
+    plan?: ('magazine' | 'website') | null;
     ownerName?: string | null;
     ownerEmail?: string | null;
     ownerPhone?: string | null;
@@ -2389,6 +2393,7 @@ export interface BusinessesSelect<T extends boolean = true> {
     | T
     | {
         status?: T;
+        plan?: T;
         ownerName?: T;
         ownerEmail?: T;
         ownerPhone?: T;
@@ -3266,6 +3271,12 @@ export interface Setting {
      */
     termsVersion?: string | null;
   };
+  websiteListing?: {
+    /**
+     * The full price of one year on the website, paid in one payment. Leave empty to close the website-only form (it then says it is not open yet).
+     */
+    price?: number | null;
+  };
   /**
    * Ticked: nobody can create an account, and the sign-up page says so. A booking needs an account, so new readers cannot book until this is unticked. Takes effect at once.
    */
@@ -3296,6 +3307,11 @@ export interface SettingsSelect<T extends boolean = true> {
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;
         termsVersion?: T;
+      };
+  websiteListing?:
+    | T
+    | {
+        price?: T;
       };
   signupsPaused?: T;
   updatedAt?: T;

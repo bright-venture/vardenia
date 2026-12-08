@@ -26,6 +26,13 @@ export interface PlaceSettings {
   balanceReminderDaysBefore: number
   holdMinutes: number
   termsVersion: string
+  /**
+   * The website-only listing's price for one year (Settings, Website listings
+   * tab, 7 December 2026), paid in full. Null while unset: the website-only
+   * form is closed then. No default on purpose: prices live in the Settings
+   * and the PDFs, never in the code.
+   */
+  websitePrice: number | null
 }
 
 export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
@@ -39,6 +46,7 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   balanceReminderDaysBefore: 3,
   holdMinutes: 30,
   termsVersion: '2026-11-24',
+  websitePrice: null,
 }
 
 const positiveInt = (value: unknown, fallback: number) =>
@@ -61,6 +69,12 @@ const reminderWithin = (minutes: number, deadlineMinutes: number) =>
 /** The balance reminder (days before its deadline): at most deadline - 1, 0 = none. */
 const reminderBefore = (value: number, deadlineDays: number) =>
   Math.max(0, Math.min(value, deadlineDays - 1))
+
+/** The website listing price: a number of at least 1, else null (the form is closed). */
+function websitePriceFrom(raw: unknown): number | null {
+  const price = (raw as { websiteListing?: { price?: unknown } } | null)?.websiteListing?.price
+  return typeof price === 'number' && Number.isFinite(price) && price >= 1 ? price : null
+}
 
 /** Pure: turns whatever the global holds (or null) into complete settings. */
 export function placeSettingsFrom(raw: unknown): PlaceSettings {
@@ -98,6 +112,7 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
     ),
     holdMinutes: positiveInt(g.holdMinutes, d.holdMinutes),
     termsVersion: text(g.termsVersion, d.termsVersion),
+    websitePrice: websitePriceFrom(raw),
   }
 }
 

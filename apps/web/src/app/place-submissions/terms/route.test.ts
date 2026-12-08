@@ -40,6 +40,7 @@ describe('GET /place-submissions/terms', () => {
     balanceReminderDaysBefore: 3,
     holdMinutes: 30,
     termsVersion: '2026-11-24',
+    websitePrice: null,
     ...over,
   })
 

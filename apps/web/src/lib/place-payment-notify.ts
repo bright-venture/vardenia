@@ -331,6 +331,8 @@ export async function sendPaymentEmail(
         // office. Empty until a downpayment is recorded.
         refundBy: refundMethod(submission.payments ?? []),
         photoLink: event === 'E1' ? (ctx.photoLink ?? null) : null,
+        // The website-only form (7 December 2026): its own wording.
+        website: submission.plan === 'website',
         ...(ctx.placeChanges ? { placeChanges: ctx.placeChanges } : {}),
         formState: ['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(
           String(submission.status),

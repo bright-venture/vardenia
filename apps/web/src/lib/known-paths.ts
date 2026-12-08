@@ -65,6 +65,8 @@ const FIXED_SEGMENTS = [
   'search',
   // The "Did you go?" page a guest opens from the email. lib/attendance.
   'visit',
+  // The website-only listing form (7 December 2026).
+  'website-listing',
 ] as const
 
 /**

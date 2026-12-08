@@ -1276,6 +1276,26 @@
       "previewNote": "এটি শুধু দেখায় ম্যাগাজিনে আপনার জায়গা কোথায়। এটি চূড়ান্ত ডিজাইন নয়: ছাপার আগে আমাদের দল আপনার পাতা ডিজাইন করে।",
       "coverAlt": "All Lebanon ম্যাগাজিনের প্রচ্ছদ",
       "coverHint": "এখানে আপনার তালিকা দেখতে একটি আকার ও খালি পাতা বেছে নিন।"
+    },
+    "website": {
+      "title": "List your place on the website",
+      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "linkLead": "Only want to be on the website?",
+      "link": "Apply for a website listing",
+      "magazineLead": "Want a page in the magazine too?",
+      "magazineLink": "Book a magazine place",
+      "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "payLegend": "How you will pay",
+      "publicPhone": "Phone number on your listing",
+      "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",
+      "ownerHint": "Not shown on your listing.",
+      "ownerPhoneHint": "For the Vardenia team only. Never shown.",
+      "termLine": "One year, starting when we publish your listing. You pay the full price in one payment.",
+      "includeListing": "Your listing on the Vardenia website for one year",
+      "includeNoMagazine": "No page in the printed magazine",
+      "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
+      "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
+      "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
     }
   },
   "partnerDetails": {

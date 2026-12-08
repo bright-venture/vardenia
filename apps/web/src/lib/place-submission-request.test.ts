@@ -134,3 +134,34 @@ describe('statusForOutcome', () => {
     expect(statusForOutcome('error')).toBe(500)
   })
 })
+
+describe('parseSubmission: the website-only form (7 December 2026)', () => {
+  const WEBSITE = {
+    plan: 'website',
+    name: 'Cafe Cedar',
+    kind: 'cafes',
+    governorate: 'keserwan',
+    city: 'jounieh',
+    address: 'Main road',
+    ownerName: 'Sami',
+    ownerEmail: 'sami@example.com',
+    ownerPhone: '70123456',
+    payVardenia: 'whish',
+    locale: 'en',
+  }
+
+  it('reads plan website with the website schema: no issue, layout or number needed', () => {
+    const parsed = parseSubmission({ data: WEBSITE })
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(parsed.input).toMatchObject({ plan: 'website', city: 'jounieh' })
+  })
+
+  it('keeps reading a form without plan as a magazine form', () => {
+    const parsed = parseSubmission({ data: { ...WEBSITE, plan: undefined } })
+    expect(parsed.ok).toBe(false)
+  })
+
+  it('answers not-open with 409', () => {
+    expect(statusForOutcome('not-open')).toBe(409)
+  })
+})

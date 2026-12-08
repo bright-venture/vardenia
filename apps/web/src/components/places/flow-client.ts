@@ -162,6 +162,8 @@ export type FinishResult =
   | { kind: 'number-taken'; place?: number }
   | { kind: 'no-range'; place?: number }
   | { kind: 'too-many-open' }
+  /** The website-only form closed meanwhile (no price in the Settings). */
+  | { kind: 'not-open' }
 
 export async function postFinish(
   parts: {
@@ -225,6 +227,7 @@ export async function postFinish(
         : { kind: 'failed' }
     }
     case 409:
+      if (body?.code === 'not-open') return { kind: 'not-open' }
       return { kind: 'number-taken', ...place }
     case 422:
       if (body?.code === 'photos-missing') return { kind: 'photos-missing' }

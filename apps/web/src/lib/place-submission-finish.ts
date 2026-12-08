@@ -8,12 +8,16 @@ import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { isLaterSession, placeSessionLife, type SessionClock } from './place-session'
 import { openPhotoLink, photosMissing, type PhotoLink } from './place-photo-later'
-import { placeSubmissionEmails, teamAlertAddress } from './place-submission-email'
+import {
+  placeSubmissionEmails,
+  teamAlertAddress,
+  websiteSubmissionEmails,
+} from './place-submission-email'
 import { notifyAfterChange } from './place-payment-notify'
 import { addHours, downpaymentFor } from './place-payment-rules'
 import { getPlaceSettings } from './place-settings'
 import { hashSessionToken, startPlaceSubmission, type SubmissionOutcome } from './place-submission'
-import type { PlaceSubmission } from '@vardenia/core'
+import type { AnySubmission } from '@vardenia/core'
 import { findPlaces, issueTitles, placeWords, type PlaceRow } from './magazine-places'
 import { reportError } from './report'
 
@@ -50,6 +54,7 @@ export type FinishOutcome =
 interface BusinessDoc {
   name?: unknown
   governorate?: unknown
+  city?: unknown
   listingNumber?: unknown
   issue?: unknown
   heroImage?: unknown
@@ -57,6 +62,8 @@ interface BusinessDoc {
   pageLayout?: unknown
   submission: {
     status?: string
+    /** 'website' for the website-only form (7 December 2026). */
+    plan?: string | null
     reference?: string
     ownerName?: string
     ownerEmail?: string
@@ -375,6 +382,21 @@ async function sendTeamAlert(args: {
   const { payload, business, businessId, reference } = args
   const extra = { listingId: businessId }
   try {
+    if (business.submission.plan === 'website') {
+      const emails = websiteSubmissionEmails({
+        businessId,
+        businessName: String(business.name ?? ''),
+        governorate: String(business.governorate ?? ''),
+        city: typeof business.city === 'string' ? business.city : '',
+        ownerName: String(business.submission.ownerName ?? ''),
+        ownerEmail: String(business.submission.ownerEmail ?? ''),
+        ownerPhone: String(business.submission.ownerPhone ?? ''),
+        reference,
+        origin: siteOrigin(),
+      })
+      await sendTeam(payload, emails.team, extra)
+      return
+    }
     if (args.firstPlace) {
       const emails = placeSubmissionEmails({
         businessId,
@@ -500,7 +522,7 @@ export type SubmitOutcome =
 export async function submitPlaceSubmission(args: {
   payload: Payload
   token: string
-  input: PlaceSubmission
+  input: AnySubmission
   acceptedTerms: boolean
   locale?: Locale
   /** "I'll add photos later": send it without the photos it lacks. */

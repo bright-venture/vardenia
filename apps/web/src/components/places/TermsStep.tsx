@@ -43,6 +43,21 @@ export function downpaymentTime(hours: number) {
   }
 }
 
+/**
+ * The values of the website-only form's payment sentence (7 December 2026):
+ * the full price and the time to pay it, which is the downpayment time.
+ */
+const websiteValues = (terms: Terms, locale: string) => {
+  const time = downpaymentTime(terms.downpaymentDeadlineHours)
+  return {
+    amount: formatMoney(terms.price, terms.currency, locale),
+    unit: time.downpaymentUnit,
+    days: time.downpaymentDays,
+    hours: time.downpaymentHours,
+    minutes: time.downpaymentMinutes,
+  }
+}
+
 /** The values the payment sentences interpolate, money already in the page language. */
 const paymentValues = (terms: Terms, locale: string) => ({
   percent: terms.downpaymentPercent,
@@ -64,6 +79,7 @@ export function TermsStep({
   turnstile,
   onSubmit,
   payBy = 'whish',
+  website = false,
 }: {
   locale: string
   /** The chosen layout's price from the start answer. */
@@ -78,6 +94,11 @@ export function TermsStep({
   onSubmit: () => void
   /** How the owner said they will pay Vardenia: the terms name that way. */
   payBy?: 'whish' | 'cash'
+  /**
+   * The website-only form (7 December 2026): the full price in one payment,
+   * a listing on the website and no magazine page.
+   */
+  website?: boolean
 }) {
   const t = useTranslations('magazinePlaces')
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -153,36 +174,53 @@ export function TermsStep({
             <p data-price className="font-display text-ink-900 text-2xl">
               {t('flow.price', { amount })}
             </p>
-            <p className="mt-2">{t('flow.termLine', paymentValues(terms, locale))}</p>
+            <p className="mt-2">
+              {website ? t('website.termLine') : t('flow.termLine', paymentValues(terms, locale))}
+            </p>
           </div>
 
-          <div>
-            <p className="text-ink-900 text-sm font-semibold">{t('flow.includesTitle')}</p>
-            <ul className="text-ink-700 mt-2 list-disc ps-5 text-sm">
-              <li>{t('flow.includeMagazine')}</li>
-              <li>{t('flow.includeListing')}</li>
-              <li>{t('flow.includeQr')}</li>
-            </ul>
-            {/* The website is free for the first year only (29 November 2026);
+          {website ? (
+            <div data-website-includes>
+              <p className="text-ink-900 text-sm font-semibold">{t('flow.includesTitle')}</p>
+              <ul className="text-ink-700 mt-2 list-disc ps-5 text-sm">
+                <li>{t('website.includeListing')}</li>
+                <li>{t('website.includeNoMagazine')}</li>
+              </ul>
+            </div>
+          ) : (
+            <div>
+              <p className="text-ink-900 text-sm font-semibold">{t('flow.includesTitle')}</p>
+              <ul className="text-ink-700 mt-2 list-disc ps-5 text-sm">
+                <li>{t('flow.includeMagazine')}</li>
+                <li>{t('flow.includeListing')}</li>
+                <li>{t('flow.includeQr')}</li>
+              </ul>
+              {/* The website is free for the first year only (29 November 2026);
                 its later price is never shown on the site (prices live in the
                 PDFs), so the note says it exists, not how much. */}
-            <div
-              data-website-note
-              className="border-gold-700 bg-gold-100 mt-3 flex gap-3 border-s-4 px-4 py-3"
-            >
-              <Gift aria-hidden className="text-gold-700 mt-0.5 size-5 shrink-0" />
-              <div className="text-sm">
-                <p className="text-gold-900 font-semibold">{t('flow.websiteFreeTitle')}</p>
-                <p className="text-ink-900 mt-1">{t('flow.websiteNote')}</p>
+              <div
+                data-website-note
+                className="border-gold-700 bg-gold-100 mt-3 flex gap-3 border-s-4 px-4 py-3"
+              >
+                <Gift aria-hidden className="text-gold-700 mt-0.5 size-5 shrink-0" />
+                <div className="text-sm">
+                  <p className="text-gold-900 font-semibold">{t('flow.websiteFreeTitle')}</p>
+                  <p className="text-ink-900 mt-1">{t('flow.websiteNote')}</p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <p data-payment-terms className="text-ink-900 text-sm font-semibold">
-            {t(
-              payBy === 'cash' ? 'flow.payOnlyIfCash' : 'flow.payOnlyIf',
-              paymentValues(terms, locale),
-            )}
+            {website
+              ? t(
+                  payBy === 'cash' ? 'website.payOnlyIfCash' : 'website.payOnlyIf',
+                  websiteValues(terms, locale),
+                )
+              : t(
+                  payBy === 'cash' ? 'flow.payOnlyIfCash' : 'flow.payOnlyIf',
+                  paymentValues(terms, locale),
+                )}
           </p>
 
           <div className="text-ink-900 flex flex-wrap items-center gap-x-1 text-sm">

@@ -15,6 +15,7 @@ describe('placeSettingsFrom', () => {
       balanceReminderDaysBefore: 3,
       holdMinutes: 30,
       termsVersion: '2026-11-24',
+      websitePrice: null,
     })
   })
 
@@ -51,7 +52,16 @@ describe('placeSettingsFrom', () => {
       balanceReminderDaysBefore: 5,
       holdMinutes: 15,
       termsVersion: '2027-01',
+      websitePrice: null,
     })
+  })
+
+  it('reads the website listing price, and nothing below 1 (the form is closed then)', () => {
+    expect(placeSettingsFrom({ websiteListing: { price: 120 } }).websitePrice).toBe(120)
+    expect(placeSettingsFrom({ websiteListing: { price: 0.5 } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom({ websiteListing: { price: null } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom({ websiteListing: { price: '120' } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom(null).websitePrice).toBeNull()
   })
 
   it('never reads a free year (price below 1 falls back), and ignores unusable numbers', () => {
