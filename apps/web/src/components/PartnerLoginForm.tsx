@@ -14,6 +14,7 @@ import {
   PRIMARY_BUTTON,
 } from './formStyles'
 import { markSignedIn } from '../lib/session-hint'
+import { PHOTOS_NOT_NOW_KEY } from './partner/PhotosStep'
 
 /**
  * Signing in a business owner.
@@ -64,6 +65,12 @@ export function PartnerLoginForm() {
 
       if (response.ok) {
         markSignedIn('partner')
+        // A fresh sign-in asks for missing photos again (components/partner/PhotosStep).
+        try {
+          window.sessionStorage.removeItem(PHOTOS_NOT_NOW_KEY)
+        } catch {
+          // Storage refused: nothing was stored either.
+        }
         // `refresh` before `push`: the dashboard is a server component that
         // reads the session, and the router cache still holds the signed-out
         // version of it.

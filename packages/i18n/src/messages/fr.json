@@ -439,7 +439,17 @@
     "tabRooms": "Chambres",
     "tabBranches": "Branches",
     "editDetails": "Edit listing details",
-    "tabDetails": "Listing details"
+    "tabDetails": "Listing details",
+    "photosStep": {
+      "title": "Add your photos",
+      "body": "Your listing still needs your logo and a main photo. Listings with photos get far more visits. It takes a minute from your phone.",
+      "add": "Add photos now",
+      "addFor": "Add photos for {name}",
+      "opening": "Opening...",
+      "notNow": "Not now",
+      "hint": "We will ask again next time you sign in.",
+      "error": "We could not open the photo page. Please try again."
+    }
   },
   "bookingStatus": {
     "pending": "En attente de confirmation",

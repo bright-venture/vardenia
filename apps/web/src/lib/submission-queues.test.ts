@@ -67,9 +67,10 @@ describe('quick filters (PRD v4 7.1)', () => {
     ])
   })
 
-  it('has a Photos missing chip: a sent, open form without its logo or main photo', () => {
+  it('has a Photos missing chip: a sent or published form without its logo or main photo', () => {
     const chip = SUBMISSION_QUEUES.find((q) => q.key === 'photos-missing')!
-    const open = ['awaiting_downpayment', 'pending', 'accepted', 'paid']
+    // Published too since 8 December 2026: a website-only listing may go live without photos.
+    const open = ['awaiting_downpayment', 'pending', 'accepted', 'paid', 'approved']
     expect(chip.where).toEqual({
       or: [
         { and: [{ 'submission.status': { in: open } }, { logo: { exists: false } }] },

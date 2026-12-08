@@ -240,9 +240,20 @@ export function partnerResetEmail(
 export function magazinePartnerInvitationEmail(
   token: string,
   origin = siteOrigin(),
+  options: { photosMissing?: boolean } = {},
 ): AuthEmailContent {
   const copy = PARTNER_INVITE
   const login = partnerLoginUrl(origin)
+  // Published without its logo or main photo (website-only, 8 December 2026).
+  const photos = options.photosMissing
+    ? [
+        'Your listing still needs its logo and main photo. After you sign in, we will ask you to add them from your phone.',
+        {
+          text: 'ما زالت قائمتك تحتاج إلى شعارها وصورتها الرئيسية. بعد تسجيل الدخول، سنطلب منك إضافتها من هاتفك.',
+          dir: 'rtl' as const,
+        },
+      ]
+    : []
   return {
     subject: copy.subject,
     ...renderMagazineEmail({
@@ -253,6 +264,7 @@ export function magazinePartnerInvitationEmail(
       action: { href: partnerResetUrl(token, origin), label: `${copy.action} / تعيين كلمة المرور` },
       followup: {
         paragraphs: [
+          ...photos,
           {
             text: 'Sign in later at the partner sign-in page.',
             link: { word: 'partner sign-in page', href: login },
