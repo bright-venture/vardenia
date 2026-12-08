@@ -251,7 +251,7 @@ export interface Business {
     [k: string]: unknown;
   } | null;
   /**
-   * Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up. A form cannot be published without it.
+   * Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up, and a website-only listing (the owner is asked for it at every sign-in). A magazine form cannot be published without it.
    */
   heroImage?: (number | null) | Media;
   /**

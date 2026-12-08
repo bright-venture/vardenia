@@ -72,3 +72,20 @@ describe('validHeroImage', () => {
     expect(field.required).toBeUndefined()
   })
 })
+
+describe('validHeroImage: the website-only form (8 December 2026)', () => {
+  it.each(['approved', 'expired', 'paid'])(
+    'allows no photo on a website listing that is %s',
+    async (status) => {
+      expect(await validHeroImage(null, options({ submission: { status, plan: 'website' } }))).toBe(
+        true,
+      )
+    },
+  )
+
+  it('still requires it on a published magazine listing', async () => {
+    expect(
+      await validHeroImage(null, options({ submission: { status: 'approved', plan: 'magazine' } })),
+    ).toBe(REQUIRED)
+  })
+})
