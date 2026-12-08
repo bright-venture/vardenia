@@ -30,6 +30,9 @@ const run = (args: {
   user: unknown
   originalDoc: Record<string, unknown>
   context?: Record<string, unknown>
+  subcategories?: string[]
+  /** The request body as sent (`req.data`), when it differs from `data`. */
+  asked?: Record<string, unknown>
 }) =>
   guardBookingWrite({
     data: args.data,
@@ -37,7 +40,10 @@ const run = (args: {
     // restaurant here, so only the timing rules below apply.
     req: {
       user: args.user,
-      payload: { findByID: async () => ({ id: 10, subcategories: ['hotels'] }) },
+      data: args.asked,
+      payload: {
+        findByID: async () => ({ id: 10, subcategories: args.subcategories ?? ['hotels'] }),
+      },
     },
     operation: 'update',
     originalDoc: args.originalDoc,
@@ -373,26 +379,278 @@ describe('a new booking on a closed day', () => {
 })
 
 /**
- * The commission is taken of what the guest spent, so a venue marking a visit
- * done says how much in the same save. Staff close out visits the venue never
- * answered, and are not asked.
+ * An owner cannot complete a visit; the bill is a separate, narrower right.
+ * Completion comes from the guest's scan, the automatic job, or staff.
  */
-describe('marking a visit as done', () => {
-  it('refuses a venue that gives no amount', async () => {
+describe('an owner completing a visit', () => {
+  it.each([
+    ['a restaurant', ['restaurants']],
+    ['a hotel', ['hotels']],
+    ['a guest house', ['guest-houses']],
+  ])('is refused 403 for %s', async (_name, subcategories) => {
     await expect(
-      run({ data: { status: 'completed' }, user: owner, originalDoc: booking(true) }),
-    ).rejects.toThrow(/what the guest spent/)
+      run({
+        data: { status: 'completed', amount: 85 },
+        user: owner,
+        originalDoc: booking(true),
+        subcategories,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
   })
 
-  it('lets a venue through with the amount in the same save', async () => {
+  it('is refused with no amount too', async () => {
     await expect(
-      run({ data: { status: 'completed', amount: 85 }, user: owner, originalDoc: booking(true) }),
+      run({ data: { status: 'completed' }, user: owner, originalDoc: booking(true) }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('lets staff complete without an amount', async () => {
+    await expect(
+      run({ data: { status: 'completed' }, user: staff, originalDoc: booking(true) }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+describe('a no-show after a bill', () => {
+  it('is refused for an owner when an amount is stored', async () => {
+    await expect(
+      run({
+        data: { status: 'no-show' },
+        user: owner,
+        originalDoc: { ...booking(true), amount: 84 },
+      }),
+    ).rejects.toMatchObject({
+      status: 403,
+      message: expect.stringMatching(/bill has been entered/),
+    })
+  })
+
+  it('passes for an owner when no amount is stored', async () => {
+    await expect(
+      run({ data: { status: 'no-show' }, user: owner, originalDoc: booking(true) }),
     ).resolves.toBeTruthy()
   })
 
-  it('never asks staff', async () => {
+  it('passes for staff even with an amount stored', async () => {
     await expect(
-      run({ data: { status: 'completed' }, user: staff, originalDoc: booking(true) }),
+      run({
+        data: { status: 'no-show' },
+        user: staff,
+        originalDoc: { ...booking(true), amount: 84 },
+      }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+describe('clearing a bill', () => {
+  it.each([null, ''])('is refused for an owner when the amount is sent as %j', async (amount) => {
+    await expect(
+      run({
+        data: { amount },
+        user: owner,
+        originalDoc: { ...booking(true), amount: 84 },
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('passes for an owner when there is no stored bill, and for staff', async () => {
+    await expect(
+      run({ data: { amount: null }, user: owner, originalDoc: booking(true) }),
+    ).resolves.toBeTruthy()
+    await expect(
+      run({ data: { amount: null }, user: staff, originalDoc: { ...booking(true), amount: 84 } }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+describe('cancelling after a bill', () => {
+  it('is refused for an owner when an amount is stored', async () => {
+    await expect(
+      run({
+        data: { status: 'cancelled' },
+        user: owner,
+        originalDoc: { ...booking(true), amount: 84 },
+      }),
+    ).rejects.toMatchObject({
+      status: 403,
+      message: expect.stringMatching(/bill has been entered/),
+    })
+  })
+
+  it('passes for staff with a bill stored', async () => {
+    await expect(
+      run({
+        data: { status: 'cancelled' },
+        user: staff,
+        originalDoc: { ...booking(true), amount: 84 },
+      }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+describe('an owner changing the amount of a completed booking over REST', () => {
+  it('is refused from the request body even though field access refilled the stored value', async () => {
+    await expect(
+      run({
+        data: { amount: 84 },
+        asked: { amount: 10 },
+        user: owner,
+        originalDoc: { ...booking(true), status: 'completed', amount: 84 },
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('passes when the body repeats the stored amount', async () => {
+    await expect(
+      run({
+        data: { amount: 84 },
+        asked: { amount: 84, notes: 'x' },
+        user: owner,
+        originalDoc: { ...booking(true), status: 'completed', amount: 84 },
+      }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+describe('the bill an owner enters', () => {
+  const enter = (amount: unknown, original: Record<string, unknown>) =>
+    run({ data: { amount }, user: owner, originalDoc: original })
+
+  it('passes after the end', async () => {
+    await expect(enter(84, booking(true))).resolves.toBeTruthy()
+  })
+
+  it('is refused before the end, with the existing wording', async () => {
+    await expect(enter(84, booking(false))).rejects.toMatchObject({
+      status: 400,
+      message: expect.stringMatching(/has not happened yet/),
+    })
+  })
+
+  it.each([0, -1, 1_000_001, Number.NaN, 'abc'])('refuses an amount of %s', async (amount) => {
+    await expect(enter(amount, booking(true))).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('accepts exactly 1,000,000', async () => {
+    await expect(enter(1_000_000, booking(true))).resolves.toBeTruthy()
+  })
+
+  it('lets the owner correct an amount while the booking is confirmed', async () => {
+    await expect(enter(90, { ...booking(true), amount: 84 })).resolves.toBeTruthy()
+  })
+
+  it('is refused 403 once the booking is completed', async () => {
+    await expect(
+      enter(90, { ...booking(true), status: 'completed', amount: 84 }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('is refused on a booking that is not confirmed', async () => {
+    await expect(enter(90, { ...booking(true), status: 'pending' })).rejects.toMatchObject({
+      status: 400,
+    })
+  })
+
+  it.each(['no-show', 'cancelled'])('is refused alongside a move to %s', async (status) => {
+    await expect(
+      run({ data: { status, amount: 84 }, user: owner, originalDoc: booking(true) }),
+    ).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('cannot be smuggled in with a completion in the same request', async () => {
+    await expect(
+      run({
+        data: { status: 'completed', amount: 84 },
+        user: owner,
+        originalDoc: booking(true),
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('does not object to a body that repeats the stored amount on a completed booking', async () => {
+    await expect(
+      run({
+        data: { amount: 84, notes: 'x' },
+        user: owner,
+        originalDoc: { ...booking(true), status: 'completed', amount: 84 },
+      }),
+    ).resolves.toBeTruthy()
+  })
+
+  it('lets staff change the amount of a completed booking', async () => {
+    await expect(
+      run({
+        data: { amount: 90 },
+        user: staff,
+        originalDoc: { ...booking(true), status: 'completed', amount: 84 },
+      }),
+    ).resolves.toBeTruthy()
+  })
+})
+
+/**
+ * The scan and the auto-complete job write with access overridden and no user.
+ * The two context flags are the only way such a write may complete a booking.
+ */
+describe('completing with no user', () => {
+  const billed = { ...booking(true), amount: 84 }
+
+  it('is refused with no flag and no user', async () => {
+    await expect(
+      run({ data: { status: 'completed' }, user: undefined, originalDoc: billed }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it.each(['visitConfirmed', 'autoCompleted'])('passes with %s and a bill', async (flag) => {
+    await expect(
+      run({
+        data: { status: 'completed' },
+        user: undefined,
+        originalDoc: billed,
+        context: { [flag]: true },
+      }),
+    ).resolves.toBeTruthy()
+  })
+
+  it.each(['visitConfirmed', 'autoCompleted'])(
+    'passes with %s and no bill (the services check the bill, as the 7-day rule does not)',
+    async (flag) => {
+      await expect(
+        run({
+          data: { status: 'completed' },
+          user: undefined,
+          originalDoc: booking(true),
+          context: { [flag]: true },
+        }),
+      ).resolves.toBeTruthy()
+    },
+  )
+
+  it('is refused with a flag set to anything but true', async () => {
+    await expect(
+      run({
+        data: { status: 'completed' },
+        user: undefined,
+        originalDoc: billed,
+        context: { visitConfirmed: 'yes' },
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('does not let a flag complete a booking that is not confirmed', async () => {
+    await expect(
+      run({
+        data: { status: 'completed' },
+        user: undefined,
+        originalDoc: { ...billed, status: 'pending' },
+        context: { autoCompleted: true },
+      }),
+    ).rejects.toThrow(/cannot go from pending/)
+  })
+
+  it('still lets other no-user system writes through', async () => {
+    await expect(
+      run({ data: { notes: 'seed' }, user: undefined, originalDoc: billed }),
     ).resolves.toBeTruthy()
   })
 })

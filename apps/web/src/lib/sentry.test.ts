@@ -69,7 +69,7 @@ describe('scrubTransaction', () => {
       ],
     })
     expect(event.transaction).toBe('/booking/receipt')
-    expect(event.request?.url).toBe('https://vardenia.com/visit/1.tok')
+    expect(event.request?.url).toBe('https://vardenia.com/visit/[token]')
     expect(event.request?.query_string).toBeUndefined()
     expect(event.request?.headers).toBeUndefined()
     expect(event.contexts?.trace?.data).toEqual({ 'url.full': 'https://vardenia.com/a' })
@@ -80,6 +80,29 @@ describe('scrubTransaction', () => {
     })
     expect(event.spans?.[1]?.description).toBe('select 1')
     expect(JSON.stringify(event)).not.toContain('secret')
+  })
+})
+
+describe('path tokens', () => {
+  it.each(['visit', 'report', 'confirm'])('hides the token in /%s/<token>', (page) => {
+    const event = scrubTransaction({
+      transaction: `/fr/${page}/12.3450.1700000000000.abcDEF_-xyz?x=1`,
+      request: { url: `https://vardenia.com/${page}/12.3450.1700000000000.abcDEF_-xyz` },
+      spans: [{ description: `GET https://vardenia.com/${page}/12.99.1.sig?x=1` }],
+    })
+    expect(event.transaction).toBe(`/fr/${page}/[token]`)
+    expect(event.request?.url).toBe(`https://vardenia.com/${page}/[token]`)
+    expect(event.spans?.[0]?.description).toBe(`GET https://vardenia.com/${page}/[token]`)
+  })
+
+  it('leaves other paths alone, and scrubs breadcrumb urls too', () => {
+    const event = scrubEvent({
+      breadcrumbs: [{ data: { url: '/confirm/1.2.3.sig', to: '/directory/em-sherif' } }],
+    })
+    expect(event.breadcrumbs?.[0]?.data).toEqual({
+      url: '/confirm/[token]',
+      to: '/directory/em-sherif',
+    })
   })
 })
 

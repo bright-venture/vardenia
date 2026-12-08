@@ -100,42 +100,75 @@ describe('which amount the commission is taken of', () => {
     expect(billableAmount({})).toBeNull()
   })
 
-  it('takes the receipt over both, when the guest sent one', () => {
-    expect(billableAmount({ amount: 60, guestAmount: 90, receiptAmount: 84.5 })).toEqual({
-      amount: 84.5,
-      from: 'receipt',
+  it('never takes a receipt, whatever is on the row', () => {
+    // The database row may still carry receiptAmount; the type no longer admits it.
+    const row = (fields: object) => fields as never
+    expect(billableAmount(row({ amount: 60, guestAmount: 90, receiptAmount: 84.5 }))).toEqual({
+      amount: 60,
+      from: 'venue',
     })
-    expect(billableAmount({ amount: null, receiptAmount: 84.5 })).toMatchObject({ from: 'receipt' })
-  })
-
-  it("takes the guest's side where the team sided with the guest: the receipt, else their figure", () => {
-    expect(billableAmount({ amount: 40, guestAmount: 120, verdict: 'guest' })).toEqual({
-      amount: 120,
+    expect(billableAmount(row({ amount: null, receiptAmount: 84.5 }))).toBeNull()
+    expect(billableAmount(row({ amount: null, guestAmount: 90, receiptAmount: 84.5 }))).toEqual({
+      amount: 90,
       from: 'guest',
     })
+  })
+
+  it('bills the amount on the booking under either decision, the team may have edited it', () => {
+    for (const verdict of ['guest', 'venue'] as const) {
+      expect(billableAmount({ amount: 40, guestAmount: 120, verdict })).toEqual({
+        amount: 40,
+        from: 'venue',
+      })
+    }
+  })
+
+  it('bills a line on the venue figure even when a receipt is on the row', () => {
     expect(
-      billableAmount({ amount: 40, guestAmount: 120, receiptAmount: 110, verdict: 'guest' }),
-    ).toEqual({ amount: 110, from: 'receipt' })
-  })
-
-  it("takes the venue's figure, even over a receipt, where the team sided with the venue", () => {
-    expect(billableAmount({ amount: 40, guestAmount: 120, verdict: 'venue' })).toEqual({
-      amount: 40,
-      from: 'venue',
-    })
-    expect(billableAmount({ amount: 40, receiptAmount: 400, verdict: 'venue' })).toEqual({
-      amount: 40,
-      from: 'venue',
-    })
-  })
-
-  it('says on the line that it was billed on the receipt', () => {
-    expect(commissionFor({ rate: 10 }, booking({ amount: 60, receiptAmount: 84.5 }), NOW)).toEqual({
-      base: 84.5,
-      baseFrom: 'receipt',
+      commissionFor({ rate: 10 }, booking({ amount: 60, receiptAmount: 84.5 } as never), NOW),
+    ).toEqual({
+      base: 60,
+      baseFrom: 'venue',
       rate: 10,
-      amount: 8.45,
+      amount: 6,
     })
+  })
+})
+
+describe('a visit the guest reported', () => {
+  const reported = { problemReportedAt: new Date('2026-10-10T20:00:00Z') }
+
+  it('is not billed until the team decides', () => {
+    expect(commissionFor({ rate: 10 }, booking({ amount: 100, ...reported }), NOW)).toBeNull()
+  })
+
+  it("is billed on the venue's amount once the team says the venue is right", () => {
+    expect(
+      commissionFor({ rate: 10 }, booking({ amount: 100, verdict: 'venue', ...reported }), NOW),
+    ).toMatchObject({ base: 100, amount: 10 })
+  })
+
+  it('is billed on the amount the team set once it says the guest is right, even with no scan', () => {
+    // Completed by the 24 hour rule: no guest answer was ever written.
+    expect(
+      commissionFor(
+        { rate: 10 },
+        booking({ amount: 70, verdict: 'guest', guestAnswer: null, ...reported }),
+        NOW,
+      ),
+    ).toMatchObject({ base: 70, amount: 7 })
+  })
+
+  it('still is not billed when the team sided with a guest who said they did not come', () => {
+    expect(countsAsCompleted(booking({ verdict: 'guest', guestAnswer: 'did-not-come' }), NOW)).toBe(
+      false,
+    )
+  })
+
+  it("bills an auto-completed booking at the owner's amount", () => {
+    expect(
+      commissionFor({ rate: 10 }, booking({ amount: 80, guestAnswer: null }), NOW),
+    ).toMatchObject({ base: 80, baseFrom: 'venue', amount: 8 })
   })
 })
 

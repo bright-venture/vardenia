@@ -28,20 +28,20 @@ import { stampAmountEnteredAt } from '../hooks/stampAmountEnteredAt'
 import { stampReceiptAmount } from '../hooks/stampReceiptAmount'
 
 /**
- * What the guest spent: the venue gives it once, staff may correct it.
+ * What the guest spent: the venue enters it and may correct it until the visit
+ * is confirmed; staff may always correct it.
  *
- * Once, like the guest's own answer, because it is what the commission is
- * taken of: a venue that could lower it after the guest has said otherwise
- * would settle every dispute in its own favour. A venue that typed it wrong
- * asks the team.
+ * Until `completed` (the guest's scan, or the 24 hour auto-complete) because
+ * the commission is taken of it: once the booking is completed the amount is
+ * locked, and a venue that typed it wrong asks the team. Every change re-stamps
+ * `amountEnteredAt` (hooks/stampAmountEnteredAt).
  */
-const venueOnceOrStaff: FieldAccess = ({ req, doc }) => {
+const ownerUntilConfirmed: FieldAccess = ({ req, doc }) => {
   if (isStaffUser(req.user)) return true
   if ((req.user as { collection?: string } | null)?.collection !== BUSINESS_USER_COLLECTION) {
     return false
   }
-  const stored = (doc as { amount?: unknown } | undefined)?.amount
-  return stored === null || stored === undefined
+  return (doc as { status?: unknown } | undefined)?.status !== 'completed'
 }
 
 const idOf = (value: unknown): string | null => {
@@ -650,6 +650,50 @@ export const Bookings: CollectionConfig = {
      * neither the guest editing their booking nor the venue can set it here.
      * Staff may correct one, which is why update is staff and not nobody.
      */
+    /**
+     * Visit confirmation (8 December 2026). Written by server code only
+     * (access overridden there): the guest's scan, the 24 hour auto-complete
+     * and the guest's "Report a problem". Nothing here is edited by hand.
+     */
+    {
+      type: 'collapsible',
+      label: 'Visit confirmation',
+      admin: { position: 'sidebar', initCollapsed: true },
+      fields: [
+        {
+          name: 'visitConfirmedAt',
+          label: 'Visit confirmed on',
+          type: 'date',
+          access: { create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+          },
+        },
+        {
+          name: 'visitConfirmedBy',
+          label: 'Confirmed by',
+          type: 'select',
+          options: [
+            { label: 'The guest scanned the code', value: 'scan' },
+            { label: 'Completed automatically after 24 hours', value: 'auto' },
+          ],
+          access: { create: () => false, update: () => false },
+          admin: { readOnly: true },
+        },
+        {
+          name: 'problemReportedAt',
+          label: 'Problem reported on',
+          type: 'date',
+          access: { read: isStaffOrOwnerFieldLevel, create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            description: 'The guest reported a problem with this visit. Billing waits for staff.',
+            date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+          },
+        },
+      ],
+    },
     {
       type: 'collapsible',
       label: 'Did the guest come?',
@@ -723,7 +767,7 @@ export const Bookings: CollectionConfig = {
           access: { create: () => false, update: isStaffFieldLevel },
           admin: {
             description:
-              'Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount the guest gave, and gives the guest the stamp.',
+              'Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount on the booking; the stamp follows the guest\'s answer if they gave one.',
           },
         },
       ],
@@ -750,7 +794,7 @@ export const Bookings: CollectionConfig = {
           access: {
             read: isStaffOrOwnerFieldLevel,
             create: isStaffFieldLevel,
-            update: venueOnceOrStaff,
+            update: ownerUntilConfirmed,
           },
           admin: {
             step: 0.01,

@@ -526,8 +526,8 @@ describe('outcomeFor', () => {
    * "You did not turn up" is an accusation made from a button pressed at the end
    * of a shift, so a no-show is never written about.
    */
-  it('says nothing about confirmed -> no-show', () => {
-    expect(outcomeFor('confirmed', 'no-show')).toBeNull()
+  it('tells the guest about confirmed -> no-show (visit-confirmation, 8 Dec 2026)', () => {
+    expect(outcomeFor('confirmed', 'no-show')).toBe('no-show')
   })
 
   /**

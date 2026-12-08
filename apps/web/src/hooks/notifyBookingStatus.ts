@@ -16,6 +16,7 @@ import {
   venueOwnerEmails,
 } from '../lib/booking-email'
 import { reportError } from '../lib/report'
+import { sendVisitEmail } from '../lib/visit-email'
 import { isRestaurantBooking } from '../lib/booking-kind'
 
 /**
@@ -72,8 +73,8 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
   req,
 }) => {
   /**
-   * Only an update can be an answer. A booking created as `confirmed` - which
-   * happens whenever `autoConfirm` is on - already had its confirmation sent by
+   * Only an update can be an answer. A booking created as `confirmed` (by
+   * staff, say) already had its confirmation sent by
    * the request route, and sending again from here would mean two identical
    * emails for one booking.
    */
@@ -93,14 +94,31 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
   if (!outcome) return doc
 
   /**
+   * A no-show always tells the guest, whoever sets it (owner or staff), with a
+   * one-tap "I did come". The venue is not emailed: it made the call. Never
+   * throws (sendVisitEmail reports its own failures).
+   */
+  if (outcome === 'no-show') {
+    await sendVisitEmail(req.payload, Number(current.id), 'no-show')
+    return doc
+  }
+
+  /**
    * The review invitation says the business marked the visit done. An automatic
    * completion (lib/statements) marked nothing, and a guest who answered that
    * they did not come must not be invited to review. Both stay reviewable or
    * not by the review rule itself; this is only about what we write.
+   *
+   * Visit confirmation (8 Dec 2026): a scan (`visitConfirmed`) and the 24 h job
+   * (`autoCompleted`) send their own email ("recorded" / "auto", lib/visit-email)
+   * from the service, so this hook must not send a second one. Staff completing
+   * by hand keep the invitation.
    */
   if (
     outcome === 'completed' &&
-    (context?.autoCompleted === true || current.guestAnswer === 'did-not-come')
+    (context?.autoCompleted === true ||
+      context?.visitConfirmed === true ||
+      current.guestAnswer === 'did-not-come')
   ) {
     return doc
   }

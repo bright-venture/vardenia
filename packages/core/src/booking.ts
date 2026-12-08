@@ -185,13 +185,16 @@ export type BookingActor = 'staff' | 'owner' | 'customer'
  * doing it - which is exactly what `autoConfirm: false` exists to prevent. A
  * wedding venue wants to speak to you first, and that setting was the promise.
  *
+ * An owner cannot complete: a visit is completed by the guest's scan, by the
+ * automatic job 24 hours after the bill, or by staff (visit confirmation).
+ *
  * A customer may only ever cancel. Marking a booking complete or a no-show is a
  * statement about what happened in the building, and only the people in the
  * building can make it.
  */
 const ACTOR_TARGETS: Record<BookingActor, readonly BookingStatus[]> = {
   staff: BOOKING_STATUSES,
-  owner: ['confirmed', 'cancelled', 'completed', 'no-show'],
+  owner: ['confirmed', 'cancelled', 'no-show'],
   customer: ['cancelled'],
 }
 

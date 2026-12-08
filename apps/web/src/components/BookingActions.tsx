@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { availableActions, type BookingStatus } from '@vardenia/core/booking'
+import { CONFIRM_WITHIN_HOURS, type VisitStage } from '@vardenia/core/visit-confirmation'
+import type { Locale } from '@vardenia/i18n'
+import { formatBeirut } from '../lib/beirut'
 import { useRouter } from '../i18n/routing'
 import { readSpent } from '../lib/spent'
 import { NOTICE_ERROR, SECONDARY_BUTTON, PRIMARY_BUTTON } from './formStyles'
@@ -25,7 +28,6 @@ import { NOTICE_ERROR, SECONDARY_BUTTON, PRIMARY_BUTTON } from './formStyles'
 const LABEL_KEY: Partial<Record<BookingStatus, string>> = {
   confirmed: 'accept',
   cancelled: 'decline',
-  completed: 'markCompleted',
   'no-show': 'markNoShow',
 }
 
@@ -57,16 +59,36 @@ export function BookingActions({
   ended,
   /**
    * What the guest spent, as this venue entered it, or null. The commission is
-   * taken of it (core/booking-fees), so "Mark as done" asks for it, and a visit
-   * closed without one - by the team, after the seven days - offers to add it.
+   * taken of it (core/booking-fees).
    */
   amount = null,
   restaurant = false,
+  /**
+   * Where the visit stands (core `visitStage`, worked out on the server so the
+   * card and the rules read the same function). Absent means `closed`: nothing
+   * to do with a bill.
+   */
+  stage,
+  /**
+   * The QR code as an image data URL, built on the server from the signed token
+   * so the token is never assembled in the browser. Only sent when awaiting a scan.
+   */
+  qr = null,
+  /** ISO instant the amount was entered; the 24 h auto-complete counts from it. */
+  amountEnteredAt = null,
+  /** ISO instant the visit was confirmed, and how. Null on older completed bookings. */
+  visitConfirmedAt = null,
+  visitConfirmedBy = null,
 }: {
   id: number | string
   status: BookingStatus
   ended: boolean
   amount?: number | null
+  stage: VisitStage
+  qr?: string | null
+  amountEnteredAt?: string | null
+  visitConfirmedAt?: string | null
+  visitConfirmedBy?: 'scan' | 'auto' | null
   /**
    * A restaurant's decline also asks what it can offer today (Task 5). Any
    * other listing keeps the single reason field. Decided on the server
@@ -79,9 +101,9 @@ export function BookingActions({
   const locale = useLocale()
   const router = useRouter()
 
-  /** Asking what the guest spent: to mark the visit done, or for one already done. */
-  const [askingSpent, setAskingSpent] = useState<'complete' | 'add' | null>(null)
-  const [spent, setSpent] = useState('')
+  /** Entering (or changing) the bill. */
+  const [askingBill, setAskingBill] = useState(false)
+  const [bill, setBill] = useState('')
 
   const [busy, setBusy] = useState<BookingStatus | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -105,19 +127,53 @@ export function BookingActions({
    */
   const [confirmingNoShow, setConfirmingNoShow] = useState(false)
 
-  const actions = availableActions('owner', status, ended)
-  const missingAmount = status === 'completed' && (amount === null || amount === undefined)
+  // The owner never completes a booking any more: the guest's scan (or the 24 h
+  // rule) does. `completed` is filtered out as well as absent from the core rule,
+  // so a button for it cannot come back by accident.
+  const actions = availableActions('owner', status, ended).filter(
+    (to) =>
+      to !== 'completed' &&
+      // A bill means the guest came: no "Did not arrive" once one is entered
+      // (guardBookingWrite refuses it too, or the commission could be dodged).
+      !(to === 'no-show' && stage === 'awaiting-scan') &&
+      // Nor "Cancel": the guest is being asked to scan, and the guard refuses it.
+      !(to === 'cancelled' && stage === 'awaiting-scan'),
+  )
   const dollars = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
+  const clock = (iso: string | null | undefined) =>
+    iso ? formatBeirut(new Date(iso), locale as Locale) : null
 
-  if (status === 'completed' && !missingAmount && askingSpent === null) {
+  /*
+    A completed booking is read-only for the venue. The old "add the amount to a
+    completed booking that has none" path is gone on purpose: the server now
+    refuses an owner's amount once a booking is completed (guardBookingWrite), so
+    offering it would be a button that produces a 403. Staff fix a missing amount
+    in the admin.
+  */
+  if (status === 'completed') {
+    if (amount === null || amount === undefined) return null
+    if (!visitConfirmedBy) {
+      // Completed before visit confirmation existed: the amount only, as before.
+      return (
+        <p className="text-ink-500 mt-3 text-xs">{t('spentShown', { amount: dollars(amount) })}</p>
+      )
+    }
+    const when = clock(visitConfirmedAt)
     return (
-      <p className="text-ink-500 mt-3 text-xs">
-        {t('spentShown', { amount: dollars(amount as number) })}
-      </p>
+      <div className="mt-3 text-xs">
+        <p className="text-ink-900 font-medium">
+          {visitConfirmedBy === 'scan' ? t('billConfirmedByScan') : t('billCompletedWithoutScan')}
+        </p>
+        <p className="text-ink-500 mt-0.5">
+          {dollars(amount)}
+          {when ? ` · ${when}` : ''}
+        </p>
+      </div>
     )
   }
-  if (actions.length === 0 && !missingAmount) return null
+  const showBillEntry = askingBill || (stage === 'before-bill' && ended)
+  if (actions.length === 0 && stage !== 'awaiting-scan' && !showBillEntry) return null
 
   /**
    * The button that looks like the answer. Accept, usually; but a request whose
@@ -129,7 +185,7 @@ export function BookingActions({
   async function change(
     to: BookingStatus,
     withReason = '',
-    spentAmount: number | null = null,
+    billAmount: number | null = null,
     withAvailability = '',
   ) {
     setProblem(null)
@@ -150,7 +206,7 @@ export function BookingActions({
           ...(to === status ? {} : { status: to }),
           ...(withReason ? { declineReason: withReason } : {}),
           ...(withAvailability ? { availabilityToday: withAvailability } : {}),
-          ...(spentAmount !== null ? { amount: spentAmount } : {}),
+          ...(billAmount !== null ? { amount: billAmount } : {}),
         }),
       })
 
@@ -158,8 +214,8 @@ export function BookingActions({
         setAsking(null)
         setReason('')
         setAvailability('')
-        setAskingSpent(null)
-        setSpent('')
+        setAskingBill(false)
+        setBill('')
         // The list is server-rendered, so the new status only appears once the
         // server component runs again.
         router.refresh()
@@ -185,40 +241,39 @@ export function BookingActions({
         </p>
       ) : null}
 
-      {askingSpent ? (
+      {askingBill ? (
         /*
-          The amount rides in the same PATCH as "completed", so the server's
-          rule that a venue marking a visit done says what was spent
-          (guardBookingWrite) is met in one save. Once given it is final for
-          the venue, and the hint says so.
+          Only the amount is sent, in its own PATCH: the guard accepts it on a
+          confirmed booking whose end has passed and re-stamps `amountEnteredAt`,
+          which is what retires an earlier QR. The status never changes here.
         */
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            const value = readSpent(spent)
+            const value = readSpent(bill)
             if (value === null) {
-              setProblem(t('spentRequired'))
+              setProblem(t('billRequired'))
               return
             }
-            void change(askingSpent === 'complete' ? 'completed' : status, '', value)
+            void change(status, '', value)
           }}
           className="border-ink-100 mt-1 border-s-2 ps-3"
         >
-          <label className="text-ink-700 block text-xs" htmlFor={`spent-${id}`}>
-            {t('spentLabel')}
+          <label className="text-ink-700 block text-xs" htmlFor={`bill-${id}`}>
+            {t('billAmountLabel')}
           </label>
-          <p className="text-ink-500 mt-0.5 text-[11px]">{t('spentHint')}</p>
+          <p className="text-ink-500 mt-0.5 text-[11px]">{t('billHint')}</p>
           <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center overflow-hidden rounded-md border transition-colors">
             <span className="text-ink-500 ps-3 text-sm" aria-hidden>
               $
             </span>
             <input
-              id={`spent-${id}`}
+              id={`bill-${id}`}
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              value={spent}
-              onChange={(event) => setSpent(event.target.value)}
+              value={bill}
+              onChange={(event) => setBill(event.target.value)}
               autoFocus
               className="text-ink-900 w-full bg-transparent px-2 py-2 text-sm outline-none"
             />
@@ -229,18 +284,14 @@ export function BookingActions({
               disabled={busy !== null}
               className={`${PRIMARY_BUTTON} px-4 py-2 text-xs`}
             >
-              {busy !== null
-                ? t('working')
-                : askingSpent === 'complete'
-                  ? t('markCompleted')
-                  : t('spentSave')}
+              {busy !== null ? t('working') : t('billSave')}
             </button>
             <button
               type="button"
               disabled={busy !== null}
               onClick={() => {
-                setAskingSpent(null)
-                setSpent('')
+                setAskingBill(false)
+                setBill('')
                 setProblem(null)
               }}
               className={`${SECONDARY_BUTTON} px-4 py-2 text-xs`}
@@ -249,17 +300,6 @@ export function BookingActions({
             </button>
           </div>
         </form>
-      ) : missingAmount ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-ink-700 text-xs">{t('spentMissing')}</p>
-          <button
-            type="button"
-            onClick={() => setAskingSpent('add')}
-            className={`${SECONDARY_BUTTON} px-4 py-2 text-xs`}
-          >
-            {t('addSpent')}
-          </button>
-        </div>
       ) : confirmingNoShow ? (
         <div className="border-state-danger mt-1 border-s-2 ps-3" role="group">
           <p className="text-ink-700 text-sm">{t('noShowConfirm')}</p>
@@ -356,6 +396,56 @@ export function BookingActions({
         </form>
       ) : (
         <div className="flex flex-wrap gap-2">
+          {stage === 'awaiting-scan' && amount !== null ? (
+            <div className="border-ink-100 w-full rounded-md border p-4">
+              {/* The image is made on the server from the signed token. Large,
+                  white and unstyled around the code: a phone has to read it. */}
+              {qr ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={qr}
+                  alt={t('billQrAlt')}
+                  width={256}
+                  height={256}
+                  className="mx-auto h-auto w-full max-w-[16rem] bg-white"
+                />
+              ) : null}
+              <p className="text-ink-900 mt-3 text-center text-lg font-medium">{dollars(amount)}</p>
+              <p className="text-ink-700 mt-1 text-center text-xs">{t('billAwaitingScan')}</p>
+              {amountEnteredAt ? (
+                <p className="text-ink-500 mt-0.5 text-center text-xs">
+                  {t('billCompletesAt', {
+                    time: formatBeirut(
+                      new Date(
+                        new Date(amountEnteredAt).getTime() + CONFIRM_WITHIN_HOURS * 3_600_000,
+                      ),
+                      locale as Locale,
+                    ),
+                  })}
+                </p>
+              ) : null}
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => setAskingBill(true)}
+                  className={`${SECONDARY_BUTTON} px-4 py-2 text-xs`}
+                >
+                  {t('billChange')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {stage === 'before-bill' && ended ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => setAskingBill(true)}
+              className={`${PRIMARY_BUTTON} px-4 py-2 text-xs`}
+            >
+              {t('enterBill')}
+            </button>
+          ) : null}
           {actions.map((to) => (
             <button
               key={to}
@@ -368,9 +458,7 @@ export function BookingActions({
                   ? setAsking(to)
                   : to === 'no-show'
                     ? setConfirmingNoShow(true)
-                    : to === 'completed'
-                      ? setAskingSpent('complete')
-                      : change(to)
+                    : change(to)
               }
               // Accepting is the common action on a pending booking, so it gets
               // the weight. Everything else is deliberately quieter - declining

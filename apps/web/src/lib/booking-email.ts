@@ -1284,8 +1284,14 @@ const COMPLETED_COPY: Record<
  * planned around. Sending the same sentence for both would tell one of them
  * something untrue.
  */
-export function outcomeFor(from: BookingStatus, to: BookingStatus): BookingOutcomeKind | null {
+export function outcomeFor(
+  from: BookingStatus,
+  to: BookingStatus,
+): BookingOutcomeKind | 'no-show' | null {
   if (from === to) return null
+  // The venue marked the guest absent: the guest is always told (lib/visit-email),
+  // with a one-tap "I did come". Not a BookingOutcomeKind: it has its own email.
+  if (to === 'no-show') return from === 'confirmed' ? 'no-show' : null
   if (to === 'confirmed') return 'confirmed'
   if (to === 'completed') return from === 'confirmed' ? 'completed' : null
   if (to === 'cancelled') return from === 'pending' ? 'declined' : 'cancelled'

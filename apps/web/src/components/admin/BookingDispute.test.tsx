@@ -127,6 +127,15 @@ describe('BookingDispute', () => {
     expect(form.set).toHaveBeenLastCalledWith('attendanceVerdict', 'venue')
   })
 
+  it('does not promise the stamp for a visit the guest never answered, and says how to side with "never came"', async () => {
+    booking({ visitConfirmedBy: 'auto' } as never, 'guest')
+    const text = await render()
+    expect(text).toContain("the stamp follows the guest's answer if they gave one")
+    expect(text).toContain('completed automatically has no answer')
+    expect(text).toContain("change the booking's status")
+    expect(text).not.toContain('they get the stamp')
+  })
+
   it('shows a saved decision, and lets it be reopened', async () => {
     booking({}, 'venue')
     const text = await render()
@@ -137,16 +146,16 @@ describe('BookingDispute', () => {
     expect(form.set).toHaveBeenLastCalledWith('attendanceVerdict', null)
   })
 
-  it('bills the receipt first, and says so', async () => {
-    booking({ amount: 84.5, receipt: 9, receiptAmount: 84.5 })
-    expect(await render()).toContain("Billed on $84.50, the receipt's total.")
+  it("bills the venue's entry even when a receipt total is on the booking", async () => {
+    booking({ amount: 70, receipt: 9, receiptAmount: 84.5 })
+    expect(await render()).toContain("Billed on $70.00, the venue's entry.")
   })
 
   it('flags a venue amount far from the receipt even when the guest guessed close to it', async () => {
     booking({ amount: 60, guestAmount: 70, receipt: 9, receiptAmount: 84.5 })
     const text = await render()
     expect(text).toContain('Waiting for a decision')
-    expect(text).toContain("Billed on $84.50, the receipt's total.")
+    expect(text).toContain("Billed on $60.00, the venue's entry.")
   })
 
   it("shows the venue's figure as what will be billed once the venue is found right", async () => {
@@ -155,6 +164,15 @@ describe('BookingDispute', () => {
     form.fields.attendanceVerdict = { value: 'venue', initialValue: null }
     const text = await render()
     expect(text).toContain("Billed on $60.00, the venue's entry once you save.")
+  })
+
+  it('says a reported problem, and that the amount can be corrected before deciding', async () => {
+    booking({ problemReportedAt: '2026-11-02T21:00:00.000Z' })
+    const text = await render()
+    expect(text).toContain('The guest reported a problem')
+    expect(text).toContain('Waiting for a decision')
+    expect(text).toContain("correct the booking's amount before deciding")
+    expect(text).toContain("The venue is right” bills the venue's amount")
   })
 
   it('says when a receipt gives no dollar total to bill on', async () => {

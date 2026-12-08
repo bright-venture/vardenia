@@ -1646,6 +1646,12 @@ export interface Booking {
    */
   internalNotes?: string | null;
   requestId?: string | null;
+  visitConfirmedAt?: string | null;
+  visitConfirmedBy?: ('scan' | 'auto') | null;
+  /**
+   * The guest reported a problem with this visit. Billing waits for staff.
+   */
+  problemReportedAt?: string | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
    */
@@ -1657,7 +1663,7 @@ export interface Booking {
    */
   attendanceDisputed?: boolean | null;
   /**
-   * Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount the guest gave, and gives the guest the stamp.
+   * Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount on the booking; the stamp follows the guest's answer if they gave one.
    */
   attendanceVerdict?: ('guest' | 'venue') | null;
   /**
@@ -2588,6 +2594,9 @@ export interface BookingsSelect<T extends boolean = true> {
   availabilityToday?: T;
   internalNotes?: T;
   requestId?: T;
+  visitConfirmedAt?: T;
+  visitConfirmedBy?: T;
+  problemReportedAt?: T;
   guestAnswer?: T;
   guestAnsweredAt?: T;
   attendanceAskedAt?: T;

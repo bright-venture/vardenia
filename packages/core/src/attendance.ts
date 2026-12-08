@@ -25,31 +25,21 @@ export type AttendanceVerdict = (typeof ATTENDANCE_VERDICTS)[number]
  */
 export const ATTENDANCE_START = new Date('2026-10-27T00:00:00Z')
 
-/** How long after the visit ends the question is sent: long enough to be home. */
-export const ASK_AFTER_HOURS = 2
-
-/** Older visits are never asked about; the answer would be a guess. */
-export const ASK_WITHIN_DAYS = 7
-
 /** How long the guest has to answer, by email or from their passport. */
 export const ANSWER_WITHIN_DAYS = 30
 
-const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
 
-/** Statuses a visit can have once it has happened, or failed to. */
-const ASKABLE: readonly BookingStatus[] = ['confirmed', 'completed', 'no-show']
+/**
+ * Only an owner's no-show is put to the guest ("I did come"). Confirmed and
+ * completed visits are settled by the QR scan, so there is no "Did you go?"
+ * form for them any more.
+ */
+const ASKABLE: readonly BookingStatus[] = ['no-show']
 
 export interface AttendanceFacts {
   status: BookingStatus
   end: Date
-  /**
-   * The restaurant duration tag the booking was made with (Task 8). `'open'`
-   * means the end is the closing time of the session, so the guest is asked at
-   * closing. Anything else, and bookings made before the tag existed, wait
-   * `ASK_AFTER_HOURS` as always.
-   */
-  durationMode?: 'open' | '2h' | null
   guestAnswer?: GuestAnswer | null
   verdict?: AttendanceVerdict | null
   /** What the venue says the guest spent, in US dollars. */
@@ -58,6 +48,8 @@ export interface AttendanceFacts {
   guestAmount?: number | null
   /** The total on the guest's receipt, in US dollars, when they sent one. */
   receiptAmount?: number | null
+  /** When the guest reported a problem after approving the visit, if they did. */
+  problemReportedAt?: Date | null
 }
 
 /**
@@ -107,12 +99,16 @@ export function venueAmountDisputed(
  * (or cancelled) so it is not billed. `guest-says-absent` is the opposite, a
  * visit billed that the guest says never happened. `amount-differs` is the same
  * question about money: both agree the guest came, but not on what they spent,
- * which is what the commission is taken of.
+ * which is what the commission is taken of. `guest-reported` is the guest
+ * flagging a problem within the window after approving the visit; billing waits
+ * for the team.
  */
-export type AttendanceMismatch = 'guest-says-came' | 'guest-says-absent' | 'amount-differs'
+export type AttendanceMismatch =
+  'guest-says-came' | 'guest-says-absent' | 'amount-differs' | 'guest-reported'
 
 export function attendanceMismatch(facts: AttendanceFacts): AttendanceMismatch | null {
   if (facts.verdict) return null
+  if (facts.problemReportedAt) return 'guest-reported'
   if (
     facts.guestAnswer === 'came' &&
     (facts.status === 'no-show' || facts.status === 'cancelled')
@@ -135,21 +131,6 @@ export function attendanceMismatch(facts: AttendanceFacts): AttendanceMismatch |
 const ended = (end: Date, now: Date) =>
   Number.isFinite(end.getTime()) && end.getTime() <= now.getTime()
 
-/** Whether the guest should be sent the question now. */
-export function shouldAskGuest(
-  facts: AttendanceFacts & { askedAt?: Date | null },
-  now: Date,
-): boolean {
-  if (facts.askedAt || facts.guestAnswer) return false
-  if (!ASKABLE.includes(facts.status)) return false
-  const end = facts.end.getTime()
-  if (!Number.isFinite(end) || facts.end < ATTENDANCE_START) return false
-  const waitHours = facts.durationMode === 'open' ? 0 : ASK_AFTER_HOURS
-  return (
-    end + waitHours * HOUR_MS <= now.getTime() && end + ASK_WITHIN_DAYS * DAY_MS > now.getTime()
-  )
-}
-
 /** Whether the guest may still answer. The first answer is final. */
 export function canGuestAnswer(facts: AttendanceFacts, now: Date): boolean {
   if (facts.guestAnswer) return false
@@ -161,23 +142,4 @@ export function canGuestAnswer(facts: AttendanceFacts, now: Date): boolean {
 /** The last moment the guest can answer. */
 export function answerDeadline(end: Date): Date {
   return new Date(end.getTime() + ANSWER_WITHIN_DAYS * DAY_MS)
-}
-
-/**
- * Whether the guest may send a receipt for this visit.
- *
- * Within the same window as the answer, for a visit that has happened, unless
- * the guest has said they did not go, and only once: the first receipt is the
- * one kept. A receipt is also an answer - nobody photographs the bill of a
- * dinner they missed - so a guest who has not answered yet may send one.
- */
-export function canSendReceipt(
-  facts: AttendanceFacts & { hasReceipt: boolean },
-  now: Date,
-): boolean {
-  if (facts.hasReceipt) return false
-  if (facts.guestAnswer === 'did-not-come') return false
-  if (!ASKABLE.includes(facts.status)) return false
-  if (!ended(facts.end, now)) return false
-  return facts.end.getTime() + ANSWER_WITHIN_DAYS * DAY_MS > now.getTime()
 }

@@ -25,7 +25,13 @@ async function mount(restaurant: boolean) {
     root = createRoot(container)
     root.render(
       <NextIntlClientProvider locale="en" messages={getMessages('en')}>
-        <BookingActions id={5} status="pending" ended={false} restaurant={restaurant} />
+        <BookingActions
+          id={5}
+          status="pending"
+          ended={false}
+          stage="closed"
+          restaurant={restaurant}
+        />
       </NextIntlClientProvider>,
     )
   })

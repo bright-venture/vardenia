@@ -95,6 +95,7 @@ import * as migration_20261202_180000_remove_whish_number from './20261202_18000
 import * as migration_20261202_200000_places_changed_step from './20261202_200000_places_changed_step'
 import * as migration_20261204_100000_photos_later from './20261204_100000_photos_later'
 import * as migration_20261208_100000_remove_auto_confirm from './20261208_100000_remove_auto_confirm'
+import * as migration_20261209_100000_visit_confirmation from './20261209_100000_visit_confirmation'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 export const migrations = [
@@ -587,5 +588,10 @@ export const migrations = [
     up: migration_20261208_100000_remove_auto_confirm.up,
     down: migration_20261208_100000_remove_auto_confirm.down,
     name: '20261208_100000_remove_auto_confirm',
+  },
+  {
+    up: migration_20261209_100000_visit_confirmation.up,
+    down: migration_20261209_100000_visit_confirmation.down,
+    name: '20261209_100000_visit_confirmation',
   },
 ]

@@ -5,7 +5,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
-import { BOOKING_STATUSES, isRestaurantListing, type BookingStatus } from '@vardenia/core'
+import {
+  BOOKING_STATUSES,
+  isRestaurantListing,
+  visitStage,
+  type BookingStatus,
+  type VisitStage,
+} from '@vardenia/core'
 import { Link, redirect } from '../../../../../i18n/routing'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
@@ -22,6 +28,8 @@ import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../
 import { LINK, NOTICE_INFO } from '../../../../../components/formStyles'
 import { seatingAreaLabel } from '../../../../../lib/seating-label'
 import { ownerStayNights } from '../../../../../lib/booking-kind'
+import { qrDataUrl } from '../../../../../lib/qr-image'
+import { visitQrUrl } from '../../../../../lib/visit-confirmation'
 import { BookingActions } from '../../../../../components/BookingActions'
 
 /**
@@ -463,6 +471,36 @@ async function BookingList({
   const today = beirutDate()
   const tomorrow = addDays(today, 1)
 
+  /**
+   * The visit stage of each booking, and the QR for those awaiting a scan.
+   * Built here, on the server, from the signed token: the browser is only ever
+   * handed the finished image.
+   */
+  const visit = new Map<number | string, { stage: VisitStage; qr: string | null }>()
+  await Promise.all(
+    bookings.map(async (row) => {
+      const amount = typeof row.amount === 'number' ? row.amount : null
+      const stage = visitStage(
+        {
+          status: row.status as BookingStatus,
+          end: new Date(row.end),
+          amount,
+          visitConfirmedAt: row.visitConfirmedAt ? new Date(row.visitConfirmedAt) : null,
+        },
+        new Date(),
+      )
+      const url =
+        stage === 'awaiting-scan'
+          ? visitQrUrl(
+              { ...row, locale: (row as { locale?: string | null }).locale },
+              locale as Locale,
+            )
+          : null
+      const qr = url ? await qrDataUrl(url) : null
+      visit.set(row.id, { stage, qr })
+    }),
+  )
+
   /** Consecutive rows on the same calendar day, in the order they arrived. */
   const days: Array<{ key: string; label: string; rows: BookingDoc[] }> = []
 
@@ -700,6 +738,11 @@ async function BookingList({
                       status={row.status as BookingStatus}
                       ended={row.ended}
                       amount={typeof row.amount === 'number' ? row.amount : null}
+                      stage={visit.get(row.id)?.stage ?? 'closed'}
+                      qr={visit.get(row.id)?.qr ?? null}
+                      amountEnteredAt={row.amountEnteredAt ?? null}
+                      visitConfirmedAt={row.visitConfirmedAt ?? null}
+                      visitConfirmedBy={row.visitConfirmedBy ?? null}
                       restaurant={
                         typeof business === 'object' &&
                         business !== null &&

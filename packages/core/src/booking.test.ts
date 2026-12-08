@@ -228,10 +228,11 @@ describe('canActorTransition', () => {
     expect(canActorTransition('customer', 'confirmed', 'no-show')).toBe(false)
   })
 
-  it('lets an owner accept, decline and close out a booking', () => {
+  it('lets an owner accept, decline and record a no-show, but never complete', () => {
     expect(canActorTransition('owner', 'pending', 'confirmed')).toBe(true)
     expect(canActorTransition('owner', 'pending', 'cancelled')).toBe(true)
-    expect(canActorTransition('owner', 'confirmed', 'completed')).toBe(true)
+    expect(canActorTransition('owner', 'confirmed', 'completed')).toBe(false)
+    expect(canActorTransition('staff', 'confirmed', 'completed')).toBe(true)
     expect(canActorTransition('owner', 'confirmed', 'no-show')).toBe(true)
   })
 
@@ -323,11 +324,9 @@ describe('availableActions', () => {
     })
 
     it('offers the outcomes once the table has been sat at', () => {
-      expect(availableActions('owner', 'confirmed', true).sort()).toEqual([
-        'cancelled',
-        'completed',
-        'no-show',
-      ])
+      const actions = availableActions('owner', 'confirmed', true).sort()
+      expect(actions).toEqual(['cancelled', 'no-show'])
+      expect(actions).not.toContain('completed')
     })
 
     it('assumes the booking is over when nobody says otherwise', () => {

@@ -41,13 +41,15 @@ export const DISPUTE_TEXT: Record<AttendanceMismatch, string> = {
   'guest-says-absent': 'The guest says they did not come, but the venue says they did.',
   'amount-differs':
     'Both say the guest came, but the venue entered an amount far from the receipt, or from what the guest says.',
+  'guest-reported':
+    'The guest reported a problem with the visit after it was completed. Billing waits for your decision.',
 }
 
 const VERDICT_TEXT: Record<AttendanceVerdict, string> = {
   guest:
-    'The guest is right. The visit is billed on the receipt, else on what the guest gave, and they get the stamp.',
+    'The guest is right. The visit is billed on the amount on the booking, which you may have corrected, and the stamp follows the guest\'s answer if they gave one. A visit completed automatically has no answer from the guest, so this keeps it as it is. To side with "I never came", change the booking\'s status instead: setting the amount to 0 leaves the visit waiting on an amount for good.',
   venue:
-    'The venue is right. The visit is billed on what the venue entered, even over a receipt, and the stamp follows the venue.',
+    "The venue is right. The visit is billed on the venue's amount as it stands, and the stamp follows the venue.",
 }
 
 const BILLED_FROM: Record<BaseSource, string> = {
@@ -76,6 +78,7 @@ export function BookingDispute() {
     status: (fields.status?.initialValue ?? fields.status?.value ?? null) as BookingStatus | null,
     end: String(fields.end?.value ?? ''),
     guestAnswer: (fields.guestAnswer?.value ?? null) as GuestAnswer | null,
+    problemReportedAt: String(fields.problemReportedAt?.value ?? '') || null,
     amount: numberOrNull(fields.amount?.value),
     guestAmount: numberOrNull(fields.guestAmount?.value),
     receiptAmount: numberOrNull(fields.receiptAmount?.value),
@@ -96,6 +99,7 @@ export function BookingDispute() {
     amount: f.amount,
     guestAmount: f.guestAmount,
     receiptAmount: f.receiptAmount,
+    problemReportedAt: f.problemReportedAt ? new Date(f.problemReportedAt) : null,
   })
   const saved = (verdict.initialValue ?? null) as AttendanceVerdict | null
   const chosen = (verdict.value ?? null) as AttendanceVerdict | null
@@ -108,7 +112,6 @@ export function BookingDispute() {
   const billed = billableAmount({
     amount: f.amount,
     guestAmount: f.guestAmount,
-    receiptAmount: f.receiptAmount,
     verdict: chosen,
   })
 
@@ -207,7 +210,9 @@ export function BookingDispute() {
               <span className="vd-muted">
                 {changed
                   ? 'Press Save to reopen the dispute.'
-                  : 'Check with the venue first. The receipt, if there is one, is the best evidence of what was spent.'}
+                  : mismatch === 'guest-reported'
+                    ? "Check with the venue first. You can correct the booking's amount before deciding. “The venue is right” bills the venue's amount; “The guest is right” bills the amount now on the booking."
+                    : 'Check with the venue first. The receipt, if there is one, is the best evidence of what was spent.'}
               </span>
             </>
           )}

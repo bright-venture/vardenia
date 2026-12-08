@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPayload } from 'payload'
 import config from '../../../../payload.config'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
-import { canSendReceipt, type BookingStatus } from '@vardenia/core'
+import type { BookingStatus } from '@vardenia/core'
 import { Link } from '../../../../i18n/routing'
 import {
   currentCustomer,
@@ -15,7 +15,6 @@ import {
   partitionBookings,
 } from '../../../../lib/session'
 import { beirutDate, beirutDayLabel, formatBeirut } from '../../../../lib/beirut'
-import { attendanceToken } from '../../../../lib/attendance'
 import { LINK, NOTICE_INFO } from '../../../../components/formStyles'
 import { SignOutButton } from '../../../../components/SignOutButton'
 import { CancelBookingButton } from '../../../../components/CancelBookingButton'
@@ -124,9 +123,6 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             <Link href="/account/saved" className={LINK}>
               {t('savedLink')}
             </Link>
-            <Link href="/account/receipts" className={LINK}>
-              {t('receiptsLink')}
-            </Link>
           </p>
         </div>
         <SignOutButton />
@@ -222,7 +218,6 @@ async function BookingList({
   const status = await getTranslations('bookingStatus')
   const t = await getTranslations('booking')
   const partner = await getTranslations('partner')
-  const visit = await getTranslations('visit')
   const now = new Date()
 
   return (
@@ -259,22 +254,6 @@ async function BookingList({
           const cancel = bookingCancelState(booking, now)
 
           const canReview = invite.has(String(booking.id))
-          /*
-           * The receipt of a visit that happened, sent on the "Did you go?"
-           * page through the booking's own signed link (lib/receipts), so the
-           * account page and the email lead to the same form.
-           */
-          const hasReceipt = booking.receipt != null
-          const receiptOpen = canSendReceipt(
-            {
-              status: booking.status as BookingStatus,
-              end: new Date(booking.end),
-              guestAnswer: booking.guestAnswer ?? null,
-              hasReceipt,
-            },
-            now,
-          )
-
           return (
             <li
               key={booking.id}
@@ -352,17 +331,6 @@ async function BookingList({
                   className={`${LINK} mt-3 inline-block text-sm`}
                 >
                   {t('writeReview')}
-                </Link>
-              ) : null}
-
-              {hasReceipt ? (
-                <p className="text-ink-500 mt-3 text-sm">{visit('receiptSent')}</p>
-              ) : receiptOpen ? (
-                <Link
-                  href={`/visit/${attendanceToken(booking.id)}`}
-                  className={`${LINK} mt-3 block text-sm`}
-                >
-                  {visit('receiptLink')}
                 </Link>
               ) : null}
             </li>

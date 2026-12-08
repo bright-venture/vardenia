@@ -705,3 +705,78 @@ describe('QR codes: the printed-code locks', () => {
     expect(validate('business', { req: { user: staff } })).toBe(true)
   })
 })
+
+/**
+ * Visit confirmation (8 December 2026, plan Task 2): three server-written
+ * fields, and the amount stays the owner's to correct until the booking is
+ * completed (it was one entry only).
+ */
+describe('Bookings: visit confirmation fields and the amount', () => {
+  const owner = { id: 20, collection: 'business-users', businesses: [7, 9] }
+  const customer = { id: 30, collection: 'customers' }
+  type Access = { read?: FieldAccess; create?: FieldAccess; update?: FieldAccess }
+  const find = (fields: Field[], name: string): { access?: Access } | undefined => {
+    for (const f of fields) {
+      if (nameOf(f) === name) return f as { access?: Access }
+      if (f.type === 'collapsible') {
+        const inner = find(f.fields, name)
+        if (inner) return inner
+      }
+    }
+    return undefined
+  }
+  const field = (name: string) => find(Bookings.fields, name)
+
+  it('writes visitConfirmedAt, visitConfirmedBy and problemReportedAt from the server only', () => {
+    for (const name of ['visitConfirmedAt', 'visitConfirmedBy', 'problemReportedAt']) {
+      const f = field(name)
+      expect(f, name).toBeDefined()
+      for (const user of [admin, staff, owner, customer, null]) {
+        expect(f!.access!.create!(fieldCtx(user)), name).toBe(false)
+        expect(f!.access!.update!(fieldCtx(user)), name).toBe(false)
+      }
+    }
+  })
+
+  it('visitConfirmedBy is scan or auto', () => {
+    const f = field('visitConfirmedBy') as unknown as { type: string; options: { value: string }[] }
+    expect(f.type).toBe('select')
+    expect(f.options.map((o) => o.value)).toEqual(['scan', 'auto'])
+  })
+
+  it('visitConfirmedAt and visitConfirmedBy are readable by the guest, the owner and staff (like guestAnsweredAt)', () => {
+    for (const name of ['visitConfirmedAt', 'visitConfirmedBy']) {
+      expect(field(name)!.access!.read, name).toBeUndefined()
+    }
+  })
+
+  it('problemReportedAt is read by staff and the owner of the listing, not the guest', () => {
+    const read = field('problemReportedAt')!.access!.read!
+    expect(read(ctx(staff, { doc: {} }) as never)).toBe(true)
+    expect(read(ctx(owner, { doc: {} }) as never)).toBe(true)
+    expect(read(ctx(customer, { doc: {} }) as never)).toBe(false)
+    expect(read(ctx(null, { doc: {} }) as never)).toBe(false)
+  })
+
+  describe('amount: the owner may edit it until the booking is completed', () => {
+    const update = () => field('amount')!.access!.update!
+    const as = (user: unknown, doc: Record<string, unknown>) =>
+      update()(ctx(user, { doc }) as never)
+
+    it('lets an owner enter and correct it on a confirmed booking', () => {
+      expect(as(owner, { status: 'confirmed', amount: null })).toBe(true)
+      expect(as(owner, { status: 'confirmed', amount: 90 })).toBe(true)
+    })
+
+    it('refuses an owner once the booking is completed', () => {
+      expect(as(owner, { status: 'completed', amount: 90 })).toBe(false)
+      expect(as(owner, { status: 'completed', amount: null })).toBe(false)
+    })
+
+    it('lets staff always, and refuses guests and the signed out', () => {
+      expect(as(staff, { status: 'completed', amount: 90 })).toBe(true)
+      expect(as(customer, { status: 'confirmed', amount: null })).toBe(false)
+      expect(as(null, { status: 'confirmed', amount: null })).toBe(false)
+    })
+  })
+})

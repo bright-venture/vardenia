@@ -43,3 +43,30 @@ describe('markAttendanceDispute, on what was spent', () => {
     expect(run(done, { amount: 110 }).attendanceDisputed).toBe(false)
   })
 })
+
+describe('markAttendanceDispute, on a guest report', () => {
+  const done = { status: 'completed', end: visit.end, visitConfirmedAt: '2026-11-02T10:00:00Z' }
+
+  it('is disputed while a report is undecided', () => {
+    expect(run(done, { problemReportedAt: '2026-11-02T12:00:00Z' }).attendanceDisputed).toBe(true)
+  })
+
+  it('stays disputed through unrelated saves', () => {
+    const reported = {
+      ...done,
+      problemReportedAt: '2026-11-02T12:00:00Z',
+      attendanceDisputed: true,
+    }
+    expect(run(reported, { amount: 50 }).attendanceDisputed).toBe(true)
+  })
+
+  it('clears once the team decides, either way', () => {
+    const reported = {
+      ...done,
+      problemReportedAt: '2026-11-02T12:00:00Z',
+      attendanceDisputed: true,
+    }
+    expect(run(reported, { attendanceVerdict: 'guest' }).attendanceDisputed).toBe(false)
+    expect(run(reported, { attendanceVerdict: 'venue' }).attendanceDisputed).toBe(false)
+  })
+})

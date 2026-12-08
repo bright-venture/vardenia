@@ -40,4 +40,42 @@ describe('passport layout', () => {
     expect(progress.getAttribute('aria-valuemax')).toBe('1')
     expect(progress.previousElementSibling?.className).toContain('flex-wrap')
   })
+
+  it('shows no receipt link on a stamp or a pending stamp', async () => {
+    const place = {
+      name: 'Cedar House',
+      slug: 'cedar',
+      category: null,
+      governorate: null,
+      city: null,
+    }
+    const container = await render({
+      ...empty,
+      stamps: [
+        {
+          businessId: '1',
+          category: null,
+          stampedOn: new Date('2026-11-01T12:00:00Z'),
+          visits: 1,
+          place,
+          receiptToken: '7.abc',
+        },
+      ],
+      pending: [
+        {
+          kind: 'confirm',
+          businessId: '2',
+          landsBy: new Date('2026-12-30T12:00:00Z'),
+          bookingId: '8',
+          token: '8.def',
+          place,
+          receiptToken: '8.def',
+        },
+      ],
+    } as unknown as PassportView)
+    expect(container.querySelector('a[href^="/visit/"]')).toBeNull()
+    expect(container.textContent).not.toContain('receiptLink')
+    // The no-show / unanswered visit can still be answered from the passport.
+    expect(container.querySelector('form[action="/booking/attendance/answer"]')).not.toBeNull()
+  })
 })

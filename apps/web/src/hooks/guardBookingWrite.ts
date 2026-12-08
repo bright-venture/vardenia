@@ -247,12 +247,35 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * customer could confirm a booking the business had not accepted. Verified
      * by doing it before it was fixed.
      *
-     * That is the one thing `autoConfirm: false` promises: a venue that wants to
-     * speak to you first gets to. See canActorTransition in packages/core.
+     * Every request now waits for the venue (auto-confirm was removed): the
+     * venue always gets to answer first. See canActorTransition in packages/core.
      */
-    const actor = actorFor(user?.collection)
+    /**
+     * Completing a visit is not something an owner does. It happens three ways:
+     * the guest's scan (`context.visitConfirmed`, set only by Task 4's scan
+     * service), the system (`context.autoCompleted`, set by two callers:
+     * lib/statements.ts, the 7-day rule, where a bill may be absent, and
+     * Task 7's job, 24 hours after the bill is entered), or staff. Both flags
+     * live in the server-side context, which no request body can set. The
+     * services that use them check the bill themselves; the guard does not.
+     *
+     * With no user at all `actorFor` says staff, which is right for a seed or a
+     * support script but would let any server code complete a booking by
+     * forgetting to say why. So a move to `completed` with no user and no flag
+     * is refused; with a flag it goes through whoever (or nobody) is signed in.
+     */
+    const systemCompletes =
+      (context?.visitConfirmed === true || context?.autoCompleted === true) &&
+      from === 'confirmed' &&
+      to === 'completed'
+    const noUser = !user
+    if (to === 'completed' && from !== 'completed' && noUser && !systemCompletes) {
+      throw new APIError('A visit is completed by the guest scanning the code, not directly.', 403)
+    }
 
-    if (!canActorTransition(actor, from, to)) {
+    const actor = systemCompletes ? 'staff' : actorFor(user?.collection)
+
+    if (!systemCompletes && !canActorTransition(actor, from, to)) {
       throw new APIError(`You cannot change a booking to ${to}.`, 403)
     }
 
@@ -284,16 +307,97 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
-     * A venue marking a visit as done says what the guest spent, in the same
-     * save. The commission is taken of that amount (core/booking-fees), and a
-     * venue that could mark visits without one would never be billed. Staff
-     * are exempt: they close out bookings the venue never answered, and the
-     * guest's own figure covers those.
+     * The bill. An owner may enter or correct `amount` only on a confirmed
+     * booking whose end has passed, and only to a real figure; once the booking
+     * is completed the amount is locked and only staff change it. Field access
+     * sees only the stored status, so a PATCH that completes and changes the
+     * amount in one request is caught above, by the status rule.
      */
-    if (actor === 'owner' && to === 'completed' && from !== 'completed') {
-      const amount = Number(data.amount ?? (originalDoc as { amount?: unknown }).amount)
-      if (!Number.isFinite(amount) || amount <= 0) {
-        throw new APIError('Enter what the guest spent to mark the visit as done.', 400)
+    /**
+     * What the caller asked the amount to be. Over REST, field access drops an
+     * amount the caller may not update and Payload refills it from the stored
+     * document, so `data.amount` can show the stored figure while the request
+     * said otherwise; `req.data` is what was sent, so it wins when it carries
+     * the field (as for the price and dates above).
+     */
+    const askedAmount =
+      asked && typeof asked === 'object' && 'amount' in asked
+        ? (asked as { amount?: unknown }).amount
+        : data.amount
+    const storedBill = Number((originalDoc as { amount?: unknown }).amount)
+
+    /**
+     * A bill cannot be taken back by an owner: clearing a stored amount would
+     * also clear `amountEnteredAt` and re-open the way to a no-show. Staff may.
+     */
+    if (
+      actor === 'owner' &&
+      (askedAmount === null || askedAmount === '' || data.amount === null || data.amount === '') &&
+      Number.isFinite(storedBill) &&
+      storedBill > 0
+    ) {
+      throw new APIError(
+        'A bill has been entered for this visit, so it cannot be removed. Ask the team if the bill is wrong.',
+        403,
+      )
+    }
+
+    if (actor === 'owner' && askedAmount !== undefined && askedAmount !== null) {
+      const stored = (originalDoc as { amount?: unknown }).amount
+      if (Number(askedAmount) !== Number(stored ?? NaN)) {
+        if (to !== from) {
+          throw new APIError('The bill is entered on its own, without changing the status.', 400)
+        }
+        if (from === 'completed') {
+          throw new APIError('The amount is locked once the visit is completed.', 403)
+        }
+        if (from !== 'confirmed') {
+          throw new APIError('A bill can only be entered on a confirmed booking.', 400)
+        }
+        const end = new Date(String((data.end ?? originalDoc.end) as string)).getTime()
+        if (Number.isFinite(end) && end > Date.now()) {
+          throw new APIError(
+            'This booking has not happened yet, so it cannot be marked as done or as a no-show.',
+            400,
+          )
+        }
+        const amount = Number(askedAmount)
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
+          throw new APIError('Enter an amount greater than 0 and at most 1,000,000.', 400)
+        }
+      }
+    }
+
+    /**
+     * A bill means the guest came. Once the stored amount is above zero an owner
+     * cannot call the visit a no-show: entering a bill and then marking a
+     * no-show would let a venue dodge the commission. Compared with the STORED
+     * amount, so it holds whether or not the same PATCH carries one (an amount
+     * sent with a no-show is already refused above). Staff are exempt.
+     */
+    if (actor === 'owner' && to === 'no-show' && from !== to) {
+      const storedAmount = Number((originalDoc as { amount?: unknown }).amount)
+      if (Number.isFinite(storedAmount) && storedAmount > 0) {
+        throw new APIError(
+          'A bill has been entered for this visit, so it cannot be marked as not attended. Ask the team if the bill is wrong.',
+          403,
+        )
+      }
+    }
+
+    /**
+     * The same for calling off a confirmed booking once a bill exists: the guest
+     * is being asked to scan, and a cancel would void the visit (and the
+     * commission) from under them. Cancelling with no bill stays allowed, as does
+     * everything for staff.
+     */
+    if (actor === 'owner' && from === 'confirmed' && to === 'cancelled') {
+      const storedAmount = Number((originalDoc as { amount?: unknown }).amount)
+      if (Number.isFinite(storedAmount) && storedAmount > 0) {
+        throw new APIError(
+          'A bill has been entered for this visit, so it cannot be cancelled. Ask the team if the bill is wrong.',
+          403,
+        )
       }
     }
 
@@ -823,9 +927,9 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
   }
 
   /**
-   * Whether a new booking is confirmed or merely requested is the business's
-   * choice, not the caller's. A restaurant with free tables confirms on the
-   * spot; a wedding venue wants to speak to you first.
+   * Whether a new booking starts confirmed or merely requested is decided here,
+   * not by the caller. There is no auto-confirm any more: every request waits
+   * for the venue to accept it.
    *
    * Staff may still set a status explicitly - they are often entering a booking
    * that was agreed on the phone.

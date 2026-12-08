@@ -9,6 +9,7 @@ import type { CollectionAfterChangeHook } from 'payload'
 
 const sendBookingOutcome = vi.fn(async () => true)
 const sendVenueCancellation = vi.fn(async () => true)
+const sendVisitEmail = vi.fn(async () => {})
 
 vi.mock('../lib/booking-email', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/booking-email')>()),
@@ -16,6 +17,7 @@ vi.mock('../lib/booking-email', async (importOriginal) => ({
   sendVenueCancellation,
   venueOwnerEmails: vi.fn(async () => ['owner@venue.lb']),
 }))
+vi.mock('../lib/visit-email', () => ({ sendVisitEmail }))
 vi.mock('../lib/report', () => ({ reportError: vi.fn(async () => {}) }))
 
 const { notifyBookingStatus } = await import('./notifyBookingStatus')
@@ -73,6 +75,8 @@ describe('an unanswered request declined automatically', () => {
 describe('a visit marked completed', () => {
   beforeEach(() => {
     sendBookingOutcome.mockClear()
+    sendVisitEmail.mockClear()
+    sendVenueCancellation.mockClear()
   })
 
   const complete = (
@@ -124,19 +128,43 @@ describe('a visit marked completed', () => {
     )
   })
 
-  it('says nothing about a no-show', async () => {
-    await notifyBookingStatus({
+  it('sends no completion email for a scan (the scan service sends "recorded")', async () => {
+    await complete('confirmed', undefined, { visitConfirmed: true })
+    expect(sendBookingOutcome).not.toHaveBeenCalled()
+    expect(sendVisitEmail).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for an automatic completion (the job sends "auto")', async () => {
+    await complete('confirmed', undefined, { autoCompleted: true })
+    expect(sendBookingOutcome).not.toHaveBeenCalled()
+    expect(sendVisitEmail).not.toHaveBeenCalled()
+  })
+
+  const noShow = (user?: unknown) =>
+    notifyBookingStatus({
       operation: 'update',
       doc: { ...booking, status: 'no-show' },
       previousDoc: { ...booking, status: 'confirmed' },
       context: {},
       req: {
-        user: { id: 7, collection: 'business-users' },
+        user,
         payload: { findByID: vi.fn(async () => ({ email: 'guest@mail.com', name: 'Sami' })) },
       },
     } as unknown as Args)
-    expect(sendBookingOutcome).not.toHaveBeenCalled()
-  })
+
+  it.each([
+    ['an owner', { id: 7, collection: 'business-users' }],
+    ['staff', { id: 1, collection: 'users' }],
+  ])(
+    'emails the guest the no-show kind when %s marks it, and not the venue',
+    async (_who, user) => {
+      await noShow(user)
+      expect(sendVisitEmail).toHaveBeenCalledTimes(1)
+      expect(sendVisitEmail).toHaveBeenCalledWith(expect.anything(), 1, 'no-show')
+      expect(sendBookingOutcome).not.toHaveBeenCalled()
+      expect(sendVenueCancellation).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('a decline that carries what the restaurant can offer today', () => {
