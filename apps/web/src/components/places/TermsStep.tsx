@@ -45,10 +45,10 @@ export function downpaymentTime(hours: number) {
 
 /**
  * The values of the website-only form's payment sentence (7 December 2026):
- * the full price and the time to pay it, which is the downpayment time.
+ * the full price and the time to pay it, its own setting since 8 December 2026.
  */
 const websiteValues = (terms: Terms, locale: string) => {
-  const time = downpaymentTime(terms.downpaymentDeadlineHours)
+  const time = downpaymentTime(terms.websitePaymentHours)
   return {
     amount: formatMoney(terms.price, terms.currency, locale),
     unit: time.downpaymentUnit,

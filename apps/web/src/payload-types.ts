@@ -3276,6 +3276,10 @@ export interface Setting {
      * The full price of one year on the website, paid in one payment. Leave empty to close the website-only form (it then says it is not open yet).
      */
     price?: number | null;
+    /**
+     * Hours after the website-only form is sent to pay the full price. After that the form lapses. 72 = 3 days, 48 = 2 days, 24 = 1 day.
+     */
+    paymentHours?: number | null;
   };
   /**
    * Ticked: nobody can create an account, and the sign-up page says so. A booking needs an account, so new readers cannot book until this is unticked. Takes effect at once.
@@ -3312,6 +3316,7 @@ export interface SettingsSelect<T extends boolean = true> {
     | T
     | {
         price?: T;
+        paymentHours?: T;
       };
   signupsPaused?: T;
   updatedAt?: T;

@@ -35,6 +35,8 @@ export interface Terms {
   downpaymentDeadlineHours: number
   /** Days to pay the rest after the business is accepted. */
   balanceDeadlineDays: number
+  /** Hours to pay the full price on the website-only form (8 December 2026). */
+  websitePaymentHours: number
   /**
    * Minutes an unfinished form is held while nobody touches it (Settings).
    * The form resets itself after this long without input, like the server.
@@ -98,6 +100,11 @@ export async function fetchTerms(
         downpaymentAmount: body.downpaymentAmount,
         downpaymentDeadlineHours: body.downpaymentDeadlineHours,
         balanceDeadlineDays: body.balanceDeadlineDays,
+        // A server from before 8 December 2026 sends none: the default, 72.
+        websitePaymentHours:
+          isNumber(body.websitePaymentHours) && body.websitePaymentHours > 0
+            ? body.websitePaymentHours
+            : 72,
         holdMinutes:
           isNumber(body.holdMinutes) && body.holdMinutes > 0
             ? body.holdMinutes

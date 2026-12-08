@@ -473,3 +473,30 @@ describe('finishPlaceSubmission', () => {
     })
   })
 })
+
+describe('finishPlaceSubmission: the website-only form (8 December 2026)', () => {
+  it('sets the pay-by time from Hours to pay, not the downpayment hours', async () => {
+    const f = world({
+      business: {
+        listingNumber: null,
+        issue: null,
+        tier: 'bronze',
+        submission: {
+          status: 'incomplete',
+          reference: 'VD-5',
+          ownerName: 'Nour',
+          ownerEmail: 'nour@example.com',
+          ownerPhone: '+9617',
+          plan: 'website',
+        },
+      },
+    })
+    f.settings.value = {
+      magazinePlaces: { downpaymentDeadlineHours: 240 },
+      websiteListing: { price: 150, paymentHours: 24 },
+    }
+    await finish(f)
+    const s = f.row('businesses').submission as { payment: Record<string, unknown> }
+    expect(s.payment.downpaymentDueAt).toBe('2026-11-24T12:00:00.000Z')
+  })
+})

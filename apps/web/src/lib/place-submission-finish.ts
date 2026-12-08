@@ -15,7 +15,7 @@ import {
 } from './place-submission-email'
 import { notifyAfterChange } from './place-payment-notify'
 import { addHours, downpaymentFor } from './place-payment-rules'
-import { getPlaceSettings } from './place-settings'
+import { firstPaymentHours, getPlaceSettings } from './place-settings'
 import { hashSessionToken, startPlaceSubmission, type SubmissionOutcome } from './place-submission'
 import type { AnySubmission } from '@vardenia/core'
 import { findPlaces, issueTitles, placeWords, type PlaceRow } from './magazine-places'
@@ -293,7 +293,10 @@ export async function finishPlaceSubmission(args: {
               received: 0,
               refunded: 0,
               stillToPay: price,
-              downpaymentDueAt: addHours(now, settings.downpaymentDeadlineHours).toISOString(),
+              downpaymentDueAt: addHours(
+                now,
+                firstPaymentHours(settings, business.submission?.plan),
+              ).toISOString(),
               balanceDeadlineDays: settings.balanceDeadlineDays,
             },
           },

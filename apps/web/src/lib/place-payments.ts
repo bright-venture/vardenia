@@ -48,7 +48,7 @@ import {
   type SubmissionStatus,
   type SubmissionView,
 } from './place-payment-rules'
-import { getPlaceSettings } from './place-settings'
+import { firstPaymentHours, getPlaceSettings } from './place-settings'
 import {
   checkOnePlace,
   isListingNumberTaken,
@@ -889,7 +889,10 @@ async function deadlineAfterUndo(
   }
   if (ctx.view.status === 'pending' && next === 'awaiting_downpayment') {
     if (!passed(p.downpaymentDueAt)) return null
-    const hours = (await getPlaceSettings(ctx.payload, ctx.req)).downpaymentDeadlineHours
+    const hours = firstPaymentHours(
+      await getPlaceSettings(ctx.payload, ctx.req),
+      ctx.business.submission?.plan,
+    )
     const due = addHours(ctx.now, hours).toISOString()
     return {
       payment: { downpaymentDueAt: due, downpaymentReminderSentAt: null },

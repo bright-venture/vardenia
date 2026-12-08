@@ -422,6 +422,19 @@ export const Settings: GlobalConfig = {
                   },
                   validate: validateWebsitePrice,
                 },
+                {
+                  // Read by lib/place-settings (firstPaymentHours), 8 December 2026.
+                  name: 'paymentHours',
+                  label: 'Hours to pay',
+                  type: 'number',
+                  min: 1,
+                  defaultValue: 72,
+                  admin: {
+                    step: 1,
+                    description:
+                      'Hours after the website-only form is sent to pay the full price. After that the form lapses. 72 = 3 days, 48 = 2 days, 24 = 1 day.',
+                  },
+                },
               ],
             },
           ],

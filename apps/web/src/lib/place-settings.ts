@@ -33,6 +33,12 @@ export interface PlaceSettings {
    * and the PDFs, never in the code.
    */
   websitePrice: number | null
+  /**
+   * Hours after the website-only form is sent to pay the full price (Settings,
+   * Website listings tab, 8 December 2026). Its own setting: the magazine's
+   * downpayment hours no longer apply to it.
+   */
+  websitePaymentHours: number
 }
 
 export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
@@ -47,6 +53,7 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   holdMinutes: 30,
   termsVersion: '2026-11-24',
   websitePrice: null,
+  websitePaymentHours: 72,
 }
 
 const positiveInt = (value: unknown, fallback: number) =>
@@ -75,6 +82,20 @@ function websitePriceFrom(raw: unknown): number | null {
   const price = (raw as { websiteListing?: { price?: unknown } } | null)?.websiteListing?.price
   return typeof price === 'number' && Number.isFinite(price) && price >= 1 ? price : null
 }
+
+/** The website listing's hours to pay: a whole number of at least 1, else the default. */
+function websitePaymentHoursFrom(raw: unknown): number {
+  const hours = (raw as { websiteListing?: { paymentHours?: unknown } } | null)?.websiteListing
+    ?.paymentHours
+  return positiveInt(hours, DEFAULT_PLACE_SETTINGS.websitePaymentHours)
+}
+
+/**
+ * Hours to make the first payment on this form: the full price on the
+ * website-only form, the downpayment on the magazine one.
+ */
+export const firstPaymentHours = (settings: PlaceSettings, plan: unknown): number =>
+  plan === 'website' ? settings.websitePaymentHours : settings.downpaymentDeadlineHours
 
 /** Pure: turns whatever the global holds (or null) into complete settings. */
 export function placeSettingsFrom(raw: unknown): PlaceSettings {
@@ -113,6 +134,7 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
     holdMinutes: positiveInt(g.holdMinutes, d.holdMinutes),
     termsVersion: text(g.termsVersion, d.termsVersion),
     websitePrice: websitePriceFrom(raw),
+    websitePaymentHours: websitePaymentHoursFrom(raw),
   }
 }
 
