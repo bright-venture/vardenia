@@ -184,7 +184,6 @@ export function TermsStep({
               <p className="text-ink-900 text-sm font-semibold">{t('flow.includesTitle')}</p>
               <ul className="text-ink-700 mt-2 list-disc ps-5 text-sm">
                 <li>{t('website.includeListing')}</li>
-                <li>{t('website.includeNoMagazine')}</li>
               </ul>
             </div>
           ) : (
