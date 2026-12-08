@@ -17,7 +17,8 @@ const FULL = {
   payMethod: 'cash',
 }
 
-const row = (label: string, values = FULL) => reviewRows(values).find(([l]) => l === label)?.[1]
+const row = (label: string, values: Parameters<typeof reviewRows>[0] = FULL) =>
+  reviewRows(values).find(([l]) => l === label)?.[1]
 
 describe('reviewRows', () => {
   it('shows owner, submitted, terms, price agreed with when accepted, reference and page', () => {
@@ -69,5 +70,15 @@ describe('a form with magazine places', () => {
 
   it('keeps the page number for an older listing', () => {
     expect(reviewRows({ placesCount: 0, listingNumber: 12 })).toContainEqual(['Page number', '12'])
+  })
+})
+
+describe('reviewRows: the website-only form (7 December 2026)', () => {
+  it('says it is website only instead of a page number, and how the owner pays', () => {
+    const values = { ...FULL, plan: 'website', listingNumber: undefined }
+    expect(row('Form', values)).toBe('Website only (Bronze): no magazine place, paid in full')
+    expect(row('Page number', values)).toBeUndefined()
+    expect(row('Pays by', values)).toBe('Cash (office or kiosk)')
+    expect(row('Downpayment by', values)).toBeUndefined()
   })
 })

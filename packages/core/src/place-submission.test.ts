@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   DUPLICATE_PLACE_MESSAGE,
   MAX_PLACES_PER_SUBMISSION,
+  isWebsiteSubmission,
   placeSubmissionSchema,
+  websiteSubmissionSchema,
 } from './place-submission'
 import { GOVERNORATES } from './regions'
 import { LISTING_GOVERNORATES } from './listing-numbers'
@@ -352,5 +354,59 @@ describe('placeSubmissionSchema: more places', () => {
     const city = parse({ morePlaces: [{ ...extra, city: 'beirut' }] })
     expect(city.success).toBe(false)
     if (!city.success) expect(city.error.issues[0]?.path).toEqual(['morePlaces', 0, 'city'])
+  })
+})
+
+describe('websiteSubmissionSchema (7 December 2026)', () => {
+  const website = {
+    plan: 'website',
+    name: 'Cafe Example',
+    kind: 'cafes',
+    governorate: 'keserwan',
+    city: 'jounieh',
+    address: 'Main road',
+    ownerName: 'Sami',
+    ownerEmail: 'sami@example.com',
+    ownerPhone: '+96170000000',
+    payVardenia: 'cash',
+    locale: 'en',
+  }
+  const parseWebsite = (over: Record<string, unknown> = {}) =>
+    websiteSubmissionSchema.safeParse({ ...website, ...over })
+
+  it('parses a minimal website form, with no issue, layout or number', () => {
+    const parsed = parseWebsite()
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(isWebsiteSubmission(parsed.data)).toBe(true)
+  })
+
+  it('needs plan website, so a magazine form never parses as one', () => {
+    expect(parseWebsite({ plan: undefined }).success).toBe(false)
+    expect(parseWebsite({ plan: 'magazine' }).success).toBe(false)
+  })
+
+  it('requires a city of the chosen region', () => {
+    expect(parseWebsite({ city: '' }).success).toBe(false)
+    expect(parseWebsite({ city: 'beirut' }).success).toBe(false)
+  })
+
+  it('requires how the owner pays', () => {
+    expect(parseWebsite({ payVardenia: undefined }).success).toBe(false)
+  })
+
+  it('strips a smuggled tier, price, issue or number', () => {
+    const parsed = parseWebsite({ tier: 'platinum', price: 1, issue: 3, listingNumber: 4 })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      for (const key of ['tier', 'price', 'issue', 'listingNumber']) {
+        expect(parsed.data).not.toHaveProperty(key)
+      }
+    }
+  })
+
+  it('is never true for a magazine form', () => {
+    const parsed = parse()
+    expect(parsed.success).toBe(true)
+    if (parsed.success) expect(isWebsiteSubmission(parsed.data)).toBe(false)
   })
 })

@@ -42,6 +42,9 @@ export const PHOTO_STEP_STATUSES: ReadonlySet<string> = new Set([
   'pending',
   'accepted',
   'paid',
+  // Published (8 December 2026): a website-only listing may go live without
+  // its photos, and the owner still adds them through the photo link.
+  'approved',
 ])
 
 /**

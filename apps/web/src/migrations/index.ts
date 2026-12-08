@@ -94,6 +94,8 @@ import * as migration_20261202_160000_place_session_before_listing from './20261
 import * as migration_20261202_180000_remove_whish_number from './20261202_180000_remove_whish_number'
 import * as migration_20261202_200000_places_changed_step from './20261202_200000_places_changed_step'
 import * as migration_20261204_100000_photos_later from './20261204_100000_photos_later'
+import * as migration_20261207_100000_website_listing from './20261207_100000_website_listing'
+import * as migration_20261208_100000_website_payment_hours from './20261208_100000_website_payment_hours'
 
 export const migrations = [
   {
@@ -575,5 +577,15 @@ export const migrations = [
     up: migration_20261204_100000_photos_later.up,
     down: migration_20261204_100000_photos_later.down,
     name: '20261204_100000_photos_later',
+  },
+  {
+    up: migration_20261207_100000_website_listing.up,
+    down: migration_20261207_100000_website_listing.down,
+    name: '20261207_100000_website_listing',
+  },
+  {
+    up: migration_20261208_100000_website_payment_hours.up,
+    down: migration_20261208_100000_website_payment_hours.down,
+    name: '20261208_100000_website_payment_hours',
   },
 ]

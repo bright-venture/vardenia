@@ -61,6 +61,14 @@ export default async function MagazinePlacesPage({ params }: Props) {
           {t('sales.intro')}
           {moreInfo ? <> {moreInfo}</> : null}
         </p>
+        {/* The website-only form (7 December 2026): a smaller line, so the
+            magazine stays the main path. */}
+        <p data-website-link>
+          {t('website.linkLead')}{' '}
+          <Link href="/website-listing" className="vd-text-link whitespace-nowrap">
+            {t('website.link')} <LinkArrow />
+          </Link>
+        </p>
       </header>
       <PlaceSubmissionForm locale={locale as Locale} salesView />
     </main>

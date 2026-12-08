@@ -80,6 +80,8 @@ export interface PanelDoc {
   pageLayout?: string | null
   submission?: {
     status?: string | null
+    /** 'website' for the website-only form (7 December 2026). */
+    plan?: string | null
     ownerName?: string | null
     ownerEmail?: string | null
     ownerPhone?: string | null
@@ -215,9 +217,30 @@ export function panelView(doc: PanelDoc): SubmissionView {
 // Words
 // ---------------------------------------------------------------------------
 
+/**
+ * The website-only form (7 December 2026): one payment of the full price, no
+ * magazine place. The engine still calls that payment the downpayment; the
+ * panel says "full payment" so staff are not asked about a rest that never
+ * comes.
+ */
+export const isWebsiteForm = (doc: PanelDoc) => doc.submission?.plan === 'website'
+
+/** What the first payment is called on this form: the downpayment, or the full payment. */
+export const firstPaymentWord = (doc: PanelDoc) =>
+  isWebsiteForm(doc) ? 'full payment' : 'downpayment'
+
 export function statusWords(doc: PanelDoc): string {
   const s = doc.submission?.status
   const stage = doc.submission?.payment?.stage
+  if (isWebsiteForm(doc)) {
+    if (s === 'awaiting_downpayment') return 'Awaiting the full payment (website only)'
+    if (s === 'pending') {
+      return stage === 'waived'
+        ? 'In review (payment waived, website only)'
+        : 'In review (paid in full, website only)'
+    }
+    if (s === 'lapsed') return 'Lapsed (the full payment was not made in time)'
+  }
   switch (s) {
     case 'incomplete':
       return 'Incomplete (the owner is still filling in the form)'
@@ -335,7 +358,10 @@ export function moneyFacts(
   const p = doc.submission?.payment ?? {}
   const due =
     view.status === 'awaiting_downpayment'
-      ? { label: 'Downpayment due', at: p.downpaymentDueAt }
+      ? {
+          label: isWebsiteForm(doc) ? 'Full payment due' : 'Downpayment due',
+          at: p.downpaymentDueAt,
+        }
       : view.status === 'accepted'
         ? { label: 'Rest due', at: p.balanceDueAt }
         : null
@@ -505,11 +531,11 @@ export function emailNotice(doc: PanelDoc): string | null {
   if (s === 'awaiting_downpayment') {
     if (!p.submittedEmailSentAt) {
       if (!hasOwnerEmail(doc)) return noEmail
-      return 'The "pay the downpayment" email (E1) has not gone out. Use Resend email.'
+      return `The "pay the ${firstPaymentWord(doc)}" email (E1) has not gone out. Use Resend email.`
     }
     const last = [...(doc.submission?.history ?? [])].reverse()[0]
     if (last?.step === 'deadline_extended' && /^Re-opened/.test(last.note ?? '')) {
-      return 'Re-opened: the "pay the downpayment" email (E1) was sent again automatically. Use Resend email only if the owner did not get it.'
+      return `Re-opened: the "pay the ${firstPaymentWord(doc)}" email (E1) was sent again automatically. Use Resend email only if the owner did not get it.`
     }
   }
   if (s === 'accepted' && !p.acceptedEmailSentAt) {

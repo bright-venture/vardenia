@@ -49,10 +49,12 @@ function valuesOn(where: Where | null, path: string): string[] {
 }
 
 describe('quick filters (PRD v4 7.1)', () => {
-  it('are the eleven chips, in order', () => {
+  it('are the thirteen chips, in order', () => {
     expect(SUBMISSION_QUEUES.map((q) => q.label)).toEqual([
       'Awaiting downpayment',
       'Downpayment received, to review',
+      'Website: awaiting payment',
+      'Website: paid, to review',
       'Accepted, awaiting the rest',
       'Fully paid, ready to publish',
       'Refunds to send',
@@ -65,9 +67,10 @@ describe('quick filters (PRD v4 7.1)', () => {
     ])
   })
 
-  it('has a Photos missing chip: a sent, open form without its logo or main photo', () => {
+  it('has a Photos missing chip: a sent or published form without its logo or main photo', () => {
     const chip = SUBMISSION_QUEUES.find((q) => q.key === 'photos-missing')!
-    const open = ['awaiting_downpayment', 'pending', 'accepted', 'paid']
+    // Published too since 8 December 2026: a website-only listing may go live without photos.
+    const open = ['awaiting_downpayment', 'pending', 'accepted', 'paid', 'approved']
     expect(chip.where).toEqual({
       or: [
         { and: [{ 'submission.status': { in: open } }, { logo: { exists: false } }] },
@@ -128,7 +131,7 @@ describe('quick filters (PRD v4 7.1)', () => {
 describe('links', () => {
   it('put the filter and the sort in the address, in bracket form', () => {
     expect(queueHref('to-review')).toBe(
-      '/admin/collections/businesses?where[or][0][and][0][submission.status][equals]=pending&sort=submission.submittedAt',
+      '/admin/collections/businesses?where[or][0][and][0][submission.status][equals]=pending&where[or][0][and][1][submission.plan][not_equals]=website&sort=submission.submittedAt',
     )
     expect(queueHref('all')).toBe('/admin/collections/businesses?sort=-createdAt')
     expect(listHref(null)).toBe('/admin/collections/businesses')
@@ -207,6 +210,8 @@ describe('counts: one SQL statement', () => {
     expect(keys.map((k) => k.key)).toEqual([
       'awaiting-downpayment',
       'to-review',
+      'website-awaiting',
+      'website-to-review',
       'awaiting-rest',
       'ready-to-publish',
       'refunds',
@@ -222,7 +227,7 @@ describe('counts: one SQL statement', () => {
     ])
     for (let i = 0; i < keys.length; i++) expect(text).toContain(` as c${i}`)
     expect(text).toMatch(/from "payload"\."businesses" where deleted_at is null$/)
-    expect(text).toContain('count(*)::int as c8')
+    expect(text).toContain('count(*)::int as c10')
     // Values are bound, never interpolated.
     expect(text).not.toContain('pending')
     expect(text).not.toContain(now.toISOString())
@@ -266,14 +271,15 @@ describe('counts: one SQL statement', () => {
 
   it('reads the row back by key, a missing or odd value as 0', () => {
     const row = Object.fromEntries(countedKeys(now).map((_, i) => [`c${i}`, i]))
-    row.c3 = 'x' as never
-    delete row.c4
+    row.c5 = 'x' as never
+    delete row.c6
     const counts = countsFromRow(row, now)
     expect(counts['awaiting-downpayment']).toBe(0)
     expect(counts['to-review']).toBe(1)
+    expect(counts['website-to-review']).toBe(3)
     expect(counts['ready-to-publish']).toBe(0)
     expect(counts.refunds).toBe(0)
-    expect(counts['due-within']).toBe(13)
+    expect(counts['due-within']).toBe(15)
   })
 
   it('is staff only: anyone else gets null and no query runs', async () => {
@@ -308,7 +314,7 @@ describe('counts: one SQL statement', () => {
     )
     expect(query).toHaveBeenCalledTimes(1)
     expect(counts?.['awaiting-downpayment']).toBe(1)
-    expect(counts?.all).toBe(9)
+    expect(counts?.all).toBe(11)
   })
 })
 
@@ -376,5 +382,41 @@ describe('the Listings list', () => {
       expect(c.type).toBe('ui')
       expect(c.admin?.components?.Cell).toMatch(/^\/components\/admin\/SubmissionCells#\w+Cell$/)
     }
+  })
+})
+
+describe('the website-only form in the quick filters (8 December 2026)', () => {
+  const by = (key: string) => SUBMISSION_QUEUES.find((q) => q.key === key)!
+
+  it('keeps website forms out of the downpayment chips and gives them their own', () => {
+    expect(JSON.stringify(by('awaiting-downpayment').where)).toContain('"not_equals":"website"')
+    expect(JSON.stringify(by('to-review').where)).toContain('"not_equals":"website"')
+    expect(by('website-awaiting').where).toEqual({
+      or: [
+        {
+          and: [
+            { 'submission.status': { equals: 'awaiting_downpayment' } },
+            { 'submission.plan': { equals: 'website' } },
+          ],
+        },
+      ],
+    })
+    expect(by('website-to-review').where).toEqual({
+      or: [
+        {
+          and: [
+            { 'submission.status': { equals: 'pending' } },
+            { 'submission.plan': { equals: 'website' } },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('counts older forms with no plan as magazine forms', () => {
+    const values: unknown[] = []
+    const sql = whereToSql(by('awaiting-downpayment').where!, values)
+    expect(sql).toContain('"submission_plan"::text is distinct from $2')
+    expect(values).toEqual(['awaiting_downpayment', 'website'])
   })
 })

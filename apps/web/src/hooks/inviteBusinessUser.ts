@@ -71,7 +71,9 @@ export const inviteBusinessUser: CollectionAfterChangeHook = async ({ doc, opera
 
     const mail =
       req.context?.magazinePartnerInvitation === true
-        ? magazinePartnerInvitationEmail(token)
+        ? magazinePartnerInvitationEmail(token, undefined, {
+            photosMissing: req.context?.partnerPhotosMissing === true,
+          })
         : partnerResetEmail(token, undefined, { invite: true })
     await req.payload.sendEmail({
       to: email,

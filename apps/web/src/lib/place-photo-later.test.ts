@@ -134,7 +134,6 @@ describe('resendPhotoLink (staff)', () => {
   it.each([
     ['the form is not sent yet', { submission: { status: 'incomplete', ownerEmail: 'a@b.c' } }],
     ['the form is closed', { submission: { status: 'rejected', ownerEmail: 'a@b.c' } }],
-    ['the listing is published', { submission: { status: 'approved', ownerEmail: 'a@b.c' } }],
     ['both photos are in', { heroImage: 42 }],
     ['there is no owner email', { submission: { status: 'pending' } }],
   ])('refuses when %s, and sends nothing', async (_, business) => {

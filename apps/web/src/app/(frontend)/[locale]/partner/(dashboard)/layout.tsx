@@ -6,6 +6,10 @@ import { currentOwner, ownerListings } from '../../../../../lib/session'
 import { SignOutButton } from '../../../../../components/SignOutButton'
 import { PartnerTabs } from '../../../../../components/PartnerTabs'
 import { ownsRestaurant } from '../../../../../lib/partner-listing-details'
+import { listingsNeedingPhotos } from '../../../../../lib/partner-photos'
+import { PhotosStep } from '../../../../../components/partner/PhotosStep'
+import { getPayload } from 'payload'
+import config from '../../../../../payload.config'
 
 /**
  * The chrome around the partner dashboard: who you are, and which part of it.
@@ -53,7 +57,15 @@ export default async function DashboardLayout({
    */
   if (!owner) return children
 
-  const [listings, restaurant] = await Promise.all([ownerListings(), ownsRestaurant()])
+  const [listings, restaurant, photoGaps] = await Promise.all([
+    ownerListings(),
+    ownsRestaurant(),
+    // Listings published without their photos (8 December 2026): the step
+    // below asks for them. Never stops the dashboard if it fails.
+    getPayload({ config })
+      .then((payload) => listingsNeedingPhotos(payload, owner.businessIds))
+      .catch(() => []),
+  ])
 
   const venues = listings.map((listing) => listing.name).join(' · ')
 
@@ -112,6 +124,8 @@ export default async function DashboardLayout({
       ) : null}
 
       {children}
+
+      <PhotosStep listings={photoGaps} locale={locale} />
 
       {/* The way back to the public site. Small, at the bottom, because it
           leaves the dashboard. */}

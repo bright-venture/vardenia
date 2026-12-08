@@ -52,6 +52,8 @@ export const GET = withRateLimit(async (request?: Request) => {
       // load the price" until reloaded.
       downpaymentDeadlineDays: settings.downpaymentDeadlineHours / 24,
       balanceDeadlineDays: settings.balanceDeadlineDays,
+      // The website-only form's own time to pay the full price (8 December 2026).
+      websitePaymentHours: settings.websitePaymentHours,
       // The form's own idle reset follows the hold (1 December 2026).
       holdMinutes: settings.holdMinutes,
     })

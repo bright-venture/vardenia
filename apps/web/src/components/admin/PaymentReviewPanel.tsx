@@ -12,6 +12,7 @@ import {
   checkAmount,
   daysLeftWords,
   emailNotice,
+  isWebsiteForm,
   expectedAmount,
   extendWhich,
   historyRows,
@@ -42,7 +43,7 @@ import {
 } from '../../lib/payment-panel'
 import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
-import { RESEND_LABELS, type ResendEvent } from '../../lib/payment-resend'
+import { resendLabel, type ResendEvent } from '../../lib/payment-resend'
 
 /**
  * "Payment and review" on a business that came from the Magazine Places form
@@ -65,6 +66,15 @@ import { RESEND_LABELS, type ResendEvent } from '../../lib/payment-resend'
 const HISTORY_LABELS: Record<string, string> = Object.fromEntries(
   HISTORY_STEPS.map((s) => [s.value, s.label]),
 )
+
+/** The same history on the website-only form: one full payment, no downpayment. */
+const WEBSITE_HISTORY_LABELS: Record<string, string> = {
+  ...HISTORY_LABELS,
+  awaiting_downpayment: 'Sent by the owner, awaiting the full payment',
+  pending: 'In review (paid in full or waived)',
+  downpayment_received: 'Full payment received',
+  downpayment_waived: 'Payment waived',
+}
 
 async function post(path: string, body: Record<string, unknown>): Promise<string | null> {
   try {
@@ -182,13 +192,18 @@ export function PaymentReviewPanel() {
   const notice = emailNotice(doc)
   const blocked = acceptBlocked(view)
   const rows = moneyRows(doc)
-  const history = historyRows(doc, HISTORY_LABELS)
+  const history = historyRows(doc, isWebsiteForm(doc) ? WEBSITE_HISTORY_LABELS : HISTORY_LABELS)
   const admin = isAdminRole(user as never)
   const close = () => setOpen(null)
 
   return (
     <section style={styles.wrap} aria-label="Payment and review">
       <h3 style={styles.title}>Payment and review</h3>
+      {isWebsiteForm(doc) ? (
+        <p style={styles.muted} data-website-form>
+          Website only: tier Bronze, no magazine place, paid in full in one payment.
+        </p>
+      ) : null}
       <p style={styles.status}>
         <strong>{statusWords(doc)}</strong>
         <span style={styles.muted}> · Payment: {stageWords(view.stage)}</span>
@@ -198,7 +213,10 @@ export function PaymentReviewPanel() {
         {layout ? <Fact label="Layout" value={layout} /> : null}
         <Fact label="Price" value={facts.price > 0 ? money(facts.price) : 'Not on file'} />
         {facts.downpaymentExpected !== null ? (
-          <Fact label="Downpayment expected" value={money(facts.downpaymentExpected)} />
+          <Fact
+            label={isWebsiteForm(doc) ? 'Full payment expected' : 'Downpayment expected'}
+            value={money(facts.downpaymentExpected)}
+          />
         ) : null}
         <Fact label="Received" value={money(facts.received)} />
         <Fact label="Still to pay" value={money(facts.stillToPay)} />
@@ -292,8 +310,12 @@ export function PaymentReviewPanel() {
               {key === 'extend' && view.status === 'lapsed'
                 ? 'Extend deadline (re-open)'
                 : key === 'resend'
-                  ? resendButton(resendEvent(view, doc))
-                  : ACTION_LABELS[key]}
+                  ? resendButton(resendEvent(view, doc), isWebsiteForm(doc))
+                  : key === 'downpayment' && isWebsiteForm(doc)
+                    ? 'Record the full payment'
+                    : key === 'waive' && isWebsiteForm(doc)
+                      ? 'Waive payment'
+                      : ACTION_LABELS[key]}
               {key === 'waive' ? ' (admin)' : ''}
             </button>
           ))}
@@ -316,7 +338,7 @@ export function PaymentReviewPanel() {
       {open === 'resend' ? (
         <ConfirmAction
           title="Resend email"
-          text={resendText(resendEvent(view, doc))}
+          text={resendText(resendEvent(view, doc), isWebsiteForm(doc))}
           confirm="Yes, send it again"
           path="/resend-payment-email"
           body={{ businessId: doc.id, event: resendEvent(view, doc) }}
@@ -494,6 +516,9 @@ function MoneyAction({
   const missing = moneyFormError(kind, form, check)
   const set = (patch: Partial<MoneyForm>) => setForm((f) => ({ ...f, ...patch }))
   const whish = form.method === 'whish'
+  // The website-only form's one payment is the full price (7 December 2026).
+  const title =
+    kind === 'downpayment' && isWebsiteForm(doc) ? 'Record the full payment' : MONEY_TITLES[kind]
 
   const submit = () => {
     if (!missing && !busy) void send(MONEY_PATHS[kind], moneyBody(doc.id, form))
@@ -503,10 +528,10 @@ function MoneyAction({
     <div
       style={styles.form}
       role="group"
-      aria-label={MONEY_TITLES[kind]}
+      aria-label={title}
       onKeyDown={(event) => submitOnEnter(event, submit)}
     >
-      <h4 style={styles.formTitle}>{MONEY_TITLES[kind]}</h4>
+      <h4 style={styles.formTitle}>{title}</h4>
       <label style={styles.field}>
         <span>Amount ({facts.currency})</span>
         <input
@@ -576,7 +601,7 @@ function MoneyAction({
       ) : null}
       <p style={styles.buttons}>
         <button type="button" onClick={submit} disabled={busy || missing !== null}>
-          {busy ? 'Saving...' : `Record: ${MONEY_TITLES[kind].toLowerCase()}`}
+          {busy ? 'Saving...' : `Record: ${title.toLowerCase()}`}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}>
           Cancel
@@ -741,11 +766,17 @@ function ExtendAction({
     >
       <h4 style={styles.formTitle}>{lapsed ? 'Extend deadline (re-open)' : 'Extend deadline'}</h4>
       <p style={styles.hint}>
-        {which === 'balance' ? 'Deadline for the rest' : 'Deadline for the downpayment'}
+        {which === 'balance'
+          ? 'Deadline for the rest'
+          : isWebsiteForm(doc)
+            ? 'Deadline for the full payment'
+            : 'Deadline for the downpayment'}
         {due && !lapsed ? `, now ${beirutDateTime(due, false)}` : ''}.{' '}
-        {lapsed
-          ? 'Re-opens the business with its old page number, if no one took it since. The owner is sent the "pay the downpayment" email again automatically.'
-          : 'Counted from the current deadline, or from today if it has passed.'}
+        {lapsed && isWebsiteForm(doc)
+          ? 'Re-opens the business. The owner is sent the "pay the full amount" email again automatically.'
+          : lapsed
+            ? 'Re-opens the business with its old page number, if no one took it since. The owner is sent the "pay the downpayment" email again automatically.'
+            : 'Counted from the current deadline, or from today if it has passed.'}
       </p>
       <label style={styles.field}>
         <span>Days (1 to 90)</span>
@@ -856,13 +887,13 @@ const styles: Record<string, React.CSSProperties> = {
 }
 
 /** "Resend email: pay the rest (E3)", the button for the email of this step. */
-function resendButton(event: ResendEvent | null): string {
-  return event ? `Resend email: ${RESEND_LABELS[event]}` : ACTION_LABELS.resend
+function resendButton(event: ResendEvent | null, website: boolean): string {
+  return event ? `Resend email: ${resendLabel(event, website)}` : ACTION_LABELS.resend
 }
 
 /** What the confirm box says the resend does. */
-function resendText(event: ResendEvent | null): string {
+function resendText(event: ResendEvent | null, website: boolean): string {
   if (!event) return 'There is no email to resend at this step.'
   const team = event === 'E6' ? ' The team is not emailed again.' : ''
-  return `Sends the "${RESEND_LABELS[event]}" email (${event === 'R' ? 'rejection' : event}) to the owner again, as it is now.${team} It is noted in the History.`
+  return `Sends the "${resendLabel(event, website)}" email (${event === 'R' ? 'rejection' : event}) to the owner again, as it is now.${team} It is noted in the History.`
 }

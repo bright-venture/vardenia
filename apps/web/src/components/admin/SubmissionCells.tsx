@@ -7,6 +7,8 @@ import { formatMoney } from '../../lib/place-payment-rules'
 import {
   STAGE_LABELS,
   STATUS_LABELS,
+  WEBSITE_STAGE_LABELS,
+  WEBSITE_STATUS_LABELS,
   STATUS_TONE,
   deadlineText,
   nextDeadline,
@@ -38,6 +40,7 @@ interface Row {
     | (SubmissionRow & {
         reference?: string | null
         submittedAt?: string | null
+        plan?: string | null
         payment?: SubmissionRow['payment'] & {
           currency?: string | null
           price?: number | null
@@ -246,7 +249,9 @@ export function StatusCell(props: Props) {
   return (
     <span>
       <span className={PILL[STATUS_TONE[status] ?? 'plain']}>
-        {STATUS_LABELS[status] ?? status}
+        {(submission?.plan === 'website' ? WEBSITE_STATUS_LABELS[status] : undefined) ??
+          STATUS_LABELS[status] ??
+          status}
       </span>
       {kind ? <span style={muted}>{kind}</span> : null}
       {photosMissing ? (
@@ -269,7 +274,12 @@ export function StageCell(props: Props) {
         : stage === 'none'
           ? 'off'
           : 'plain'
-  return <span className={PILL[tone]}>{STAGE_LABELS[stage] ?? stage}</span>
+  const website = row(props).submission?.plan === 'website'
+  return (
+    <span className={PILL[tone]}>
+      {(website ? WEBSITE_STAGE_LABELS[stage] : undefined) ?? STAGE_LABELS[stage] ?? stage}
+    </span>
+  )
 }
 
 /** "$500 received", then "$500 still to pay" or "$500 to refund". */
@@ -306,7 +316,12 @@ export function DeadlineCell(props: Props) {
     <span>
       <span className={PILL[tone]}>{text}</span>
       <span style={muted}>
-        {deadline.which === 'balance' ? 'The rest' : 'Downpayment'}, {shortDate(deadline.at)}
+        {deadline.which === 'balance'
+          ? 'The rest'
+          : row(props).submission?.plan === 'website'
+            ? 'Full payment'
+            : 'Downpayment'}
+        , {shortDate(deadline.at)}
       </span>
     </span>
   )

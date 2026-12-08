@@ -257,8 +257,13 @@ export function CinematicJourney({
       stops: { at: number; radius: number }[] = [],
       box = { x: 0, y: 0, width: 1, height: 1 }
     const phone = window.matchMedia('(max-width: 700px)')
-    const length = path.getTotalLength()
-    path.style.strokeDasharray = String(length)
+    // Some browsers and bots give the route an SVG path without the geometry
+    // methods (Sentry JAVASCRIPT-NEXTJS-H, 5 Dec 2026). Then the line stays
+    // drawn in full and the pin stays put; the rest of the scroll still runs.
+    const drawable =
+      typeof path?.getTotalLength === 'function' && typeof path.getPointAtLength === 'function'
+    const length = drawable ? path.getTotalLength() : 0
+    if (drawable) path.style.strokeDasharray = String(length)
     const measure = () => {
       // The approved overlay header lets the hero begin at zero. Measure its
       // actual sticky position so phones do not begin partway through the fade.
@@ -322,9 +327,11 @@ export function CinematicJourney({
           u = d / stop.radius
         progress -= d * (1 - u * u) ** 2
       }
-      path.style.strokeDashoffset = String(length * (1 - progress))
-      const point = path.getPointAtLength(length * progress)
-      pin.style.transform = `translate(${box.x + (point.x / 1000) * box.width}px,${box.y + (point.y / 2400) * box.height}px) translate(-50%,-95.2381%)`
+      if (drawable) {
+        path.style.strokeDashoffset = String(length * (1 - progress))
+        const point = path.getPointAtLength(length * progress)
+        pin.style.transform = `translate(${box.x + (point.x / 1000) * box.width}px,${box.y + (point.y / 2400) * box.height}px) translate(-50%,-95.2381%)`
+      }
       host.querySelectorAll<HTMLElement>('[data-vd-parallax]').forEach((el) => {
         const r = el.getBoundingClientRect()
         if (r.bottom < -200 || r.top > innerHeight + 200) return

@@ -61,6 +61,7 @@ const placesIn = (value: unknown): number => {
 export function SubmissionReview() {
   const values = useFormFields(([fields]): ReviewValues & { hero: unknown; logo: unknown } => ({
     status: fields?.['submission.status']?.value,
+    plan: fields?.['submission.plan']?.value,
     ownerName: fields?.['submission.ownerName']?.value,
     ownerEmail: fields?.['submission.ownerEmail']?.value,
     ownerPhone: fields?.['submission.ownerPhone']?.value,

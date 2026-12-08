@@ -47,6 +47,22 @@ export const RESEND_LABELS: Record<ResendEvent, string> = {
   R: 'not accepted',
 }
 
+/**
+ * The same emails on the website-only form (8 December 2026): one payment of
+ * the full price, so no downpayment and no "rest".
+ */
+const WEBSITE_RESEND_LABELS: Partial<Record<ResendEvent, string>> = {
+  E1: 'pay the full amount',
+  E2: 'we received your payment',
+  E5: 'not accepted, the payment is returned',
+  E7: 'the time to pay is over',
+  E11: 'we returned your payment',
+}
+
+/** The email in staff words for this form: website-only wording when `website`. */
+export const resendLabel = (event: ResendEvent, website = false): string =>
+  (website ? WEBSITE_RESEND_LABELS[event] : undefined) ?? RESEND_LABELS[event]
+
 export interface ResendState {
   status: string | null | undefined
   stage?: string | null

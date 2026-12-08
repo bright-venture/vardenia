@@ -81,6 +81,21 @@ export const validatePricePerYear: NumberFieldSingleValidation = async (value, o
   return number(value, options)
 }
 
+/**
+ * The website listing price (7 December 2026) may be left empty: the
+ * website-only form then says it is not open yet. When set, 1 or more, like
+ * a magazine place.
+ */
+export const validateWebsitePrice: NumberFieldSingleValidation = async (value, options) => {
+  if (value === null || value === undefined) return true
+  const check =
+    typeof value === 'number' && Number.isFinite(value) && value >= 1
+      ? true
+      : 'Enter the price of one year: 1 or more, or leave it empty to close the form.'
+  if (check !== true) return check
+  return number(value, options)
+}
+
 export const validateMaxPlatinum: NumberFieldSingleValidation = async (value, options) => {
   const valid = await number(value, options)
   if (valid !== true) return valid
@@ -379,6 +394,45 @@ export const Settings: GlobalConfig = {
                   admin: {
                     description:
                       'A label for the terms owners agree to, copied onto each form when it is sent. Change it whenever the terms text changes, for example to the date of the change.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Website listings',
+          description:
+            'The website-only form (no magazine page, tier Bronze). The owner pays the full price in one payment, by Whish or in cash, within the downpayment hours of the Magazine places tab; then the team reviews it. Currency, contract length, payment hours and reminder are the Magazine places ones. The price is copied onto each form when it is sent.',
+          fields: [
+            {
+              name: 'websiteListing',
+              type: 'group',
+              // Only an admin reads or changes it, like the magazine prices.
+              access: { read: isAdminFieldLevel, update: isAdminFieldLevel },
+              fields: [
+                {
+                  name: 'price',
+                  label: 'Price per year',
+                  type: 'number',
+                  min: 1,
+                  admin: {
+                    description:
+                      'The full price of one year on the website, paid in one payment. Leave empty to close the website-only form (it then says it is not open yet).',
+                  },
+                  validate: validateWebsitePrice,
+                },
+                {
+                  // Read by lib/place-settings (firstPaymentHours), 8 December 2026.
+                  name: 'paymentHours',
+                  label: 'Hours to pay',
+                  type: 'number',
+                  min: 1,
+                  defaultValue: 72,
+                  admin: {
+                    step: 1,
+                    description:
+                      'Hours after the website-only form is sent to pay the full price. After that the form lapses. 72 = 3 days, 48 = 2 days, 24 = 1 day.',
                   },
                 },
               ],

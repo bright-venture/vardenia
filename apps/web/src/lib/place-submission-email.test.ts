@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { placeRejectionEmail, placeSubmissionEmails } from './place-submission-email'
+import {
+  placeRejectionEmail,
+  placeSubmissionEmails,
+  websiteSubmissionEmails,
+} from './place-submission-email'
 
 const BASE = {
   businessId: 42,
@@ -171,5 +175,29 @@ describe('the team alert for several places', () => {
     const { team } = placeSubmissionEmails({ ...args, places: ['All Lebanon 2026 · No. 362'] })
     expect(team.text).toContain('Listing number')
     expect(team.text).not.toContain('Place 1')
+  })
+})
+
+describe('websiteSubmissionEmails (7 December 2026)', () => {
+  it('tells the team it is website only, with the region and city and no number', () => {
+    const { team } = websiteSubmissionEmails({
+      businessId: 42,
+      businessName: 'Cafe <Cedar>',
+      governorate: 'keserwan',
+      city: 'jounieh',
+      ownerName: 'Sami',
+      ownerEmail: 'sami@example.com',
+      ownerPhone: '03123456',
+      reference: 'VD-42',
+      origin: 'https://vardenia.example',
+    })
+    expect(team.subject).toBe('New website listing submitted: Cafe <Cedar>')
+    expect(team.text).toContain('Website only')
+    expect(team.text).toContain('Keserwan')
+    expect(team.text).toContain('Jounieh')
+    expect(team.text).toContain('full payment')
+    expect(team.text).not.toContain('Listing number')
+    expect(team.html).not.toContain('<Cedar>')
+    expect(team.html).toContain('/admin/collections/businesses/42')
   })
 })

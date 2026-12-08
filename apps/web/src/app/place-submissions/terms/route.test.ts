@@ -40,6 +40,8 @@ describe('GET /place-submissions/terms', () => {
     balanceReminderDaysBefore: 3,
     holdMinutes: 30,
     termsVersion: '2026-11-24',
+    websitePrice: null,
+    websitePaymentHours: 72,
     ...over,
   })
 
@@ -60,6 +62,7 @@ describe('GET /place-submissions/terms', () => {
       downpaymentDeadlineHours: 168,
       downpaymentDeadlineDays: 7,
       balanceDeadlineDays: 30,
+      websitePaymentHours: 72,
       holdMinutes: 30,
     })
     // The company number and the reminder days stay private.

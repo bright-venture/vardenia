@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import type { PlaceSubmission } from '@vardenia/core'
+import type { PlaceSubmission, WebsiteSubmission } from '@vardenia/core'
 
 const locks = vi.hoisted(() => [] as string[])
 vi.mock('./partner-lock', () => ({
@@ -127,6 +127,8 @@ function stub(
     /** Issue 7 does not exist. */
     noIssue?: boolean
     holdMinutes?: number
+    /** The Settings website listing price; default: none (the website form is closed). */
+    websitePrice?: number
     /** One error per business create, in order; creates after the last succeed. */
     listingErrors?: unknown[]
     failListing?: unknown
@@ -194,6 +196,7 @@ function stub(
   })
   const findGlobal = vi.fn(async () => ({
     magazinePlaces: opts.holdMinutes ? { holdMinutes: opts.holdMinutes } : {},
+    ...(opts.websitePrice !== undefined ? { websiteListing: { price: opts.websitePrice } } : {}),
   }))
   return { find, create, update, findGlobal, findByID } as unknown as Stub & Payload
 }
@@ -583,8 +586,10 @@ describe('startPlaceSubmission', () => {
       'ownerName',
       'ownerPhone',
       'payment',
+      'plan',
       'status',
     ])
+    expect(listing.data.submission.plan).toBe('magazine')
     expect(listing.data).not.toHaveProperty('tier')
     expect(listing.data.description.root.children).toHaveLength(2)
     // Category comes from the one kind; payments hold only Whish.
@@ -1326,5 +1331,99 @@ describe('startPlaceSubmission with the step 3 session', () => {
       .map((c) => c[0] as { collection: string; id?: unknown; data: unknown })
       .find((a) => a.collection === 'place-upload-sessions')
     expect(link).toMatchObject({ id: 77, data: { business: 555 } })
+  })
+})
+
+describe('the website-only form (7 December 2026)', () => {
+  const website = (over: Partial<WebsiteSubmission> = {}): WebsiteSubmission =>
+    ({
+      plan: 'website',
+      name: 'Cafe Nour',
+      tagline: 'Good coffee',
+      description: 'First line.',
+      kind: 'cafes',
+      governorate: 'keserwan',
+      city: 'jounieh',
+      address: 'Main road',
+      payVardenia: 'whish',
+      publicPhone: '+9611',
+      instagram: undefined,
+      facebook: undefined,
+      ownerName: 'Nour',
+      ownerEmail: 'n@x.com',
+      ownerPhone: '+9617',
+      locale: 'en',
+      ...over,
+    }) as WebsiteSubmission
+
+  it('is refused as not open while the Settings have no website price, writing nothing', async () => {
+    const s = stub()
+    const out = await startPlaceSubmission({ payload: s, input: website() })
+    expect(out).toMatchObject({ ok: false, code: 'not-open' })
+    expect(s.create).not.toHaveBeenCalled()
+    expect(statusForOutcome('not-open')).toBe(409)
+    const opened = await openPlaceSession({ payload: s, input: website() })
+    expect(opened).toMatchObject({ ok: false, code: 'not-open' })
+  })
+
+  it('opens the photo session at the full Settings price: the first payment is the whole price', async () => {
+    const s = stub({ websitePrice: 120 })
+    const out = await openPlaceSession({ payload: s, input: website() })
+    expect(out).toMatchObject({ ok: true, price: 120, downpaymentAmount: 120, currency: 'USD' })
+    // No issue is read and nothing is reserved.
+    expect(s.findByID).not.toHaveBeenCalled()
+    expect(created(s, 'businesses')).toHaveLength(0)
+  })
+
+  it('creates a bronze draft with the owner location, the plan, and no magazine place', async () => {
+    const s = stub({ websitePrice: 120 })
+    const out = await startPlaceSubmission({ payload: s, input: website() })
+    expect(out).toMatchObject({ ok: true, price: 120, downpaymentAmount: 120 })
+    const data = created(s, 'businesses')[0].data
+    expect(data.tier).toBe('bronze')
+    expect(data.governorate).toBe('keserwan')
+    expect(data.city).toBe('jounieh')
+    expect(data.submission).toMatchObject({
+      status: 'incomplete',
+      plan: 'website',
+      payment: { price: 120, downpaymentAmount: 120, method: 'whish' },
+    })
+    expect(data).not.toHaveProperty('listingNumber')
+    expect(data).not.toHaveProperty('issue')
+    expect(created(s, 'magazine-places')).toHaveLength(0)
+    // Bronze has no QR code, and an anonymous create never mints one.
+    expect(created(s, 'businesses')[0].context.skipQrGeneration).toBe(true)
+  })
+
+  it('never takes a tier, a price or magazine fields from the request', async () => {
+    const s = stub({ websitePrice: 120 })
+    await startPlaceSubmission({
+      payload: s,
+      input: {
+        ...website(),
+        tier: 'platinum',
+        price: 1,
+        issue: 7,
+        listingNumber: 12,
+        layout: 'full-page',
+      } as unknown as WebsiteSubmission,
+    })
+    const data = created(s, 'businesses')[0].data
+    expect(data.tier).toBe('bronze')
+    expect(data.submission.payment.price).toBe(120)
+    expect(JSON.stringify(data)).not.toContain('platinum')
+    expect(created(s, 'magazine-places')).toHaveLength(0)
+  })
+
+  it('gives a clashing slug a random suffix, since there is no listing number', async () => {
+    const taken = Object.assign(new Error('Value must be unique'), {
+      name: 'ValidationError',
+      data: { errors: [{ message: 'x', path: 'slug', tableName: 'businesses' }] },
+    })
+    const s = stub({ websitePrice: 120, listingErrors: [taken] })
+    const out = await startPlaceSubmission({ payload: s, input: website() })
+    expect(out).toMatchObject({ ok: true })
+    const slug = created(s, 'businesses')[1]?.data.slug as string
+    expect(slug).toMatch(/^cafe-nour-[0-9a-f]{4}$/)
   })
 })

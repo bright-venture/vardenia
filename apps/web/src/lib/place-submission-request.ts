@@ -1,4 +1,9 @@
-import { fieldErrors, placeSubmissionSchema, type PlaceSubmission } from '@vardenia/core'
+import {
+  fieldErrors,
+  placeSubmissionSchema,
+  websiteSubmissionSchema,
+  type AnySubmission,
+} from '@vardenia/core'
 import type { SubmissionOutcome } from './place-submission'
 
 /**
@@ -6,7 +11,9 @@ import type { SubmissionOutcome } from './place-submission'
  * handler stays thin and the rules here can be tested without a server.
  *
  * Request contract (the form sends exactly this): application/json with
- *   data           the fields, validated with placeSubmissionSchema
+ *   data           the fields, validated with placeSubmissionSchema, or with
+ *                  websiteSubmissionSchema when `data.plan` is 'website' (the
+ *                  website-only form, 7 December 2026)
  *   turnstileToken the Turnstile token
  * No files: the logo and main photo come later, from the phone upload session.
  */
@@ -66,10 +73,12 @@ export async function readBody(
   return { ok: false, ...refuse(400, 'The submission is incomplete.') }
 }
 
-export type ParsedSubmission = { ok: true; input: PlaceSubmission } | ({ ok: false } & Refusal)
+export type ParsedSubmission = { ok: true; input: AnySubmission } | ({ ok: false } & Refusal)
 
 export function parseSubmission(body: Record<string, unknown>): ParsedSubmission {
-  const parsed = placeSubmissionSchema.safeParse(body.data)
+  // `plan` picks the schema, nothing more: the server decides the tier.
+  const website = isRecord(body.data) && body.data.plan === 'website'
+  const parsed = (website ? websiteSubmissionSchema : placeSubmissionSchema).safeParse(body.data)
   if (!parsed.success) {
     return { ok: false, status: 400, body: { ok: false, errors: fieldErrors(parsed.error) } }
   }
@@ -84,6 +93,8 @@ const STATUS_FOR = {
   'too-many-open': 429,
   // Submit pressed twice: the second answers from the first (finish replays).
   'session-used': 409,
+  // The website-only form with no price in the Settings.
+  'not-open': 409,
   error: 500,
 } as const
 

@@ -211,3 +211,42 @@ export const placeSubmissionSchema = z
   })
 
 export type PlaceSubmission = z.infer<typeof placeSubmissionSchema>
+
+/**
+ * The website-only form (7 December 2026): a listing on the Vardenia website
+ * with no magazine page (tier bronze). The same business, contact and owner
+ * fields as the magazine form, without any issue, layout or number. The owner
+ * picks the region and the city, since no issue decides them.
+ *
+ * `plan: 'website'` is what tells the two forms apart on the wire. It only
+ * chooses the path: the server sets the tier itself, never from the request.
+ */
+export const websiteSubmissionSchema = z
+  .object({
+    plan: z.literal('website'),
+    name: z.string().trim().min(1, 'required').max(160, 'too long'),
+    tagline: optionalText(120),
+    description: optionalText(2000),
+    kind: z.custom<SubmittableKindSlug>(isSubmittableKind, UNAVAILABLE_KIND_MESSAGE),
+    governorate: z.enum(LISTING_GOVERNORATES),
+    city: z.string().trim().min(1, 'required').max(64, 'too long'),
+    address: z.string().trim().min(1, 'required').max(300, 'too long'),
+    payVardenia: z.enum(PAY_VARDENIA_METHODS, 'required'),
+    publicPhone: contactValue('phone'),
+    instagram: contactValue('instagram'),
+    facebook: contactValue('facebook'),
+    ownerName: z.string().trim().min(1, 'required').max(120, 'too long'),
+    ownerEmail: emailAddress,
+    ownerPhone: z.string().trim().min(1, 'required').max(40, 'too long'),
+    locale: z.enum(LOCALE_CODES),
+  })
+  .superRefine((value, ctx) => checkCity(value, ctx, ['city']))
+
+export type WebsiteSubmission = z.infer<typeof websiteSubmissionSchema>
+
+/** Either form, as the routes read it. */
+export type AnySubmission = PlaceSubmission | WebsiteSubmission
+
+/** Whether a submission is the website-only form. */
+export const isWebsiteSubmission = (input: AnySubmission): input is WebsiteSubmission =>
+  'plan' in input && input.plan === 'website'

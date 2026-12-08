@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { PaymentEntry } from './place-payment-rules'
-import { RESEND_EVENTS, RESEND_LABELS, isResendEvent, resendEventFor } from './payment-resend'
+import {
+  RESEND_EVENTS,
+  RESEND_LABELS,
+  isResendEvent,
+  resendEventFor,
+  resendLabel,
+} from './payment-resend'
 
 const down: PaymentEntry = { type: 'downpayment', amount: 500 }
 const rest: PaymentEntry = { type: 'balance', amount: 500 }
@@ -55,5 +61,18 @@ describe('resendEventFor: the email of each payment step', () => {
     for (const bad of ['E1c', 'E4', 'E9', 'e1', '', null, 3]) {
       expect(isResendEvent(bad)).toBe(false)
     }
+  })
+})
+
+describe('resendLabel: the website-only form (8 December 2026)', () => {
+  it('names the full payment, never the downpayment, on a website form', () => {
+    expect(resendLabel('E1', true)).toBe('pay the full amount')
+    expect(resendLabel('E2', true)).toBe('we received your payment')
+    for (const event of RESEND_EVENTS) expect(resendLabel(event, true)).not.toMatch(/downpayment/)
+  })
+
+  it('keeps the magazine wording otherwise', () => {
+    expect(resendLabel('E1')).toBe('pay the downpayment')
+    expect(resendLabel('E1', false)).toBe(RESEND_LABELS.E1)
   })
 })

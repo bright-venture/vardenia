@@ -244,7 +244,7 @@ describe("recordSubmissionHistory: photos added by staff (I'll add photos later)
     expect(out.submission?.history).toEqual([])
   })
 
-  it.each(['incomplete', 'approved', 'rejected'])('adds nothing on a form that is %s', (status) => {
+  it.each(['incomplete', 'rejected'])('adds nothing on a form that is %s', (status) => {
     const out = run(
       { logo: 1, heroImage: 2, submission: { status } },
       { logo: 1, heroImage: null, submission: { status } },
@@ -257,5 +257,16 @@ describe("recordSubmissionHistory: photos added by staff (I'll add photos later)
     const steps = HISTORY_STEPS.map((s) => s.value)
     expect(steps).toContain('photo_link_sent')
     expect(steps).toContain('photos_added')
+  })
+})
+
+describe('recordSubmissionHistory: photos added after publishing (8 December 2026)', () => {
+  it('notes the photos on a published listing too', () => {
+    const out = run(
+      { logo: 1, heroImage: 2, submission: { status: 'approved' } },
+      { logo: 1, heroImage: null, submission: { status: 'approved' } },
+      { id: 5, collection: 'users', roles: ['staff'] },
+    )
+    expect(out.submission?.history?.map((h) => h.step)).toContain('photos_added')
   })
 })

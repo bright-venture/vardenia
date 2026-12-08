@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PARTNER_INVITE_DAYS,
   emailChangedEmail,
+  magazinePartnerInvitationEmail,
   passwordChangedEmail,
   partnerResetEmail,
   passwordResetEmail,
@@ -180,5 +181,20 @@ describe('account change notices', () => {
 
   it('names the public contact address by default', () => {
     expect(passwordChangedEmail().text).toContain('contact@vardenia.com')
+  })
+})
+
+describe('magazinePartnerInvitationEmail: missing photos (8 December 2026)', () => {
+  it('tells the owner they will be asked for the photos, in English and Arabic', () => {
+    const mail = magazinePartnerInvitationEmail('tok', 'https://vardenia.com', {
+      photosMissing: true,
+    })
+    expect(mail.html).toContain('still needs its logo and main photo')
+    expect(mail.html).toContain('شعارها وصورتها الرئيسية')
+  })
+
+  it('says nothing about photos otherwise', () => {
+    const mail = magazinePartnerInvitationEmail('tok', 'https://vardenia.com')
+    expect(mail.html).not.toContain('main photo')
   })
 })

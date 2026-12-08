@@ -451,7 +451,6 @@ describe('the emailed photo link ("I\'ll add photos later", 4 December 2026)', (
     ['incomplete', { business: { submission: { status: 'incomplete' } } }],
     ['rejected', { business: { submission: { status: 'rejected' } } }],
     ['lapsed', { business: { submission: { status: 'lapsed' } } }],
-    ['approved', { business: { submission: { status: 'approved' } } }],
     ['past its end date', { session: { expiresAt: ago(1) } }],
     ['closed', { session: { closedAt: ago(5) } }],
     ['without a listing', { session: { business: null } }],
@@ -459,6 +458,11 @@ describe('the emailed photo link ("I\'ll add photos later", 4 December 2026)', (
     const f = later(over as never)
     expect(await upload(f, 'hero', jpeg())).toEqual({ ok: false, code: 'not-found' })
     expect(f.tables.media).toHaveLength(0)
+  })
+
+  it('still takes photos on a published listing (website-only, 8 December 2026)', async () => {
+    const f = later({ business: { submission: { status: 'approved' } } } as never)
+    expect(await upload(f, 'hero', jpeg())).toMatchObject({ ok: true, slot: 'hero' })
   })
 
   it('is not touched like a form session (no idle clock to restart)', async () => {
