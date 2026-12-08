@@ -303,7 +303,6 @@ describe('the booking fields in the config', () => {
   it('keeps auto-confirm, capacity and the other rules with staff', () => {
     for (const name of [
       'enabled',
-      'autoConfirm',
       'capacity',
       'minPartySize',
       'maxPartySize',

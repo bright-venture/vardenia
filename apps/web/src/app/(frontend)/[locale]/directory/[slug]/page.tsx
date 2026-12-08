@@ -260,7 +260,6 @@ export default async function ListingPage({ params }: Params) {
   const stayRules = (listing.booking ?? {}) as BookingRules & {
     checkInTime?: string | null
     checkOutTime?: string | null
-    autoConfirm?: boolean | null
   }
   // `subcategories`: a hotel's cancellation notice for the rooms (Task 12b).
   const stayModel = bookingFormModel(stayRules, undefined, { subcategories })
@@ -281,10 +280,7 @@ export default async function ListingPage({ params }: Params) {
 
   // Only worth asking for a listing that takes requests and answers them by
   // hand; an automatic confirmation has no wait to describe.
-  const answerHours =
-    bookable && (listing.booking as { autoConfirm?: boolean } | null)?.autoConfirm !== true
-      ? await listingAnswerHours(listing.id)
-      : null
+  const answerHours = bookable ? await listingAnswerHours(listing.id) : null
 
   // Closed dates beside the booking form: a restaurant, hotel or guest house
   // with booking on (Task 12b).
@@ -754,7 +750,6 @@ export default async function ListingPage({ params }: Params) {
                 latestDate={stayModel.latestDate}
                 checkInTime={stayRules.checkInTime || '15:00'}
                 checkOutTime={stayRules.checkOutTime || '11:00'}
-                autoConfirm={stayRules.autoConfirm === true}
                 {...(stayModel.cancelNoticeHours
                   ? { cancelNoticeHours: stayModel.cancelNoticeHours }
                   : {})}

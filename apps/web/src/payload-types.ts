@@ -419,10 +419,6 @@ export interface Business {
      */
     enabled?: boolean | null;
     /**
-     * On, a booking is confirmed immediately. Off, it arrives as a request for the business to accept. A restaurant with free tables wants this on; a wedding venue does not.
-     */
-    autoConfirm?: boolean | null;
-    /**
      * How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.
      */
     capacity?: number | null;
@@ -2300,7 +2296,6 @@ export interface BusinessesSelect<T extends boolean = true> {
     | T
     | {
         enabled?: T;
-        autoConfirm?: T;
         capacity?: T;
         minPartySize?: T;
         maxPartySize?: T;

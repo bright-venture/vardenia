@@ -86,11 +86,11 @@ describe('a new restaurant booking in the guard', () => {
     expect(overlap).toBeUndefined()
   })
 
-  it('is pending when autoConfirm is off, confirmed when on', async () => {
+  it('is always pending: no booking confirms itself, whatever an old autoConfirm holds', async () => {
     await expect(create({}).result).resolves.toMatchObject({ status: 'pending' })
     await expect(
       create({ business: restaurant({ autoConfirm: true }) }).result,
-    ).resolves.toMatchObject({ status: 'confirmed' })
+    ).resolves.toMatchObject({ status: 'pending' })
   })
 
   it('sets the end itself for a customer: none sent, or another one sent', async () => {

@@ -557,8 +557,8 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
   /** Set on a new booking from the listing's own choice; see the end of this hook. */
   const decideStatus = () => {
     if (operation === 'create' && (user?.collection !== 'users' || !data.status)) {
-      const autoConfirm = (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm === true
-      data.status = autoConfirm ? 'confirmed' : 'pending'
+      // Every request waits for the venue's answer, in every service (8 Dec 2026).
+      data.status = 'pending'
     }
   }
 

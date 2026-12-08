@@ -38,7 +38,7 @@ describe('migration 20261205_100000_restaurant_booking', () => {
     const at = names.indexOf('20261205_100000_restaurant_booking')
     expect(at).toBeGreaterThan(-1)
     expect(names[at - 1]).toBe('20261204_100000_photos_later')
-    expect(at).toBe(names.length - 1)
+    expect(names[at + 1]).toBe('20261208_100000_remove_auto_confirm')
   })
 
   it('sets the lock timeout before any change, both ways', () => {

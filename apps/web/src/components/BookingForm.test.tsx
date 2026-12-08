@@ -116,8 +116,10 @@ describe('BookingForm', () => {
    */
   it('asks for an account rather than offering a form nobody can submit', () => {
     const rendered = text(render(restaurant))
-    expect(rendered).toContain('You need a Vardenia account to book')
+    // Just the two ways in (designer, 1 Dec 2026): no box, no explanatory text.
     expect(rendered).toContain('Create an account')
+    expect(rendered).toContain('Sign in')
+    expect(rendered).not.toContain('You need a Vardenia account to book')
   })
 
   /** The two fields that moved to the account must not come back. */
@@ -159,16 +161,17 @@ describe('BookingForm', () => {
     expect(box).not.toBe('')
     expect(box).not.toContain('checked')
     expect(text(html)).toContain('only to arrange this visit')
-    expect(text(html)).toContain('Optional, and your booking is the same without it')
-    expect(text(html)).toContain('only to the place and to Vardenia')
+    expect(text(html)).toContain('Optional: for anniversaries, dietary restrictions, etc.')
   })
 
   it('renders in Arabic without leaking English', () => {
     const html = text(render(restaurant, 'ar'))
-    // The account prompt is what a signed-out reader sees, so that is the
-    // string that has to be translated - the submit button is not rendered.
-    expect(html).not.toContain('You need a Vardenia account')
-    expect(html).toContain('تحتاج إلى حساب')
+    // The two account buttons are what a signed-out reader sees, so those are
+    // the strings that have to be translated - the submit button is not rendered.
+    expect(html).not.toContain('Create an account')
+    expect(html).not.toContain('Sign in')
+    expect(html).toContain('إنشاء حساب')
+    expect(html).toContain('تسجيل الدخول')
   })
 
   it('shows the seating-area choice only when the listing has areas', () => {

@@ -40,7 +40,6 @@ interface Props {
   latestDate: string
   checkInTime: string
   checkOutTime: string
-  autoConfirm: boolean
   /**
    * The hotel's cancellation notice in hours (Task 12b), stated with the
    * reference once booked; absent when none.
@@ -62,7 +61,6 @@ export function RoomsSection({
   latestDate,
   checkInTime,
   checkOutTime,
-  autoConfirm,
   cancelNoticeHours,
 }: Props) {
   const t = useTranslations('rooms')
@@ -608,7 +606,7 @@ export function RoomsSection({
             disabled={busy || tooSmall}
             onClick={submit}
           >
-            {busy ? tb('submitting') : autoConfirm ? t('book') : t('request')}
+            {busy ? tb('submitting') : t('request')}
           </button>
         </div>
       ) : null}

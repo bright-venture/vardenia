@@ -666,10 +666,7 @@ export async function createBooking({
     }
   }
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   /**
@@ -815,10 +812,7 @@ async function createRestaurantBooking({
   const seated = resolveSeatingArea(areas, request.area)
   const area = seated.ok && seated.area ? seated.area.key : undefined
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   try {
@@ -937,10 +931,7 @@ async function createRoomBooking({
     return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
   }
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   /*
@@ -1087,10 +1078,7 @@ async function createStayBooking({
   }
   const price = quote.ok ? priceSnapshotData(quote, now) : null
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   try {

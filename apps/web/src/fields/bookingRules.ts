@@ -95,19 +95,6 @@ export const bookingRulesField: Field = {
     },
 
     {
-      name: 'autoConfirm',
-      type: 'checkbox',
-      defaultValue: false,
-      // Staff only: an owner cannot make bookings confirm themselves.
-      access: staffOnly,
-      admin: {
-        condition: (_, siblings) => siblings?.enabled === true,
-        description:
-          'On, a booking is confirmed immediately. Off, it arrives as a request for the business to accept. A restaurant with free tables wants this on; a wedding venue does not.',
-      },
-    },
-
-    {
       name: 'capacity',
       type: 'number',
       min: 1,

@@ -128,14 +128,13 @@ export async function BookingPanel({
    * What a guest can count on, said where they decide.
    *
    * Every one is true by construction, not by hope: Vardenia never takes
-   * payment, so booking is free and the venue is paid directly; whether the
-   * venue confirms or the booking is instant is the listing's own autoConfirm
-   * setting; and reviews can only be written after a booking that happened
+   * payment, so booking is free and the venue is paid directly; every booking
+   * is a request the venue confirms (no instant booking, 8 December 2026);
+   * and reviews can only be written after a booking that happened
    * (see review-service). The payment line appears only when the venue's
    * methods are known, because "cards accepted" guessed wrong is worse than
    * saying nothing.
    */
-  const instant = (rules as { autoConfirm?: boolean } | null | undefined)?.autoConfirm === true
   const methods = [
     payments?.cash ? t('payCash') : null,
     payments?.card ? t('payCard') : null,
@@ -188,11 +187,9 @@ export async function BookingPanel({
               ✓
             </span>
             <span>
-              {instant
-                ? t('promiseInstant')
-                : answerHours
-                  ? t('promiseConfirmWithin', { venue, hours: answerHours })
-                  : t('promiseConfirm', { venue })}
+              {answerHours
+                ? t('promiseConfirmWithin', { venue, hours: answerHours })
+                : t('promiseConfirm', { venue })}
             </span>
           </li>
           <li className="flex gap-2">
