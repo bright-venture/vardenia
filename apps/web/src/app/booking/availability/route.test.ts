@@ -69,18 +69,26 @@ const ask = async (
 }
 
 describe('availability refusal wording', () => {
+  // Task 4: a restaurant is never "fully booked" now, so a party refusal is used.
   it('is in the language asked for', async () => {
-    const { body } = await ask(restaurant(twoAreas), [booking('outdoor-smoking', 1)], {
-      area: 'outdoor-smoking',
-      locale: 'ar',
-    })
-    expect(body.message).toBe(unavailableMessage('at-capacity', 'ar'))
-    expect(body.message).not.toBe(unavailableMessage('at-capacity', 'en'))
+    const { body } = await ask(
+      restaurant(twoAreas, { booking: { enabled: true, leadTimeMinutes: 0, maxPartySize: 1 } }),
+      [],
+      { area: 'outdoor-smoking', locale: 'ar' },
+    )
+    expect(body.message).toBe(unavailableMessage('party-too-large', 'ar'))
+    expect(body.message).not.toBe(unavailableMessage('party-too-large', 'en'))
   })
 })
 
 describe('availability per seating area', () => {
-  it('answers every area, with tables and taken, free when any area is', async () => {
+  /*
+   * Task 4 (4 December 2026): a restaurant counts no tables. This used to
+   * answer each area with its tables and how many were taken, and the full
+   * outdoor smoking area as 'at-capacity'; now every area is available and no
+   * table count is given.
+   */
+  it('answers every area, all available, with no table count', async () => {
     const { body } = await ask(restaurant(twoAreas), [
       booking('outdoor-smoking', 1),
       booking('indoor', 2),
@@ -88,33 +96,17 @@ describe('availability per seating area', () => {
     ])
     expect(body.ok).toBe(true)
     expect(body.areas).toEqual([
-      {
-        area: 'indoor',
-        setting: 'indoor',
-        smoking: false,
-        label: 'Hall',
-        capacity: 3,
-        taken: 1,
-        ok: true,
-      },
-      {
-        area: 'outdoor-smoking',
-        setting: 'outdoor',
-        smoking: true,
-        label: null,
-        capacity: 1,
-        taken: 1,
-        ok: false,
-        reason: 'at-capacity',
-      },
+      { area: 'indoor', setting: 'indoor', smoking: false, label: 'Hall', ok: true },
+      { area: 'outdoor-smoking', setting: 'outdoor', smoking: true, label: null, ok: true },
     ])
   })
 
   it('judges the area asked for', async () => {
-    const full = await ask(restaurant(twoAreas), [booking('outdoor-smoking', 1)], {
+    // Task 4: an area whose one table is held is still available (was 'at-capacity').
+    const held = await ask(restaurant(twoAreas), [booking('outdoor-smoking', 1)], {
       area: 'outdoor-smoking',
     })
-    expect(full.body).toMatchObject({ ok: false, reason: 'at-capacity' })
+    expect(held.body).toMatchObject({ ok: true })
     const unknown = await ask(restaurant(twoAreas), [], { area: 'outdoor' })
     expect(unknown.body).toMatchObject({ ok: false, reason: 'area-unknown' })
   })
@@ -127,12 +119,13 @@ describe('availability per seating area', () => {
     expect(body).toMatchObject({ ok: false, reason: 'party-too-large' })
   })
 
-  it('a restaurant without areas answers as before, with no areas', async () => {
+  // Task 4: no capacity (a booking at capacity 1 used to answer 'at-capacity').
+  it('a restaurant without areas answers with no areas, and no capacity', async () => {
     const free = await ask(restaurant([]), [])
     expect(free.body).toEqual({ ok: true })
-    const full = await ask(restaurant([]), [booking(null, 1)])
-    expect(full.body).toMatchObject({ ok: false, reason: 'at-capacity' })
-    expect(full.body.areas).toBeUndefined()
+    const busy = await ask(restaurant([]), [booking(null, 1)])
+    expect(busy.body).toEqual({ ok: true })
+    expect(busy.body.areas).toBeUndefined()
   })
 
   it('refuses an area key that is not one of the four', async () => {

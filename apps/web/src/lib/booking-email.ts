@@ -1,5 +1,10 @@
 import type { Payload } from 'payload'
-import { formatUsd, type BookingStatus } from '@vardenia/core'
+import {
+  formatUsd,
+  type BookingStatus,
+  type CancelNoticeWording,
+  type DurationMode,
+} from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { dateLocale } from './beirut'
 import { reportError } from './report'
@@ -37,6 +42,24 @@ export interface BookingConfirmationArgs {
   roomType?: string
   /** The quoted total in USD, when the booking stored a price (Task 7). */
   total?: number
+  /**
+   * A restaurant's cancellation notice (restaurant booking Task 7, B10): the
+   * last instant the guest may cancel for free, start minus the listing's
+   * notice. Stated on a confirmed booking only; absent when there is none.
+   */
+  cancelUntil?: Date
+  /**
+   * How the cut-off is worded (Task 12b): 'restaurant' (the default, as
+   * before) or 'stay' for a hotel room or guest-house stay. See CANCEL_UNTIL_STAY.
+   */
+  cancelWording?: CancelNoticeWording
+  /**
+   * A restaurant table's duration tag (PRD B3, final review): '2h' or 'open'.
+   * Stated on a confirmed booking only; absent for every other kind of place.
+   */
+  heldFor?: DurationMode
+  /** The clock the cut-off is compared with; now unless a test fixes it. */
+  now?: Date
 }
 
 /** The total row, when a price was quoted (hotels and guest houses, Task 7). */
@@ -68,6 +91,108 @@ const ROOMS_LABEL: Record<Locale, string> = {
   hi: 'कमरे',
   bn: 'রুম',
   ur: 'کمرے',
+}
+
+/**
+ * The cancellation notice line (restaurant booking Task 7, B10). `{time}` is
+ * the cut-off in Beirut, with its day (formatWhen): a notice of a day or more
+ * falls on another day. Not yet natively reviewed after English and Arabic.
+ */
+const CANCEL_UNTIL: Record<Locale, string> = {
+  en: 'Free cancellation until {time}; after that, please call the restaurant.',
+  ar: 'إلغاء مجاني حتى {time}؛ بعد ذلك، يرجى الاتصال بالمطعم.',
+  fr: "Annulation gratuite jusqu'au {time} ; ensuite, merci d'appeler le restaurant.",
+  es: 'Cancelación gratuita hasta el {time}; después, llama al restaurante.',
+  pt: 'Cancelamento grátis até {time}; depois disso, ligue para o restaurante.',
+  ru: 'Бесплатная отмена до {time}; после этого позвоните в ресторан.',
+  zh: '{time} 之前可免费取消；之后请致电餐厅。',
+  hi: '{time} तक मुफ़्त रद्दीकरण; उसके बाद, कृपया रेस्तरां को फ़ोन करें।',
+  bn: '{time} পর্যন্ত বিনামূল্যে বাতিল; এরপর অনুগ্রহ করে রেস্তোরাঁয় ফোন করুন।',
+  ur: '{time} تک مفت منسوخی؛ اس کے بعد، براہ کرم ریستوراں کو فون کریں۔',
+}
+
+/**
+ * The same cut-off for a hotel room or guest-house stay (Task 12b). Says
+ * "cancel online", not "free cancellation": a room rate may be sold as
+ * non-refundable, and this line is about the online cancel, not money. Every
+ * language but English needs a native review.
+ */
+const CANCEL_UNTIL_STAY: Record<Locale, string> = {
+  en: 'You can cancel online until {time}; after that, please contact the property.',
+  ar: 'يمكنك الإلغاء عبر الإنترنت حتى {time}؛ بعد ذلك، يرجى التواصل مع مكان الإقامة.',
+  fr: "Annulation en ligne possible jusqu'au {time} ; ensuite, merci de contacter l'établissement.",
+  es: 'Puedes cancelar en línea hasta el {time}; después, contacta con el alojamiento.',
+  pt: 'Pode cancelar online até {time}; depois disso, contacte o alojamento.',
+  ru: 'Отменить онлайн можно до {time}; после этого свяжитесь с объектом размещения.',
+  zh: '{time} 之前可在线取消；之后请联系住宿方。',
+  hi: '{time} तक ऑनलाइन रद्द कर सकते हैं; उसके बाद, कृपया प्रॉपर्टी से संपर्क करें।',
+  bn: '{time} পর্যন্ত অনলাইনে বাতিল করা যায়; এরপর অনুগ্রহ করে প্রপার্টির সঙ্গে যোগাযোগ করুন।',
+  ur: '{time} تک آن لائن منسوخ کر سکتے ہیں؛ اس کے بعد، براہ کرم پراپرٹی سے رابطہ کریں۔',
+}
+
+/**
+ * A cut-off already passed when the email is written (final review): the
+ * venue accepted late, or a booking was made inside its notice. Never "free
+ * cancellation until" a time already gone. Every language but English needs a
+ * native review.
+ */
+const CANCEL_CLOSED: Record<Locale, string> = {
+  en: 'Online cancellation has closed for this booking; to cancel, please call the restaurant.',
+  ar: 'انتهت مهلة الإلغاء عبر الإنترنت لهذا الحجز؛ للإلغاء، يرجى الاتصال بالمطعم.',
+  fr: "L'annulation en ligne n'est plus possible pour cette réservation ; pour annuler, merci d'appeler le restaurant.",
+  es: 'La cancelación en línea ya no está disponible para esta reserva; para cancelar, llama al restaurante.',
+  pt: 'O cancelamento online já não está disponível para esta reserva; para cancelar, ligue para o restaurante.',
+  ru: 'Онлайн-отмена этой брони уже недоступна; чтобы отменить, позвоните в ресторан.',
+  zh: '此预订的在线取消已截止；如需取消，请致电餐厅。',
+  hi: 'इस बुकिंग के लिए ऑनलाइन रद्दीकरण बंद हो चुका है; रद्द करने के लिए, कृपया रेस्तरां को फ़ोन करें।',
+  bn: 'এই বুকিংয়ের অনলাইন বাতিলের সময় শেষ হয়েছে; বাতিল করতে অনুগ্রহ করে রেস্তোরাঁয় ফোন করুন।',
+  ur: 'اس بکنگ کے لیے آن لائن منسوخی بند ہو چکی ہے؛ منسوخ کرنے کے لیے، براہ کرم ریستوراں کو فون کریں۔',
+}
+
+/** The same for a hotel room or guest-house stay. Never says "free". */
+const CANCEL_CLOSED_STAY: Record<Locale, string> = {
+  en: 'Online cancellation has closed for this booking; to cancel, please contact the property.',
+  ar: 'انتهت مهلة الإلغاء عبر الإنترنت لهذا الحجز؛ للإلغاء، يرجى التواصل مع مكان الإقامة.',
+  fr: "L'annulation en ligne n'est plus possible pour cette réservation ; pour annuler, merci de contacter l'établissement.",
+  es: 'La cancelación en línea ya no está disponible para esta reserva; para cancelar, contacta con el alojamiento.',
+  pt: 'O cancelamento online já não está disponível para esta reserva; para cancelar, contacte o alojamento.',
+  ru: 'Онлайн-отмена этой брони уже недоступна; чтобы отменить, свяжитесь с объектом размещения.',
+  zh: '此预订的在线取消已截止；如需取消，请联系住宿方。',
+  hi: 'इस बुकिंग के लिए ऑनलाइन रद्दीकरण बंद हो चुका है; रद्द करने के लिए, कृपया प्रॉपर्टी से संपर्क करें।',
+  bn: 'এই বুকিংয়ের অনলাইন বাতিলের সময় শেষ হয়েছে; বাতিল করতে অনুগ্রহ করে প্রপার্টির সঙ্গে যোগাযোগ করুন।',
+  ur: 'اس بکنگ کے لیے آن لائن منسوخی بند ہو چکی ہے؛ منسوخ کرنے کے لیے، براہ کرم پراپرٹی سے رابطہ کریں۔',
+}
+
+/**
+ * A restaurant table's duration tag (PRD B3, final review), as on the booking
+ * form (messages booking.heldFor2h / heldForOpen). Every language but English
+ * needs a native review.
+ */
+const HELD_FOR: Record<DurationMode, Record<Locale, string>> = {
+  '2h': {
+    en: 'Your table is held for 2 hours.',
+    ar: 'تُحجز طاولتك لمدة ساعتين.',
+    fr: 'Votre table vous est réservée pendant 2 heures.',
+    es: 'Tu mesa queda reservada durante 2 horas.',
+    pt: 'A sua mesa fica reservada durante 2 horas.',
+    ru: 'Столик закреплён за вами на 2 часа.',
+    zh: '您的餐桌保留 2 小时。',
+    hi: 'आपकी टेबल 2 घंटे के लिए रखी जाती है।',
+    bn: 'আপনার টেবিল ২ ঘণ্টার জন্য রাখা হয়।',
+    ur: 'آپ کی میز 2 گھنٹے کے لیے رکھی جاتی ہے۔',
+  },
+  open: {
+    en: 'Open booking: your table is yours until the restaurant closes.',
+    ar: 'حجز مفتوح: الطاولة لك حتى إغلاق المطعم.',
+    fr: "Réservation ouverte : la table est à vous jusqu'à la fermeture du restaurant.",
+    es: 'Reserva abierta: la mesa es tuya hasta que cierre el restaurante.',
+    pt: 'Reserva aberta: a mesa é sua até o restaurante fechar.',
+    ru: 'Открытая бронь: столик ваш до закрытия ресторана.',
+    zh: '开放式预订：餐桌一直为您保留到餐厅打烊。',
+    hi: 'ओपन बुकिंग: रेस्तरां बंद होने तक टेबल आपकी है।',
+    bn: 'ওপেন বুকিং: রেস্তোরাঁ বন্ধ হওয়া পর্যন্ত টেবিলটি আপনার।',
+    ur: 'اوپن بکنگ: ریستوراں بند ہونے تک میز آپ کی ہے۔',
+  },
 }
 
 const BEIRUT = 'Asia/Beirut'
@@ -382,6 +507,24 @@ const REASON_LABEL: Record<Locale, string> = {
   ur: 'مقام نے کہا:',
 }
 
+/**
+ * "What the restaurant can offer today: {text}", printed under the reason on a
+ * restaurant's decline (Task 5, 4 December 2026). The text is the restaurant's
+ * own, so the label says whose it is, as REASON_LABEL does.
+ */
+const AVAILABILITY_LABEL: Record<Locale, string> = {
+  en: 'What the restaurant can offer today:',
+  ar: 'ما يمكن للمطعم تقديمه اليوم:',
+  fr: "Ce que le restaurant peut proposer aujourd'hui :",
+  es: 'Lo que el restaurante puede ofrecer hoy:',
+  pt: 'O que o restaurante pode oferecer hoje:',
+  ru: 'Что ресторан может предложить сегодня:',
+  zh: '餐厅今天可以提供：',
+  hi: 'रेस्तरां आज क्या दे सकता है:',
+  bn: 'রেস্তোরাঁ আজ যা দিতে পারে:',
+  ur: 'ریستوراں آج کیا پیش کر سکتا ہے:',
+}
+
 export interface BookingEmailContent {
   subject: string
   html: string
@@ -403,6 +546,10 @@ export function bookingConfirmationContent({
   locale,
   roomType,
   total,
+  cancelUntil,
+  cancelWording,
+  heldFor,
+  now,
 }: Omit<BookingConfirmationArgs, 'payload' | 'to'>): BookingEmailContent | null {
   const copy = copyFor(status, locale)
   if (!copy) return null
@@ -417,6 +564,11 @@ export function bookingConfirmationContent({
     locale,
     roomType,
     total,
+    // The notice binds an accepted booking; a request hears it on acceptance.
+    cancelUntil: status === 'confirmed' ? cancelUntil : undefined,
+    cancelWording,
+    heldFor: status === 'confirmed' ? heldFor : undefined,
+    now,
   })
 }
 
@@ -437,8 +589,13 @@ function renderBookingEmail({
   partySize,
   locale,
   reason,
+  availability,
   roomType,
   total,
+  cancelUntil,
+  cancelWording,
+  heldFor,
+  now = new Date(),
 }: {
   copy: Copy
   name: string
@@ -449,12 +606,40 @@ function renderBookingEmail({
   locale: Locale
   /** What the venue said, when they said anything. See `REASON_LABEL`. */
   reason?: string
+  /** What a restaurant can offer today, under the reason. See `AVAILABILITY_LABEL`. */
+  availability?: string
   roomType?: string
   total?: number
+  /** The free-cancellation cut-off, stated before the closing. See `CANCEL_UNTIL`. */
+  cancelUntil?: Date
+  /** 'stay' words it for a hotel room or guest house (`CANCEL_UNTIL_STAY`). */
+  cancelWording?: CancelNoticeWording
+  /** A restaurant table's duration tag. See `HELD_FOR`. */
+  heldFor?: DurationMode
+  /** Compared with the cut-off: a passed one is worded as closed (`CANCEL_CLOSED`). */
+  now?: Date
 }): BookingEmailContent {
   const when = formatWhen(start, locale)
+  const stay = cancelWording === 'stay'
+  const untilTable = stay ? CANCEL_UNTIL_STAY : CANCEL_UNTIL
+  const closedTable = stay ? CANCEL_CLOSED_STAY : CANCEL_CLOSED
+  const notice =
+    cancelUntil && Number.isFinite(cancelUntil.getTime())
+      ? cancelUntil.getTime() <= now.getTime()
+        ? (closedTable[locale] ?? closedTable.en)
+        : (untilTable[locale] ?? untilTable.en).replace('{time}', () =>
+            formatWhen(cancelUntil, locale),
+          )
+      : null
+  const held = heldFor ? (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null) : null
+  const after = [held, notice].filter((line): line is string => Boolean(line))
   const until = formatTime(end, locale)
   const said = (reason ?? '').trim()
+  const offer = (availability ?? '').trim()
+  const venueLines = [
+    ...(said ? [`${REASON_LABEL[locale]} ${said}`] : []),
+    ...(offer ? [`${AVAILABILITY_LABEL[locale]} ${offer}`] : []),
+  ]
 
   const rows: [string, string][] = [
     [copy.whenLabel, when],
@@ -475,10 +660,11 @@ function renderBookingEmail({
     `${name},`,
     '',
     copy.intro,
-    ...(said ? ['', `${REASON_LABEL[locale]} ${said}`] : []),
+    ...(venueLines.length > 0 ? ['', ...venueLines] : []),
     '',
     ...rows.map(([label, value]) => `${label}: ${value}`),
     '',
+    ...after.flatMap((line) => [line, '']),
     copy.closing,
     'Vardenia',
   ].join('\n')
@@ -487,9 +673,9 @@ function renderBookingEmail({
   const { html } = renderSimpleEmail({
     locale,
     heading: copy.heading,
-    paragraphs: [`${name},`, copy.intro, ...(said ? [`${REASON_LABEL[locale]} ${said}`] : [])],
+    paragraphs: [`${name},`, copy.intro, ...venueLines],
     rows,
-    after: [copy.closing],
+    after: [...after, copy.closing],
   })
 
   return { subject: copy.subject, html, text }
@@ -1098,8 +1284,14 @@ const COMPLETED_COPY: Record<
  * planned around. Sending the same sentence for both would tell one of them
  * something untrue.
  */
-export function outcomeFor(from: BookingStatus, to: BookingStatus): BookingOutcomeKind | null {
+export function outcomeFor(
+  from: BookingStatus,
+  to: BookingStatus,
+): BookingOutcomeKind | 'no-show' | null {
   if (from === to) return null
+  // The venue marked the guest absent: the guest is always told (lib/visit-email),
+  // with a one-tap "I did come". Not a BookingOutcomeKind: it has its own email.
+  if (to === 'no-show') return from === 'confirmed' ? 'no-show' : null
   if (to === 'confirmed') return 'confirmed'
   if (to === 'completed') return from === 'confirmed' ? 'completed' : null
   if (to === 'cancelled') return from === 'pending' ? 'declined' : 'cancelled'
@@ -1122,8 +1314,18 @@ export interface BookingOutcomeArgs {
    * explain each one, and the message has to read properly without it.
    */
   reason?: string
+  /** Restaurants only: what they can offer today. Printed on a decline or call-off. */
+  availability?: string
   /** Named in the review invitation (`completed`); text only, no link. */
   businessName?: string
+  /** The free-cancellation cut-off; stated on `confirmed` only. */
+  cancelUntil?: Date
+  /** 'restaurant' (default) or 'stay' (Task 12b). */
+  cancelWording?: CancelNoticeWording
+  /** A restaurant table's duration tag; stated on `confirmed` only (PRD B3). */
+  heldFor?: DurationMode
+  /** The clock the cut-off is compared with; now unless a test fixes it. */
+  now?: Date
 }
 
 /**
@@ -1152,7 +1354,12 @@ export function bookingOutcomeContent({
   partySize,
   locale,
   reason,
+  availability,
   businessName,
+  cancelUntil,
+  cancelWording,
+  heldFor,
+  now,
 }: Omit<BookingOutcomeArgs, 'payload' | 'to'>): BookingEmailContent {
   const copy =
     outcome === 'expired'
@@ -1176,6 +1383,11 @@ export function bookingOutcomeContent({
      * the venue's words, and nobody at the venue said anything.
      */
     reason: outcome === 'declined' || outcome === 'cancelled' ? reason : undefined,
+    availability: outcome === 'declined' || outcome === 'cancelled' ? availability : undefined,
+    cancelUntil: outcome === 'confirmed' ? cancelUntil : undefined,
+    cancelWording,
+    heldFor: outcome === 'confirmed' ? heldFor : undefined,
+    now,
   })
 }
 
@@ -1404,6 +1616,11 @@ export interface VenueRequestArgs {
   total?: number
   /** Confirmed straight away by the venue's own auto-confirm setting. */
   confirmed: boolean
+  /**
+   * A restaurant table (PRD §7, final review): the owner is never shown an
+   * end, even for an 'open' table that runs past midnight.
+   */
+  restaurant?: boolean
 }
 
 const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
@@ -1418,6 +1635,7 @@ export function venueRequestContent({
   roomType,
   total,
   confirmed,
+  restaurant = false,
 }: VenueRequestArgs): BookingEmailContent {
   const whenAr = formatWhen(start, 'ar')
 
@@ -1432,8 +1650,9 @@ export function venueRequestContent({
   const rows: [string, string][] = [
     ['Guest', guestName || 'Guest'],
     ['When', formatWhen(start, 'en')],
-    // A stay or a rental runs over several days; a table does not need "until".
-    ...(beirutDay(end) !== beirutDay(start)
+    // A stay or a rental runs over several days; a table never shows "until"
+    // (PRD §7), not even an 'open' one past midnight.
+    ...(!restaurant && beirutDay(end) !== beirutDay(start)
       ? ([['Until', formatWhen(end, 'en')]] as [string, string][])
       : []),
     ['People', String(partySize)],

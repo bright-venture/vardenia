@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import { createReview } from './review-service'
+import { checkReviewEligibility, createReview } from './review-service'
 
 /**
  * Who may review. The rule is the lead's: reviews exist only for bookable
@@ -97,7 +97,11 @@ function setup(opts: {
       customerId,
       customerName: 'Rania Haddad',
     })
-  return { run, created }
+  const check = (customerId = 5) => checkReviewEligibility({ payload, businessId: 10, customerId })
+  const failCreate = (error: unknown) => {
+    ;(payload.create as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(error)
+  }
+  return { run, check, created, failCreate }
 }
 
 const booking = (over: Partial<BookingRow> = {}): BookingRow => ({
@@ -226,34 +230,115 @@ describe('bookable kinds', () => {
   })
 })
 
-describe('listings that do not take bookings cannot be reviewed', () => {
-  it('refuses when booking is switched off, even with a completed booking row', async () => {
-    const { run, created } = setup({
-      bookings: [booking()],
-      business: {
-        id: 10,
-        _status: 'published',
-        subcategories: SUBCATS.restaurants,
-        booking: { enabled: false },
-      },
+describe('walk-in listings (no booking) are open to any signed-in customer (Task 12c)', () => {
+  const walkIn = (booking?: unknown) => ({
+    id: 10,
+    _status: 'published',
+    subcategories: SUBCATS.cafes,
+    ...(booking === undefined ? {} : { booking }),
+  })
+
+  it.each([
+    ['enabled false', { enabled: false }],
+    ['enabled null', { enabled: null }],
+    ['an empty booking group', {}],
+    ['booking null', null],
+    ['no booking field at all', undefined],
+  ])('lets a customer with no booking review (%s), stored without a booking', async (_l, bk) => {
+    const { run, check, created } = setup({ bookings: [], business: walkIn(bk) })
+    expect(await check()).toEqual({ ok: true })
+    expect(await run()).toEqual({ ok: true, reviewId: 99 })
+    expect(created[0]).toMatchObject({ business: 10, customer: 5, status: 'pending' })
+    expect('booking' in created[0]!).toBe(false)
+  })
+
+  it('applies to every kind, a hotel and a guest house too, when booking is off', async () => {
+    for (const subcategories of [['hotels'], ['getaways'], ['restaurants']]) {
+      const { check } = setup({
+        bookings: [],
+        business: { id: 10, _status: 'published', subcategories, booking: { enabled: false } },
+      })
+      expect(await check()).toEqual({ ok: true })
+    }
+  })
+
+  it('allows only one review per customer: the second is already-reviewed', async () => {
+    const { run, check } = setup({
+      bookings: [],
+      reviews: [{ customer: 5, business: 10 }],
+      business: walkIn({ enabled: false }),
     })
-    expect(await run()).toEqual({ ok: false, code: 'not-bookable' })
+    expect(await check()).toEqual({ ok: false, code: 'already-reviewed' })
+    expect(await run()).toEqual({ ok: false, code: 'already-reviewed' })
+  })
+
+  it('the database unique guard still answers a race with already-reviewed', async () => {
+    const { run, failCreate } = setup({ bookings: [], business: walkIn({ enabled: false }) })
+    failCreate(Object.assign(new Error('duplicate key'), { code: '23505' }))
+    expect(await run()).toEqual({ ok: false, code: 'already-reviewed' })
+  })
+
+  it('another customer is unaffected by the first one reviewing', async () => {
+    const { check } = setup({
+      bookings: [],
+      reviews: [{ customer: 6, business: 10 }],
+      business: walkIn({ enabled: false }),
+    })
+    expect(await check(5)).toEqual({ ok: true })
+  })
+
+  it('a draft walk-in listing is still not found', async () => {
+    const { run } = setup({
+      bookings: [],
+      business: { ...walkIn({ enabled: false }), _status: 'draft' },
+    })
+    expect(await run()).toEqual({ ok: false, code: 'not-found' })
+  })
+})
+
+describe('listings with booking on still need a completed booking', () => {
+  const on = {
+    id: 10,
+    _status: 'published',
+    subcategories: SUBCATS.restaurants,
+    booking: { enabled: true },
+  }
+
+  it('no booking at all: not eligible, nothing written', async () => {
+    const { run, check, created } = setup({ bookings: [], business: on })
+    expect(await check()).toEqual({ ok: false, code: 'not-eligible' })
+    expect(await run()).toEqual({ ok: false, code: 'not-eligible' })
     expect(created).toHaveLength(0)
   })
 
-  it('refuses when the listing has no booking settings at all', async () => {
-    const { run } = setup({
-      bookings: [booking()],
-      business: { id: 10, _status: 'published', subcategories: SUBCATS.restaurants },
-    })
-    expect(await run()).toEqual({ ok: false, code: 'not-bookable' })
+  it('a pending or confirmed booking does not count', async () => {
+    const { run } = setup({ bookings: [booking({ status: 'confirmed' })], business: on })
+    expect(await run()).toEqual({ ok: false, code: 'not-eligible' })
   })
 
+  it('a completed booking is eligible and is stored with that booking', async () => {
+    const { run, created } = setup({ bookings: [booking()], business: on })
+    expect(await run()).toEqual({ ok: true, reviewId: 99 })
+    expect(created[0]).toMatchObject({ booking: 1 })
+  })
+
+  it('a listing that turned booking on later: a past reviewer stays already-reviewed, a new guest needs a booking', async () => {
+    const { check } = setup({
+      bookings: [],
+      reviews: [{ customer: 5, business: 10 }],
+      business: on,
+    })
+    expect(await check(5)).toEqual({ ok: false, code: 'already-reviewed' })
+    expect(await check(7)).toEqual({ ok: false, code: 'not-eligible' })
+  })
+})
+
+describe('booking on for a kind that cannot take bookings counts as walk-in', () => {
   it.each(['cafes', 'pools', 'nightlife', 'historic-sites', 'festivals', 'malls', 'gyms'])(
-    'refuses a %s listing even if booking.enabled and a completed booking exist',
+    'a %s listing with a stale booking.enabled is open to one review, stored without a booking',
     async (slug) => {
       const { run, created } = setup({
-        bookings: [booking()],
+        bookings: [],
         business: {
           id: 10,
           _status: 'published',
@@ -261,8 +346,96 @@ describe('listings that do not take bookings cannot be reviewed', () => {
           booking: { enabled: true },
         },
       })
-      expect(await run()).toEqual({ ok: false, code: 'not-bookable' })
-      expect(created).toHaveLength(0)
+      expect(await run()).toEqual({ ok: true, reviewId: 99 })
+      expect('booking' in created[0]!).toBe(false)
     },
   )
+
+  it('a bookable kind with booking on still needs a completed booking', async () => {
+    const { run } = setup({
+      bookings: [],
+      business: {
+        id: 10,
+        _status: 'published',
+        subcategories: ['hotels'],
+        booking: { enabled: true },
+      },
+    })
+    expect(await run()).toEqual({ ok: false, code: 'not-eligible' })
+  })
+})
+
+describe('a past reviewer on a listing that turned booking on', () => {
+  it('whose only bookings are did-not-come is already-reviewed, not not-eligible', async () => {
+    const { check } = setup({
+      bookings: [booking({ guestAnswer: 'did-not-come' })],
+      reviews: [{ customer: 5, business: 10 }],
+    })
+    expect(await check()).toEqual({ ok: false, code: 'already-reviewed' })
+  })
+})
+
+describe('an unexpected create failure keeps its cause (Task 12, B8)', () => {
+  it('returns the original error object so the route can report the real stack', async () => {
+    const { run, failCreate } = setup({ bookings: [booking()] })
+    const original = new Error('connection terminated unexpectedly')
+    failCreate(original)
+    const outcome = await run()
+    expect(outcome).toMatchObject({ ok: false, code: 'error' })
+    expect((outcome as { cause?: unknown }).cause).toBe(original)
+  })
+
+  it('a unique violation is still the quiet already-reviewed answer, without a cause', async () => {
+    const { run, failCreate } = setup({ bookings: [booking()] })
+    failCreate(Object.assign(new Error('duplicate key'), { code: '23505' }))
+    expect(await run()).toEqual({ ok: false, code: 'already-reviewed' })
+  })
+})
+
+describe('checkReviewEligibility: what the listing page asks before showing the form', () => {
+  it('is ok for a customer with a completed booking, and writes nothing', async () => {
+    const { check, created } = setup({ bookings: [booking()] })
+    expect(await check()).toEqual({ ok: true })
+    expect(created).toHaveLength(0)
+  })
+
+  it.each([
+    ['a hotel', ['hotels']],
+    ['a guest house', ['getaways']],
+  ])('is unchanged for %s: eligible with a completed booking', async (_l, subcategories) => {
+    const { check } = setup({
+      bookings: [booking()],
+      business: { id: 10, _status: 'published', subcategories, booking: { enabled: true } },
+    })
+    expect(await check()).toEqual({ ok: true })
+  })
+
+  it('says not-eligible without a completed booking (a pending or confirmed one does not count)', async () => {
+    expect(await setup({ bookings: [] }).check()).toEqual({ ok: false, code: 'not-eligible' })
+    expect(await setup({ bookings: [booking({ status: 'confirmed' })] }).check()).toEqual({
+      ok: false,
+      code: 'not-eligible',
+    })
+  })
+
+  it('says already-reviewed once the customer has reviewed', async () => {
+    const { check } = setup({
+      bookings: [booking()],
+      reviews: [{ customer: 5, business: 10, booking: 1 }],
+    })
+    expect(await check()).toEqual({ ok: false, code: 'already-reviewed' })
+  })
+
+  it('says not-found for a draft listing', async () => {
+    const { check } = setup({
+      bookings: [booking()],
+      business: {
+        id: 10,
+        _status: 'draft',
+        subcategories: ['restaurants'],
+        booking: { enabled: true },
+      },
+    })
+    expect(await check()).toEqual({ ok: false, code: 'not-found' })
+  })
 })

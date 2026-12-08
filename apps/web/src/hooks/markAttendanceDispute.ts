@@ -25,6 +25,7 @@ export const markAttendanceDispute: CollectionBeforeChangeHook = ({ data, origin
     amount?: number | null
     guestAmount?: number | null
     receiptAmount?: number | null
+    problemReportedAt?: string | null
   }
   if (!next.status || !next.end) return data
   data.attendanceDisputed =
@@ -36,6 +37,7 @@ export const markAttendanceDispute: CollectionBeforeChangeHook = ({ data, origin
       amount: next.amount ?? null,
       guestAmount: next.guestAmount ?? null,
       receiptAmount: next.receiptAmount ?? null,
+      problemReportedAt: next.problemReportedAt ? new Date(next.problemReportedAt) : null,
     }) !== null
   return data
 }

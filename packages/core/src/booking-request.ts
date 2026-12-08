@@ -56,7 +56,12 @@ export const bookingRequestSchema = z
     business: z.union([z.string().min(1), z.number()]),
 
     start: isoDateTime,
-    end: isoDateTime,
+    /**
+     * Optional: a restaurant booking's end is worked out by the server from the
+     * opening session and the listing's duration rule. Other kinds still need it;
+     * the booking service refuses a missing one.
+     */
+    end: isoDateTime.optional(),
 
     partySize: z.coerce.number().int().min(1, 'at least one person').max(500, 'too many'),
 

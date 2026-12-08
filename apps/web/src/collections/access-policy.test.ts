@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Access, CollectionConfig, Field, FieldAccess } from 'payload'
+import { PARTNER_EDITABLE_BOOKING_KEYS } from '@vardenia/core'
 import { Businesses } from './Businesses'
 import { Articles } from './Articles'
 import { Issues } from './Issues'
@@ -536,23 +537,56 @@ describe('Bookings access', () => {
  * Booking rules belong to us, not to the business. Capacity is the number both
  * the availability check and the database trigger read, so an owner able to
  * raise it could accept more covers than the room holds.
+ *
+ * Restaurant booking (4 December 2026): the owner may switch booking on or off
+ * and set the two restaurant settings (core PARTNER_EDITABLE_BOOKING_KEYS).
+ * Every other key, auto-confirm and capacity above all, stays staff-only.
  */
 describe('Businesses: the booking rules group', () => {
-  it('is writable only by staff', () => {
-    const group = Businesses.fields
-      .flatMap((f) => (f.type === 'tabs' ? f.tabs.flatMap((t) => t.fields) : [f]))
-      .find((f) => 'name' in f && f.name === 'booking') as
-      { access?: { create?: FieldAccess; update?: FieldAccess } } | undefined
+  const group = Businesses.fields
+    .flatMap((f) => (f.type === 'tabs' ? f.tabs.flatMap((t) => t.fields) : [f]))
+    .find((f) => 'name' in f && f.name === 'booking') as { fields: Field[] } | undefined
+  // Named fields, looking through rows.
+  const flat = (fields: Field[]): Field[] =>
+    fields.flatMap((f) => ('name' in f ? [f] : 'fields' in f ? flat(f.fields as Field[]) : []))
+  const subFields = () =>
+    flat(group!.fields) as (Field & {
+      name: string
+      access?: { create?: FieldAccess; update?: FieldAccess }
+    })[]
+  const owner = { id: 20, collection: 'business-users', businesses: [7] }
 
+  it('exists', () => {
     expect(group, 'booking rules group is missing').toBeDefined()
+  })
 
-    const owner = { id: 20, collection: 'business-users', businesses: [7] }
-    for (const action of ['create', 'update'] as const) {
-      const rule = group!.access?.[action]
-      expect(rule, `booking.${action} has no rule`).toBeDefined()
-      expect(rule!(fieldCtx(owner))).toBe(false)
-      expect(rule!(fieldCtx(null))).toBe(false)
-      expect(rule!(fieldCtx(staff))).toBe(true)
+  it('keeps every rule but the owner keys writable only by staff', () => {
+    const staffOnly = subFields().filter(
+      (f) => !(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[]).includes(f.name),
+    )
+    expect(staffOnly.map((f) => f.name)).toEqual(
+      expect.arrayContaining(['capacity', 'maxPartySize', 'cancellationPolicy']),
+    )
+    for (const field of staffOnly) {
+      for (const action of ['create', 'update'] as const) {
+        const rule = field.access?.[action]
+        expect(rule, `booking.${field.name}.${action} has no rule`).toBeDefined()
+        expect(rule!(fieldCtx(owner)), field.name).toBe(false)
+        expect(rule!(fieldCtx(null)), field.name).toBe(false)
+        expect(rule!(fieldCtx(staff)), field.name).toBe(true)
+      }
+    }
+  })
+
+  it('lets staff and the owner change the owner keys, and nobody else', () => {
+    for (const name of PARTNER_EDITABLE_BOOKING_KEYS) {
+      const field = subFields().find((f) => f.name === name)
+      expect(field, `booking.${name} is missing`).toBeDefined()
+      const rule = field!.access?.update
+      expect(rule, `booking.${name}.update has no rule`).toBeDefined()
+      expect(rule!(fieldCtx(owner)), name).toBe(true)
+      expect(rule!(fieldCtx(staff)), name).toBe(true)
+      expect(rule!(fieldCtx(null)), name).toBe(false)
     }
   })
 })
@@ -669,5 +703,80 @@ describe('QR codes: the printed-code locks', () => {
     expect(validate('external', { req: { user: staff } })).toMatch(/Only an admin/)
     expect(validate('external', { req: { user: admin } })).toBe(true)
     expect(validate('business', { req: { user: staff } })).toBe(true)
+  })
+})
+
+/**
+ * Visit confirmation (8 December 2026, plan Task 2): three server-written
+ * fields, and the amount stays the owner's to correct until the booking is
+ * completed (it was one entry only).
+ */
+describe('Bookings: visit confirmation fields and the amount', () => {
+  const owner = { id: 20, collection: 'business-users', businesses: [7, 9] }
+  const customer = { id: 30, collection: 'customers' }
+  type Access = { read?: FieldAccess; create?: FieldAccess; update?: FieldAccess }
+  const find = (fields: Field[], name: string): { access?: Access } | undefined => {
+    for (const f of fields) {
+      if (nameOf(f) === name) return f as { access?: Access }
+      if (f.type === 'collapsible') {
+        const inner = find(f.fields, name)
+        if (inner) return inner
+      }
+    }
+    return undefined
+  }
+  const field = (name: string) => find(Bookings.fields, name)
+
+  it('writes visitConfirmedAt, visitConfirmedBy and problemReportedAt from the server only', () => {
+    for (const name of ['visitConfirmedAt', 'visitConfirmedBy', 'problemReportedAt']) {
+      const f = field(name)
+      expect(f, name).toBeDefined()
+      for (const user of [admin, staff, owner, customer, null]) {
+        expect(f!.access!.create!(fieldCtx(user)), name).toBe(false)
+        expect(f!.access!.update!(fieldCtx(user)), name).toBe(false)
+      }
+    }
+  })
+
+  it('visitConfirmedBy is scan or auto', () => {
+    const f = field('visitConfirmedBy') as unknown as { type: string; options: { value: string }[] }
+    expect(f.type).toBe('select')
+    expect(f.options.map((o) => o.value)).toEqual(['scan', 'auto'])
+  })
+
+  it('visitConfirmedAt and visitConfirmedBy are readable by the guest, the owner and staff (like guestAnsweredAt)', () => {
+    for (const name of ['visitConfirmedAt', 'visitConfirmedBy']) {
+      expect(field(name)!.access!.read, name).toBeUndefined()
+    }
+  })
+
+  it('problemReportedAt is read by staff and the owner of the listing, not the guest', () => {
+    const read = field('problemReportedAt')!.access!.read!
+    expect(read(ctx(staff, { doc: {} }) as never)).toBe(true)
+    expect(read(ctx(owner, { doc: {} }) as never)).toBe(true)
+    expect(read(ctx(customer, { doc: {} }) as never)).toBe(false)
+    expect(read(ctx(null, { doc: {} }) as never)).toBe(false)
+  })
+
+  describe('amount: the owner may edit it until the booking is completed', () => {
+    const update = () => field('amount')!.access!.update!
+    const as = (user: unknown, doc: Record<string, unknown>) =>
+      update()(ctx(user, { doc }) as never)
+
+    it('lets an owner enter and correct it on a confirmed booking', () => {
+      expect(as(owner, { status: 'confirmed', amount: null })).toBe(true)
+      expect(as(owner, { status: 'confirmed', amount: 90 })).toBe(true)
+    })
+
+    it('refuses an owner once the booking is completed', () => {
+      expect(as(owner, { status: 'completed', amount: 90 })).toBe(false)
+      expect(as(owner, { status: 'completed', amount: null })).toBe(false)
+    })
+
+    it('lets staff always, and refuses guests and the signed out', () => {
+      expect(as(staff, { status: 'completed', amount: 90 })).toBe(true)
+      expect(as(customer, { status: 'confirmed', amount: null })).toBe(false)
+      expect(as(null, { status: 'confirmed', amount: null })).toBe(false)
+    })
   })
 })

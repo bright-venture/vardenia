@@ -76,8 +76,11 @@ export interface AreaAvailability {
   setting: SeatingArea['setting']
   smoking: boolean
   label: string | null
-  /** The area's tables: how many bookings may overlap in it. */
-  capacity: number
+  /**
+   * The area's tables: how many bookings may overlap in it. Null when none is
+   * stored (restaurant booking, Task 4: a restaurant no longer gives one).
+   */
+  capacity: number | null
   /** Occupying bookings of this area overlapping the requested time. */
   taken: number
   ok: boolean

@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPayload } from 'payload'
 import config from '../../../../payload.config'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
-import { canSendReceipt, type BookingStatus } from '@vardenia/core'
+import type { BookingStatus } from '@vardenia/core'
 import { Link } from '../../../../i18n/routing'
 import {
   currentCustomer,
@@ -15,12 +15,13 @@ import {
   partitionBookings,
 } from '../../../../lib/session'
 import { beirutDate, beirutDayLabel, formatBeirut } from '../../../../lib/beirut'
-import { attendanceToken } from '../../../../lib/attendance'
 import { LINK, NOTICE_INFO } from '../../../../components/formStyles'
 import { SignOutButton } from '../../../../components/SignOutButton'
 import { CancelBookingButton } from '../../../../components/CancelBookingButton'
 import { ChangeEmail, ChangeName, ChangePassword } from '../../../../components/ProfileForms'
 import { reviewEligibility } from '../../../../lib/review-eligibility'
+import { bookingCancelState } from '../../../../lib/cancel-notice'
+import { offerTodayFor } from '../../../../lib/booking-kind'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -122,9 +123,6 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             <Link href="/account/saved" className={LINK}>
               {t('savedLink')}
             </Link>
-            <Link href="/account/receipts" className={LINK}>
-              {t('receiptsLink')}
-            </Link>
           </p>
         </div>
         <SignOutButton />
@@ -220,7 +218,6 @@ async function BookingList({
   const status = await getTranslations('bookingStatus')
   const t = await getTranslations('booking')
   const partner = await getTranslations('partner')
-  const visit = await getTranslations('visit')
   const now = new Date()
 
   return (
@@ -247,23 +244,16 @@ async function BookingList({
                 )
               : 0
 
-          const canReview = invite.has(String(booking.id))
           /*
-           * The receipt of a visit that happened, sent on the "Did you go?"
-           * page through the booking's own signed link (lib/receipts), so the
-           * account page and the email lead to the same form.
+           * The listing's cancellation notice (Task 7; a hotel or guest house
+           * too since Task 12b, worded for the property): its current
+           * value, read with the booking. Inside it the cancel button goes and
+           * the rule stays, so the guest knows to call; the guard refuses the
+           * same cancel on the server.
            */
-          const hasReceipt = booking.receipt != null
-          const receiptOpen = canSendReceipt(
-            {
-              status: booking.status as BookingStatus,
-              end: new Date(booking.end),
-              guestAnswer: booking.guestAnswer ?? null,
-              hasReceipt,
-            },
-            now,
-          )
+          const cancel = bookingCancelState(booking, now)
 
+          const canReview = invite.has(String(booking.id))
           return (
             <li
               key={booking.id}
@@ -305,6 +295,13 @@ async function BookingList({
                   {t('venueSaid', { reason: booking.declineReason })}
                 </p>
               ) : null}
+              {/* A restaurant's offer for today, written beside its refusal.
+                  Restaurants only, like the email (lib/booking-kind). */}
+              {booking.status === 'cancelled' && offerTodayFor(booking) ? (
+                <p dir="auto" className="text-ink-700 border-ink-100 mt-2 border-s-2 ps-3 text-sm">
+                  {t('venueOffers', { availability: offerTodayFor(booking) ?? '' })}
+                </p>
+              ) : null}
 
               <p className="text-ink-500 mt-1 text-xs">
                 {t('reference')} <span className="select-all font-mono">{booking.reference}</span>
@@ -313,10 +310,19 @@ async function BookingList({
               {/* Renders nothing for a booking that is already finished, by
                   status or by clock. See CancelBookingButton - the decision is
                   availableActions', not this page's. */}
+              {cancel.deadline ? (
+                <p className="text-ink-500 mt-3 text-sm">
+                  {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
+                    time: formatBeirut(cancel.deadline, dataLocale(locale)),
+                  })}
+                </p>
+              ) : null}
+
               <CancelBookingButton
                 id={booking.id}
                 status={booking.status as BookingStatus}
                 ended={booking.ended}
+                mayCancel={cancel.mayCancel}
               />
 
               {canReview ? (
@@ -325,17 +331,6 @@ async function BookingList({
                   className={`${LINK} mt-3 inline-block text-sm`}
                 >
                   {t('writeReview')}
-                </Link>
-              ) : null}
-
-              {hasReceipt ? (
-                <p className="text-ink-500 mt-3 text-sm">{visit('receiptSent')}</p>
-              ) : receiptOpen ? (
-                <Link
-                  href={`/visit/${attendanceToken(booking.id)}`}
-                  className={`${LINK} mt-3 block text-sm`}
-                >
-                  {visit('receiptLink')}
                 </Link>
               ) : null}
             </li>

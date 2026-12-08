@@ -1,5 +1,12 @@
 import type { CollectionAfterChangeHook } from 'payload'
 import type { BookingStatus } from '@vardenia/core'
+import {
+  cancelDeadline,
+  cancelNoticeFor,
+  cancelNoticeWording,
+  isRestaurantListing,
+  type CancelNoticeWording,
+} from '@vardenia/core'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import type { PayloadRequest } from 'payload'
 import {
@@ -9,6 +16,8 @@ import {
   venueOwnerEmails,
 } from '../lib/booking-email'
 import { reportError } from '../lib/report'
+import { sendVisitEmail } from '../lib/visit-email'
+import { isRestaurantBooking } from '../lib/booking-kind'
 
 /**
  * Tells the customer when the business answers.
@@ -44,7 +53,10 @@ interface BookingDoc {
   locale?: string
   customer?: unknown
   declineReason?: string
+  availabilityToday?: string | null
   guestAnswer?: string | null
+  /** A restaurant booking's duration tag (Task 8), stamped by the service. */
+  durationMode?: string | null
 }
 
 const idOf = (value: unknown): number | string | null => {
@@ -61,8 +73,8 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
   req,
 }) => {
   /**
-   * Only an update can be an answer. A booking created as `confirmed` - which
-   * happens whenever `autoConfirm` is on - already had its confirmation sent by
+   * Only an update can be an answer. A booking created as `confirmed` (by
+   * staff, say) already had its confirmation sent by
    * the request route, and sending again from here would mean two identical
    * emails for one booking.
    */
@@ -82,14 +94,31 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
   if (!outcome) return doc
 
   /**
+   * A no-show always tells the guest, whoever sets it (owner or staff), with a
+   * one-tap "I did come". The venue is not emailed: it made the call. Never
+   * throws (sendVisitEmail reports its own failures).
+   */
+  if (outcome === 'no-show') {
+    await sendVisitEmail(req.payload, Number(current.id), 'no-show')
+    return doc
+  }
+
+  /**
    * The review invitation says the business marked the visit done. An automatic
    * completion (lib/statements) marked nothing, and a guest who answered that
    * they did not come must not be invited to review. Both stay reviewable or
    * not by the review rule itself; this is only about what we write.
+   *
+   * Visit confirmation (8 Dec 2026): a scan (`visitConfirmed`) and the 24 h job
+   * (`autoCompleted`) send their own email ("recorded" / "auto", lib/visit-email)
+   * from the service, so this hook must not send a second one. Staff completing
+   * by hand keep the invitation.
    */
   if (
     outcome === 'completed' &&
-    (context?.autoCompleted === true || current.guestAnswer === 'did-not-come')
+    (context?.autoCompleted === true ||
+      context?.visitConfirmed === true ||
+      current.guestAnswer === 'did-not-come')
   ) {
     return doc
   }
@@ -159,12 +188,62 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return doc
 
     let businessName: string | undefined
+    let availability: string | undefined
+    let cancelUntil: Date | undefined
+    let cancelWording: CancelNoticeWording | undefined
+    let heldFor: '2h' | 'open' | undefined
     const businessId = idOf(current.business)
-    if (outcome === 'completed' && businessId !== null) {
+    const wantsAvailability = String(current.availabilityToday ?? '').trim() !== ''
+    if (
+      (outcome === 'completed' || outcome === 'confirmed' || wantsAvailability) &&
+      businessId !== null
+    ) {
       const business = await req.payload
         .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: true })
         .catch(() => null)
-      businessName = String((business as { name?: unknown } | null)?.name ?? '') || undefined
+      if (outcome === 'completed') {
+        businessName = String((business as { name?: unknown } | null)?.name ?? '') || undefined
+      }
+      /**
+       * Restaurants only. The field is open to any owner through the API, and
+       * "what the restaurant can offer today" in a hotel's email would be wrong.
+       */
+      const subcategories = (business as { subcategories?: unknown } | null)?.subcategories
+      if (
+        wantsAvailability &&
+        isRestaurantListing(Array.isArray(subcategories) ? (subcategories as string[]) : [])
+      ) {
+        availability = String(current.availabilityToday).trim()
+      }
+      /**
+       * The cancellation notice (Task 7, B10; Task 12b), stated in the
+       * acceptance: the cut-off is the start minus the listing's current
+       * notice, as the guard applies it. Restaurants, hotels and guest
+       * houses; a room line or a stay is worded for the property.
+       */
+      if (outcome === 'confirmed') {
+        const rooms = (current as { rooms?: unknown }).rooms
+        const kinds = Array.isArray(subcategories) ? (subcategories as string[]) : []
+        const notice = cancelNoticeFor({
+          subcategories: kinds,
+          noticeHours: (
+            business as { booking?: { cancellationNoticeHours?: unknown } | null } | null
+          )?.booking?.cancellationNoticeHours,
+        })
+        cancelWording = cancelNoticeWording({
+          subcategories: kinds,
+          roomBooking: Array.isArray(rooms) && rooms.length > 0,
+        })
+        cancelUntil = cancelDeadline(start, notice) ?? undefined
+        /*
+         * A restaurant table's duration tag (PRD B3, final review): the one
+         * stamped on the booking, unset read as two hours like the service.
+         * A passed cut-off is worded as closed by the email itself.
+         */
+        if (isRestaurantBooking({ durationMode: current.durationMode, business })) {
+          heldFor = current.durationMode === 'open' ? 'open' : '2h'
+        }
+      }
     }
 
     await sendBookingOutcome({
@@ -189,6 +268,10 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
        * hook rather than a call behind the Decline button.
        */
       reason: String(current.declineReason ?? ''),
+      availability,
+      cancelUntil,
+      cancelWording,
+      heldFor,
     })
   } catch (error) {
     await reportError(error, {

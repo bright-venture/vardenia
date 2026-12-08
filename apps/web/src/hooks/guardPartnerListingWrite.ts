@@ -1,8 +1,15 @@
 import { APIError, type CollectionBeforeOperationHook, type PayloadRequest } from 'payload'
-import { PARTNER_EDITABLE_FIELDS } from '@vardenia/core'
+import {
+  PARTNER_EDITABLE_BOOKING_KEYS,
+  PARTNER_EDITABLE_FIELDS,
+  RESTAURANT_ONLY_BOOKING_KEYS,
+  isRestaurantListing,
+  isServiceListing,
+} from '@vardenia/core'
 import { BUSINESS_USER_COLLECTION, ownedBusinessIds } from '../access/index'
 import { ShapeProblem, checkAllowedBody, mediaIdsIn } from '../lib/field-shape'
 import { assertOwnMedia } from '../lib/partner-media'
+import { BOOKING_NEEDS_HOURS_MESSAGE, bookingNeedsHours } from '../lib/booking-hours'
 
 /**
  * What a partner may change on their own listing (Task 3, 20 November 2026).
@@ -21,6 +28,14 @@ import { assertOwnMedia } from '../lib/partner-media'
  *    that group (plus a row's own `id`). Unknown sub-keys are REFUSED, not
  *    stripped, so `contact: { _status: ... }` or a made-up key fails loudly.
  *    Relations must be plain ids, not objects.
+ *  - `booking` only inside core PARTNER_EDITABLE_BOOKING_KEYS (restaurant
+ *    booking, 4 December 2026). Auto-confirm, capacity and every other rule
+ *    are refused with a 400 naming the key. The cancellation notice is open
+ *    to the owner of a restaurant, a hotel or a guest house (core
+ *    isServiceListing, Task 12b); switching booking on or off and how long a
+ *    table is held to a restaurant's only (RESTAURANT_ONLY_BOOKING_KEYS, a
+ *    400 naming the key). The owner of any other kind of place is refused
+ *    `booking` outright, as before.
  *  - Media named in the body must already be on this listing or have been
  *    uploaded by this partner (lib/partner-media).
  *  - One listing at a time: an update by `where` is refused, and so is one
@@ -62,7 +77,9 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
 
   let media: (string | number)[]
   try {
-    media = checkAllowedBody(data, collection.fields, PARTNER_EDITABLE_FIELDS)
+    media = checkAllowedBody(data, collection.fields, PARTNER_EDITABLE_FIELDS, {
+      booking: PARTNER_EDITABLE_BOOKING_KEYS,
+    })
   } catch (error) {
     if (error instanceof ShapeProblem) throw new APIError(error.message, 400, null, true)
     throw error
@@ -72,10 +89,95 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
     throw new APIError('You can only edit your own listings.', 403, null, true)
   }
 
+  // `booking`: the notice at the three services, the rest at a restaurant.
+  const sendsBooking = Object.hasOwn(data as object, 'booking')
+  // Hours are judged with booking (final review D2): clearing them while on.
+  const sendsHours = Object.hasOwn(data as object, 'openingHours')
+
+  // The listing as saved, loaded once for whichever check below needs it.
+  const needsSaved = sendsBooking || sendsHours || (media.length > 0 && user.id !== undefined)
+  const saved = needsSaved
+    ? await req.payload
+        .findByID({ collection: 'businesses', id, depth: 0, overrideAccess: true, req })
+        .catch(() => null)
+    : null
+
+  if (sendsBooking) {
+    // The saved kind of place, not the body's: subcategories are staff-only.
+    const raw = (saved as { subcategories?: unknown } | null)?.subcategories
+    const subcategories = Array.isArray(raw) ? (raw as string[]) : []
+    if (!isServiceListing(subcategories)) {
+      throw new APIError('"booking" cannot be changed from a partner account.', 400, null, true)
+    }
+    if (!isRestaurantListing(subcategories)) {
+      // checkAllowedBody has already proved `booking` is a plain object.
+      const sent = Object.keys((data as { booking: object }).booking)
+      const key = RESTAURANT_ONLY_BOOKING_KEYS.find((name) => sent.includes(name))
+      if (key) {
+        throw new APIError(`"booking.${key}" can only be set on a restaurant.`, 400, null, true)
+      }
+    }
+    /*
+     * The notice's range, checked here (Task 12b fix). The field's own 0-72
+     * validate does not run on an owner's save: its admin condition sees only
+     * the request body, which carries no `subcategories`, so Payload skips it.
+     * A whole number from 0 to 72, or null to clear it; anything else is 400.
+     */
+    const booking = (data as { booking: Record<string, unknown> }).booking
+    if (Object.hasOwn(booking, 'cancellationNoticeHours')) {
+      const hours = booking.cancellationNoticeHours
+      const ok =
+        hours === null ||
+        hours === undefined ||
+        (typeof hours === 'number' && Number.isInteger(hours) && hours >= 0 && hours <= 72)
+      if (!ok) {
+        throw new APIError(
+          '"booking.cancellationNoticeHours" must be a whole number of hours from 0 to 72, or empty.',
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    if (Object.hasOwn(booking, 'leadTimeMinutes')) {
+      const minutes = booking.leadTimeMinutes
+      if (!(
+        typeof minutes === 'number' &&
+        Number.isInteger(minutes) &&
+        minutes >= 0 &&
+        minutes <= 1440
+      )) {
+        throw new APIError(
+          '"booking.leadTimeMinutes" must be a whole number of minutes from 0 to 1440.',
+          400,
+          null,
+          true,
+        )
+      }
+    }
+  }
+
+  /*
+   * Booking needs opening hours (final review D2): no switching it on for a
+   * restaurant with no usable hours, nor clearing them while it is on. Judged
+   * on the saved listing merged with the body, so hours sent in the same save
+   * count, and a legacy row already on with no hours is not blocked. The
+   * collection hook (hooks/guardBookingHours) applies the same rule to staff.
+   */
+  if ((sendsBooking || sendsHours) && saved) {
+    const raw = (saved as { subcategories?: unknown }).subcategories
+    if (
+      bookingNeedsHours({
+        subcategories: Array.isArray(raw) ? (raw as string[]) : [],
+        stored: saved as unknown as Record<string, unknown>,
+        data: data as Record<string, unknown>,
+      })
+    ) {
+      throw new APIError(BOOKING_NEEDS_HOURS_MESSAGE, 400, null, true)
+    }
+  }
+
   if (media.length > 0 && user.id !== undefined) {
-    const saved = await req.payload
-      .findByID({ collection: 'businesses', id, depth: 0, overrideAccess: true, req })
-      .catch(() => null)
     await assertOwnMedia({
       req: req as PayloadRequest,
       partnerId: user.id,

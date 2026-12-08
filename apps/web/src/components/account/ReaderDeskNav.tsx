@@ -4,7 +4,6 @@ const destinations = [
   { href: '/account', label: 'title' },
   { href: '/account/passport', label: 'passportLink' },
   { href: '/account/saved', label: 'savedLink' },
-  { href: '/account/receipts', label: 'receiptsLink' },
 ] as const
 
 export function ReaderDeskNav({

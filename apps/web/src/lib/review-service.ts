@@ -1,13 +1,15 @@
 import { isUniqueViolation } from './db-errors'
 import type { Payload } from 'payload'
 import type { ReviewRequest } from '@vardenia/core'
-import { reviewEligibility } from './review-eligibility'
+import { isWalkIn, reviewEligibility } from './review-eligibility'
 
 /**
  * Turning a review request into a pending review.
  *
- * The eligibility rule is the whole point: a customer may review a listing only
- * when they have a booking there that stood and is over, and only once. Both
+ * The eligibility rule is the whole point (lib/review-eligibility). A walk-in
+ * listing (no booking) is open to any signed-in customer, once. A listing with
+ * booking on needs a booking there that the business marked completed, and only
+ * once. Both
  * checks run against the database with the customer's id from the session, never
  * from the request, so a crafted call cannot review a place the caller never
  * went or flood a listing with more than one voice.
@@ -21,7 +23,12 @@ export type ReviewOutcome =
   | { ok: true; reviewId: number }
   | {
       ok: false
-      code: 'not-eligible' | 'already-reviewed' | 'not-found' | 'not-bookable' | 'error'
+      code: 'not-eligible' | 'already-reviewed' | 'not-found' | 'error'
+      /**
+       * The real error behind an `error` outcome, for the route to report with
+       * its stack (restaurant booking Task 12, B8). Never sent to the client.
+       */
+      cause?: unknown
     }
 
 /**
@@ -45,21 +52,31 @@ export interface CreateReviewArgs {
   customerName: string
 }
 
+type EligibleBooking = {
+  ok: true
+  business: { id: number }
+  /** Null for a walk-in listing, where no booking is needed (Task 12c). */
+  booking: { id: number } | null
+}
+
 /** Completed bookings read per query while looking for an eligible one. */
 const COMPLETED_PAGE = 20
 /** A bound on the paging (2,000 completed visits at one listing). */
 const MAX_COMPLETED_PAGES = 100
 
-export async function createReview({
+async function findEligibleBooking({
   payload,
-  request,
+  businessId,
   customerId,
-  customerName,
-}: CreateReviewArgs): Promise<ReviewOutcome> {
+}: {
+  payload: Payload
+  businessId: number | string
+  customerId: number
+}): Promise<EligibleBooking | { ok: false; code: Exclude<ReviewOutcome, { ok: true }>['code'] }> {
   const business = await payload
     .findByID({
       collection: 'businesses',
-      id: request.business as string,
+      id: businessId as string,
       depth: 0,
       overrideAccess: true,
     })
@@ -73,11 +90,10 @@ export async function createReview({
 
   /**
    * The rule lives in lib/review-eligibility, shared with the account page.
-   * Reviews exist only for bookable services, and only a booking the business
-   * marked `completed` counts (not `confirmed`, even once over; a guest who
-   * answered that they did not come is refused too). Checked on the listing
-   * first, so a booking row that should not exist does not make a cafe
-   * reviewable.
+   * For a listing with booking on, only a booking the business marked
+   * `completed` counts (not `confirmed`, even once over; a guest who answered
+   * that they did not come is refused too). A walk-in listing is handled above
+   * and never reads bookings.
    */
   const completedPage = (page: number) =>
     payload.find({
@@ -112,6 +128,12 @@ export async function createReview({
     subcategories: (business as { subcategories?: string[] | null }).subcategories,
     bookingEnabled: (business as { booking?: { enabled?: boolean } | null }).booking?.enabled,
     alreadyReviewed: Boolean(existing.docs[0]),
+  }
+  // A walk-in listing needs no booking: only the one-review rule applies, and
+  // the review is stored without a booking (the relation is optional).
+  if (isWalkIn(facts)) {
+    const verdict = reviewEligibility(facts)
+    return verdict.ok ? { ok: true, business, booking: null } : { ok: false, code: verdict.code }
   }
   type Candidate = Awaited<ReturnType<typeof completedPage>>['docs'][number]
   let booking: Candidate | undefined
@@ -148,13 +170,44 @@ export async function createReview({
     if (!stood.hasNextPage) break
   }
   if (!booking) {
-    // No booking at all still reads from the listing and review state.
-    if (seen === 0) {
-      const verdict = reviewEligibility({ ...facts, status: undefined })
-      return { ok: false, code: verdict.ok ? 'not-eligible' : verdict.code }
-    }
-    return { ok: false, code: refusal.code }
+    // A past reviewer of a listing that turned booking on later keeps their
+    // review: told so, whether they have no booking or only did-not-come ones.
+    if (facts.alreadyReviewed) return { ok: false, code: 'already-reviewed' }
+    return { ok: false, code: seen === 0 ? 'not-eligible' : refusal.code }
   }
+  return { ok: true, business, booking }
+}
+
+/**
+ * Whether this customer may review this listing now, without writing anything.
+ *
+ * The same check createReview runs, asked by the listing page's review form
+ * (through /reviews/eligibility) so the form is only offered to a guest the
+ * route would accept. The rule itself is lib/review-eligibility's, which is
+ * generic: hotels and guest houses are judged exactly as restaurants are.
+ */
+export async function checkReviewEligibility(args: {
+  payload: Payload
+  businessId: number | string
+  customerId: number
+}): Promise<{ ok: true } | { ok: false; code: Exclude<ReviewOutcome, { ok: true }>['code'] }> {
+  const found = await findEligibleBooking(args)
+  return found.ok ? { ok: true } : found
+}
+
+export async function createReview({
+  payload,
+  request,
+  customerId,
+  customerName,
+}: CreateReviewArgs): Promise<ReviewOutcome> {
+  const found = await findEligibleBooking({
+    payload,
+    businessId: request.business as string,
+    customerId,
+  })
+  if (!found.ok) return found
+  const { business, booking } = found
 
   try {
     const review = await payload.create({
@@ -162,7 +215,7 @@ export async function createReview({
       data: {
         business: business.id,
         customer: customerId,
-        booking: booking.id,
+        ...(booking ? { booking: booking.id } : {}),
         rating: request.rating,
         ...(request.title ? { title: request.title } : {}),
         body: request.body,
@@ -179,6 +232,6 @@ export async function createReview({
     // index on (customer, listing) refuses the second. See the
     // one_review_and_statement migration.
     if (isUniqueViolation(error)) return { ok: false, code: 'already-reviewed' }
-    return { ok: false, code: 'error' }
+    return { ok: false, code: 'error', cause: error }
   }
 }

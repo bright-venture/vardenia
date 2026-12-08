@@ -106,6 +106,9 @@ export default async function PartnerStatementPage({ params }: Props) {
                 <td className="py-3">{beirutCalendarDayLabel(line.day, locale)}</td>
                 <td className="py-3">
                   <span className="font-mono text-xs">{line.reference}</span>
+                  {line.guest ? (
+                    <span className="text-ink-700 block text-xs">{line.guest}</span>
+                  ) : null}
                   {line.disputeOutcome === 'open' ? (
                     <span className="text-ink-500 block text-xs">{t('disputeOpen')}</span>
                   ) : null}

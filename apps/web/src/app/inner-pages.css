@@ -597,6 +597,17 @@
   font-size: 30px;
   line-height: 1.2;
 }
+/* The "Request booking" button (BookingForm, booking.submit): pure white label
+   in every state (lead, 4 Dec 2026). Disabled keeps the 0.6 the button's own
+   class asks for; `.vd-public button:disabled` (redesign.css) would otherwise
+   win with 0.45, which blends the label to 2.9:1. 0.6 gives 4.57:1. */
+.vd-booking-panel .vd-booking-submit,
+.vd-booking-panel .vd-booking-submit:is(:hover, :focus-visible, :active, :disabled) {
+  color: #fff;
+}
+.vd-booking-panel .vd-booking-submit:disabled {
+  opacity: 0.6;
+}
 .vd-booking-panel :is(input, select, textarea),
 .vd-auth-card :is(input, select, textarea) {
   font-size: 16px !important;

@@ -96,6 +96,9 @@ import * as migration_20261202_200000_places_changed_step from './20261202_20000
 import * as migration_20261204_100000_photos_later from './20261204_100000_photos_later'
 import * as migration_20261207_100000_website_listing from './20261207_100000_website_listing'
 import * as migration_20261208_100000_website_payment_hours from './20261208_100000_website_payment_hours'
+import * as migration_20261208_100000_remove_auto_confirm from './20261208_100000_remove_auto_confirm'
+import * as migration_20261209_100000_visit_confirmation from './20261209_100000_visit_confirmation'
+import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 export const migrations = [
   {
@@ -579,13 +582,28 @@ export const migrations = [
     name: '20261204_100000_photos_later',
   },
   {
+    up: migration_20261205_100000_restaurant_booking.up,
+    down: migration_20261205_100000_restaurant_booking.down,
+    name: '20261205_100000_restaurant_booking',
+  },
+  {
     up: migration_20261207_100000_website_listing.up,
     down: migration_20261207_100000_website_listing.down,
     name: '20261207_100000_website_listing',
   },
   {
+    up: migration_20261208_100000_remove_auto_confirm.up,
+    down: migration_20261208_100000_remove_auto_confirm.down,
+    name: '20261208_100000_remove_auto_confirm',
+  },
+  {
     up: migration_20261208_100000_website_payment_hours.up,
     down: migration_20261208_100000_website_payment_hours.down,
     name: '20261208_100000_website_payment_hours',
+  },
+  {
+    up: migration_20261209_100000_visit_confirmation.up,
+    down: migration_20261209_100000_visit_confirmation.down,
+    name: '20261209_100000_visit_confirmation',
   },
 ]

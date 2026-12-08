@@ -10,6 +10,7 @@ import { listingsNeedingPhotos } from '../../../../../lib/partner-photos'
 import { PhotosStep } from '../../../../../components/partner/PhotosStep'
 import { getPayload } from 'payload'
 import config from '../../../../../payload.config'
+import { bookingTabs } from '../../../../../lib/partner-tabs'
 
 /**
  * The chrome around the partner dashboard: who you are, and which part of it.
@@ -67,6 +68,8 @@ export default async function DashboardLayout({
       .catch(() => []),
   ])
 
+  const shown = bookingTabs(listings)
+
   const venues = listings.map((listing) => listing.name).join(' · ')
 
   return (
@@ -103,11 +106,14 @@ export default async function DashboardLayout({
         <SignOutButton collection="business-users" redirectTo="/partner/login" />
       </header>
 
+      {/* Bookings is left out for an owner whose every listing is a restaurant
+          with booking off (lib/partner-tabs); /partner then opens on the
+          Business profile. Statements always shows. */}
       <PartnerTabs
-        bookings={t('tabBookings')}
         listing={t('tabListing')}
         scans={t('tabScans')}
-        statements={t('tabStatements')}
+        {...(shown.bookings ? { bookings: t('tabBookings') } : {})}
+        {...(shown.statements ? { statements: t('tabStatements') } : {})}
         {...(listings.length > 0 ? { details: t('tabDetails') } : {})}
         {...(listings.some((listing) => listing.hasRooms) ? { rooms: t('tabRooms') } : {})}
         {...(restaurant ? { branches: t('tabBranches') } : {})}

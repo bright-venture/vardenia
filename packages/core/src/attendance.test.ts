@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  ATTENDANCE_START,
-  amountsDisagree,
-  attendanceMismatch,
-  canGuestAnswer,
-  canSendReceipt,
-  shouldAskGuest,
-} from './attendance'
+import { amountsDisagree, attendanceMismatch, canGuestAnswer } from './attendance'
 import { countsAsCompleted } from './booking-fees'
 import { buildPassport, stampStateOf } from './passport'
 
@@ -20,37 +13,15 @@ const NOW = new Date('2026-12-20T12:00:00Z')
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000)
 const daysAgo = (d: number) => hoursAgo(d * 24)
 
-describe('asking the guest', () => {
-  it('asks a couple of hours after a visit, once', () => {
-    expect(shouldAskGuest({ status: 'confirmed', end: hoursAgo(3) }, NOW)).toBe(true)
-    expect(shouldAskGuest({ status: 'confirmed', end: hoursAgo(1) }, NOW)).toBe(false)
-    expect(
-      shouldAskGuest({ status: 'confirmed', end: hoursAgo(3), askedAt: hoursAgo(1) }, NOW),
-    ).toBe(false)
-  })
-
-  it('asks about no-shows too, since that is where the leak is', () => {
-    expect(shouldAskGuest({ status: 'no-show', end: hoursAgo(3) }, NOW)).toBe(true)
-  })
-
-  it('never asks about cancelled or pending bookings, old visits or ones before launch', () => {
-    expect(shouldAskGuest({ status: 'cancelled', end: hoursAgo(3) }, NOW)).toBe(false)
-    expect(shouldAskGuest({ status: 'pending', end: hoursAgo(3) }, NOW)).toBe(false)
-    expect(shouldAskGuest({ status: 'confirmed', end: daysAgo(8) }, NOW)).toBe(false)
-    expect(
-      shouldAskGuest(
-        { status: 'confirmed', end: new Date(ATTENDANCE_START.getTime() - 3_600_000) },
-        new Date(ATTENDANCE_START.getTime() + 3 * 3_600_000),
-      ),
-    ).toBe(false)
-  })
-
+describe('answering', () => {
   it('takes one answer, within a month of the visit', () => {
-    expect(canGuestAnswer({ status: 'completed', end: daysAgo(5) }, NOW)).toBe(true)
-    expect(canGuestAnswer({ status: 'completed', end: daysAgo(5), guestAnswer: 'came' }, NOW)).toBe(
+    expect(canGuestAnswer({ status: 'no-show', end: daysAgo(5) }, NOW)).toBe(true)
+    expect(canGuestAnswer({ status: 'no-show', end: daysAgo(5), guestAnswer: 'came' }, NOW)).toBe(
       false,
     )
-    expect(canGuestAnswer({ status: 'completed', end: daysAgo(31) }, NOW)).toBe(false)
+    expect(canGuestAnswer({ status: 'no-show', end: daysAgo(31) }, NOW)).toBe(false)
+    expect(canGuestAnswer({ status: 'completed', end: daysAgo(5) }, NOW)).toBe(false)
+    expect(canGuestAnswer({ status: 'confirmed', end: daysAgo(5) }, NOW)).toBe(false)
     expect(canGuestAnswer({ status: 'confirmed', end: hoursAgo(-2) }, NOW)).toBe(false)
   })
 })
@@ -141,8 +112,8 @@ describe('billing follows the team decision', () => {
 })
 
 describe('the passport after launch', () => {
-  it('asks the guest before stamping', () => {
-    expect(stampStateOf({ status: 'completed', end: daysAgo(2) }, NOW)).toBe('confirm')
+  it('no longer asks "Did you go?" for a completed visit, the scan settles it', () => {
+    expect(stampStateOf({ status: 'completed', end: daysAgo(2) }, NOW)).toBeNull()
     expect(stampStateOf({ status: 'completed', end: daysAgo(2), guestAnswer: 'came' }, NOW)).toBe(
       'stamped',
     )
@@ -176,7 +147,7 @@ describe('the passport after launch', () => {
     expect(stampStateOf({ status: 'completed', end: daysAgo(40) }, NOW)).toBeNull()
   })
 
-  it('lists the visit to confirm first, with the booking to answer about', () => {
+  it('lists only the disputed visit for review, with nothing to confirm', () => {
     const passport = buildPassport(
       [
         { businessId: '1', bookingId: '11', status: 'completed', end: daysAgo(2) },
@@ -192,25 +163,25 @@ describe('the passport after launch', () => {
     )
     expect(passport.stamps).toEqual([])
     expect(passport.pending.map((p) => [p.businessId, p.kind, p.bookingId])).toEqual([
-      ['1', 'confirm', '11'],
       ['2', 'review', undefined],
     ])
   })
 })
 
-describe('sending a receipt', () => {
-  const visit = { status: 'completed' as const, end: daysAgo(2), hasReceipt: false }
-
-  it('is open after the visit, answered or not, until a receipt is in', () => {
-    expect(canSendReceipt(visit, NOW)).toBe(true)
-    expect(canSendReceipt({ ...visit, guestAnswer: 'came' }, NOW)).toBe(true)
-    expect(canSendReceipt({ ...visit, hasReceipt: true }, NOW)).toBe(false)
+describe('a problem reported by the guest', () => {
+  const reported = {
+    status: 'completed' as const,
+    end: daysAgo(1),
+    problemReportedAt: hoursAgo(1),
+  }
+  it('is a guest-reported mismatch until the team decides', () => {
+    expect(attendanceMismatch(reported)).toBe('guest-reported')
+    expect(attendanceMismatch({ ...reported, verdict: 'venue' })).toBeNull()
+    expect(attendanceMismatch({ ...reported, problemReportedAt: null })).toBeNull()
   })
-
-  it('is closed to a guest who said they did not go, before the visit, and after 30 days', () => {
-    expect(canSendReceipt({ ...visit, guestAnswer: 'did-not-come' }, NOW)).toBe(false)
-    expect(canSendReceipt({ ...visit, end: daysAgo(-1) }, NOW)).toBe(false)
-    expect(canSendReceipt({ ...visit, end: daysAgo(31) }, NOW)).toBe(false)
-    expect(canSendReceipt({ ...visit, status: 'cancelled' }, NOW)).toBe(false)
+  it('outranks a conflicting guest answer, unless a verdict is set', () => {
+    const conflicting = { ...reported, guestAnswer: 'did-not-come' as const }
+    expect(attendanceMismatch(conflicting)).toBe('guest-reported')
+    expect(attendanceMismatch({ ...conflicting, verdict: 'guest' })).toBeNull()
   })
 })

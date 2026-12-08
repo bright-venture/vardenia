@@ -1,6 +1,12 @@
 import type { Locale } from '@vardenia/i18n'
 import { resolveRules, type BookingRules } from './availability'
 import { addDays, beirutDate, beirutInstant, dateLocale } from './beirut'
+import {
+  cancelNoticeFor,
+  noticeOf,
+  type CancelNoticeWording,
+  type DurationMode,
+} from '@vardenia/core/restaurant-booking'
 
 /**
  * What the booking form should look like for a given listing.
@@ -54,6 +60,27 @@ export interface BookingFormModel {
   roomTypes: RoomTypeOption[]
   /** Minimum notice in minutes, for wording rather than for validation. */
   leadTimeMinutes: number
+  /**
+   * A restaurant (Task 4, 4 December 2026): the guest picks a day and a time
+   * only. How long the table is held is the listing's rule, worked out by the
+   * server, so no duration is offered and no end is sent (`bookingRequestTimes`).
+   * Optional so a model written by hand elsewhere stays valid; absent is false.
+   */
+  restaurant?: boolean
+  /**
+   * The cancellation notice in hours (Task 7; hotels and guest houses since
+   * Task 12b), for the line that states the rule. Absent when there is none
+   * (empty or 0) or the place is not a restaurant, hotel or guest house.
+   */
+  cancelNoticeHours?: number
+  /** How that line is worded: a restaurant table or a stay. Set with the hours. */
+  cancelNoticeWording?: CancelNoticeWording
+  /**
+   * How long a restaurant table is held (PRD B3, final review): the listing's
+   * `booking.durationMode`, unset read as '2h' as the booking service does.
+   * Set for a restaurant sitting only, so the form can say it to the guest.
+   */
+  durationTag?: DurationMode
 }
 
 const MINUTES_PER_DAY = 1440
@@ -107,9 +134,20 @@ export function nightChoices(minMinutes: number, maxMinutes: number): number[] {
 export function bookingFormModel(
   rules: BookingRules | null | undefined,
   now: Date = new Date(),
+  /**
+   * `restaurant`: core isRestaurantListing, which the rules alone cannot tell.
+   * `subcategories`: the listing's kinds, for a hotel's or guest house's
+   * cancellation notice (Task 12b, core cancelNoticeFor).
+   */
+  {
+    restaurant = false,
+    subcategories = [],
+  }: { restaurant?: boolean; subcategories?: readonly (string | null | undefined)[] } = {},
 ): BookingFormModel {
   const config = resolveRules(rules)
   const mode: BookingMode = config.minDurationMinutes >= MINUTES_PER_DAY ? 'nights' : 'sitting'
+  // A restaurant books a sitting; its length is the listing's, not the guest's.
+  const offersDuration = mode === 'sitting' && !restaurant
 
   /**
    * The first bookable day, not simply today.
@@ -129,6 +167,25 @@ export function bookingFormModel(
    * with no valid value in it, and the customer has no way to know why.
    */
   const minParty = Math.min(config.minPartySize, config.maxPartySize)
+
+  // Read off the raw rules, as resolveRules keeps only what availability
+  // needs. A restaurant sitting (Task 7), or a hotel or guest house (Task
+  // 12b, core cancelNoticeFor); nothing for any other kind of place.
+  const rawNotice = (rules as { cancellationNoticeHours?: unknown } | null | undefined)
+    ?.cancellationNoticeHours
+  const tableNotice = restaurant && mode === 'sitting'
+  // Known gap, left as it was (Task 12b review): a listing filed as a
+  // restaurant whose rules book nights (e.g. a hotel also filed as a
+  // restaurant, with no room types) shows no notice line here, although the
+  // guard (core cancelNoticeFor) does limit its bookings. Such a listing books
+  // through the restaurant path anyway (lib/booking-service), so neither the
+  // table nor the stay wording would be reliably right; it is a misconfiguration.
+  const notice = tableNotice
+    ? noticeOf(rawNotice)
+    : restaurant
+      ? null
+      : cancelNoticeFor({ subcategories, noticeHours: rawNotice })
+  const noticeWording: CancelNoticeWording = tableNotice ? 'restaurant' : 'stay'
   const maxParty = Math.max(config.minPartySize, config.maxPartySize)
 
   return {
@@ -138,10 +195,9 @@ export function bookingFormModel(
     minPartySize: minParty,
     maxPartySize: maxParty,
     defaultPartySize: Math.min(Math.max(2, minParty), maxParty),
-    durationOptions:
-      mode === 'sitting'
-        ? durationChoices(config.minDurationMinutes, config.maxDurationMinutes)
-        : [],
+    durationOptions: offersDuration
+      ? durationChoices(config.minDurationMinutes, config.maxDurationMinutes)
+      : [],
     nightOptions:
       mode === 'nights' ? nightChoices(config.minDurationMinutes, config.maxDurationMinutes) : [],
     // The old simple room labels are no longer offered (18 November 2026):
@@ -149,6 +205,16 @@ export function bookingFormModel(
     // list on their page. The labels stay in the database, unused.
     roomTypes: [],
     leadTimeMinutes: config.leadTimeMinutes,
+    restaurant: restaurant && mode === 'sitting',
+    ...(restaurant && mode === 'sitting'
+      ? {
+          durationTag:
+            (rules as { durationMode?: unknown } | null | undefined)?.durationMode === 'open'
+              ? ('open' as const)
+              : ('2h' as const),
+        }
+      : {}),
+    ...(notice !== null ? { cancelNoticeHours: notice, cancelNoticeWording: noticeWording } : {}),
   }
 }
 
@@ -214,6 +280,26 @@ export function toInterval(input: IntervalInput): { start: string; end: string }
   const end = new Date(start.getTime() + minutes * 60_000)
 
   return { start: start.toISOString(), end: end.toISOString() }
+}
+
+/** How long a restaurant table is shown as held while picking an area: the default rule. */
+export const RESTAURANT_PREVIEW_MINUTES = 120
+
+/**
+ * The times a booking request sends. A restaurant sends only `start`: the
+ * server works out the end from the opening session and the listing's rule
+ * (lib/restaurant-booking) and would ignore one sent. Every other place sends
+ * the interval `toInterval` builds, as before. Null for anything unreadable.
+ */
+export function bookingRequestTimes(
+  model: Pick<BookingFormModel, 'mode' | 'restaurant'>,
+  input: Omit<IntervalInput, 'mode'>,
+): { start: string; end?: string } | null {
+  if (model.restaurant && model.mode === 'sitting') {
+    const start = beirutInstant(input.date, input.time ?? '')
+    return start ? { start: start.toISOString() } : null
+  }
+  return toInterval({ ...input, mode: model.mode })
 }
 
 /** "2 hours", "1 hour 30 minutes", "3 nights" - for a dropdown label. */

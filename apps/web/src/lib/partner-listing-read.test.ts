@@ -113,3 +113,85 @@ describe('toEditable: required values from other languages (review C1)', () => {
     expect(listing.initial.payments).toEqual({ cash: true, card: false, whish: false, omt: true })
   })
 })
+
+describe('toEditable: restaurant hours and booking (Task 6)', () => {
+  const restaurant = {
+    id: 9,
+    name: 'Em Sherif',
+    subcategories: ['restaurants'],
+    openingHours: [
+      { id: 'h1', day: 'mon', opens: '12:00', closes: '15:00', closed: false },
+      { id: 'h2', day: 'tue', closed: true },
+    ],
+    booking: { enabled: true, autoConfirm: true, capacity: 20, cancellationNoticeHours: 4 },
+  }
+
+  it('reads hours with their ids and the three booking settings', () => {
+    const { initial } = toEditable(restaurant)
+    expect(initial.openingHours).toEqual([
+      { id: 'h1', day: 'mon', opens: '12:00', closes: '15:00', closed: false },
+      { id: 'h2', day: 'tue', opens: '', closes: '', closed: true },
+    ])
+    // Unset means two hours; autoConfirm and capacity are not read at all.
+    expect(initial.booking).toEqual({
+      enabled: true,
+      cancellationNoticeHours: 4,
+      durationMode: '2h',
+      leadTimeMinutes: 0,
+    })
+  })
+
+  it('saving the stored values unchanged sends nothing', () => {
+    const listing = toEditable(restaurant)
+    const { body } = buildListingPatch(listing.initial, listing.initial, listing.kinds, {
+      descriptionEditable: listing.descriptionEditable,
+      dir: 'ltr',
+    })
+    expect(body).toEqual({})
+  })
+
+  it('a listing with no booking group reads as off', () => {
+    expect(toEditable({ id: 1, subcategories: ['restaurants'] }).initial.booking).toEqual({
+      enabled: false,
+      cancellationNoticeHours: null,
+      durationMode: '2h',
+      leadTimeMinutes: 0,
+    })
+  })
+})
+
+describe('toEditable: the menu (Task 11)', () => {
+  const restaurant = { id: 9, name: 'Em Sherif', subcategories: ['restaurants'] }
+
+  it('reads a populated menu file as the form shows it', () => {
+    const menu = {
+      id: 41,
+      url: '/media/menu-a.pdf',
+      filename: 'menu-a.pdf',
+      mimeType: 'application/pdf',
+    }
+    expect(toEditable({ ...restaurant, menu }).initial.menu).toEqual({
+      id: 41,
+      url: '/media/menu-a.pdf',
+      name: 'menu-a.pdf',
+      mimeType: 'application/pdf',
+    })
+  })
+
+  it('keeps a bare id, so saving unchanged sends nothing', () => {
+    const editable = toEditable({ ...restaurant, menu: 41 })
+    expect(editable.initial.menu).toMatchObject({ id: 41 })
+    const kinds = editable.kinds
+    expect(
+      buildListingPatch(editable.initial, editable.initial, kinds, {
+        descriptionEditable: true,
+        dir: 'ltr',
+      }).body,
+    ).toEqual({})
+  })
+
+  it('is null when there is none', () => {
+    expect(toEditable(restaurant).initial.menu).toBeNull()
+    expect(toEditable({ ...restaurant, menu: null }).initial.menu).toBeNull()
+  })
+})

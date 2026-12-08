@@ -12,9 +12,14 @@ import { MAX_SEATING_AREAS, SEATING_SETTINGS } from '@vardenia/core'
  * area under upcoming bookings is refused by hooks/protectSeatingAreaBookings.
  *
  * Each row is one area: indoor or outdoor, smoking or not (the area key is
- * derived from those two, e.g. `outdoor-smoking`), and how many tables, which
- * is how many bookings may overlap in it. A restaurant without rows books
- * against the listing's single capacity, as before.
+ * derived from those two, e.g. `outdoor-smoking`). A guest booking at a
+ * listing with areas picks one.
+ *
+ * Restaurant booking (4 December 2026, plan Task 4): a restaurant has no
+ * capacity, the owner confirms or declines each request, so the number of
+ * tables is no longer asked for, checked or shown. The column stays and keeps
+ * the numbers entered before; it is hidden and optional. Removing an area no
+ * longer has to wait for its bookings (hooks/protectSeatingAreaBookings).
  */
 export const seatingAreasField: Field = {
   name: 'seatingAreas',
@@ -24,7 +29,7 @@ export const seatingAreasField: Field = {
   labels: { singular: 'Seating area', plural: 'Seating areas' },
   admin: {
     description:
-      'Optional. When set, guests choose an area and each area has its own number of tables; the listing capacity is then not used for new bookings. One row per area (indoor, indoor smoking, outdoor, outdoor smoking). An area with upcoming bookings cannot be removed or given fewer tables than they need.',
+      'Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).',
   },
   fields: [
     {
@@ -38,30 +43,21 @@ export const seatingAreasField: Field = {
             label: value === 'indoor' ? 'Indoor' : 'Outdoor',
             value,
           })),
-          admin: { width: '34%' },
+          admin: { width: '50%' },
         },
         {
           name: 'smoking',
           label: 'Smoking',
           type: 'checkbox',
           defaultValue: false,
-          admin: { width: '33%' },
+          admin: { width: '50%' },
         },
         {
+          // Kept for the numbers entered before Task 4; no longer used.
           name: 'tables',
           label: 'Tables',
           type: 'number',
-          required: true,
-          min: 1,
-          validate: (value: unknown) =>
-            Number.isInteger(value) && (value as number) >= 1
-              ? true
-              : 'The number of tables is a whole number, 1 or more.',
-          admin: {
-            width: '33%',
-            step: 1,
-            description: 'How many bookings may overlap in this area.',
-          },
+          admin: { hidden: true },
         },
       ],
     },

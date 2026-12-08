@@ -1,9 +1,10 @@
 'use client'
 
-import { useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { sessionAudience } from '../lib/session-hint'
+import { reportClientError } from '../lib/report-client'
 import {
   ERROR_TEXT,
   INPUT,
@@ -17,12 +18,15 @@ import {
  * Leave a review. Shown under a listing's reviews.
  *
  * Like the booking form, the listing page is prerendered and cannot know who is
- * reading it, so the resting state comes from the `vd_session` hint cookie and
- * the server is the authority: a signed-out reader sees a prompt, and eligibility
- * - a completed booking here, not already reviewed - is only ever decided by
- * /reviews on submit. Refusals come back as a `code` this maps to a message, so
- * "you have not booked here" and "you already reviewed this" read as the
- * different things they are.
+ * reading it (making it dynamic would undo the cache, and a per-guest answer must
+ * never be baked into a shared page). So the resting state comes from the
+ * `vd_session` hint cookie, and a signed-in reader's eligibility - a completed
+ * booking here, not already reviewed - is asked of /reviews/eligibility after the
+ * page loads (restaurant booking Task 12, N3). The form shows only on a yes;
+ * while asking, or if the answer cannot be had, nothing shows. /reviews still
+ * decides on submit, so a stale or forged answer buys nothing. Refusals come
+ * back as a `code` this maps to a message, so "you have not booked here" and
+ * "you already reviewed this" read as the different things they are.
  */
 
 const subscribeToSession = (onChange: () => void) => {
@@ -49,6 +53,51 @@ export function ReviewForm({ businessId, locale }: { businessId: number; locale:
 
   const audience = useSyncExternalStore(subscribeToSession, sessionAudience, () => null)
   const signedIn = audience === 'customer'
+
+  // What /reviews/eligibility said: unknown until asked, then yes, no (no form),
+  // or already (reviewed, a line instead of the form).
+  const [eligibility, setEligibility] = useState<'unknown' | 'yes' | 'no' | 'already'>('unknown')
+
+  useEffect(() => {
+    // Signed out renders nothing below whatever was last answered.
+    if (!signedIn) return
+    let current = true
+    ;(async () => {
+      try {
+        const response = await fetch(`/reviews/eligibility?business=${businessId}`, {
+          credentials: 'same-origin',
+        })
+        const answer = (await response.json().catch(() => null)) as {
+          eligible?: boolean
+          code?: string
+        } | null
+        // 401/403: the hint was stale or the session is not a customer's; the
+        // header corrects itself, the form simply does not show.
+        // Only a body that is not our JSON (a platform or proxy page) is new to
+        // Sentry; the route reports its own failures.
+        if (response.status >= 500 && typeof answer?.code !== 'string') {
+          reportClientError(
+            new Error(`review eligibility check answered ${response.status}`),
+            'review.form',
+          )
+        }
+        if (!current) return
+        setEligibility(
+          answer?.eligible === true
+            ? 'yes'
+            : answer?.code === 'already-reviewed'
+              ? 'already'
+              : 'no',
+        )
+      } catch {
+        // A dropped connection is not a bug; no form, nothing to report.
+        if (current) setEligibility('no')
+      }
+    })()
+    return () => {
+      current = false
+    }
+  }, [signedIn, businessId])
 
   const messageFor = (code: string | undefined): string => {
     switch (code) {
@@ -94,8 +143,15 @@ export function ReviewForm({ businessId, locale }: { businessId: number; locale:
       }
 
       const payload = (await response.json().catch(() => null)) as { code?: string } | null
+      // A refusal (403/404/409) is an answer; a 5xx is a bug and is reported.
+      // The route already reported a failure in our JSON shape; report only a
+      // reply that is not (a platform or proxy error page).
+      if (response.status >= 500 && typeof payload?.code !== 'string') {
+        reportClientError(new Error(`review request answered ${response.status}`), 'review.form')
+      }
       setError(messageFor(payload?.code))
-    } catch {
+    } catch (failure) {
+      reportClientError(failure, 'review.form')
       setError(common('error'))
     } finally {
       setBusy(false)
@@ -114,6 +170,10 @@ export function ReviewForm({ businessId, locale }: { businessId: number; locale:
   // Signed out: nothing (designer, 1 Dec 2026). The "Sign in to review a place
   // you have booked" box is gone; the form shows once a guest is signed in.
   if (!signedIn) return null
+  if (eligibility === 'already') {
+    return <p className="text-ink-500 mt-6 text-sm">{t('alreadyReviewed')}</p>
+  }
+  if (eligibility !== 'yes') return null
 
   return (
     <form onSubmit={submit} className="mt-6 flex flex-col gap-4" noValidate>

@@ -67,6 +67,10 @@ const FIXED_SEGMENTS = [
   'visit',
   // The website-only listing form (7 December 2026).
   'website-listing',
+  // The page the owner's QR code opens (visit-confirmation). lib/visit-confirmation.
+  'confirm',
+  // The page the emailed "Report a problem" link opens (visit-confirmation). lib/attendance.
+  'report',
 ] as const
 
 /**

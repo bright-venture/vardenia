@@ -5,6 +5,7 @@ import config from '../../../payload.config'
 import { BUSINESS_USER_COLLECTION, ownedBusinessIds } from '../../../access/index'
 import { isStaffRequest } from '../../../lib/billing-auth'
 import { OWNER_VISIBLE_STATUSES } from '../../../collections/Statements'
+import { statementGuestNames } from '../../../lib/statement-guests'
 import { beirutCalendarDayLabel, beirutDate } from '../../../lib/beirut'
 
 const day = (iso: string) => beirutCalendarDayLabel(beirutDate(new Date(iso)), 'en')
@@ -26,6 +27,7 @@ const day = (iso: string) => beirutCalendarDayLabel(beirutDate(new Date(iso)), '
 export const dynamic = 'force-dynamic'
 
 interface Line {
+  booking?: { id?: number | string | null } | number | string | null
   reference?: string | null
   day?: string | null
   base?: number | null
@@ -84,6 +86,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // One environment variable, so line breaks are written as \n. See .env.example.
   const instructions = (process.env.BILLING_PAYMENT_INSTRUCTIONS ?? '').replace(/\\n/g, '\n').trim()
   const lines = statement.lines ?? []
+  const guests = await statementGuestNames(
+    payload,
+    lines
+      .map((line) => (typeof line.booking === 'object' ? line.booking?.id : line.booking))
+      .filter((id): id is number | string => typeof id === 'number' || typeof id === 'string'),
+  )
+  const guestOf = (line: Line) =>
+    guests.get(String(typeof line.booking === 'object' ? line.booking?.id : line.booking)) ?? ''
 
   const html = `<!doctype html>
 <html lang="en">
@@ -126,13 +136,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   <p class="muted">One line for each guest booking made through Vardenia that took place: the commission on what the guest spent. No-shows and cancellations are never charged.${state === 'paid' ? ' <strong>Paid.</strong>' : ''}${state === 'void' ? ' <strong>Void.</strong>' : ''}</p>
 
   <table>
-    <thead><tr><th>Date</th><th>Booking</th><th class="n">Spent</th><th class="n">Rate</th><th class="n">Commission</th></tr></thead>
+    <thead><tr><th>Date</th><th>Booking</th><th>Guest</th><th class="n">Spent</th><th class="n">Rate</th><th class="n">Commission</th></tr></thead>
     <tbody>
       ${lines
         .map(
           (line) => `<tr${lineCounts(line) ? '' : ' class="off"'}>
         <td>${escapeHtml(line.day ?? '')}</td>
         <td>${escapeHtml(line.reference ?? '')}${line.disputeOutcome === 'open' ? ' (questioned)' : ''}${line.disputeOutcome === 'upheld' ? ' (removed)' : ''}</td>
+        <td>${escapeHtml(guestOf(line))}</td>
         <td class="n">${dollars(Number(line.base ?? 0))}${line.baseFrom === 'receipt' ? '<br><span class="muted">guest receipt</span>' : ''}${line.baseFrom === 'guest' ? '<br><span class="muted">guest estimate</span>' : ''}</td>
         <td class="n">${Number(line.rate ?? 0)}%</td>
         <td class="n">${dollars(Number(line.amount ?? 0))}</td>

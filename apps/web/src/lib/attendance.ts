@@ -3,23 +3,19 @@ import type { Payload } from 'payload'
 import {
   attendanceMismatch,
   canGuestAnswer,
-  canSendReceipt,
-  shouldAskGuest,
-  ASK_AFTER_HOURS,
-  ASK_WITHIN_DAYS,
-  ATTENDANCE_START,
   type AttendanceMismatch,
   type BookingStatus,
   type GuestAnswer,
 } from '@vardenia/core'
-import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
+import { dataLocale, type Locale } from '@vardenia/i18n'
 import { siteOrigin } from './auth-email'
-import { attendanceEmailContent } from './attendance-email'
 import { reportError } from './report'
 import { CONCERN_LABELS, type ReadingConcern } from './receipt-reading'
 
 /**
- * Asking guests whether they came, and acting on the answer.
+ * The guest's answer to "did you come?", and acting on it. Nothing asks any
+ * more (the hourly "Did you go?" email is retired); the answer is reached from
+ * the no-show email's "I did come" link and from the passport.
  *
  * The rules are in packages/core/src/attendance; this is the part that talks
  * to the database and sends mail. See that file for why it exists.
@@ -63,12 +59,15 @@ export function visitPageUrl(token: string, locale: Locale, answer?: GuestAnswer
   return `${siteOrigin()}${prefix}/visit/${token}${answer ? `?answer=${answer}` : ''}`
 }
 
-// ---------------------------------------------------------------------------
-// Asking
-// ---------------------------------------------------------------------------
+/** The page where a guest reports a problem with a recorded visit (visit-confirmation). */
+export function reportPageUrl(token: string, locale: Locale): string {
+  const prefix = locale === 'en' ? '' : `/${locale}`
+  return `${siteOrigin()}${prefix}/report/${token}`
+}
 
-/** How many emails one run sends; the job runs every hour. */
-export const ASK_BATCH = 25
+// ---------------------------------------------------------------------------
+// The question
+// ---------------------------------------------------------------------------
 
 interface AskRow {
   id: number
@@ -76,105 +75,12 @@ interface AskRow {
   start: string
   end: string
   locale?: string | null
-  attendanceAskedAt?: string | null
   guestAnswer?: GuestAnswer | null
   customer?:
     | { id: number; name?: string | null; email?: string | null; deletedAt?: string | null }
     | number
     | null
   business?: { id: number; name?: string | null } | number | null
-}
-
-export interface AskResult {
-  asked: number
-  skipped: number
-  failed: number
-}
-
-/**
- * Sends "Did you go?" for visits that ended a couple of hours ago.
- *
- * Each booking is claimed before its email goes: `attendanceAskedAt` is set
- * only where it is still empty, so two runs at once cannot both ask the same
- * guest. A send that then fails is not retried; asking twice is worse than not
- * asking, and the guest can still answer from their passport.
- */
-export async function askGuestsAboutVisits(
-  payload: Payload,
-  now: Date = new Date(),
-): Promise<AskResult> {
-  const latestEnd = new Date(now.getTime() - ASK_AFTER_HOURS * 3_600_000)
-  const earliestEnd = new Date(
-    Math.max(ATTENDANCE_START.getTime(), now.getTime() - ASK_WITHIN_DAYS * 86_400_000),
-  )
-
-  const due = await payload.find({
-    collection: 'bookings',
-    where: {
-      and: [
-        { status: { in: ['confirmed', 'completed', 'no-show'] } },
-        { end: { less_than_equal: latestEnd.toISOString() } },
-        { end: { greater_than: earliestEnd.toISOString() } },
-        { attendanceAskedAt: { exists: false } },
-        { guestAnswer: { exists: false } },
-      ],
-    },
-    sort: 'end',
-    limit: ASK_BATCH,
-    depth: 1,
-    overrideAccess: true,
-  })
-
-  const result: AskResult = { asked: 0, skipped: 0, failed: 0 }
-
-  for (const doc of due.docs as unknown as AskRow[]) {
-    const customer = typeof doc.customer === 'object' ? doc.customer : null
-    const business = typeof doc.business === 'object' ? doc.business : null
-    const facts = {
-      status: doc.status,
-      end: new Date(doc.end),
-      askedAt: doc.attendanceAskedAt ? new Date(doc.attendanceAskedAt) : null,
-      guestAnswer: doc.guestAnswer ?? null,
-    }
-    if (!customer?.email || customer.deletedAt || !business || !shouldAskGuest(facts, now)) {
-      result.skipped += 1
-      continue
-    }
-
-    try {
-      const claimed = await payload.update({
-        collection: 'bookings',
-        where: { and: [{ id: { equals: doc.id } }, { attendanceAskedAt: { exists: false } }] },
-        data: { attendanceAskedAt: now.toISOString() } as never,
-        depth: 0,
-        overrideAccess: true,
-        context: { attendance: true },
-      })
-      if (claimed.docs.length === 0) {
-        result.skipped += 1
-        continue
-      }
-
-      const locale: Locale = doc.locale && isLocale(doc.locale) ? doc.locale : 'en'
-      const place = await placeName(payload, business.id, locale, business.name)
-      const token = attendanceToken(doc.id)
-      const content = attendanceEmailContent({
-        name: customer.name || '',
-        place,
-        start: new Date(doc.start),
-        locale,
-        yesUrl: visitPageUrl(token, locale, 'came'),
-        noUrl: visitPageUrl(token, locale, 'did-not-come'),
-      })
-      await payload.sendEmail({ to: customer.email, ...content })
-      result.asked += 1
-    } catch (error) {
-      result.failed += 1
-      await reportError(error, { source: 'attendance.ask', extra: { booking: doc.id } })
-    }
-  }
-
-  return result
 }
 
 /** The listing's name in the guest's language where there is one. */
@@ -211,10 +117,6 @@ export interface VisitSummary {
   start: Date
   answer: GuestAnswer | null
   open: boolean
-  /** The receipt already sent, if any: what it says, never the file. */
-  receipt: { amount: number | null; currency: string } | null
-  /** Whether a receipt can still be sent (core/canSendReceipt). */
-  receiptOpen: boolean
 }
 
 /** What the visit page shows: the place, the time, and whether it can still be answered. */
@@ -226,31 +128,17 @@ export async function visitSummary(
 ): Promise<VisitSummary | null> {
   const doc = (await payload
     .findByID({ collection: 'bookings', id: bookingId, depth: 0, overrideAccess: true })
-    .catch(() => null)) as unknown as (AskRow & { receipt?: unknown }) | null
+    .catch(() => null)) as unknown as AskRow | null
   if (!doc) return null
   const businessId = typeof doc.business === 'object' ? doc.business?.id : doc.business
   const place = businessId ? await placeName(payload, businessId, locale) : 'Vardenia'
   const facts = { status: doc.status, end: new Date(doc.end), guestAnswer: doc.guestAnswer ?? null }
-  const receiptId =
-    typeof doc.receipt === 'object' && doc.receipt !== null
-      ? (doc.receipt as { id?: unknown }).id
-      : doc.receipt
-  const receipt =
-    typeof receiptId === 'number'
-      ? ((await payload
-          .findByID({ collection: 'receipts', id: receiptId, depth: 0, overrideAccess: true })
-          .catch(() => null)) as { amount?: number | null; currency?: string | null } | null)
-      : null
   return {
     bookingId: doc.id,
     place,
     start: new Date(doc.start),
     answer: doc.guestAnswer ?? null,
     open: canGuestAnswer(facts, now),
-    receipt: receipt
-      ? { amount: receipt.amount ?? null, currency: receipt.currency ?? 'USD' }
-      : null,
-    receiptOpen: canSendReceipt({ ...facts, hasReceipt: receiptId != null }, now),
   }
 }
 
@@ -317,6 +205,7 @@ const MISMATCH_TEXT: Record<AttendanceMismatch, string> = {
   'guest-says-came': 'The guest says they came, but the venue marked the booking',
   'guest-says-absent': 'The guest says they did not come, but the venue marked the booking',
   'amount-differs': 'The guest and the venue disagree on what was spent. The booking is',
+  'guest-reported': 'The guest reported a problem with the visit. The booking is',
 }
 
 const dollars = (value: unknown) =>

@@ -42,6 +42,12 @@ export async function POST(request: Request) {
       result.noRate.length > 0
         ? `No commission rate, so not billed: ${result.noRate.join(', ')}. Set the commission rate in Settings, Commission and tiers.`
         : '',
+      result.held.some((visit) => visit.reason === 'reported')
+        ? `Kept off every bill until the team decides, because the guest reported a problem: ${result.held
+            .filter((visit) => visit.reason === 'reported')
+            .map((visit) => `${visit.venue} (${visit.reference})`)
+            .join(', ')}.`
+        : '',
       result.missingAmount.length > 0
         ? `Owed but no amount yet, ask the venue and they will be billed next month: ${result.missingAmount.join(', ')}.`
         : '',

@@ -9,11 +9,13 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
+import { DAY_ORDER, type DayKey } from './hours'
 import {
   PAYMENT_METHODS,
   descriptionParagraphs,
   type ListingDraft,
   type ListingKinds,
+  type MenuDraft,
 } from './partner-listing-edit'
 
 /**
@@ -51,6 +53,22 @@ const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
     ? value.filter((r): r is Record<string, unknown> => typeof r === 'object' && r !== null)
     : []
+
+/**
+ * The menu file: a populated media row (url, filename, mimeType), or a bare id
+ * when only that was read. Null when there is none.
+ */
+function menuDraft(value: unknown): MenuDraft | null {
+  if (typeof value === 'number' || (typeof value === 'string' && value !== '')) {
+    const id = Number(value)
+    return Number.isFinite(id) ? { id, url: '', name: '', mimeType: '' } : null
+  }
+  if (typeof value !== 'object' || value === null) return null
+  const row = value as Record<string, unknown>
+  const id = Number(row.id)
+  if (!Number.isFinite(id)) return null
+  return { id, url: str(row.url), name: str(row.filename), mimeType: str(row.mimeType) }
+}
 
 /**
  * A localized value read with locale 'all' (`{ en: ..., ar: ... }`): the
@@ -99,6 +117,7 @@ export function toEditable(
     ]),
   )
   const payments = (doc.payments ?? {}) as Record<string, unknown>
+  const booking = (doc.booking ?? {}) as Record<string, unknown>
 
   return {
     id: Number(doc.id),
@@ -154,6 +173,30 @@ export function toEditable(
         tables: num(row.tables),
         label: str(row.label),
       })),
+      // Restaurants only (Task 6). Read for every listing; the form and the
+      // patch builder only use them when `kinds.seating`.
+      openingHours: rows(doc.openingHours).map((row) => ({
+        ...(typeof row.id === 'string' && row.id ? { id: row.id } : {}),
+        day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : 'mon',
+        opens: str(row.opens),
+        closes: str(row.closes),
+        closed: row.closed === true,
+      })),
+      booking: {
+        enabled: booking.enabled === true,
+        cancellationNoticeHours:
+          typeof booking.cancellationNoticeHours === 'number' &&
+          Number.isFinite(booking.cancellationNoticeHours)
+            ? booking.cancellationNoticeHours
+            : null,
+        durationMode: booking.durationMode === 'open' ? 'open' : '2h',
+        // Unset reads as the engine does: no lead time (lib/availability).
+        leadTimeMinutes:
+          typeof booking.leadTimeMinutes === 'number' && Number.isFinite(booking.leadTimeMinutes)
+            ? booking.leadTimeMinutes
+            : 0,
+      },
+      menu: menuDraft(doc.menu),
     },
   }
 }

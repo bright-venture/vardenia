@@ -7,6 +7,7 @@ import { BUSINESS_USER_COLLECTION, CUSTOMER_COLLECTION, ownedBusinessIds } from 
 import { bookingFilterWhere, DEFAULT_FILTER, type BookingFilter } from './booking-filters'
 import { beirutDate } from './beirut'
 import { findEvery } from './find-every'
+import { restaurantOnly } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
 import { DEFAULT_LOCALE, type Locale } from '@vardenia/i18n'
 import type { Booking } from '../payload-types'
@@ -301,6 +302,10 @@ export interface OwnerListing {
   hasRooms: boolean
   /** The restaurant brand this listing is a branch of, if any (Task 9). */
   brandId: number | null
+  /** A restaurant with no rooms and no whole-property stay (lib/partner-tabs restaurantOnly). */
+  restaurant: boolean
+  /** `booking.enabled`, for which dashboard tabs show (lib/partner-tabs). */
+  bookingEnabled: boolean
 }
 
 export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
@@ -324,6 +329,7 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       qrCode: true,
       subcategories: true,
       brand: true,
+      booking: true,
     },
   })
 
@@ -372,6 +378,8 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       code: codeId === null ? '' : (codes.get(String(codeId)) ?? ''),
       hasRooms: canHaveRoomTypes((doc as { subcategories?: string[] | null }).subcategories ?? []),
       brandId: brandIdOf((doc as { brand?: unknown }).brand),
+      restaurant: restaurantOnly((doc as { subcategories?: string[] | null }).subcategories ?? []),
+      bookingEnabled: (doc as { booking?: { enabled?: unknown } | null }).booking?.enabled === true,
     }
   })
 })

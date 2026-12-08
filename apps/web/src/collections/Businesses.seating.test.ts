@@ -32,6 +32,8 @@ type Loose = {
   fields?: Loose[]
   tabs?: { label?: string; fields: Loose[]; admin?: { condition?: (data: object) => boolean } }[]
   access?: Record<string, unknown>
+  admin?: { hidden?: boolean }
+  validate?: (value: unknown) => true | string
 }
 
 const all = (fields: Loose[]): Loose[] =>
@@ -56,9 +58,26 @@ describe('the seatingAreas field', () => {
     expect(values).toEqual(['indoor', 'outdoor'])
     expect(sub(field, 'setting').required).toBe(true)
     expect(sub(field, 'smoking').type).toBe('checkbox')
-    expect(sub(field, 'tables')).toMatchObject({ type: 'number', required: true, min: 1 })
     expect(sub(field, 'label')).toMatchObject({ type: 'text', localized: true })
     expect(sub(field, 'label').required).toBeFalsy()
+  })
+
+  /*
+   * Restaurant booking (4 December 2026, plan Task 4): a restaurant has no
+   * capacity, so the number of tables is no longer asked for. It used to be
+   * required, at least 1, with a whole-number check. The column stays, and
+   * old numbers are kept; only restaurants have areas, so this is
+   * restaurant-specific.
+   */
+  it('keeps the number of tables, optional and hidden', () => {
+    const tables = sub(field, 'tables')
+    expect(tables.type).toBe('number')
+    expect(tables.required).toBeFalsy()
+    expect(tables.min).toBeUndefined()
+    expect(tables.admin?.hidden).toBe(true)
+    for (const value of [null, undefined, 4]) {
+      expect(tables.validate?.(value) ?? true, String(value)).toBe(true)
+    }
   })
 
   it('sits in a tab shown for restaurants only', () => {
@@ -167,42 +186,43 @@ describe('removing or shrinking an area with upcoming bookings (protectSeatingAr
     return { promise, find }
   }
 
-  it('refuses removing an area an upcoming booking holds, after taking the booking lock', async () => {
+  /*
+   * Restaurant booking (4 December 2026, plan Task 4): a restaurant has no
+   * capacity, so removing an area or changing its tables no longer strands
+   * anyone: the booking keeps its area and the owner still decides. These
+   * used to refuse removing a held area, fewer tables than were held, and
+   * clearing held areas through a change of kind. Only restaurants have areas
+   * (core canHaveSeatingAreas), so all of them were restaurant cases.
+   */
+  it('lets a restaurant remove an area an upcoming booking holds, without a lock or a lookup', async () => {
     lockCalls.length = 0
     const { promise, find } = run({ seatingAreas: [areas[0]] }, [booking('outdoor-smoking', 0)])
-    const error = await promise.catch((e) => e)
-    expect(error).toBeInstanceOf(ValidationError)
-    expect((error as ValidationError).data.errors[0]).toMatchObject({ path: 'seatingAreas' })
-    expect((error as ValidationError).data.errors[0]!.message).toMatch(/Outdoor, smoking.*upcoming/)
-    expect(lockCalls).toEqual([10])
-    // Only upcoming occupying bookings of this listing are asked for.
-    const where = JSON.stringify((find.mock.calls[0] as unknown as [{ where: unknown }])[0].where)
-    expect(where).toContain('"business":{"equals":10}')
-    expect(where).toContain('pending')
-    expect(where).toContain('"end":{"greater_than"')
+    await expect(promise).resolves.toEqual({ seatingAreas: [areas[0]] })
+    expect(lockCalls).toEqual([])
+    expect(find).not.toHaveBeenCalled()
   })
 
-  it('refuses fewer tables than the bookings held at one time', async () => {
-    const { promise } = run({ seatingAreas: [areas[0], { ...areas[1], tables: 1 }] }, [
-      booking('outdoor-smoking', 0),
-      booking('outdoor-smoking', 1),
-    ])
-    const error = await promise.catch((e) => e)
-    expect(error).toBeInstanceOf(ValidationError)
-    expect((error as ValidationError).data.errors[0]!.message).toMatch(/at least 2 tables/)
+  it('lets a restaurant give an area fewer tables, or none, than its bookings hold', async () => {
+    for (const changed of [
+      { ...areas[1], tables: 1 },
+      { ...areas[1], tables: null },
+      { setting: 'outdoor', smoking: true },
+    ]) {
+      const { promise, find } = run({ seatingAreas: [areas[0], changed] }, [
+        booking('outdoor-smoking', 0),
+        booking('outdoor-smoking', 1),
+      ])
+      await expect(promise).resolves.toBeTruthy()
+      expect(find).not.toHaveBeenCalled()
+    }
   })
 
-  it('allows removing an area nobody holds, and shrinking within what is held', async () => {
-    await expect(
-      run({ seatingAreas: [{ ...areas[1], tables: 1 }] }, [booking('outdoor-smoking', 0)]).promise,
-    ).resolves.toBeTruthy()
-  })
-
-  it('counts clearing the areas through a change of kind as removing them', async () => {
-    const error = await run({ subcategories: ['cafes'], seatingAreas: [] }, [
+  it('lets a restaurant clear its areas through a change of kind', async () => {
+    const { promise, find } = run({ subcategories: ['cafes'], seatingAreas: [] }, [
       booking('indoor', 0),
-    ]).promise.catch((e) => e)
-    expect(error).toBeInstanceOf(ValidationError)
+    ])
+    await expect(promise).resolves.toBeTruthy()
+    expect(find).not.toHaveBeenCalled()
   })
 
   it('does nothing when the areas are not changed, or on create', async () => {
@@ -258,12 +278,25 @@ describe('a partner editing their seating areas (the real guard)', () => {
     ).resolves.toBeTruthy()
   })
 
+  // Task 4: the partner form no longer sends a number of tables.
+  it('saves areas without a number of tables', async () => {
+    await expect(
+      run({
+        seatingAreas: [
+          { setting: 'indoor', smoking: false, tables: null, label: 'Main hall' },
+          { setting: 'outdoor', smoking: true, label: '' },
+        ],
+      }),
+    ).resolves.toBeTruthy()
+  })
+
   it.each([
     [{ seatingAreas: [{ setting: 'indoor', tables: 2, capacity: 99 }] }, 'seatingAreas.0.capacity'],
     [{ seatingAreas: [{ setting: 'rooftop', tables: 2 }] }, 'seatingAreas.0.setting'],
     [{ seatingAreas: [{ id: { $ne: 1 }, setting: 'indoor', tables: 2 }] }, 'seatingAreas.0.id'],
     [{ seatingAreas: 'all' }, 'seatingAreas'],
-    [{ booking: { capacity: 40 } }, 'booking'],
+    // booking is open to the owner only through PARTNER_EDITABLE_BOOKING_KEYS.
+    [{ booking: { capacity: 40 } }, 'booking.capacity'],
   ])('refuses %j at %s', async (data, path) => {
     const error = await run(data).catch((e: Error) => e)
     expect(error).toBeInstanceOf(Error)

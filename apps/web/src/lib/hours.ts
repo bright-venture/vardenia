@@ -27,6 +27,28 @@ export interface OpeningHour {
   closed?: boolean | null
 }
 
+/**
+ * A 24-hour "HH:MM" time, or 24:00: the admin field's rule (collections/
+ * Businesses validTime). Here rather than in the owner's hours editor so the
+ * server can ask the same question (hooks/guardBookingHours).
+ */
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/
+
+export const isValidTime = (value: string | null | undefined): boolean =>
+  TIME.test(String(value ?? '').trim())
+
+/**
+ * Whether the hours hold a session the booking path can book against: an open
+ * row on a weekday whose times sessionsOn reads (final review round 2). The
+ * same parse as lib/restaurant-booking, so "usable" here is never a session a
+ * booking is then refused for. 24:00 passes isValidTime but is not read there:
+ * midnight is written 00:00.
+ */
+export const hasUsableHours = (rows: readonly OpeningHour[] | null | undefined): boolean => {
+  const list = (Array.isArray(rows) ? rows : []).filter(Boolean) as OpeningHour[]
+  return DAY_ORDER.some((day) => sessionsOn(list, day).length > 0)
+}
+
 const BEIRUT = 'Asia/Beirut'
 
 /** Minutes since midnight, or null if the value is not "HH:MM". */
@@ -91,32 +113,60 @@ export function isOpenNow(
   if (!current) return null
 
   const { day, minutes } = current
-  const yesterday = DAY_ORDER[(DAY_ORDER.indexOf(day) + 6) % 7]
+  const yesterday = DAY_ORDER[(DAY_ORDER.indexOf(day) + 6) % 7]!
 
-  const entryFor = (key: DayKey) => hours.find((h) => h.day === key)
-
-  const today = entryFor(day)
-  if (today && !today.closed) {
-    const opens = toMinutes(today.opens)
-    const closes = toMinutes(today.closes)
-    if (opens !== null && closes !== null) {
-      // Same-day window, e.g. 09:00 to 23:00.
-      if (closes > opens && minutes >= opens && minutes < closes) return true
-      // Past-midnight window, e.g. 20:00 to 03:00. Still "today's" session.
-      if (closes <= opens && minutes >= opens) return true
-    }
+  // Every row of today, so a split shift (12:00-15:00 and 19:00-23:00) is seen
+  // in full rather than only its first row.
+  for (const { opens, closes } of sessionsOn(hours, day)) {
+    // Same-day window, e.g. 09:00 to 23:00.
+    if (closes > opens && minutes >= opens && minutes < closes) return true
+    // Past-midnight window, e.g. 20:00 to 03:00. Still "today's" session.
+    if (closes <= opens && minutes >= opens) return true
   }
 
   // A window that began yesterday and has not closed yet, e.g. it is 01:30 and
   // last night's session runs to 03:00.
-  const prior = yesterday ? entryFor(yesterday) : undefined
-  if (prior && !prior.closed) {
-    const opens = toMinutes(prior.opens)
-    const closes = toMinutes(prior.closes)
-    if (opens !== null && closes !== null && closes <= opens && minutes < closes) return true
+  for (const { opens, closes } of sessionsOn(hours, yesterday)) {
+    if (closes <= opens && minutes < closes) return true
   }
 
   return false
+}
+
+/** Usable (not closed, parseable) rows of one day, sorted by opening time. */
+function rowsOn(hours: OpeningHour[] | null | undefined, day: DayKey) {
+  if (!Array.isArray(hours)) return []
+  const rows: { entry: OpeningHour; opens: number; closes: number }[] = []
+  for (const entry of hours) {
+    if (entry.day !== day || entry.closed) continue
+    const opens = toMinutes(entry.opens)
+    const closes = toMinutes(entry.closes)
+    if (opens === null || closes === null) continue
+    rows.push({ entry, opens, closes })
+  }
+  return rows.sort((a, b) => a.opens - b.opens)
+}
+
+/**
+ * Every session a day has, in minutes since midnight, sorted by opening time.
+ * `closes` may be less than `opens` for a session that runs past midnight.
+ * Closed and unparseable rows are skipped.
+ */
+export function sessionsOn(
+  hours: OpeningHour[] | null | undefined,
+  day: DayKey,
+): { opens: number; closes: number }[] {
+  return rowsOn(hours, day).map(({ opens, closes }) => ({ opens, closes }))
+}
+
+/** All of a day's sessions on one line, "12:00 - 15:00, 19:00 - 23:00", or null if none. */
+export function formatDaySessions(
+  hours: OpeningHour[] | null | undefined,
+  day: DayKey,
+): string | null {
+  const rows = rowsOn(hours, day)
+  if (rows.length === 0) return null
+  return rows.map(({ entry }) => formatDay(entry)).join(', ')
 }
 
 /** "09:00 - 23:00", or a closed/unknown marker. */

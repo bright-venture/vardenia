@@ -128,4 +128,12 @@ describe('OpeningHoursTable', () => {
     expect(html).toContain('<dt')
     expect(html).toContain('<dd')
   })
+
+  it('lists every row of a split-shift day on one line', () => {
+    const html = render([
+      { day: 'mon', opens: '19:00', closes: '23:00' },
+      { day: 'mon', opens: '12:00', closes: '15:00' },
+    ])
+    expect(text(html)).toContain('Monday 12:00 - 15:00, 19:00 - 23:00')
+  })
 })
