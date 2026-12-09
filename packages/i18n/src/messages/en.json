@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "Outdoor, smoking",
     "seatingAreaFull": "Fully booked at that time",
     "closedDatesTitle": "Closed on these dates",
-    "durationTag2h": "2 hrs",
-    "durationTagOpen": "Open: stay as long as you like",
+    "durationTag2h": "Table held for 2 hours",
+    "durationTagOpen": "Open booking, no time limit",
     "cancelNoticeEnded": "Free cancellation ended on {time}. To cancel now, please call the restaurant.",
     "cancelNoticeEndedStay": "Online cancellation ended on {time}. To cancel now, please contact the property."
   },

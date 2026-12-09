@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "На улице, для курящих",
     "seatingAreaFull": "На это время всё занято",
     "closedDatesTitle": "Закрыто в эти даты",
-    "durationTag2h": "2 ч",
-    "durationTagOpen": "Без ограничения: оставайтесь сколько хотите",
+    "durationTag2h": "Столик на 2 часа",
+    "durationTagOpen": "Без ограничения по времени",
     "cancelNoticeEnded": "Бесплатная отмена закончилась {time}. Чтобы отменить сейчас, позвоните в ресторан.",
     "cancelNoticeEndedStay": "Онлайн-отмена закончилась {time}. Чтобы отменить сейчас, свяжитесь с объектом размещения."
   },

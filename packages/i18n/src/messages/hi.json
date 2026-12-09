@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "बाहर, धूम्रपान",
     "seatingAreaFull": "उस समय पूरी तरह बुक",
     "closedDatesTitle": "इन तारीखों पर बंद",
-    "durationTag2h": "2 घंटे",
-    "durationTagOpen": "खुला: जितनी देर चाहें रुकें",
+    "durationTag2h": "टेबल 2 घंटे के लिए",
+    "durationTagOpen": "खुली बुकिंग, कोई समय सीमा नहीं",
     "cancelNoticeEnded": "मुफ़्त रद्दीकरण {time} पर समाप्त हो गया। अभी रद्द करने के लिए, कृपया रेस्टोरेंट को कॉल करें।",
     "cancelNoticeEndedStay": "ऑनलाइन रद्दीकरण {time} पर समाप्त हो गया। अभी रद्द करने के लिए, कृपया प्रॉपर्टी से संपर्क करें।"
   },

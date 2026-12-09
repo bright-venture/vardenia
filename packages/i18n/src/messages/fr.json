@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "Extérieur, fumeurs",
     "seatingAreaFull": "Complet à cette heure",
     "closedDatesTitle": "Fermé à ces dates",
-    "durationTag2h": "2 h",
-    "durationTagOpen": "Ouvert : restez aussi longtemps que vous voulez",
+    "durationTag2h": "Table réservée pour 2 heures",
+    "durationTagOpen": "Réservation ouverte, sans limite de temps",
     "cancelNoticeEnded": "L'annulation gratuite a pris fin le {time}. Pour annuler maintenant, appelez le restaurant.",
     "cancelNoticeEndedStay": "L'annulation en ligne a pris fin le {time}. Pour annuler maintenant, contactez l'établissement."
   },

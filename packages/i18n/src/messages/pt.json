@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "Exterior, fumadores",
     "seatingAreaFull": "Lotado nesse horário",
     "closedDatesTitle": "Fechado nestas datas",
-    "durationTag2h": "2 h",
-    "durationTagOpen": "Aberto: fique o tempo que quiser",
+    "durationTag2h": "Mesa reservada por 2 horas",
+    "durationTagOpen": "Reserva aberta, sem limite de tempo",
     "cancelNoticeEnded": "O cancelamento gratuito terminou em {time}. Para cancelar agora, ligue para o restaurante.",
     "cancelNoticeEndedStay": "O cancelamento online terminou em {time}. Para cancelar agora, contacte a propriedade."
   },

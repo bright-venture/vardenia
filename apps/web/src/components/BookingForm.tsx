@@ -384,15 +384,6 @@ function BookingFormFields({
         </p>
       ) : null}
 
-      {/* `aria-live` so a refusal that appears after submitting is announced.
-          Without it a screen reader user presses the button, nothing is read
-          out, and the page looks unchanged. */}
-      {refusal ? (
-        <p className={NOTICE_ERROR} role="alert">
-          {refusal}
-        </p>
-      ) : null}
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={LABEL} htmlFor={`${ids}-date`}>
@@ -647,6 +638,15 @@ function BookingFormFields({
           </Link>
         </div>
       )}
+
+      {/* Under the button, where the guest is looking when they press it (9
+          December 2026): at the top of the form it was off screen. `role=alert`
+          so a refusal is still read out to a screen reader. */}
+      {refusal ? (
+        <p className={NOTICE_ERROR} role="alert">
+          {refusal}
+        </p>
+      ) : null}
 
       {/*
         The hint said signed in and the server disagreed. Same panel, arrived at

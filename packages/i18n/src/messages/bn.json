@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "বাইরে, ধূমপান",
     "seatingAreaFull": "ওই সময়ে পুরো বুক করা",
     "closedDatesTitle": "এই তারিখগুলিতে বন্ধ",
-    "durationTag2h": "২ ঘণ্টা",
-    "durationTagOpen": "খোলা: যতক্ষণ খুশি থাকুন",
+    "durationTag2h": "টেবিল ২ ঘণ্টার জন্য",
+    "durationTagOpen": "খোলা বুকিং, কোনো সময়সীমা নেই",
     "cancelNoticeEnded": "বিনামূল্যে বাতিলের সময় {time}-এ শেষ হয়েছে। এখন বাতিল করতে, অনুগ্রহ করে রেস্তোরাঁয় কল করুন।",
     "cancelNoticeEndedStay": "অনলাইনে বাতিলের সময় {time}-এ শেষ হয়েছে। এখন বাতিল করতে, অনুগ্রহ করে প্রপার্টির সাথে যোগাযোগ করুন।"
   },

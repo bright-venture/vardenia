@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "室外，吸烟区",
     "seatingAreaFull": "该时段已订满",
     "closedDatesTitle": "以下日期休息",
-    "durationTag2h": "2 小时",
-    "durationTagOpen": "不限时：想待多久都可以",
+    "durationTag2h": "餐桌保留 2 小时",
+    "durationTagOpen": "开放预订，不限时间",
     "cancelNoticeEnded": "免费取消已于 {time} 截止。如需现在取消，请致电餐厅。",
     "cancelNoticeEndedStay": "在线取消已于 {time} 截止。如需现在取消，请联系住宿方。"
   },

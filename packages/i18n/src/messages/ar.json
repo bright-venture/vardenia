@@ -211,8 +211,8 @@
     "seatingAreaOutdoorSmoking": "في الخارج، للمدخنين",
     "seatingAreaFull": "محجوز بالكامل في ذلك الوقت",
     "closedDatesTitle": "مغلق في هذه التواريخ",
-    "durationTag2h": "ساعتان",
-    "durationTagOpen": "مفتوح: ابقَ قدر ما تشاء",
+    "durationTag2h": "الطاولة محجوزة لمدة ساعتين",
+    "durationTagOpen": "حجز مفتوح، بلا حد زمني",
     "cancelNoticeEnded": "انتهى الإلغاء المجاني في {time}. للإلغاء الآن، يرجى الاتصال بالمطعم.",
     "cancelNoticeEndedStay": "انتهى الإلغاء عبر الإنترنت في {time}. للإلغاء الآن، يرجى التواصل مع مكان الإقامة."
   },
