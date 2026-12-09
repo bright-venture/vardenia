@@ -63,11 +63,9 @@ describe('passport layout', () => {
       ],
       pending: [
         {
-          kind: 'confirm',
+          kind: 'review',
           businessId: '2',
           landsBy: new Date('2026-12-30T12:00:00Z'),
-          bookingId: '8',
-          token: '8.def',
           place,
           receiptToken: '8.def',
         },
@@ -75,7 +73,8 @@ describe('passport layout', () => {
     } as unknown as PassportView)
     expect(container.querySelector('a[href^="/visit/"]')).toBeNull()
     expect(container.textContent).not.toContain('receiptLink')
-    // The no-show / unanswered visit can still be answered from the passport.
-    expect(container.querySelector('form[action="/booking/attendance/answer"]')).not.toBeNull()
+    // No "Did you go?" on the passport any more (after the visit, 9 December
+    // 2026): "I did come" is answered from the no-show email only.
+    expect(container.querySelector('form[action="/booking/attendance/answer"]')).toBeNull()
   })
 })

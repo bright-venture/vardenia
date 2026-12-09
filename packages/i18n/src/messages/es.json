@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "Exterior",
     "seatingAreaOutdoorSmoking": "Exterior, fumadores",
     "seatingAreaFull": "Completo a esa hora",
-    "closedDatesTitle": "Cerrado en estas fechas"
+    "closedDatesTitle": "Cerrado en estas fechas",
+    "durationTag2h": "2 h",
+    "durationTagOpen": "Abierto: quédate el tiempo que quieras",
+    "cancelNoticeEnded": "La cancelación gratuita terminó el {time}. Para cancelar ahora, llama al restaurante.",
+    "cancelNoticeEndedStay": "La cancelación en línea terminó el {time}. Para cancelar ahora, contacta con el alojamiento."
   },
   "account": {
     "title": "Tu cuenta",
@@ -465,7 +469,14 @@
     "billChange": "Cambiar el importe",
     "billConfirmedByScan": "Confirmado por el cliente",
     "billCompletedWithoutScan": "Completada sin escaneo",
-    "billQrAlt": "Código para que el cliente escanee y confirme la cuenta"
+    "billQrAlt": "Código para que el cliente escanee y confirme la cuenta",
+    "dayLabel": "Día",
+    "sortLabel": "Orden",
+    "sortDefault": "Orden predeterminado",
+    "sortSoonest": "Las más próximas primero",
+    "sortLatest": "Las más lejanas primero",
+    "sortReceived": "Solicitudes más recientes primero",
+    "showAction": "Mostrar"
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",
@@ -628,7 +639,7 @@
     "points": "Puntos",
     "stamps": "Sellos",
     "how": "Un sello por cada lugar asociado que reservas a través de Vardenia y visitas. {newPoints} puntos por un lugar nuevo, {returnPoints} por cada visita repetida.",
-    "howLand": "Un sello se añade cuando confirmas que fuiste y el local lo confirma. Te lo preguntamos por correo después de cada visita, o puedes confirmarlo aquí.",
+    "howLand": "El sello llega cuando se confirma tu visita: al escanear el código del lugar al final de tu visita, o cuando el lugar la confirma.",
     "stampsHeading": "Sellos",
     "empty": "Aún no tienes sellos. Reserva una mesa o una habitación en un lugar asociado a través de Vardenia y tu primer sello llegará después de tu visita.",
     "visits": "{count, plural, one {# visita} other {# visitas}}",
@@ -647,10 +658,6 @@
       "threeRegions": "Tres regiones",
       "allRegions": "Todas las regiones del Líbano"
     },
-    "confirmLabel": "¿Fuiste?",
-    "confirmNote": "Confirma antes del {date}",
-    "confirmYes": "Sí, fui",
-    "confirmNo": "No",
     "reviewLabel": "En revisión",
     "reviewNote": "El registro del local no coincide con el tuyo. Lo estamos revisando."
   },

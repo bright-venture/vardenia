@@ -160,9 +160,23 @@ export async function BookingPanel({
   return (
     <>
       <section className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8">
-        <h2 className="font-display text-ink-900 text-2xl">
-          {model.mode === 'nights' ? t('headingStay') : t('heading')}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-ink-900 text-2xl">
+            {model.mode === 'nights' ? t('headingStay') : t('heading')}
+          </h2>
+          {/* The duration tag (restaurant booking B3, 9 December 2026): how long
+              the table is held, seen before the form is opened. The sentence in
+              the form and the emails says the same at length. */}
+          {model.durationTag ? (
+            <span
+              data-duration-tag={model.durationTag}
+              title={t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+              className="border-ink-100 text-ink-700 inline-flex h-7 items-center rounded-full border px-3 text-xs"
+            >
+              {t(model.durationTag === 'open' ? 'durationTagOpen' : 'durationTag2h')}
+            </span>
+          ) : null}
+        </div>
 
         <div className="mt-6">
           <BookingForm businessId={businessId} model={model} locale={locale} extras={extras} />

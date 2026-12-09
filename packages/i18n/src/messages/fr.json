@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "Extérieur",
     "seatingAreaOutdoorSmoking": "Extérieur, fumeurs",
     "seatingAreaFull": "Complet à cette heure",
-    "closedDatesTitle": "Fermé à ces dates"
+    "closedDatesTitle": "Fermé à ces dates",
+    "durationTag2h": "2 h",
+    "durationTagOpen": "Ouvert : restez aussi longtemps que vous voulez",
+    "cancelNoticeEnded": "L'annulation gratuite a pris fin le {time}. Pour annuler maintenant, appelez le restaurant.",
+    "cancelNoticeEndedStay": "L'annulation en ligne a pris fin le {time}. Pour annuler maintenant, contactez l'établissement."
   },
   "account": {
     "title": "Votre compte",
@@ -465,7 +469,14 @@
     "billChange": "Modifier le montant",
     "billConfirmedByScan": "Confirmé par le client",
     "billCompletedWithoutScan": "Terminé sans scan",
-    "billQrAlt": "Code à scanner par le client pour confirmer l'addition"
+    "billQrAlt": "Code à scanner par le client pour confirmer l'addition",
+    "dayLabel": "Jour",
+    "sortLabel": "Ordre",
+    "sortDefault": "Ordre par défaut",
+    "sortSoonest": "Les plus proches d'abord",
+    "sortLatest": "Les plus lointaines d'abord",
+    "sortReceived": "Demandes les plus récentes d'abord",
+    "showAction": "Afficher"
   },
   "bookingStatus": {
     "pending": "En attente de confirmation",
@@ -628,7 +639,7 @@
     "points": "Points",
     "stamps": "Tampons",
     "how": "Un tampon pour chaque lieu partenaire réservé via Vardenia et visité. {newPoints} points pour un nouveau lieu, {returnPoints} pour chaque nouvelle visite.",
-    "howLand": "Un tampon s'ajoute dès que vous confirmez y être allé et que l'établissement le confirme. Nous vous le demandons par e-mail après chaque visite, ou vous pouvez confirmer ici.",
+    "howLand": "Un tampon arrive une fois votre visite confirmée : quand vous scannez le code de l'établissement à la fin de votre visite, ou quand l'établissement la confirme.",
     "stampsHeading": "Tampons",
     "empty": "Aucun tampon pour l'instant. Réservez une table ou une chambre dans un lieu partenaire via Vardenia, et votre premier tampon arrive après votre visite.",
     "visits": "{count, plural, one {# visite} other {# visites}}",
@@ -647,10 +658,6 @@
       "threeRegions": "Trois régions",
       "allRegions": "Toutes les régions du Liban"
     },
-    "confirmLabel": "Y êtes-vous allé ?",
-    "confirmNote": "À confirmer avant le {date}",
-    "confirmYes": "Oui, j'y suis allé",
-    "confirmNo": "Non",
     "reviewLabel": "En vérification",
     "reviewNote": "Le registre de l'établissement diffère du vôtre. Nous vérifions."
   },

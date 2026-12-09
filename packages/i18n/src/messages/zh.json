@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "室外",
     "seatingAreaOutdoorSmoking": "室外，吸烟区",
     "seatingAreaFull": "该时段已订满",
-    "closedDatesTitle": "以下日期休息"
+    "closedDatesTitle": "以下日期休息",
+    "durationTag2h": "2 小时",
+    "durationTagOpen": "不限时：想待多久都可以",
+    "cancelNoticeEnded": "免费取消已于 {time} 截止。如需现在取消，请致电餐厅。",
+    "cancelNoticeEndedStay": "在线取消已于 {time} 截止。如需现在取消，请联系住宿方。"
   },
   "account": {
     "title": "您的账户",
@@ -465,7 +469,14 @@
     "billChange": "修改金额",
     "billConfirmedByScan": "客人已确认",
     "billCompletedWithoutScan": "未扫码完成",
-    "billQrAlt": "供客人扫描以确认账单的二维码"
+    "billQrAlt": "供客人扫描以确认账单的二维码",
+    "dayLabel": "日期",
+    "sortLabel": "排序",
+    "sortDefault": "默认排序",
+    "sortSoonest": "最近的在前",
+    "sortLatest": "最晚的在前",
+    "sortReceived": "最新请求在前",
+    "showAction": "显示"
   },
   "bookingStatus": {
     "pending": "等待确认",
@@ -628,7 +639,7 @@
     "points": "积分",
     "stamps": "印章",
     "how": "每通过 Vardenia 预订并到访一家合作场所，即可获得一枚印章。新场所 {newPoints} 分，每次回访 {returnPoints} 分。",
-    "howLand": "当您确认去过且商户也认可后，印章就会加上。每次到访后我们会发邮件询问您，您也可以在这里确认。",
+    "howLand": "您的到访确认后即可获得印章：在到访结束时扫描商家的二维码，或由商家确认。",
     "stampsHeading": "印章",
     "empty": "还没有印章。通过 Vardenia 在合作场所预订餐桌或房间，到访后即可获得第一枚印章。",
     "visits": "{count, plural, other {# 次到访}}",
@@ -647,10 +658,6 @@
       "threeRegions": "三个省份",
       "allRegions": "黎巴嫩全部省份"
     },
-    "confirmLabel": "您去了吗？",
-    "confirmNote": "请在 {date} 前确认",
-    "confirmYes": "是的，我去了",
-    "confirmNo": "没有",
     "reviewLabel": "核实中",
     "reviewNote": "商户的记录与您的不同，我们正在核实。"
   },

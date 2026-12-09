@@ -150,10 +150,9 @@ describe('the passport after launch', () => {
   it('lists only the disputed visit for review, with nothing to confirm', () => {
     const passport = buildPassport(
       [
-        { businessId: '1', bookingId: '11', status: 'completed', end: daysAgo(2) },
+        { businessId: '1', status: 'completed', end: daysAgo(2) },
         {
           businessId: '2',
-          bookingId: '22',
           status: 'no-show',
           end: daysAgo(3),
           guestAnswer: 'came',
@@ -162,9 +161,7 @@ describe('the passport after launch', () => {
       NOW,
     )
     expect(passport.stamps).toEqual([])
-    expect(passport.pending.map((p) => [p.businessId, p.kind, p.bookingId])).toEqual([
-      ['2', 'review', undefined],
-    ])
+    expect(passport.pending.map((p) => [p.businessId, p.kind])).toEqual([['2', 'review']])
   })
 })
 

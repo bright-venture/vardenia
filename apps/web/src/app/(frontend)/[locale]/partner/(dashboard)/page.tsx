@@ -16,12 +16,14 @@ import { Link, redirect } from '../../../../../i18n/routing'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
 import {
+  BOOKING_SORTS,
   BOOKING_WINDOWS,
   bookingFilterQuery,
   DEFAULT_FILTER,
   isFiltered,
   parseBookingFilter,
   type BookingFilter,
+  type BookingSort,
   type BookingWindow,
 } from '../../../../../lib/booking-filters'
 import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../lib/beirut'
@@ -68,7 +70,14 @@ export const dynamic = 'force-dynamic'
 
 interface Props {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ status?: string; window?: string; q?: string; page?: string }>
+  searchParams: Promise<{
+    status?: string
+    window?: string
+    q?: string
+    day?: string
+    sort?: string
+    page?: string
+  }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -122,7 +131,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
    */
   const today = beirutDate()
   const tonight =
-    filter.window === 'upcoming'
+    filter.window === 'upcoming' && !filter.day
       ? docs.filter(
           (row) => beirutDate(new Date(row.start)) === today && row.status !== 'cancelled',
         )
@@ -178,14 +187,14 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         <AccountEmptyState
           kind="bookings"
           message={
-            filter.window === 'upcoming' && filter.status === 'all' && !filter.search
+            filter.window === 'upcoming' && filter.status === 'all' && !isFiltered(filter)
               ? t('noUpcoming')
               : isFiltered(filter)
                 ? t('noMatches')
                 : t('noBookings')
           }
           action={
-            filter.window === 'upcoming' && filter.status === 'all' && !filter.search
+            filter.window === 'upcoming' && filter.status === 'all' && !isFiltered(filter)
               ? { href: '/partner?window=past', label: t('windowPast') }
               : isFiltered(filter)
                 ? { href: '/partner', label: t('clearFilters') }
@@ -260,6 +269,12 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
     all: t('windowAll'),
   }
 
+  const sortLabel: Record<BookingSort, string> = {
+    soonest: t('sortSoonest'),
+    latest: t('sortLatest'),
+    received: t('sortReceived'),
+  }
+
   const href = (next: Partial<BookingFilter>) =>
     `/partner${bookingFilterQuery({ ...filter, ...next })}`
 
@@ -273,7 +288,12 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
       */}
       <div className="flex flex-wrap gap-2">
         {BOOKING_WINDOWS.map((value) => (
-          <Chip key={value} href={href({ window: value })} active={filter.window === value}>
+          // A window and a chosen day exclude each other: picking a window clears the day.
+          <Chip
+            key={value}
+            href={href({ window: value, day: '' })}
+            active={!filter.day && filter.window === value}
+          >
             {windowLabel[value]}
           </Chip>
         ))}
@@ -319,12 +339,46 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
       )}
 
       {/* `window` and `status` ride along as hidden fields so that searching does
-          not silently reset the other filters. */}
+          not silently reset the other filters. The day and the order are fields
+          of the same form (restaurant booking B6, 9 December 2026). */}
       <form
         action={`/${locale}/partner`}
         method="get"
         className="mt-4 flex flex-wrap items-center gap-2"
       >
+        <div className="flex w-full flex-wrap items-end gap-2">
+          <label className="text-ink-700 flex flex-col gap-1 text-xs">
+            {t('dayLabel')}
+            <input
+              name="day"
+              type="date"
+              defaultValue={filter.day}
+              className="border-ink-100 text-ink-900 h-10 rounded-md border bg-transparent px-3 text-sm"
+            />
+          </label>
+          <label className="text-ink-700 flex flex-col gap-1 text-xs">
+            {t('sortLabel')}
+            <select
+              name="sort"
+              defaultValue={filter.sort ?? ''}
+              className="border-ink-100 text-ink-900 h-10 rounded-md border bg-transparent px-3 text-sm"
+            >
+              <option value="">{t('sortDefault')}</option>
+              {BOOKING_SORTS.map((value) => (
+                <option key={value} value={value}>
+                  {sortLabel[value]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            className="border-ink-100 text-ink-700 hover:border-ink-300 h-10 rounded-md border px-4 text-sm transition"
+          >
+            {t('showAction')}
+          </button>
+        </div>
+
         {filter.status !== 'all' ? (
           <input type="hidden" name="status" value={filter.status} />
         ) : null}

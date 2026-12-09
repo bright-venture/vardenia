@@ -36,6 +36,9 @@ describe('locale routing applies to', () => {
     '/scan/moved',
     // The token has a dot; it is still a page (16 November 2026).
     '/visit/104.csjY8qq9urzlxAqX4cVAnCXR',
+    // The owner's QR code and the "Report a problem" link: the same (9 December 2026).
+    '/confirm/257.8500.1796805467924.DFaLa5iMTUYl88dah-7xfs47',
+    '/report/104.csjY8qq9urzlxAqX4cVAnCXR',
     // Page paths, not the Task 9 JSON endpoints (those are under -data).
     '/brands/cafe-nour',
     '/partner/branches',

@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "في الخارج",
     "seatingAreaOutdoorSmoking": "في الخارج، للمدخنين",
     "seatingAreaFull": "محجوز بالكامل في ذلك الوقت",
-    "closedDatesTitle": "مغلق في هذه التواريخ"
+    "closedDatesTitle": "مغلق في هذه التواريخ",
+    "durationTag2h": "ساعتان",
+    "durationTagOpen": "مفتوح: ابقَ قدر ما تشاء",
+    "cancelNoticeEnded": "انتهى الإلغاء المجاني في {time}. للإلغاء الآن، يرجى الاتصال بالمطعم.",
+    "cancelNoticeEndedStay": "انتهى الإلغاء عبر الإنترنت في {time}. للإلغاء الآن، يرجى التواصل مع مكان الإقامة."
   },
   "account": {
     "title": "حسابك",
@@ -465,7 +469,14 @@
     "billChange": "تغيير المبلغ",
     "billConfirmedByScan": "أكّده الضيف",
     "billCompletedWithoutScan": "اكتملت دون مسح الرمز",
-    "billQrAlt": "رمز يمسحه الضيف لتأكيد الفاتورة"
+    "billQrAlt": "رمز يمسحه الضيف لتأكيد الفاتورة",
+    "dayLabel": "اليوم",
+    "sortLabel": "الترتيب",
+    "sortDefault": "الترتيب العادي",
+    "sortSoonest": "الأقرب أولًا",
+    "sortLatest": "الأبعد أولًا",
+    "sortReceived": "أحدث الطلبات أولًا",
+    "showAction": "اعرض"
   },
   "bookingStatus": {
     "pending": "بانتظار التأكيد",
@@ -628,7 +639,7 @@
     "points": "النقاط",
     "stamps": "الأختام",
     "how": "ختم لكل مكان شريك تحجز فيه عبر فاردينيا وتزوره. {newPoints} نقاط لكل مكان جديد، و{returnPoints} لكل زيارة متكررة.",
-    "howLand": "يُضاف الختم بعد أن تؤكد أنك ذهبت ويتفق المكان مع ذلك. نسألك بالبريد الإلكتروني بعد كل زيارة، أو يمكنك التأكيد هنا.",
+    "howLand": "يُضاف الختم بعد تأكيد زيارتك: عندما تمسح رمز المكان في نهاية زيارتك، أو عندما يؤكدها المكان.",
     "stampsHeading": "الأختام",
     "empty": "لا أختام بعد. احجز طاولة أو غرفة في مكان شريك عبر فاردينيا، وسيُضاف ختمك الأول بعد زيارتك.",
     "visits": "{count, plural, one {زيارة واحدة} two {زيارتان} few {# زيارات} other {# زيارة}}",
@@ -647,10 +658,6 @@
       "threeRegions": "ثلاث محافظات",
       "allRegions": "كل محافظات لبنان"
     },
-    "confirmLabel": "هل ذهبت؟",
-    "confirmNote": "أكّد قبل {date}",
-    "confirmYes": "نعم، ذهبت",
-    "confirmNo": "لا",
     "reviewLabel": "قيد التحقق",
     "reviewNote": "سجل المكان يختلف عن جوابك. نحن نتحقق من الأمر."
   },

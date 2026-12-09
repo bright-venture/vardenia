@@ -310,11 +310,21 @@ async function BookingList({
               {/* Renders nothing for a booking that is already finished, by
                   status or by clock. See CancelBookingButton - the decision is
                   availableActions', not this page's. */}
+              {/* "Until 10:00" read as still open at 10:36, beside no cancel
+                  button. Once the deadline is past it says it ended
+                  (9 December 2026). */}
               {cancel.deadline ? (
                 <p className="text-ink-500 mt-3 text-sm">
-                  {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
-                    time: formatBeirut(cancel.deadline, dataLocale(locale)),
-                  })}
+                  {t(
+                    cancel.deadlinePassed
+                      ? cancel.wording === 'stay'
+                        ? 'cancelNoticeEndedStay'
+                        : 'cancelNoticeEnded'
+                      : cancel.wording === 'stay'
+                        ? 'cancelNoticeUntilStay'
+                        : 'cancelNoticeUntil',
+                    { time: formatBeirut(cancel.deadline, dataLocale(locale)) },
+                  )}
                 </p>
               ) : null}
 

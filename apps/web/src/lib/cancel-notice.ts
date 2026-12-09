@@ -114,7 +114,13 @@ export function bookingCancelState(
     business?: unknown
   },
   now: Date,
-): { mayCancel: boolean; deadline: Date | null; wording: CancelNoticeWording } {
+): {
+  mayCancel: boolean
+  deadline: Date | null
+  /** The deadline is behind us: the page says it ended, not "until" (9 December 2026). */
+  deadlinePassed: boolean
+  wording: CancelNoticeWording
+} {
   const listing =
     typeof booking.business === 'object' && booking.business !== null
       ? (booking.business as {
@@ -140,5 +146,7 @@ export function bookingCancelState(
     noticeHours === null || customerMayCancel({ status, start, end, noticeHours, now })
   // Stated for accepted bookings only: the notice does not bind a request.
   const open = status === 'confirmed' && end.getTime() > now.getTime()
-  return { mayCancel, deadline: open ? cancelDeadline(start, noticeHours) : null, wording }
+  const deadline = open ? cancelDeadline(start, noticeHours) : null
+  const deadlinePassed = deadline !== null && deadline.getTime() <= now.getTime()
+  return { mayCancel, deadline, deadlinePassed, wording }
 }

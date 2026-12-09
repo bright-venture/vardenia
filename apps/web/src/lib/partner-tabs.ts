@@ -3,12 +3,12 @@ import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 /**
  * Which dashboard tabs a partner sees (restaurant booking, 4 December 2026).
  *
- * The Bookings tab is hidden for an owner whose every listing is a restaurant
- * and none of them has booking switched on (7 December 2026, replacing the
- * 4 December rule that also hid Statements): such an owner has no reservation
- * book to read. Statements always shows. Hotels and guest houses are
- * unchanged, and so is an owner who mixes kinds, because the other kind still
- * has bookings. When the admin switches booking on, Bookings comes back.
+ * The Bookings and Statements tabs are hidden for an owner whose every listing
+ * is a restaurant and none of them has booking switched on (9 December 2026):
+ * such an owner has no reservation book to read and no commission to be billed.
+ * Hotels and guest houses are unchanged, and so is an owner who mixes kinds,
+ * because the other kind still has bookings. When the admin switches booking
+ * on, both tabs come back.
  */
 export interface TabListing {
   /** A restaurant and nothing with rooms or a whole-property stay: see restaurantOnly. */
@@ -29,10 +29,9 @@ export function restaurantOnly(subcategories: readonly (string | null | undefine
 
 /**
  * The booking tabs to show. An owner whose every listing is a restaurant with
- * booking off (the admin's switch) has no Bookings tab at all, open bookings
- * or not: the team handles those from the admin. Statements stays, because
- * the monthly statement for receipts guests scanned reaches them either way
- * (7 December 2026). Everyone else sees both.
+ * booking off (the admin's switch) has neither tab, open bookings or not: the
+ * team handles those, and any statement, from the admin. Everyone else sees
+ * both.
  */
 export function bookingTabs(listings: readonly TabListing[]): {
   bookings: boolean
@@ -42,5 +41,5 @@ export function bookingTabs(listings: readonly TabListing[]): {
     listings.length > 0 &&
     listings.every((l) => l.restaurant) &&
     !listings.some((l) => l.bookingEnabled)
-  return { bookings: !hidden, statements: true }
+  return { bookings: !hidden, statements: !hidden }
 }

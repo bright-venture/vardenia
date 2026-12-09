@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "Exterior",
     "seatingAreaOutdoorSmoking": "Exterior, fumadores",
     "seatingAreaFull": "Lotado nesse horário",
-    "closedDatesTitle": "Fechado nestas datas"
+    "closedDatesTitle": "Fechado nestas datas",
+    "durationTag2h": "2 h",
+    "durationTagOpen": "Aberto: fique o tempo que quiser",
+    "cancelNoticeEnded": "O cancelamento gratuito terminou em {time}. Para cancelar agora, ligue para o restaurante.",
+    "cancelNoticeEndedStay": "O cancelamento online terminou em {time}. Para cancelar agora, contacte a propriedade."
   },
   "account": {
     "title": "Sua conta",
@@ -465,7 +469,14 @@
     "billChange": "Alterar o valor",
     "billConfirmedByScan": "Confirmado pelo cliente",
     "billCompletedWithoutScan": "Concluída sem leitura do código",
-    "billQrAlt": "Código para o cliente ler e confirmar a conta"
+    "billQrAlt": "Código para o cliente ler e confirmar a conta",
+    "dayLabel": "Dia",
+    "sortLabel": "Ordem",
+    "sortDefault": "Ordem padrão",
+    "sortSoonest": "As mais próximas primeiro",
+    "sortLatest": "As mais distantes primeiro",
+    "sortReceived": "Pedidos mais recentes primeiro",
+    "showAction": "Mostrar"
   },
   "bookingStatus": {
     "pending": "Aguardando confirmação",
@@ -628,7 +639,7 @@
     "points": "Pontos",
     "stamps": "Carimbos",
     "how": "Um carimbo por cada local parceiro que reserva através da Vardenia e visita. {newPoints} pontos por um local novo, {returnPoints} por cada visita repetida.",
-    "howLand": "Um carimbo é adicionado quando confirma que foi e o estabelecimento concorda. Perguntamos por e-mail depois de cada visita, ou pode confirmar aqui.",
+    "howLand": "O carimbo chega quando sua visita é confirmada: ao escanear o código do lugar no fim da visita, ou quando o lugar a confirma.",
     "stampsHeading": "Carimbos",
     "empty": "Ainda não tem carimbos. Reserve uma mesa ou um quarto num local parceiro através da Vardenia e o seu primeiro carimbo chega depois da visita.",
     "visits": "{count, plural, one {# visita} other {# visitas}}",
@@ -647,10 +658,6 @@
       "threeRegions": "Três regiões",
       "allRegions": "Todas as regiões do Líbano"
     },
-    "confirmLabel": "Você foi?",
-    "confirmNote": "Confirme até {date}",
-    "confirmYes": "Sim, fui",
-    "confirmNo": "Não",
     "reviewLabel": "Em verificação",
     "reviewNote": "O registo do estabelecimento é diferente do seu. Estamos a verificar."
   },

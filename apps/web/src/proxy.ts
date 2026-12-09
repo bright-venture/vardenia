@@ -259,11 +259,16 @@ export default function proxy(request: NextRequest): NextResponse {
  * so every English visit link - the "Did you go?" email and "Add your receipt"
  * on the account page - skipped the rewrite to /en and answered 404. Found on
  * staging on 16 November 2026; the Arabic and other prefixed links worked,
- * since they name their locale themselves. `(?!visit/)` exempts that one path.
+ * since they name their locale themselves. `(?!visit/)` exempted that path.
+ *
+ * The owner's QR code (`/confirm/257.8500...`, lib/visit-confirmation) and the
+ * emailed "Report a problem" link (`/report/...`) carry the same kind of token
+ * and answered 404 in English the same way (found 9 December 2026), so they are
+ * exempted with it.
  */
 export const config = {
   matcher: [
-    '/((?!(?:api|admin|auth|booking|billing|invoice|reviews|save|read|g|qr|reports|not-found-404|place-submissions|place-uploads|brand-data|partner-data|_next|_vercel|media)(?:/|$)|(?!visit/).*\\.).*)',
+    '/((?!(?:api|admin|auth|booking|billing|invoice|reviews|save|read|g|qr|reports|not-found-404|place-submissions|place-uploads|brand-data|partner-data|_next|_vercel|media)(?:/|$)|(?!(?:visit|confirm|report)/).*\\.).*)',
     '/admin/:path*',
     '/admin',
   ],

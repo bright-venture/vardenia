@@ -210,7 +210,11 @@
     "seatingAreaOutdoor": "Outdoor",
     "seatingAreaOutdoorSmoking": "Outdoor, smoking",
     "seatingAreaFull": "Fully booked at that time",
-    "closedDatesTitle": "Closed on these dates"
+    "closedDatesTitle": "Closed on these dates",
+    "durationTag2h": "2 hrs",
+    "durationTagOpen": "Open: stay as long as you like",
+    "cancelNoticeEnded": "Free cancellation ended on {time}. To cancel now, please call the restaurant.",
+    "cancelNoticeEndedStay": "Online cancellation ended on {time}. To cancel now, please contact the property."
   },
   "account": {
     "title": "Your account",
@@ -465,7 +469,14 @@
     "billChange": "Change the amount",
     "billConfirmedByScan": "Confirmed by the guest",
     "billCompletedWithoutScan": "Completed without a scan",
-    "billQrAlt": "Code for the guest to scan and confirm the bill"
+    "billQrAlt": "Code for the guest to scan and confirm the bill",
+    "dayLabel": "Day",
+    "sortLabel": "Order",
+    "sortDefault": "Default order",
+    "sortSoonest": "Soonest first",
+    "sortLatest": "Latest first",
+    "sortReceived": "Newest requests first",
+    "showAction": "Show"
   },
   "bookingStatus": {
     "pending": "Awaiting confirmation",
@@ -628,7 +639,7 @@
     "points": "Points",
     "stamps": "Stamps",
     "how": "A stamp for every partner place you book through Vardenia and visit. {newPoints} points for a new place, {returnPoints} for each return visit.",
-    "howLand": "A stamp lands once you confirm you went and the venue agrees. We ask you by email after each visit, or you can confirm here.",
+    "howLand": "A stamp lands once your visit is confirmed: when you scan the place's code at the end of your visit, or when the place confirms it.",
     "stampsHeading": "Stamps",
     "empty": "No stamps yet. Book a table or a room at a partner place through Vardenia, and your first stamp lands after your visit.",
     "visits": "{count, plural, one {# visit} other {# visits}}",
@@ -647,10 +658,6 @@
       "threeRegions": "Three regions",
       "allRegions": "Every region of Lebanon"
     },
-    "confirmLabel": "Did you go?",
-    "confirmNote": "Confirm by {date}",
-    "confirmYes": "Yes, I went",
-    "confirmNo": "No",
     "reviewLabel": "Being checked",
     "reviewNote": "The venue's record differs from yours. We are checking."
   },
