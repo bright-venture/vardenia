@@ -476,7 +476,7 @@
     "sortSoonest": "सबसे पहले नज़दीकी",
     "sortLatest": "सबसे पहले बाद वाली",
     "sortReceived": "सबसे नए अनुरोध पहले",
-    "showAction": "दिखाएँ"
+    "statusLabel": "स्थिति"
   },
   "bookingStatus": {
     "pending": "पुष्टि की प्रतीक्षा में",

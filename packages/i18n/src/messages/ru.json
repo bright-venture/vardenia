@@ -476,7 +476,7 @@
     "sortSoonest": "Сначала ближайшие",
     "sortLatest": "Сначала поздние",
     "sortReceived": "Сначала новые запросы",
-    "showAction": "Показать"
+    "statusLabel": "Статус"
   },
   "bookingStatus": {
     "pending": "Ожидает подтверждения",

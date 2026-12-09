@@ -476,7 +476,7 @@
     "sortSoonest": "Las más próximas primero",
     "sortLatest": "Las más lejanas primero",
     "sortReceived": "Solicitudes más recientes primero",
-    "showAction": "Mostrar"
+    "statusLabel": "Estado"
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",

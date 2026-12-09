@@ -179,6 +179,7 @@ describe('one day and the order (restaurant booking B6, 9 December 2026)', () =>
     expect(parseBookingFilter({ day: '2026-12-11' }).day).toBe('2026-12-11')
     expect(parseBookingFilter({ day: '2026-02-30' }).day).toBe('')
     expect(parseBookingFilter({ day: '11/12/2026' }).day).toBe('')
+    expect(parseBookingFilter({ day: '0002-12-11' }).day).toBe('')
     expect(parseBookingFilter({ day: "2026-12-11' or 1=1" }).day).toBe('')
   })
 

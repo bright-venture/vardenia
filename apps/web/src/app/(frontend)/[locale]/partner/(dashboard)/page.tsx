@@ -1,4 +1,4 @@
-import { BookingStatusSelect } from '../../../../../components/partner/BookingStatusSelect'
+import { BookingRefine } from '../../../../../components/partner/BookingRefine'
 import { AccountEmptyState } from '../../../../../components/account/AccountEmptyState'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
@@ -16,14 +16,12 @@ import { Link, redirect } from '../../../../../i18n/routing'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
 import {
-  BOOKING_SORTS,
   BOOKING_WINDOWS,
   bookingFilterQuery,
   DEFAULT_FILTER,
   isFiltered,
   parseBookingFilter,
   type BookingFilter,
-  type BookingSort,
   type BookingWindow,
 } from '../../../../../lib/booking-filters'
 import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../lib/beirut'
@@ -269,52 +267,74 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
     all: t('windowAll'),
   }
 
-  const sortLabel: Record<BookingSort, string> = {
-    soonest: t('sortSoonest'),
-    latest: t('sortLatest'),
-    received: t('sortReceived'),
-  }
-
   const href = (next: Partial<BookingFilter>) =>
     `/partner${bookingFilterQuery({ ...filter, ...next })}`
 
   return (
     <section
-      className="vd-booking-filters border-ink-100 mt-8 border-t pt-6"
+      className="vd-booking-filters border-ink-100 mt-8 space-y-4 border-t pt-6"
       aria-label={t('filters')}
     >
       {/*
-        Three windows, and they fit on a phone. Left as a wrapping row.
+        Two rows (9 December 2026). First: which dates, and the search, the
+        two things an owner reaches for. Second: status, one day and the order,
+        which apply as soon as they change (components/partner/BookingRefine).
       */}
-      <div className="flex flex-wrap gap-2">
-        {BOOKING_WINDOWS.map((value) => (
-          // A window and a chosen day exclude each other: picking a window clears the day.
-          <Chip
-            key={value}
-            href={href({ window: value, day: '' })}
-            active={!filter.day && filter.window === value}
-          >
-            {windowLabel[value]}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {BOOKING_WINDOWS.map((value) => (
+            // A window and a chosen day exclude each other: picking a window clears the day.
+            <Chip
+              key={value}
+              href={href({ window: value, day: '' })}
+              active={!filter.day && filter.window === value}
+            >
+              {windowLabel[value]}
+            </Chip>
+          ))}
+        </div>
+
+        {/* A plain GET form, so a search makes the same kind of address a chip
+            does. The other filters ride along as hidden fields. */}
+        <form action={`/${locale}/partner`} method="get" role="search" className="w-full md:w-96">
+          {filter.status !== 'all' ? (
+            <input type="hidden" name="status" value={filter.status} />
+          ) : null}
+          {filter.window !== DEFAULT_FILTER.window ? (
+            <input type="hidden" name="window" value={filter.window} />
+          ) : null}
+          {filter.day ? <input type="hidden" name="day" value={filter.day} /> : null}
+          {filter.sort ? <input type="hidden" name="sort" value={filter.sort} /> : null}
+
+          <label className="sr-only" htmlFor="partner-search">
+            {t('searchLabel')}
+          </label>
+          <div className="border-ink-100 focus-within:border-gold-500 bg-surface-raised flex h-11 items-stretch overflow-hidden rounded-md border transition-colors">
+            <input
+              id="partner-search"
+              name="q"
+              type="search"
+              defaultValue={filter.search}
+              placeholder={t('searchPlaceholder')}
+              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-sm outline-none"
+            />
+            <button
+              type="submit"
+              className="bg-cedar-900 text-surface-base hover:bg-cedar-700 shrink-0 px-4 text-sm transition-colors"
+            >
+              {t('searchAction')}
+            </button>
+          </div>
+        </form>
       </div>
 
       {/*
-        Seven statuses, which is where the phone layout fell apart.
-
-        Wrapping put "Awaiting confirmation", "Confirmed", "Cancelled",
-        "Completed" and "Missed" across four ragged lines at 375px, so the
-        controls were taller than the bookings under them. This is the same
-        scrolling rail the directory uses for its sections: one line tall at
-        every width, rules above and below so it reads as a band rather than as
-        loose buttons.
-
-        `scrollbar-none` hides the bar, not the scrolling - touch, wheel and
-        keyboard all still work. The row is what scrolls, never the document:
-        that distinction is why the governorate filter on /directory wraps
-        instead, having once dragged the whole page sideways to 539px.
+        Seven statuses as a scrolling rail on a phone, where a wrapping row put
+        them across four ragged lines at 375px. From tablet width the status is
+        a menu in the row below instead. `scrollbar-none` hides the bar, not
+        the scrolling.
       */}
-      <div className="vd-booking-status-links border-ink-100 scrollbar-none mt-4 flex gap-2 overflow-x-auto border-y py-3">
+      <div className="vd-booking-status-links border-ink-100 scrollbar-none flex gap-2 overflow-x-auto border-y py-3 md:hidden">
         <Chip href={href({ status: 'all' })} active={filter.status === 'all'}>
           {t('statusAll')}
         </Chip>
@@ -325,96 +345,34 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
         ))}
       </div>
 
-      {locale === 'en' && (
-        <BookingStatusSelect
-          value={href({ status: filter.status })}
-          options={[
-            { value: href({ status: 'all' }), label: t('statusAll') },
-            ...BOOKING_STATUSES.map((value) => ({
-              value: href({ status: value }),
-              label: status(value),
-            })),
-          ]}
-        />
-      )}
-
-      {/* `window` and `status` ride along as hidden fields so that searching does
-          not silently reset the other filters. The day and the order are fields
-          of the same form (restaurant booking B6, 9 December 2026). */}
-      <form
-        action={`/${locale}/partner`}
-        method="get"
-        className="mt-4 flex flex-wrap items-center gap-2"
-      >
-        <div className="flex w-full flex-wrap items-end gap-2">
-          <label className="text-ink-700 flex flex-col gap-1 text-xs">
-            {t('dayLabel')}
-            <input
-              name="day"
-              type="date"
-              defaultValue={filter.day}
-              className="border-ink-100 text-ink-900 h-10 rounded-md border bg-transparent px-3 text-sm"
-            />
-          </label>
-          <label className="text-ink-700 flex flex-col gap-1 text-xs">
-            {t('sortLabel')}
-            <select
-              name="sort"
-              defaultValue={filter.sort ?? ''}
-              className="border-ink-100 text-ink-900 h-10 rounded-md border bg-transparent px-3 text-sm"
-            >
-              <option value="">{t('sortDefault')}</option>
-              {BOOKING_SORTS.map((value) => (
-                <option key={value} value={value}>
-                  {sortLabel[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="border-ink-100 text-ink-700 hover:border-ink-300 h-10 rounded-md border px-4 text-sm transition"
-          >
-            {t('showAction')}
-          </button>
-        </div>
-
-        {filter.status !== 'all' ? (
-          <input type="hidden" name="status" value={filter.status} />
-        ) : null}
-        {filter.window !== DEFAULT_FILTER.window ? (
-          <input type="hidden" name="window" value={filter.window} />
-        ) : null}
-
-        <label className="sr-only" htmlFor="partner-search">
-          {t('searchLabel')}
-        </label>
-
-        {/* One bordered box on a phone rather than a field and a button that
-            wrap onto separate lines. Same shape as the search on /search. */}
-        <div className="border-ink-100 focus-within:border-gold-500 flex min-w-0 flex-1 items-stretch overflow-hidden rounded-md border transition-colors">
-          <input
-            id="partner-search"
-            name="q"
-            type="search"
-            defaultValue={filter.search}
-            placeholder={t('searchPlaceholder')}
-            className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 py-2.5 text-sm outline-none"
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <BookingRefine
+            filter={filter}
+            labels={{
+              status: t('statusLabel'),
+              statusAll: t('statusAll'),
+              statuses: Object.fromEntries(BOOKING_STATUSES.map((value) => [value, status(value)])),
+              day: t('dayLabel'),
+              order: t('sortLabel'),
+              orderDefault: t('sortDefault'),
+              orders: {
+                soonest: t('sortSoonest'),
+                latest: t('sortLatest'),
+                received: t('sortReceived'),
+              },
+            }}
           />
-          <button
-            type="submit"
-            className="bg-cedar-900 text-surface-base hover:bg-gold-700 shrink-0 px-4 text-sm transition-colors"
-          >
-            {t('searchAction')}
-          </button>
         </div>
-
-        {isFiltered(filter) ? (
-          <Link href="/partner" className={`${LINK} shrink-0 text-sm`}>
+        {isFiltered(filter) || filter.sort ? (
+          <Link
+            href="/partner"
+            className={`${LINK} inline-flex h-11 shrink-0 items-center text-sm`}
+          >
             {t('clearFilters')}
           </Link>
         ) : null}
-      </form>
+      </div>
     </section>
   )
 }

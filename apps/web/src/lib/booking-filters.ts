@@ -71,7 +71,8 @@ const isSort = (value: unknown): value is BookingSort =>
 
 /** A real calendar day written YYYY-MM-DD, or ''. */
 function parseDay(value: unknown): string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return ''
+  // This century only: a half-typed year like 0002 is not a day anyone means.
+  if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return ''
   const date = new Date(`${value}T00:00:00Z`)
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : ''
 }

@@ -476,7 +476,7 @@
     "sortSoonest": "قریب ترین پہلے",
     "sortLatest": "آخری پہلے",
     "sortReceived": "تازہ ترین درخواستیں پہلے",
-    "showAction": "دکھائیں"
+    "statusLabel": "حیثیت"
   },
   "bookingStatus": {
     "pending": "تصدیق کے منتظر",

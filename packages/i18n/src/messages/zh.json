@@ -476,7 +476,7 @@
     "sortSoonest": "最近的在前",
     "sortLatest": "最晚的在前",
     "sortReceived": "最新请求在前",
-    "showAction": "显示"
+    "statusLabel": "状态"
   },
   "bookingStatus": {
     "pending": "等待确认",

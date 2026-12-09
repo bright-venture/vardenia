@@ -476,7 +476,7 @@
     "sortSoonest": "সবচেয়ে কাছেরটি আগে",
     "sortLatest": "সবচেয়ে পরেরটি আগে",
     "sortReceived": "নতুন অনুরোধ আগে",
-    "showAction": "দেখান"
+    "statusLabel": "অবস্থা"
   },
   "bookingStatus": {
     "pending": "নিশ্চিতকরণের অপেক্ষায়",

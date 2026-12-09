@@ -476,7 +476,7 @@
     "sortSoonest": "الأقرب أولًا",
     "sortLatest": "الأبعد أولًا",
     "sortReceived": "أحدث الطلبات أولًا",
-    "showAction": "اعرض"
+    "statusLabel": "الحالة"
   },
   "bookingStatus": {
     "pending": "بانتظار التأكيد",
