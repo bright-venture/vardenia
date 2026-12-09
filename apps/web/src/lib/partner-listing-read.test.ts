@@ -138,6 +138,9 @@ describe('toEditable: restaurant hours and booking (Task 6)', () => {
       cancellationNoticeHours: 4,
       durationMode: '2h',
       leadTimeMinutes: 0,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
     })
   })
 
@@ -156,6 +159,9 @@ describe('toEditable: restaurant hours and booking (Task 6)', () => {
       cancellationNoticeHours: null,
       durationMode: '2h',
       leadTimeMinutes: 0,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
     })
   })
 })

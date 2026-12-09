@@ -18,7 +18,7 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import { MAX_SEATING_AREAS } from '@vardenia/core/seating'
-import { AMENITIES } from '@vardenia/core/attributes'
+import { AMENITIES, PRICE_RANGES } from '@vardenia/core/attributes'
 import {
   PAYMENT_METHODS,
   adoptRowIds,
@@ -26,6 +26,7 @@ import {
   readSaveErrors,
   splitFieldErrors,
   toggleFacility,
+  type BookingDraft,
   type PaymentMethod,
   type ListingDraft,
   type ListingKinds,
@@ -241,7 +242,11 @@ export function ListingDetailsForm({
               ? t('bookingNoticeInvalid')
               : p === 'booking.leadTimeMinutes'
                 ? t('bookingLeadTimeInvalid')
-                : t('invalidNumber'),
+                : p === 'booking.minPartySize' || p === 'booking.maxPartySize'
+                  ? t('partyInvalid')
+                  : p === 'booking.maxAdvanceDays'
+                    ? t('advanceInvalid')
+                    : t('invalidNumber'),
           ]),
         ),
       )
@@ -443,8 +448,31 @@ export function ListingDetailsForm({
           </div>
         </fieldset>
 
-        {/* Every kind: amenities and payment methods */}
+        {/* Every kind: price range (9 December 2026), amenities and payment methods */}
         <div className={SECTION}>
+          <div className="mb-6 sm:max-w-xs">
+            <Field
+              fieldId={id('price-range')}
+              title={t('priceRange')}
+              hint={t('priceRangeHint')}
+              {...(fieldErrors.priceRange ? { error: fieldErrors.priceRange } : {})}
+            >
+              {(props) => (
+                <select
+                  {...props}
+                  value={draft.priceRange}
+                  onChange={(e) => update({ priceRange: e.target.value })}
+                >
+                  <option value="">{t('priceRangeNone')}</option>
+                  {PRICE_RANGES.map((range) => (
+                    <option key={range.slug} value={range.slug}>
+                      {range.marks} {t(`priceRange${range.slug}` as 'priceRange1')}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          </div>
           <CheckboxGroup
             groupId={id('amenities')}
             legend={t('amenities')}
@@ -859,6 +887,13 @@ export function ListingDetailsForm({
                   }
                 : {})}
             />
+            <BookingLimits
+              booking={draft.booking}
+              onChange={(next) => update({ booking: next })}
+              errors={fieldErrors}
+              party={false}
+              fieldId={id}
+            />
           </fieldset>
         ) : null}
 
@@ -887,6 +922,7 @@ export function ListingDetailsForm({
                 onChange={(next) =>
                   update({
                     booking: {
+                      ...draft.booking,
                       enabled: next.enabled,
                       cancellationNoticeHours: next.cancellationNoticeHours,
                       durationMode: next.durationMode,
@@ -902,6 +938,13 @@ export function ListingDetailsForm({
                       error: fieldErrors['booking.cancellationNoticeHours'] ?? fieldErrors.booking!,
                     }
                   : {})}
+              />
+              <BookingLimits
+                booking={draft.booking}
+                onChange={(next) => update({ booking: next })}
+                errors={fieldErrors}
+                party
+                fieldId={id}
               />
             </fieldset>
 
@@ -999,5 +1042,89 @@ export function ListingDetailsForm({
         </div>
       </form>
     </section>
+  )
+}
+
+/**
+ * The group sizes a restaurant takes and how far ahead guests may book (9
+ * December 2026). A hotel or guest house gets the days ahead only. Plain whole
+ * numbers; the patch builder and the server guard check the ranges.
+ */
+function BookingLimits({
+  booking,
+  onChange,
+  errors,
+  party,
+  fieldId,
+}: {
+  booking: BookingDraft
+  onChange: (next: BookingDraft) => void
+  errors: Record<string, string>
+  party: boolean
+  fieldId: (name: string) => string
+}) {
+  const t = useTranslations('partnerDetails')
+  const read = (raw: string): number | null => {
+    const trimmed = raw.trim()
+    if (trimmed === '') return null
+    const n = Number(trimmed)
+    return Number.isFinite(n) ? n : null
+  }
+  const numberInput = (key: 'minPartySize' | 'maxPartySize' | 'maxAdvanceDays', max: number) =>
+    function NumberInput(props: {
+      id: string
+      className: string
+      'aria-describedby'?: string
+      'aria-invalid'?: boolean
+    }) {
+      return (
+        <input
+          {...props}
+          type="number"
+          inputMode="numeric"
+          dir="ltr"
+          min={1}
+          max={max}
+          step={1}
+          autoComplete="off"
+          value={booking[key] ?? ''}
+          onChange={(e) => onChange({ ...booking, [key]: read(e.target.value) })}
+        />
+      )
+    }
+  return (
+    <div className="mt-5 space-y-5">
+      {party ? (
+        <div>
+          <div className="grid gap-4 sm:max-w-md sm:grid-cols-2">
+            <Field
+              fieldId={fieldId('party-min')}
+              title={t('partyMin')}
+              {...(errors['booking.minPartySize'] ? { error: errors['booking.minPartySize'] } : {})}
+            >
+              {numberInput('minPartySize', 100)}
+            </Field>
+            <Field
+              fieldId={fieldId('party-max')}
+              title={t('partyMax')}
+              {...(errors['booking.maxPartySize'] ? { error: errors['booking.maxPartySize'] } : {})}
+            >
+              {numberInput('maxPartySize', 100)}
+            </Field>
+          </div>
+          <p className={HINT}>{t('partyHint')}</p>
+        </div>
+      ) : null}
+      <div className="sm:max-w-xs">
+        <Field
+          fieldId={fieldId('advance')}
+          title={t('advanceDays')}
+          hint={t('advanceHint')}
+          {...(errors['booking.maxAdvanceDays'] ? { error: errors['booking.maxAdvanceDays'] } : {})}
+        >
+          {numberInput('maxAdvanceDays', 730)}
+        </Field>
+      </div>
+    </div>
   )
 }

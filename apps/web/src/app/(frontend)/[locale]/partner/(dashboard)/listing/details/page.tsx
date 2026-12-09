@@ -13,6 +13,8 @@ import { Link } from '../../../../../../../i18n/routing'
 import { currentOwner, ownerClosures, ownerListings } from '../../../../../../../lib/session'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
 import { ClosedDates } from '../../../../../../../components/ClosedDates'
+import { ListingPhotos } from '../../../../../../../components/partner/ListingPhotos'
+import { ownerListingPhotos } from '../../../../../../../lib/partner-listing-photos'
 import { ownerEditableListings } from '../../../../../../../lib/partner-listing-details'
 import { LINK } from '../../../../../../../components/formStyles'
 import { ListingDetailsForm } from '../../../../../../../components/partner/ListingDetailsForm'
@@ -54,11 +56,12 @@ export default async function PartnerDetailsPage({ params }: Props) {
   if (!owner) notFound()
 
   const t = await getTranslations('partnerDetails')
-  const [listings, names, closures, partner] = await Promise.all([
+  const [listings, names, closures, partner, photos] = await Promise.all([
     ownerEditableListings(locale),
     ownerListings(),
     ownerClosures(),
     getTranslations('partner'),
+    ownerListingPhotos(),
   ])
   const day = (date: string) => beirutCalendarDayLabel(date, dataLocale(locale as Locale))
   const offDefault = dataLocale(locale) !== DEFAULT_LOCALE
@@ -78,6 +81,12 @@ export default async function PartnerDetailsPage({ params }: Props) {
       <p className="text-ink-500 mt-1 text-sm">
         {t('editingLanguage', { language: LOCALE_META[locale].nativeLabel })}
       </p>
+
+      {/* Photos first (9 December 2026): what a guest sees before anything
+          else, and each change saves on its own, apart from the form below. */}
+      {photos.map((listing) => (
+        <ListingPhotos key={listing.id} listing={listing} showName={photos.length > 1} />
+      ))}
 
       {listings.length === 0 ? (
         <p className="text-ink-500 mt-6 text-sm">{t('none')}</p>

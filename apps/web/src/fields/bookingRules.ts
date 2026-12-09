@@ -129,7 +129,9 @@ export const bookingRulesField: Field = {
         {
           name: 'minPartySize',
           type: 'number',
-          access: staffOnly,
+          // Owner-editable since 9 December 2026 (core
+          // PARTNER_EDITABLE_BOOKING_KEYS); range checked in the partner guard.
+          access: staffOrOwner,
           min: 1,
           defaultValue: 1,
           admin: {
@@ -140,7 +142,9 @@ export const bookingRulesField: Field = {
         {
           name: 'maxPartySize',
           type: 'number',
-          access: staffOnly,
+          // Owner-editable since 9 December 2026 (core
+          // PARTNER_EDITABLE_BOOKING_KEYS); range checked in the partner guard.
+          access: staffOrOwner,
           min: 1,
           defaultValue: 8,
           admin: {
@@ -172,7 +176,9 @@ export const bookingRulesField: Field = {
         {
           name: 'maxAdvanceDays',
           type: 'number',
-          access: staffOnly,
+          // Owner-editable since 9 December 2026 (core
+          // PARTNER_EDITABLE_BOOKING_KEYS); range checked in the partner guard.
+          access: staffOrOwner,
           min: 1,
           defaultValue: 180,
           admin: {

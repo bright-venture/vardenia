@@ -1,5 +1,5 @@
 import type { Where } from 'payload'
-import { BOOKING_STATUSES, type BookingStatus } from '@vardenia/core'
+import { BOOKING_STATUSES, type BookingStatus } from '@vardenia/core/booking'
 import { addDays, beirutInstant } from './beirut'
 
 /**

@@ -1,6 +1,6 @@
 'use client'
 
-import { BOOKING_STATUSES } from '@vardenia/core'
+import { BOOKING_STATUSES } from '@vardenia/core/booking'
 import { useRouter } from '../../i18n/routing'
 import {
   BOOKING_SORTS,

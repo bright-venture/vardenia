@@ -155,6 +155,47 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
         )
       }
     }
+    /*
+     * Group sizes and how far ahead (9 December 2026): whole numbers in a
+     * sane range, and the smallest group never above the largest, judged with
+     * the saved value for whichever of the two is not sent.
+     */
+    const whole = (value: unknown, min: number, max: number) =>
+      typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+    for (const key of ['minPartySize', 'maxPartySize'] as const) {
+      if (Object.hasOwn(booking, key) && !whole(booking[key], 1, 100)) {
+        throw new APIError(
+          `"booking.${key}" must be a whole number from 1 to 100.`,
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    if (Object.hasOwn(booking, 'minPartySize') || Object.hasOwn(booking, 'maxPartySize')) {
+      const stored = ((saved as { booking?: Record<string, unknown> } | null)?.booking ??
+        {}) as Record<string, unknown>
+      const pick = (key: string) =>
+        Object.hasOwn(booking, key) ? booking[key] : (stored[key] ?? null)
+      const low = pick('minPartySize')
+      const high = pick('maxPartySize')
+      if (typeof low === 'number' && typeof high === 'number' && low > high) {
+        throw new APIError(
+          '"booking.minPartySize" cannot be more than "booking.maxPartySize".',
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    if (Object.hasOwn(booking, 'maxAdvanceDays') && !whole(booking.maxAdvanceDays, 1, 730)) {
+      throw new APIError(
+        '"booking.maxAdvanceDays" must be a whole number of days from 1 to 730.',
+        400,
+        null,
+        true,
+      )
+    }
   }
 
   /*

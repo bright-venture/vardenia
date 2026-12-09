@@ -1,5 +1,6 @@
 import {
   CONTACT_FIELDS,
+  PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
   canHaveBrand,
@@ -53,6 +54,10 @@ const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
     ? value.filter((r): r is Record<string, unknown> => typeof r === 'object' && r !== null)
     : []
+
+/** A positive whole number as saved, or the engine's default. */
+const positiveOr = (value: unknown, fallback: number): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback
 
 /**
  * The menu file: a populated media row (url, filename, mimeType), or a bare id
@@ -195,8 +200,15 @@ export function toEditable(
           typeof booking.leadTimeMinutes === 'number' && Number.isFinite(booking.leadTimeMinutes)
             ? booking.leadTimeMinutes
             : 0,
+        // Unset reads as the engine does (lib/availability DEFAULTS).
+        minPartySize: positiveOr(booking.minPartySize, 1),
+        maxPartySize: positiveOr(booking.maxPartySize, 20),
+        maxAdvanceDays: positiveOr(booking.maxAdvanceDays, 365),
       },
       menu: menuDraft(doc.menu),
+      priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
+        ? str(doc.priceRange)
+        : '',
     },
   }
 }
