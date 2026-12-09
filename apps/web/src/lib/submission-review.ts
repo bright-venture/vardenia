@@ -24,6 +24,8 @@ export interface ReviewValues {
   rejectedAt?: unknown
   /** How the owner said they will pay Vardenia: 'whish' or 'cash'. */
   payMethod?: unknown
+  /** Which public form sent it: 'website' for the website-only one (7 December 2026). */
+  plan?: unknown
 }
 
 const text = (value: unknown): string =>
@@ -56,14 +58,17 @@ export function agreedPrice(values: ReviewValues): string {
 export function reviewRows(values: ReviewValues): [string, string][] {
   const accepted = reviewDate(values.termsAcceptedAt)
   const price = agreedPrice(values)
+  const website = values.plan === 'website'
   const rows: [string, string][] = [
     ['Reference', text(values.reference)],
-    typeof values.placesCount === 'number' && values.placesCount > 0
-      ? [
-          'Magazine places',
-          `${values.placesCount} ${values.placesCount === 1 ? 'place' : 'places'}, listed under Payment and review`,
-        ]
-      : ['Page number', text(values.listingNumber)],
+    website
+      ? ['Form', 'Website only (Bronze): no magazine place, paid in full']
+      : typeof values.placesCount === 'number' && values.placesCount > 0
+        ? [
+            'Magazine places',
+            `${values.placesCount} ${values.placesCount === 1 ? 'place' : 'places'}, listed under Payment and review`,
+          ]
+        : ['Page number', text(values.listingNumber)],
     ['Owner', text(values.ownerName)],
     ['Email', text(values.ownerEmail)],
     ['Phone', text(values.ownerPhone)],
@@ -71,7 +76,7 @@ export function reviewRows(values: ReviewValues): [string, string][] {
     ['Terms version', text(values.termsVersion)],
     ['Price agreed', price ? (accepted ? `${price}, accepted ${accepted}` : price) : ''],
     [
-      'Downpayment by',
+      website ? 'Pays by' : 'Downpayment by',
       values.payMethod === 'cash'
         ? 'Cash (office or kiosk)'
         : values.payMethod === 'whish'

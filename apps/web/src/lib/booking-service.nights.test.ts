@@ -13,7 +13,7 @@ import { checkStayRequest } from './stay-booking'
  * run against exactly those stored defaults.
  */
 
-const NOW = new Date('2026-12-01T08:00:00.000Z')
+const NOW = new Date()
 const DAY = 86_400_000
 const from = new Date(NOW.getTime() + 5 * DAY)
 const stored = { enabled: true, minDurationMinutes: 60, maxDurationMinutes: 240, capacity: 1 }

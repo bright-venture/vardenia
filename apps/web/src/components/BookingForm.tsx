@@ -8,8 +8,16 @@ import { BookingExtras, type BookingExtrasValue } from './booking/BookingExtras'
 import type { BookingExtrasConfig } from '../lib/listing-public'
 import { trackEvent } from '../lib/analytics'
 import { sessionAudience } from '../lib/session-hint'
-import { durationLabel, newAttemptId, toInterval, type BookingFormModel } from '../lib/booking-form'
+import {
+  bookingRequestTimes,
+  durationLabel,
+  newAttemptId,
+  RESTAURANT_PREVIEW_MINUTES,
+  toInterval,
+  type BookingFormModel,
+} from '../lib/booking-form'
 import { parseTrip, prefillFromTrip } from '../lib/trip'
+import { reportClientError } from '../lib/report-client'
 import {
   ERROR_TEXT,
   HINT,
@@ -198,8 +206,8 @@ function BookingFormFields({
     setRefusal(null)
     setErrors({})
 
-    const interval = toInterval({
-      mode: model.mode,
+    // A restaurant sends only the start; the server sets the end (Task 4).
+    const interval = bookingRequestTimes(model, {
       date,
       time,
       durationMinutes: duration,
@@ -232,7 +240,7 @@ function BookingFormFields({
     const details = {
       business: businessId,
       start: interval.start,
-      end: interval.end,
+      ...(interval.end ? { end: interval.end } : {}),
       partySize,
       // Only a stay sends one, and only when the listing offers a choice.
       ...(model.mode === 'nights' && roomType ? { roomType } : {}),
@@ -313,8 +321,15 @@ function BookingFormFields({
         return
       }
 
+      // The route reports its own failures (our JSON shape: a message or field
+      // errors); only a 5xx without that shape, a platform error page that never
+      // reached the route, is reported here.
+      if (response.status >= 500 && !body?.message && !body?.errors) {
+        reportClientError(new Error(`booking request answered ${response.status}`), 'booking.form')
+      }
       setRefusal(body?.message ?? common('error'))
-    } catch {
+    } catch (failure) {
+      reportClientError(failure, 'booking.form')
       /**
        * A dropped connection, which on a hotel's guest Wi-Fi is the most likely
        * failure of all. The booking may or may not have been made - `fetch`
@@ -344,6 +359,15 @@ function BookingFormFields({
             may have to read down a phone line. */}
         <p className="mt-1 select-all font-mono text-lg tracking-widest">{done.reference}</p>
         <p className="mt-1 text-xs">{t('referenceHint')}</p>
+        {/* The cancellation notice (Task 7; a stay's since Task 12b), stated
+            with the booking it now applies to. */}
+        {model.cancelNoticeHours ? (
+          <p className="mt-3 text-xs">
+            {t(model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule', {
+              hours: model.cancelNoticeHours,
+            })}
+          </p>
+        ) : null}
 
         <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={() => setDone(null)}>
           {t('another')}
@@ -441,7 +465,8 @@ function BookingFormFields({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {model.mode === 'sitting' ? (
+        {/* Not at a restaurant: its table is held by the listing's own rule. */}
+        {model.mode === 'sitting' && !model.restaurant ? (
           <div>
             <label className={LABEL} htmlFor={`${ids}-duration`}>
               {t('duration')}
@@ -508,6 +533,14 @@ function BookingFormFields({
         </div>
       </div>
 
+      {/* How long the table is held (PRD B3): the listing's own rule, said
+          where the guest picks the time and the party. Restaurants only. */}
+      {model.durationTag ? (
+        <p className="text-ink-500 -mt-2 text-sm">
+          {t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+        </p>
+      ) : null}
+
       {extras ? (
         <BookingExtras
           businessId={businessId}
@@ -517,7 +550,9 @@ function BookingFormFields({
             mode: model.mode,
             date,
             time,
-            durationMinutes: duration,
+            // A restaurant offers no duration: the areas are asked about its
+            // default two hours.
+            durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
             nights,
           })}
           partySize={partySize}
@@ -592,7 +627,7 @@ function BookingFormFields({
         has done the work twice, and the second time they may not bother.
       */}
       {signedIn ? (
-        <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+        <button type="submit" disabled={busy} className={`${PRIMARY_BUTTON} vd-booking-submit`}>
           {busy ? t('submitting') : t('submit')}
         </button>
       ) : (

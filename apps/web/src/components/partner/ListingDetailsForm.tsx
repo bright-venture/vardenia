@@ -33,7 +33,10 @@ import {
   type SeatingRow,
   type StayDraft,
 } from '../../lib/partner-listing-edit'
+import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
+import { BookingSettings } from './BookingSettings'
+import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
   ERROR_TEXT,
   HINT,
@@ -93,6 +96,8 @@ const UNIT_KEY: Record<StayPackageUnit, string> = {
   'per-person-per-night': 'unitPerPersonPerNight',
 }
 
+const MENU_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,image/avif'
+
 const SECTION = 'border-ink-100 mt-8 border-t pt-6'
 const SECTION_TITLE = 'text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]'
 const CHECK = 'flex min-h-[44px] items-center gap-2 text-sm text-ink-900'
@@ -123,6 +128,8 @@ export function ListingDetailsForm({
     null,
   )
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [menuBusy, setMenuBusy] = useState(false)
+  const [menuError, setMenuError] = useState<string | null>(null)
 
   const label = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
 
@@ -140,16 +147,104 @@ export function ListingDetailsForm({
       seatingAreas: draft.seatingAreas.map((row, i) => (i === index ? { ...row, ...change } : row)),
     })
 
+  /**
+   * Upload a menu file to the media collection (the same route the room photos
+   * use) and make it the draft menu. It is on the listing only after Save. The
+   * server refuses anything but photos and PDF and checks the file's bytes
+   * (hooks/guardPartnerUpload); the size is checked here first to spare a
+   * slow upload that would be refused.
+   */
+  async function uploadMenu(file: File) {
+    setMenuError(null)
+    if (file.size > UPLOAD_MAX_BYTES) {
+      setMenuError(t('menuTooLarge'))
+      return
+    }
+    setMenuBusy(true)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('_payload', JSON.stringify({ alt: listing.name }))
+      const response = await fetch('/api/media', {
+        method: 'POST',
+        body: form,
+        credentials: 'same-origin',
+      })
+      const body = (await response.json().catch(() => null)) as {
+        doc?: { id?: number; url?: string; filename?: string; mimeType?: string }
+        errors?: { message?: string }[]
+      } | null
+      const doc = body?.doc
+      if (!response.ok || !doc || typeof doc.id !== 'number') {
+        // The platform refuses an oversized body with a 413 or a page that is
+        // not JSON; either way the cause is the size.
+        setMenuError(
+          response.status === 413 || (!response.ok && body === null)
+            ? t('menuTooLarge')
+            : (body?.errors?.[0]?.message ?? t('menuFailed')),
+        )
+        return
+      }
+      update({
+        menu: {
+          id: doc.id,
+          url: doc.url ?? '',
+          name: doc.filename ?? file.name,
+          mimeType: doc.mimeType ?? file.type,
+        },
+      })
+    } catch {
+      setMenuError(t('menuFailed'))
+    } finally {
+      setMenuBusy(false)
+    }
+  }
+
   async function save() {
     setFieldErrors({})
     setNotice(null)
+    if (kinds.seating) {
+      // Opening hours and booking (Task 6). A time the admin field would refuse,
+      // or booking switched on with no hours to book against, is said here
+      // rather than saved and discovered by a guest.
+      const hoursChanged =
+        JSON.stringify(initial.openingHours) !== JSON.stringify(draft.openingHours)
+      const bookingChanged = JSON.stringify(initial.booking) !== JSON.stringify(draft.booking)
+      const hoursError =
+        openingHoursProblems(draft.openingHours).length > 0
+          ? t('hoursInvalid')
+          : // A restaurant-only listing (lib/booking-hours, as the server
+            // judges it): a hotel also filed as a restaurant books rooms.
+            !kinds.hotel &&
+              draft.booking.enabled &&
+              (hoursChanged || bookingChanged) &&
+              !hasUsableHours(draft.openingHours)
+            ? t('hoursRequiredForBooking')
+            : null
+      if (hoursError) {
+        setFieldErrors({ openingHours: hoursError })
+        setNotice({ kind: 'error', text: t('fixFields') })
+        return
+      }
+    }
     const { body, problems } = buildListingPatch(initial, draft, kinds, {
       descriptionEditable: listing.descriptionEditable,
       dir,
       requiredName: listing.requiredName,
     })
     if (Object.keys(problems).length > 0) {
-      setFieldErrors(Object.fromEntries(Object.keys(problems).map((p) => [p, t('invalidNumber')])))
+      setFieldErrors(
+        Object.fromEntries(
+          Object.keys(problems).map((p) => [
+            p,
+            p === 'booking.cancellationNoticeHours'
+              ? t('bookingNoticeInvalid')
+              : p === 'booking.leadTimeMinutes'
+                ? t('bookingLeadTimeInvalid')
+                : t('invalidNumber'),
+          ]),
+        ),
+      )
       setNotice({ kind: 'error', text: t('fixFields') })
       return
     }
@@ -200,6 +295,11 @@ export function ListingDetailsForm({
       setBusy(false)
     }
   }
+
+  // A server refusal names a row (`openingHours.2.opens`); the editor shows one line.
+  const hoursError =
+    fieldErrors.openingHours ??
+    Object.entries(fieldErrors).find(([path]) => path.startsWith('openingHours.'))?.[1]
 
   const popularFull = draft.popularFacilities.length >= MAX_POPULAR_FACILITIES
   const highlightsFull = draft.propertyHighlights.length >= MAX_PROPERTY_HIGHLIGHTS
@@ -662,24 +762,8 @@ export function ListingDetailsForm({
                       </select>
                     )}
                   </Field>
-                  <Field
-                    fieldId={id(`area-${row.key}-tables`)}
-                    error={fieldErrors[`seatingAreas.${index}.tables`]}
-                    title={t('tables')}
-                  >
-                    {(props) => (
-                      <input
-                        {...props}
-                        dir="ltr"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        required
-                        value={row.tables}
-                        onChange={(e) => setArea(index, { tables: e.target.value })}
-                      />
-                    )}
-                  </Field>
+                  {/* No number of tables (Task 4, 4 December 2026): a restaurant has no
+                      capacity. The draft keeps a stored number and sends it back. */}
                   <Field
                     fieldId={id(`area-${row.key}-label`)}
                     error={fieldErrors[`seatingAreas.${index}.label`]}
@@ -744,6 +828,154 @@ export function ListingDetailsForm({
               </button>
             ) : null}
           </fieldset>
+        ) : null}
+
+        {/* A hotel or guest house (Task 12b): the cancellation notice alone.
+            A hotel that is also a restaurant has it in the restaurant block. */}
+        {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('cancellationTitle')}</legend>
+            <BookingSettings
+              noticeOnly
+              enabled={draft.booking.enabled}
+              noticeHours={draft.booking.cancellationNoticeHours}
+              durationMode={draft.booking.durationMode}
+              leadTimeMinutes={draft.booking.leadTimeMinutes}
+              onChange={(next) =>
+                update({
+                  booking: {
+                    ...draft.booking,
+                    cancellationNoticeHours: next.cancellationNoticeHours,
+                    leadTimeMinutes: next.leadTimeMinutes,
+                  },
+                })
+              }
+              {...(fieldErrors['booking.leadTimeMinutes']
+                ? { leadError: fieldErrors['booking.leadTimeMinutes'] }
+                : {})}
+              {...((fieldErrors['booking.cancellationNoticeHours'] ?? fieldErrors.booking)
+                ? {
+                    error: fieldErrors['booking.cancellationNoticeHours'] ?? fieldErrors.booking!,
+                  }
+                : {})}
+            />
+          </fieldset>
+        ) : null}
+
+        {/* Restaurants: opening hours, then booking. Hours first: booking is
+            refused to turn on without them. */}
+        {kinds.seating ? (
+          <>
+            <fieldset className={SECTION}>
+              <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
+              <p className={HINT}>{t('hoursHint')}</p>
+              <OpeningHoursEditor
+                value={draft.openingHours}
+                onChange={(next) => update({ openingHours: next })}
+                dir={dir}
+                {...(hoursError ? { error: hoursError } : {})}
+              />
+            </fieldset>
+            <fieldset className={SECTION}>
+              <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
+              <p className={HINT}>{t('bookingHint')}</p>
+              <BookingSettings
+                enabled={draft.booking.enabled}
+                noticeHours={draft.booking.cancellationNoticeHours}
+                durationMode={draft.booking.durationMode}
+                leadTimeMinutes={draft.booking.leadTimeMinutes}
+                onChange={(next) =>
+                  update({
+                    booking: {
+                      enabled: next.enabled,
+                      cancellationNoticeHours: next.cancellationNoticeHours,
+                      durationMode: next.durationMode,
+                      leadTimeMinutes: next.leadTimeMinutes,
+                    },
+                  })
+                }
+                {...(fieldErrors['booking.leadTimeMinutes']
+                  ? { leadError: fieldErrors['booking.leadTimeMinutes'] }
+                  : {})}
+                {...((fieldErrors['booking.cancellationNoticeHours'] ?? fieldErrors.booking)
+                  ? {
+                      error: fieldErrors['booking.cancellationNoticeHours'] ?? fieldErrors.booking!,
+                    }
+                  : {})}
+              />
+            </fieldset>
+
+            {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
+                guests see it as a "View menu" link once saved. */}
+            <fieldset className={SECTION}>
+              <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
+              <p className={HINT}>{t('menuHint')}</p>
+              <div className="mt-4 space-y-3">
+                {draft.menu ? (
+                  <p className="text-ink-900 text-sm" dir="auto">
+                    {draft.menu.url ? (
+                      <a
+                        href={draft.menu.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={LINK}
+                      >
+                        {draft.menu.name || t('menuCurrent')}
+                      </a>
+                    ) : (
+                      t('menuCurrent')
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-ink-500 text-sm">{t('menuNone')}</p>
+                )}
+                {draft.menu?.id !== initial.menu?.id ? (
+                  <p className={NOTICE_INFO} role="status">
+                    {t('menuUnsaved')}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-3">
+                  <label className={`${SECONDARY_BUTTON} inline-flex cursor-pointer`}>
+                    {menuBusy
+                      ? t('menuUploading')
+                      : draft.menu
+                        ? t('menuReplace')
+                        : t('menuUpload')}
+                    <input
+                      type="file"
+                      id={id('menu')}
+                      accept={MENU_ACCEPT}
+                      className="sr-only"
+                      disabled={menuBusy}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) void uploadMenu(file)
+                        e.target.value = ''
+                      }}
+                    />
+                  </label>
+                  {draft.menu ? (
+                    <button
+                      type="button"
+                      className={SECONDARY_BUTTON}
+                      disabled={menuBusy}
+                      onClick={() => {
+                        setMenuError(null)
+                        update({ menu: null })
+                      }}
+                    >
+                      {t('menuRemove')}
+                    </button>
+                  ) : null}
+                </div>
+                {menuError || fieldErrors.menu ? (
+                  <p className={ERROR_TEXT} role="alert">
+                    {menuError ?? fieldErrors.menu}
+                  </p>
+                ) : null}
+              </div>
+            </fieldset>
+          </>
         ) : null}
 
         <div className="border-ink-100 mt-8 border-t pt-6">

@@ -3,9 +3,10 @@ import type { MagazinePage } from '@vardenia/core/magazine-view'
 import { PAGE_RATIO } from '../places/preview-model'
 import { EditorialPage } from './EditorialPage'
 import { ListingCard } from './ListingCard'
-import { PrintedListing, usePaperColour } from './PrintedListing'
+import { PrintedListing, useArtwork } from './PrintedListing'
 import { CARD_STYLE } from './card-budget'
 import type { MagazineLabels } from './magazine-labels'
+import { pageBox, placeIn, templateSlot } from './template-boxes'
 import type { MagazineBusiness } from './types'
 
 const [RATIO_W, RATIO_H] = PAGE_RATIO.split('/').map((n) => Number(n.trim())) as [number, number]
@@ -112,12 +113,11 @@ export function MagazinePageView({
 
 /**
  * The designer's printed page as it will be printed, with each slot a business
- * has reserved drawn in it as its printed listing (photo, category, name,
- * description; PrintedListing) and the reader's own slot ringed. Free slots
- * show the page as it is. The slot grid is the same as the drawn page's (half
- * page: two rows, 1/3: three, 1/4: two by two), which is how the PDF lays them
- * out, so a listing covers its own slot. The grid runs to the page edges (the
- * design's photos can bleed) and stops above the footer line.
+ * has reserved drawn into the design (PrintedListing: its photo in the
+ * design's photo box, its words where the placeholder words were) and the
+ * reader's own slot ringed with "You". Free slots show the page as it is.
+ * Each slot sits on its frame in the design (template-boxes), the same on all
+ * the built-in designs.
  */
 function PrintedPage({
   page,
@@ -138,9 +138,16 @@ function PrintedPage({
   labels: MagazineLabels
   dir: 'ltr' | 'rtl'
 }) {
-  const grid = page.kind === 'listings' ? CARD_STYLE[page.layout] : undefined
-  const slots = page.kind === 'listings' ? page.slots.slice(0, LAYOUT_SHAPE[page.layout].slots) : []
-  const paper = usePaperColour(images[0])
+  const slots =
+    page.kind === 'listings'
+      ? page.slots
+          .slice(0, LAYOUT_SHAPE[page.layout].slots)
+          .map((slot, index) => ({ slot, boxes: templateSlot(page.layout, index) }))
+      : []
+  const artwork = useArtwork(
+    images[0],
+    slots.some(({ slot }) => businesses.has(slot.number)),
+  )
   return (
     <div
       dir={dir}
@@ -169,73 +176,46 @@ function PrintedPage({
           className="h-full min-w-0 flex-1 object-cover"
         />
       ))}
-      {grid ? (
-        <div
-          className="pointer-events-none absolute inset-0 grid"
-          style={{
-            gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
-            paddingBottom: 'calc(var(--u) * 5.5)',
-          }}
-        >
-          {slots.map((slot, index) => {
-            const business = businesses.get(slot.number)
-            const mine = highlight === slot.number
-            if (draftPhotoLabel && mine && page.kind === 'listings' && business) {
-              return (
-                <ListingCard
-                  key={slot.number}
-                  number={slot.number}
-                  layout={page.layout}
-                  business={business}
-                  highlighted
-                  labels={labels}
-                  draftPhotoLabel={draftPhotoLabel}
-                />
-              )
-            }
-            return (
-              <div
-                key={slot.number}
-                data-slot={slot.number}
-                {...(mine ? { 'data-you': '' } : {})}
-                className={`relative flex min-h-0 min-w-0 items-end justify-start ${mine ? 'outline-gold-500 outline outline-[3px] -outline-offset-[3px]' : ''}`}
+      {slots.map(({ slot, boxes }) => {
+        if (!boxes) return null
+        const business = businesses.get(slot.number)
+        const mine = highlight === slot.number
+        return (
+          <div
+            key={slot.number}
+            data-slot={slot.number}
+            {...(mine ? { 'data-you': '' } : {})}
+            // The design is drawn left to right whatever the reader's language.
+            dir="ltr"
+            style={placeIn(boxes.card, pageBox(span))}
+            className={`pointer-events-none ${mine ? 'outline-gold-500 z-10 outline outline-[3px] -outline-offset-[3px]' : ''}`}
+          >
+            {business ? (
+              <PrintedListing
+                business={business}
+                slot={boxes}
+                artwork={artwork}
+                labels={labels}
+                draftPhotoLabel={mine ? draftPhotoLabel : undefined}
+              />
+            ) : null}
+            {mine ? (
+              <span
+                dir={dir}
+                className={`absolute top-0 font-semibold ${dir === 'rtl' ? 'left-0' : 'right-0'} ${
+                  business ? 'bg-gold-500 text-ink-900' : 'bg-ink-900/85 text-surface-base shadow'
+                }`}
+                style={{
+                  fontSize: 'calc(var(--u) * 2.2)',
+                  padding: 'calc(var(--u) * 0.5) calc(var(--u) * 1.4)',
+                }}
               >
-                {business && page.kind === 'listings' ? (
-                  <PrintedListing
-                    business={business}
-                    layout={page.layout}
-                    index={index}
-                    paper={paper}
-                    labels={labels}
-                  />
-                ) : null}
-                {mine && business ? (
-                  <span
-                    className="bg-gold-500 text-ink-900 absolute end-0 top-0 font-semibold"
-                    style={{
-                      fontSize: 'calc(var(--u) * 2.2)',
-                      padding: 'calc(var(--u) * 0.5) calc(var(--u) * 1.4)',
-                    }}
-                  >
-                    {labels.you}
-                  </span>
-                ) : mine ? (
-                  <span
-                    className="bg-ink-900/85 text-surface-base font-body max-w-full truncate shadow"
-                    style={{
-                      fontSize: 'calc(var(--u) * 2.6)',
-                      padding: 'calc(var(--u) * 0.8) calc(var(--u) * 1.6)',
-                    }}
-                  >
-                    {labels.you}
-                  </span>
-                ) : null}
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
+                {labels.you}
+              </span>
+            ) : null}
+          </div>
+        )
+      })}
     </div>
   )
 }

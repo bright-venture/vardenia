@@ -66,8 +66,24 @@ describe('POST /place-submissions/finish', () => {
       status: 'accepted',
     })
     const args = vi.mocked(finishPlaceSubmission).mock.calls[0]![0]
-    expect(Object.keys(args).sort()).toEqual(['acceptedTerms', 'locale', 'payload', 'token'])
+    expect(Object.keys(args).sort()).toEqual([
+      'acceptedTerms',
+      'locale',
+      'payload',
+      'photosLater',
+      'token',
+    ])
     expect(args.locale).toBe('ar')
+    expect(args.photosLater).toBe(false)
+  })
+
+  it("passes I'll add photos later only as the boolean true", async () => {
+    vi.mocked(finishPlaceSubmission).mockResolvedValue({ ok: true, reference: 'VD-5' })
+    await post({ sessionToken: 't', acceptedTerms: true, photosLater: 'yes' })
+    await post({ sessionToken: 't', acceptedTerms: true, photosLater: true })
+    const calls = vi.mocked(finishPlaceSubmission).mock.calls
+    expect(calls[0]![0].photosLater).toBe(false)
+    expect(calls[1]![0].photosLater).toBe(true)
   })
 
   it('refuses a failed Turnstile check with 403 before anything else', async () => {

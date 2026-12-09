@@ -75,7 +75,11 @@ export interface ListingQuery {
    */
   openNow?: boolean
   /** Only places that take bookings through Vardenia (`booking.enabled`). */
-  bookable?: boolean
+  /**
+   * 'book': takes bookings through Vardenia. 'walk-in': does not (Restaurants
+   * only, ignored elsewhere). Absent: no narrowing.
+   */
+  bookable?: 'book' | 'walk-in'
   page?: number
   perPage?: number
 }
@@ -164,7 +168,7 @@ const LISTINGS_TTL = 60 * 60
  * and the amenity intersection below is subtle enough that a second hand-written
  * copy would drift from this one within a release or two.
  */
-async function buildListingWhere(
+export async function buildListingWhere(
   payload: Awaited<ReturnType<typeof client>>,
   {
     category,
@@ -194,7 +198,12 @@ async function buildListingWhere(
   if (governorate) where.governorate = { equals: governorate }
   if (city) where.city = { equals: city }
   // The same switch the Book panel reads; public, like the rest of the rules.
-  if (bookable) where['booking.enabled'] = { equals: true }
+  if (bookable === 'book') where['booking.enabled'] = { equals: true }
+  // Walk-in only is a Restaurants choice (booking off, or never set up, so a
+  // listing with no booking group counts). Other kinds keep ignoring it.
+  if (bookable === 'walk-in' && subcategory === 'restaurants') {
+    where['booking.enabled'] = { not_equals: true }
+  }
 
   /**
    * Every amenity, not any of them.
@@ -539,7 +548,7 @@ export async function findListings({
       subcategory ?? '',
       governorate ?? '',
       // A switch, so it doubles the keys rather than multiplying them.
-      bookable ? 'bookable' : '',
+      bookable ?? '',
       String(page),
       String(perPage),
     ],

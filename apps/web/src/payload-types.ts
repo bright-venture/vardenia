@@ -251,7 +251,7 @@ export interface Business {
     [k: string]: unknown;
   } | null;
   /**
-   * Required for every listing except a submission that is still incomplete, abandoned or rejected.
+   * Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up, and a website-only listing (the owner is asked for it at every sign-in). A magazine form cannot be published without it.
    */
   heroImage?: (number | null) | Media;
   /**
@@ -419,10 +419,6 @@ export interface Business {
      */
     enabled?: boolean | null;
     /**
-     * On, a booking is confirmed immediately. Off, it arrives as a request for the business to accept. A restaurant with free tables wants this on; a wedding venue does not.
-     */
-    autoConfirm?: boolean | null;
-    /**
      * How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.
      */
     capacity?: number | null;
@@ -467,6 +463,14 @@ export interface Business {
      * Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.
      */
     cancellationPolicy?: string | null;
+    /**
+     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
+     */
+    cancellationNoticeHours?: number | null;
+    /**
+     * How long a table is kept for one booking. Restaurants only.
+     */
+    durationMode?: ('2h' | 'open') | null;
   };
   facilities?:
     | (
@@ -628,16 +632,13 @@ export interface Business {
     pool?: boolean | null;
   };
   /**
-   * Optional. When set, guests choose an area and each area has its own number of tables; the listing capacity is then not used for new bookings. One row per area (indoor, indoor smoking, outdoor, outdoor smoking). An area with upcoming bookings cannot be removed or given fewer tables than they need.
+   * Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).
    */
   seatingAreas?:
     | {
         setting: 'indoor' | 'outdoor';
         smoking?: boolean | null;
-        /**
-         * How many bookings may overlap in this area.
-         */
-        tables: number;
+        tables?: number | null;
         /**
          * Optional name shown to guests, e.g. "Garden terrace".
          */
@@ -739,6 +740,10 @@ export interface Business {
           | 'expired'
         )
       | null;
+    /**
+     * Set by the public form that sent it. Never changed by hand.
+     */
+    plan?: ('magazine' | 'website') | null;
     ownerName?: string | null;
     ownerEmail?: string | null;
     ownerPhone?: string | null;
@@ -781,7 +786,9 @@ export interface Business {
             | 'deadline_extended'
             | 'email_resent'
             | 'place_removed'
-            | 'places_changed';
+            | 'places_changed'
+            | 'photo_link_sent'
+            | 'photos_added';
           at: string;
           by?: (number | null) | User;
           note?: string | null;
@@ -1519,7 +1526,7 @@ export interface Review {
    */
   customer?: (number | null) | Customer;
   /**
-   * The completed booking that allowed the review, filled in automatically. Empty only for a review added by hand.
+   * The completed booking that allowed the review, filled in automatically. Empty for a review of a walk-in listing (no booking needed) and for one added by hand.
    */
   booking?: (number | null) | Booking;
   updatedAt: string;
@@ -1627,14 +1634,28 @@ export interface Booking {
    */
   answeredAt?: string | null;
   /**
-   * Optional. Sent to the guest when a booking is declined or called off. One line.
+   * Set automatically when a restaurant booking is made.
+   */
+  durationMode?: ('2h' | 'open') | null;
+  /**
+   * Optional. Sent to the guest when a booking is declined or called off.
    */
   declineReason?: string | null;
+  /**
+   * Optional. What the restaurant can offer the guest today, sent with a decline.
+   */
+  availabilityToday?: string | null;
   /**
    * Not visible to the customer.
    */
   internalNotes?: string | null;
   requestId?: string | null;
+  visitConfirmedAt?: string | null;
+  visitConfirmedBy?: ('scan' | 'auto') | null;
+  /**
+   * The guest reported a problem with this visit. Billing waits for staff.
+   */
+  problemReportedAt?: string | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
    */
@@ -1646,7 +1667,7 @@ export interface Booking {
    */
   attendanceDisputed?: boolean | null;
   /**
-   * Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount the guest gave, and gives the guest the stamp.
+   * Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount on the booking; the stamp follows the guest's answer if they gave one.
    */
   attendanceVerdict?: ('guest' | 'venue') | null;
   /**
@@ -2027,6 +2048,7 @@ export interface RateLimit {
 export interface PlaceUploadSession {
   id: number;
   tokenHash: string;
+  purpose?: ('form' | 'later') | null;
   business?: (number | null) | Business;
   logo?: (number | null) | Media;
   hero?: (number | null) | Media;
@@ -2284,7 +2306,6 @@ export interface BusinessesSelect<T extends boolean = true> {
     | T
     | {
         enabled?: T;
-        autoConfirm?: T;
         capacity?: T;
         minPartySize?: T;
         maxPartySize?: T;
@@ -2303,6 +2324,8 @@ export interface BusinessesSelect<T extends boolean = true> {
         checkInTime?: T;
         checkOutTime?: T;
         cancellationPolicy?: T;
+        cancellationNoticeHours?: T;
+        durationMode?: T;
       };
   facilities?: T;
   popularFacilities?: T;
@@ -2386,6 +2409,7 @@ export interface BusinessesSelect<T extends boolean = true> {
     | T
     | {
         status?: T;
+        plan?: T;
         ownerName?: T;
         ownerEmail?: T;
         ownerPhone?: T;
@@ -2570,9 +2594,14 @@ export interface BookingsSelect<T extends boolean = true> {
   notes?: T;
   locale?: T;
   answeredAt?: T;
+  durationMode?: T;
   declineReason?: T;
+  availabilityToday?: T;
   internalNotes?: T;
   requestId?: T;
+  visitConfirmedAt?: T;
+  visitConfirmedBy?: T;
+  problemReportedAt?: T;
   guestAnswer?: T;
   guestAnsweredAt?: T;
   attendanceAskedAt?: T;
@@ -3117,6 +3146,7 @@ export interface RateLimitsSelect<T extends boolean = true> {
  */
 export interface PlaceUploadSessionsSelect<T extends boolean = true> {
   tokenHash?: T;
+  purpose?: T;
   business?: T;
   logo?: T;
   hero?: T;
@@ -3262,6 +3292,16 @@ export interface Setting {
      */
     termsVersion?: string | null;
   };
+  websiteListing?: {
+    /**
+     * The full price of one year on the website, paid in one payment. Leave empty to close the website-only form (it then says it is not open yet).
+     */
+    price?: number | null;
+    /**
+     * Hours after the website-only form is sent to pay the full price. After that the form lapses. 72 = 3 days, 48 = 2 days, 24 = 1 day.
+     */
+    paymentHours?: number | null;
+  };
   /**
    * Ticked: nobody can create an account, and the sign-up page says so. A booking needs an account, so new readers cannot book until this is unticked. Takes effect at once.
    */
@@ -3292,6 +3332,12 @@ export interface SettingsSelect<T extends boolean = true> {
         balanceReminderDaysBefore?: T;
         holdMinutes?: T;
         termsVersion?: T;
+      };
+  websiteListing?:
+    | T
+    | {
+        price?: T;
+        paymentHours?: T;
       };
   signupsPaused?: T;
   updatedAt?: T;

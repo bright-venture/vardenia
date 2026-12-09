@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
-import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
+import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
@@ -145,6 +145,8 @@ export function PlaceSubmissionForm({
   const fid = (key: string) => `${ids}-${key}`
 
   const [step, setStep] = useState<Step>(1)
+  // "I'll add photos later" on the photo step (4 December 2026).
+  const [photosLater, setPhotosLater] = useState(false)
   // Step 1 one section at a time (designer, 29 Nov 2026): seven groups of
   // fields. Hidden, not unmounted, so the
   // form keeps every answer and a Back keeps what was typed.
@@ -262,6 +264,7 @@ export function PlaceSubmissionForm({
     setSession(null)
     setReference(null)
     setTurnstileToken(null)
+    setPhotosLater(false)
     setBusy(false)
     submitting.current = false
     setStep(1)
@@ -601,6 +604,7 @@ export function PlaceSubmissionForm({
         turnstileToken,
         locale,
         data: checked.data,
+        photosLater,
       })
       if (!mounted.current || mine !== generation.current) return
       if (
@@ -759,6 +763,8 @@ export function PlaceSubmissionForm({
             }}
             onGone={expire}
             onActivity={idle.stay}
+            photosLater={photosLater}
+            onPhotosLater={setPhotosLater}
           />
         ) : null}
         {step === 3 ? (
@@ -1306,6 +1312,14 @@ export function PlaceSubmissionForm({
                 </p>
               ) : null}
               <p className={HINT}>{t('places.together')}</p>
+              {/* On the tablet the number, description and "Add this place"
+                  show once a size is chosen, and adding a place clears the
+                  size for the next one: say where to start (4 December 2026). */}
+              {salesView && !state.layout && !full ? (
+                <p className="text-ink-900 text-sm" data-add-another>
+                  {t('places.addAnother')}
+                </p>
+              ) : null}
               {errorLine('places')}
             </section>
           ) : null}
@@ -1661,12 +1675,15 @@ export function PlaceSubmissionForm({
                 number: previewPlace.number,
                 name: state.name.trim(),
                 tagline: '',
-                category: '',
+                // The section the chosen kind belongs to, as the listing will print it
+                // (the server saves the same: categoryOfKind; 4 December 2026).
+                category: categoryOfKind(state.kind) ?? '',
                 governorate: previewPlace.governorate,
-                // No street address on the preview (team feedback, 1 Dec 2026).
+                // No street address (team feedback, 1 Dec 2026) and no phone
+                // number (4 Dec 2026) on the preview.
                 address: '',
                 hours: '',
-                phone: state.publicPhone.trim(),
+                phone: '',
                 description: previewPlace.description.trim(),
                 photoUrl: null,
               }}

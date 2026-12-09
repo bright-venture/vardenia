@@ -1,7 +1,7 @@
 'use client'
 import { Caveat } from 'next/font/google'
 import { filmSources } from '../../lib/film'
-import { ArrowDown, ChevronDown, Image as PhotoIcon, Play } from 'lucide-react'
+import { ArrowDown, ChevronDown, Image as PhotoIcon, Play, Volume2, VolumeX } from 'lucide-react'
 import { EditionRegions, editionLabel } from './EditionRegions'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { LinkArrow } from '../LinkArrow'
@@ -40,7 +40,10 @@ const POSTCARD_PHOTOS: Record<string, { file: string; alt: string }> = {
   bsharri: { file: 'postcard-bsharri.webp', alt: 'Bsharri village on the mountainside' },
   baalbek: { file: 'postcard-baalbek.webp', alt: 'The Temple of Bacchus at Baalbek' },
   tyre: { file: 'postcard-tyre.webp', alt: 'A colourful alley in Tyre' },
-  'deir-el-qamar': { file: 'deir-el-qamar-village.webp', alt: 'Stone houses and red roofs of Deir el Qamar in the evening light' },
+  'deir-el-qamar': {
+    file: 'deir-el-qamar-village.webp',
+    alt: 'Stone houses and red roofs of Deir el Qamar in the evening light',
+  },
   broummana: { file: 'postcard-broummana.webp', alt: 'A flowered stone house in Broummana' },
 }
 // The film from the media bucket when storage is configured; see lib/film.
@@ -82,7 +85,10 @@ export function CinematicJourney({
   const postcards = useRef<HTMLDivElement>(null)
   const [motion, toggleMotion] = useJourneyMotion(),
     [playing, setPlaying] = useState(false),
-    [failed, setFailed] = useState(false)
+    [failed, setFailed] = useState(false),
+    // The film starts muted: phones and tablets only let a page play sound
+    // after a tap. The Sound button is that tap (5 December 2026).
+    [sound, setSound] = useState(false)
   const englishHome = useEnglishHomeEdition(locale)
   const citiesShown = !englishHome
   useEffect(() => {
@@ -141,7 +147,7 @@ export function CinematicJourney({
   const available = shown
   const place = available.find((p) => p.id === active) || available[0]
   /**
-   * The film waits for the page. It is 8 MB, and started with the page it
+   * The film waits for the page. It is 9 MB, and started with the page it
    * took the bandwidth the hero photograph needed, so the first view took
    * seconds to appear. The photograph (also the poster) shows at once; the
    * film begins once the page has loaded and the browser is idle.
@@ -161,8 +167,8 @@ export function CinematicJourney({
           setPoster(
             assets +
               (window.matchMedia('(max-width:700px)').matches
-                ? 'byblos-hero-m.webp'
-                : 'byblos-hero.webp'),
+                ? 'hero-film-poster-m.webp'
+                : 'hero-film-poster.webp'),
           )
         })
       })
@@ -203,7 +209,7 @@ export function CinematicJourney({
       cancelled = false
     /**
      * Not on its own on a connection that cannot afford it. The phone cut is
-     * 1.6 MB, which on a slow line or with Data Saver on is most of what the
+     * 3 MB, which on a slow line or with Data Saver on is most of what the
      * visit costs. The photograph stays, and the film's own Play button still
      * works for anyone who wants it.
      */
@@ -251,8 +257,13 @@ export function CinematicJourney({
       stops: { at: number; radius: number }[] = [],
       box = { x: 0, y: 0, width: 1, height: 1 }
     const phone = window.matchMedia('(max-width: 700px)')
-    const length = path.getTotalLength()
-    path.style.strokeDasharray = String(length)
+    // Some browsers and bots give the route an SVG path without the geometry
+    // methods (Sentry JAVASCRIPT-NEXTJS-H, 5 Dec 2026). Then the line stays
+    // drawn in full and the pin stays put; the rest of the scroll still runs.
+    const drawable =
+      typeof path?.getTotalLength === 'function' && typeof path.getPointAtLength === 'function'
+    const length = drawable ? path.getTotalLength() : 0
+    if (drawable) path.style.strokeDasharray = String(length)
     const measure = () => {
       // The approved overlay header lets the hero begin at zero. Measure its
       // actual sticky position so phones do not begin partway through the fade.
@@ -316,9 +327,11 @@ export function CinematicJourney({
           u = d / stop.radius
         progress -= d * (1 - u * u) ** 2
       }
-      path.style.strokeDashoffset = String(length * (1 - progress))
-      const point = path.getPointAtLength(length * progress)
-      pin.style.transform = `translate(${box.x + (point.x / 1000) * box.width}px,${box.y + (point.y / 2400) * box.height}px) translate(-50%,-95.2381%)`
+      if (drawable) {
+        path.style.strokeDashoffset = String(length * (1 - progress))
+        const point = path.getPointAtLength(length * progress)
+        pin.style.transform = `translate(${box.x + (point.x / 1000) * box.width}px,${box.y + (point.y / 2400) * box.height}px) translate(-50%,-95.2381%)`
+      }
       host.querySelectorAll<HTMLElement>('[data-vd-parallax]').forEach((el) => {
         const r = el.getBoundingClientRect()
         if (r.bottom < -200 || r.top > innerHeight + 200) return
@@ -396,7 +409,10 @@ export function CinematicJourney({
     if (!el || el.clientWidth === 0 || Date.now() - stripLock.current < 700) return
     const slide = el.children[0] as HTMLElement | undefined
     const step = slide ? slide.offsetWidth + 12 : el.clientWidth
-    const at = Math.min(available.length - 1, Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)))
+    const at = Math.min(
+      available.length - 1,
+      Math.max(0, Math.round(Math.abs(el.scrollLeft) / step)),
+    )
     const next = available[at]
     if (next && next.id !== place?.id) {
       setPointerMotion(false)
@@ -510,24 +526,27 @@ export function CinematicJourney({
             <link
               rel="preload"
               as="image"
-              href={assets + 'byblos-hero-m.webp'}
+              href={assets + 'hero-film-poster-m.webp'}
               media="(max-width:700px)"
               fetchPriority="high"
             />
             <link
               rel="preload"
               as="image"
-              href={assets + 'byblos-hero.webp'}
+              href={assets + 'hero-film-poster.webp'}
               media="(min-width:701px)"
               fetchPriority="high"
             />
             <picture>
-              <source media="(max-width:700px)" srcSet={assets + 'byblos-hero-m.webp'} />
+              <source media="(max-width:700px)" srcSet={assets + 'hero-film-poster-m.webp'} />
               <img
-                src={assets + 'byblos-hero.webp'}
-                alt="Byblos old harbour"
+                src={assets + 'hero-film-poster.webp'}
+                // The film's own first frame (5 December 2026): the film then
+                // takes over without a visible change. It was a Byblos photo,
+                // which swapped to the film a moment after the page loaded.
+                alt="The opening of the Vardenia film"
                 width="1600"
-                height="1200"
+                height="900"
                 fetchPriority="high"
               />
             </picture>
@@ -635,6 +654,33 @@ export function CinematicJourney({
               </button>
             </div>
           </details>
+          {!failed && (
+            <button
+              type="button"
+              className="vd-film-sound"
+              aria-pressed={sound}
+              onClick={() => {
+                const v = film.current
+                if (!v) return
+                const on = !sound
+                v.muted = !on
+                setSound(on)
+                // Asking for sound is asking for the film: play it if it waits
+                // (motion off, a slow line, or paused), inside this same tap.
+                if (on && v.paused) {
+                  userPaused.current = false
+                  userStarted.current = true
+                  void v.play().catch(() => {
+                    v.muted = true
+                    setSound(false)
+                  })
+                }
+              }}
+            >
+              {sound ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}
+              {t('sound')}
+            </button>
+          )}
           <a className="vd-hero-next" href="#ways" aria-label={t('begin')}>
             {englishHome ? <ArrowDown size={28} strokeWidth={1.4} aria-hidden /> : '↓'}
           </a>

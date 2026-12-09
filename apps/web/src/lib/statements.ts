@@ -5,6 +5,7 @@ import {
   countsAsCompleted,
   effectiveRate,
   isPeriod,
+  isWaived,
   periodBounds,
   statementReadyOn,
   type AttendanceVerdict,
@@ -35,7 +36,12 @@ import { venueOwnerEmails } from './booking-email'
  *
  * A booking the guest came to but nobody gave an amount for is not billed and
  * not dropped: it is named in the result, for the team to ask the venue, and
- * billed on a later month once the amount is in.
+ * billed on a later month once the amount is in. The same holds for a visit
+ * the guest reported as a problem: it is listed apart, outside every total,
+ * until staff set a decision (and may correct the booking's amount).
+ *
+ * Billing reads the venue's amount, else the guest's estimate. A receipt on a
+ * booking is never read.
  *
  * Drafts, never sent. The team reads them before a venue does.
  */
@@ -50,8 +56,20 @@ export interface DrawUpResult {
   incomplete: string[]
   /** "Venue (REFERENCE)" for each visit owed but with no amount yet. */
   missingAmount: string[]
+  /**
+   * The visits kept off every statement until staff act, listed apart and in
+   * no total: a guest's reported problem awaiting a decision, or a visit owed
+   * with no amount yet.
+   */
+  held: HeldVisit[]
   /** Venues with visits to bill but no rate, here or in Settings. */
   noRate: string[]
+}
+
+export interface HeldVisit {
+  venue: string
+  reference: string
+  reason: 'reported' | 'no-amount'
 }
 
 interface BusinessRow {
@@ -69,8 +87,9 @@ interface BookingRow {
   partySize?: number | null
   status: BookingStatus
   amount?: number | null
+  amountEnteredAt?: string | null
   guestAmount?: number | null
-  receiptAmount?: number | null
+  problemReportedAt?: string | null
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
 }
@@ -134,6 +153,7 @@ export async function drawUpStatements(
     markedCompleted: 0,
     incomplete: [],
     missingAmount: [],
+    held: [],
     noRate: [],
   }
 
@@ -246,10 +266,25 @@ export async function drawUpStatements(
         status: row.status,
         amount: row.amount ?? null,
         guestAmount: row.guestAmount ?? null,
-        receiptAmount: row.receiptAmount ?? null,
         day: beirutDate(new Date(row.start)),
         guestAnswer: row.guestAnswer ?? null,
         verdict: row.attendanceVerdict ?? null,
+        problemReportedAt: row.problemReportedAt ? new Date(row.problemReportedAt) : null,
+      }
+
+      /*
+       * A bill entered in the last 24 hours belongs to the guest's scan and the
+       * 24 h auto-complete job (lib/visit-confirmation): the guest has not yet
+       * had their day to scan or to report a problem. The seven-day rule must
+       * not complete it from under them, so the row waits for the next draw-up.
+       */
+      const enteredAt = row.amountEnteredAt ? new Date(row.amountEnteredAt).getTime() : NaN
+      if (
+        row.status === 'confirmed' &&
+        Number.isFinite(enteredAt) &&
+        now.getTime() - enteredAt < 24 * 3_600_000
+      ) {
+        continue
       }
 
       // Step 1: the seven-day rule, written onto the booking itself.
@@ -266,9 +301,26 @@ export async function drawUpStatements(
         result.markedCompleted += 1
       }
 
+      const label = `${venue.name ?? venue.id}`
+      const reference = row.reference ?? String(row.id)
       const line = commissionFor(terms, billable, now)
+      /*
+       * A reported visit waits, in its own section, for staff to say who is
+       * right. commissionFor gives null for it, the same null as "not owed", so
+       * the report is named here, and only for a visit that would be owed.
+       */
+      if (
+        billable.problemReportedAt &&
+        !billable.verdict &&
+        countsAsCompleted(billable, now) &&
+        !isWaived(terms, billable)
+      ) {
+        result.held.push({ venue: label, reference, reason: 'reported' })
+        continue
+      }
       if (line === 'no-amount') {
-        result.missingAmount.push(`${venue.name ?? venue.id} (${row.reference ?? row.id})`)
+        result.missingAmount.push(`${label} (${reference})`)
+        result.held.push({ venue: label, reference, reason: 'no-amount' })
         continue
       }
       if (!line) continue

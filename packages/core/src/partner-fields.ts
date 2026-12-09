@@ -10,6 +10,10 @@
  *
  * One list, appended to by later tasks. Never add a name from
  * STAFF_ONLY_LISTING_FIELDS: the test beside this file fails if you do.
+ *
+ * `booking` is the one group a partner may reach only in part: inside it, only
+ * PARTNER_EDITABLE_BOOKING_KEYS are accepted (restaurant booking, 4 December
+ * 2026). Auto-confirm, capacity and every other booking rule stay staff-only.
  */
 export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'name',
@@ -34,9 +38,39 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'features',
   'seatingAreas',
   'tags',
+  'booking',
 ] as const)
 
 export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
+
+/**
+ * The keys inside `booking` an owner may change (restaurant booking, 4
+ * December 2026): switching booking on or off, the cancellation notice and how
+ * long a table is held. The guard refuses every other booking key, naming it.
+ *
+ * Which owner may send which (Task 12b): the cancellation notice belongs to
+ * a restaurant, a hotel or a guest house (core isServiceListing); switching
+ * on and the table duration to a restaurant only
+ * (RESTAURANT_ONLY_BOOKING_KEYS, core isRestaurantListing). The owner of any
+ * other kind of place is refused `booking` outright, as before.
+ *
+ * `leadTimeMinutes` (how long before the start a guest may still ask) is
+ * open to the owner of all three services, like the cancellation notice.
+ *
+ * Never add `autoConfirm` or `capacity`: whether a booking is confirmed on its
+ * own, and how many may overlap, stay with the team. Nor `enabled`: whether a
+ * place takes bookings at all is the admin's call (7 December 2026).
+ */
+export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
+  'cancellationNoticeHours',
+  'durationMode',
+  'leadTimeMinutes',
+] as const)
+
+export type PartnerEditableBookingKey = (typeof PARTNER_EDITABLE_BOOKING_KEYS)[number]
+
+/** The booking keys only a restaurant's owner may send (Task 12b). */
+export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze(['durationMode'] as const)
 
 /**
  * Listing fields the team keeps, whatever a partner sends.
@@ -59,7 +93,6 @@ export const STAFF_ONLY_LISTING_FIELDS = Object.freeze([
   'commission',
   'salesOwner',
   'internalNotes',
-  'booking',
   'issue',
   'listingNumber',
   'pageLayout',

@@ -5,8 +5,15 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
-import { BOOKING_STATUSES, type BookingStatus } from '@vardenia/core'
-import { Link } from '../../../../../i18n/routing'
+import {
+  BOOKING_STATUSES,
+  isRestaurantListing,
+  visitStage,
+  type BookingStatus,
+  type VisitStage,
+} from '@vardenia/core'
+import { Link, redirect } from '../../../../../i18n/routing'
+import { bookingTabs } from '../../../../../lib/partner-tabs'
 import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
 import {
   BOOKING_WINDOWS,
@@ -20,6 +27,9 @@ import {
 import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../lib/beirut'
 import { LINK, NOTICE_INFO } from '../../../../../components/formStyles'
 import { seatingAreaLabel } from '../../../../../lib/seating-label'
+import { ownerStayNights } from '../../../../../lib/booking-kind'
+import { qrDataUrl } from '../../../../../lib/qr-image'
+import { visitQrUrl } from '../../../../../lib/visit-confirmation'
 import { BookingActions } from '../../../../../components/BookingActions'
 
 /**
@@ -87,12 +97,18 @@ export default async function PartnerPage({ params, searchParams }: Props) {
     )
   }
 
+  // No Bookings tab (a restaurant-only owner with booking off, lib/partner-tabs):
+  // the dashboard opens on the Business profile instead of an empty book.
+  const listings = await ownerListings()
+  if (!bookingTabs(listings).bookings) redirect({ href: '/partner/listing', locale })
+
   const query = await searchParams
   const filter = parseBookingFilter(query)
-  const [{ docs, totalDocs, awaiting, page, totalPages }, listings] = await Promise.all([
-    ownerBookings(filter, 100, Number(query.page) || 1),
-    ownerListings(),
-  ])
+  const { docs, totalDocs, awaiting, page, totalPages } = await ownerBookings(
+    filter,
+    100,
+    Number(query.page) || 1,
+  )
 
   /**
    * Tonight, counted from what is already on the page.
@@ -455,6 +471,36 @@ async function BookingList({
   const today = beirutDate()
   const tomorrow = addDays(today, 1)
 
+  /**
+   * The visit stage of each booking, and the QR for those awaiting a scan.
+   * Built here, on the server, from the signed token: the browser is only ever
+   * handed the finished image.
+   */
+  const visit = new Map<number | string, { stage: VisitStage; qr: string | null }>()
+  await Promise.all(
+    bookings.map(async (row) => {
+      const amount = typeof row.amount === 'number' ? row.amount : null
+      const stage = visitStage(
+        {
+          status: row.status as BookingStatus,
+          end: new Date(row.end),
+          amount,
+          visitConfirmedAt: row.visitConfirmedAt ? new Date(row.visitConfirmedAt) : null,
+        },
+        new Date(),
+      )
+      const url =
+        stage === 'awaiting-scan'
+          ? visitQrUrl(
+              { ...row, locale: (row as { locale?: string | null }).locale },
+              locale as Locale,
+            )
+          : null
+      const qr = url ? await qrDataUrl(url) : null
+      visit.set(row.id, { stage, qr })
+    }),
+  )
+
   /** Consecutive rows on the same calendar day, in the order they arrived. */
   const days: Array<{ key: string; label: string; rows: BookingDoc[] }> = []
 
@@ -507,16 +553,12 @@ async function BookingList({
                */
               const guestName = row.guest?.name || t('guestUnknown')
 
-              /** Nights, when the booking ends on a later Beirut day than it starts. */
-              const firstDay = beirutDate(new Date(row.start))
-              const lastDay = beirutDate(new Date(row.end))
-              const stay =
-                lastDay > firstDay
-                  ? Math.round(
-                      (Date.parse(`${lastDay}T00:00:00Z`) - Date.parse(`${firstDay}T00:00:00Z`)) /
-                        86_400_000,
-                    )
-                  : 0
+              /**
+               * Nights, when a stay ends on a later Beirut day than it starts.
+               * Never for a restaurant table (PRD §7): an 'open' table past
+               * midnight is not a night, and the owner sees no end time.
+               */
+              const stay = ownerStayNights(row)
               const requested = row.status === 'pending' ? ago(row.createdAt, locale) : null
 
               return (
@@ -696,6 +738,18 @@ async function BookingList({
                       status={row.status as BookingStatus}
                       ended={row.ended}
                       amount={typeof row.amount === 'number' ? row.amount : null}
+                      stage={visit.get(row.id)?.stage ?? 'closed'}
+                      qr={visit.get(row.id)?.qr ?? null}
+                      amountEnteredAt={row.amountEnteredAt ?? null}
+                      visitConfirmedAt={row.visitConfirmedAt ?? null}
+                      visitConfirmedBy={row.visitConfirmedBy ?? null}
+                      restaurant={
+                        typeof business === 'object' &&
+                        business !== null &&
+                        isRestaurantListing(
+                          Array.isArray(business.subcategories) ? business.subcategories : [],
+                        )
+                      }
                     />
                   </div>
 

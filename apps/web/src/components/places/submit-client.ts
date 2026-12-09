@@ -53,6 +53,8 @@ export type SubmitResult =
   | { kind: 'rate-limited' }
   /** This person already has the most unfinished forms open (the hold is ~30 minutes). */
   | { kind: 'too-many-open' }
+  /** The website-only form has no price in the Settings yet (7 December 2026). */
+  | { kind: 'not-open' }
   | { kind: 'turnstile' }
   | { kind: 'invalid' }
   | { kind: 'network' }
@@ -150,8 +152,14 @@ export async function postSubmission(
     }
     case 403:
       return { kind: 'turnstile' }
-    case 409:
-      return { kind: 'number-taken', ...(await placeOf(response)) }
+    case 409: {
+      const body = await readJson(response)
+      if (body?.code === 'not-open') return { kind: 'not-open' }
+      const place = body?.place
+      return typeof place === 'number' && Number.isInteger(place) && place >= 0
+        ? { kind: 'number-taken', place }
+        : { kind: 'number-taken' }
+    }
     case 413:
       return { kind: 'too-large' }
     case 422:

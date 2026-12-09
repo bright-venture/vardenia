@@ -37,6 +37,20 @@ const HOUR_MS = 60 * 60 * 1000
 
 const PARTNER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/pdf']
 
+/**
+ * The extension each verified type is stored with. The storage serves a file by
+ * its name, and the name comes from the sender: a PDF sent as `menu.html` or
+ * `menu.svg` would otherwise be stored, and possibly served, as a page. So a
+ * partner's file always gets the extension of what its bytes are (Task 11).
+ */
+const EXTENSION: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'application/pdf': 'pdf',
+}
+
 const ascii = (bytes: Buffer, from: number, to: number) =>
   bytes.subarray(from, to).toString('latin1')
 
@@ -73,7 +87,7 @@ export const guardPartnerUpload: CollectionBeforeOperationHook = async ({
   const user = req?.user as { id?: string | number } | null | undefined
   if (!user || !isPartner(user) || user.id === undefined) return args
 
-  const file = req.file as { data?: Buffer; mimetype?: string } | undefined
+  const file = req.file as { data?: Buffer; mimetype?: string; name?: string } | undefined
   if (!file || !Buffer.isBuffer(file.data) || file.data.length === 0) {
     throw new APIError('Choose a photo or a PDF to upload.', 400, null, true)
   }
@@ -86,6 +100,12 @@ export const guardPartnerUpload: CollectionBeforeOperationHook = async ({
       null,
       true,
     )
+  }
+
+  if (typeof file.name === 'string') {
+    const dot = file.name.lastIndexOf('.')
+    const stem = dot > 0 ? file.name.slice(0, dot) : file.name
+    file.name = `${stem}.${EXTENSION[declared]}`
   }
 
   // Held until this create commits, so parallel uploads count one by one.

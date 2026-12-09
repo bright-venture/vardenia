@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import { DEFAULT_PLACE_SETTINGS, getPlaceSettings, placeSettingsFrom } from './place-settings'
+import {
+  DEFAULT_PLACE_SETTINGS,
+  firstPaymentHours,
+  getPlaceSettings,
+  placeSettingsFrom,
+} from './place-settings'
 
 describe('placeSettingsFrom', () => {
   it('has the agreed defaults', () => {
@@ -15,6 +20,8 @@ describe('placeSettingsFrom', () => {
       balanceReminderDaysBefore: 3,
       holdMinutes: 30,
       termsVersion: '2026-11-24',
+      websitePrice: null,
+      websitePaymentHours: 72,
     })
   })
 
@@ -51,7 +58,17 @@ describe('placeSettingsFrom', () => {
       balanceReminderDaysBefore: 5,
       holdMinutes: 15,
       termsVersion: '2027-01',
+      websitePrice: null,
+      websitePaymentHours: 72,
     })
+  })
+
+  it('reads the website listing price, and nothing below 1 (the form is closed then)', () => {
+    expect(placeSettingsFrom({ websiteListing: { price: 120 } }).websitePrice).toBe(120)
+    expect(placeSettingsFrom({ websiteListing: { price: 0.5 } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom({ websiteListing: { price: null } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom({ websiteListing: { price: '120' } }).websitePrice).toBeNull()
+    expect(placeSettingsFrom(null).websitePrice).toBeNull()
   })
 
   it('never reads a free year (price below 1 falls back), and ignores unusable numbers', () => {
@@ -162,5 +179,26 @@ describe('getPlaceSettings', () => {
     expect(await getPlaceSettings({ findGlobal } as unknown as Payload)).toEqual(
       DEFAULT_PLACE_SETTINGS,
     )
+  })
+})
+
+describe('the website-only form has its own time to pay (8 December 2026)', () => {
+  it('reads Hours to pay, 72 when empty or unusable', () => {
+    expect(placeSettingsFrom({ websiteListing: { paymentHours: 48 } }).websitePaymentHours).toBe(48)
+    expect(placeSettingsFrom({ websiteListing: { paymentHours: null } }).websitePaymentHours).toBe(
+      72,
+    )
+    expect(placeSettingsFrom({ websiteListing: { paymentHours: 0 } }).websitePaymentHours).toBe(72)
+    expect(placeSettingsFrom(null).websitePaymentHours).toBe(72)
+  })
+
+  it('uses it for website forms and the downpayment hours for magazine ones', () => {
+    const settings = placeSettingsFrom({
+      magazinePlaces: { downpaymentDeadlineHours: 168 },
+      websiteListing: { paymentHours: 24 },
+    })
+    expect(firstPaymentHours(settings, 'website')).toBe(24)
+    expect(firstPaymentHours(settings, 'magazine')).toBe(168)
+    expect(firstPaymentHours(settings, null)).toBe(168)
   })
 })

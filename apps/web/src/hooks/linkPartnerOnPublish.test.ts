@@ -444,6 +444,32 @@ describe('refusePublishingUnfinished', () => {
 
   it('lets a fully paid submission through', () => {
     const data = { _status: 'published' }
+    const doc = { _status: 'draft', logo: 1, heroImage: 2, submission: { status: 'paid' } }
+    expect(run(data, doc)).toBe(data)
+  })
+
+  it.each([
+    ['the logo', { heroImage: 2 }],
+    ['the main photo', { logo: 1 }],
+    ['both photos', {}],
+  ])("refuses a fully paid submission still missing %s (I'll add photos later)", (_, photos) => {
+    const doc = { _status: 'draft', ...photos, submission: { status: 'paid' } }
+    expect(() => run({ _status: 'published' }, doc)).toThrow(/logo and main photo/)
+  })
+
+  it('publishes a fully paid website-only listing without its photos (8 December 2026)', () => {
+    const data = { _status: 'published' }
+    const doc = { _status: 'draft', submission: { status: 'paid', plan: 'website' } }
+    expect(run(data, doc)).toBe(data)
+  })
+
+  it('still refuses a magazine listing without photos, with or without a plan', () => {
+    const doc = { _status: 'draft', submission: { status: 'paid', plan: 'magazine' } }
+    expect(() => run({ _status: 'published' }, doc)).toThrow(/logo and main photo/)
+  })
+
+  it('takes the photos from the save itself when staff add them in the same save', () => {
+    const data = { _status: 'published', logo: 1, heroImage: 2 }
     expect(run(data, { _status: 'draft', submission: { status: 'paid' } })).toBe(data)
   })
 
@@ -610,5 +636,23 @@ describe('refusePublishingUnfinished: a live listing cannot become a form state'
         originalDoc: { _status: 'draft', submission: { status: 'incomplete' } },
       } as never),
     ).toBe(data)
+  })
+})
+
+describe('linkPartnerOnPublish: the invitation knows about missing photos (8 December 2026)', () => {
+  it('flags a listing published without its logo or main photo', async () => {
+    const h = harness()
+    await h.run({ ...published, logo: 1 }, { _status: 'draft' })
+    expect(h.create.mock.calls[0]![0]).toMatchObject({
+      context: { magazinePartnerInvitation: true, partnerPhotosMissing: true },
+    })
+  })
+
+  it('does not flag a listing with both photos', async () => {
+    const h = harness()
+    await h.run({ ...published, logo: 1, heroImage: 2 }, { _status: 'draft' })
+    expect(h.create.mock.calls[0]![0]).toMatchObject({
+      context: { magazinePartnerInvitation: true, partnerPhotosMissing: false },
+    })
   })
 })

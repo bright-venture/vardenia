@@ -3,7 +3,8 @@ import { mediaPublicBase } from './storage-base'
 /**
  * Where the home page film is read from.
  *
- * The film is 8.7 MB (1.6 MB on phones), and served from the site itself it
+ * The film is 9.1 MB (3.0 MB on phones; the designer's 38-second film with
+ * music, 5 December 2026), and served from the site itself it
  * was the largest share of the host's bandwidth bill: every new visitor on a
  * computer downloads all of it. The same files sit in the media bucket under
  * `site/`, versioned and kept by browsers for a year, where the storage plan's
@@ -13,13 +14,13 @@ import { mediaPublicBase } from './storage-base'
  * copies in `public/`, which stay as they are.
  *
  * Replacing the film means uploading the new files under a new version name
- * (`hero-film-v2.mp4`) and changing FILM_FILES: the old name is cached for a
+ * (`hero-film-v3.mp4`) and changing FILM_FILES: the old name is cached for a
  * year by every browser that has seen it.
  */
 
 export const FILM_FILES = {
-  desktop: 'hero-film-v1.mp4',
-  mobile: 'hero-film-mobile-v1.mp4',
+  desktop: 'hero-film-v2.mp4',
+  mobile: 'hero-film-mobile-v2.mp4',
 } as const
 
 type Env = Record<string, string | undefined>

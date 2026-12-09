@@ -40,6 +40,7 @@ import { commissionField } from '../fields/commission'
 import { bookingRulesField } from '../fields/bookingRules'
 import { featuresField, stayField } from '../fields/stay'
 import { guardKindFields } from '../hooks/guardKindFields'
+import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
@@ -173,7 +174,19 @@ const idOf = (value: unknown): number | string | null => {
 }
 
 /** Submission states in which a listing may have no main photo yet. */
-const PHOTO_OPTIONAL_STATUSES = new Set(['incomplete', 'abandoned', 'rejected'])
+const PHOTO_OPTIONAL_STATUSES = new Set([
+  'incomplete',
+  'abandoned',
+  'rejected',
+  // "I'll add photos later" (4 December 2026): a sent form may wait for its
+  // photos until it is published (refusePublishingUnfinished requires both
+  // then), and one that lapses without them must still be able to lapse.
+  'awaiting_downpayment',
+  'pending',
+  'accepted',
+  'paid',
+  'lapsed',
+])
 
 /**
  * The main photo is required for every listing (staff-created ones, and every
@@ -188,9 +201,15 @@ const PHOTO_OPTIONAL_STATUSES = new Set(['incomplete', 'abandoned', 'rejected'])
  * touches the status is judged against the stored photo.
  */
 export const validHeroImage: UploadFieldSingleValidation = async (value, options) => {
-  const status = (options.data as { submission?: { status?: unknown } | null } | undefined)
-    ?.submission?.status
+  const submission = (
+    options.data as { submission?: { status?: unknown; plan?: unknown } | null } | undefined
+  )?.submission
+  const status = submission?.status
   if (typeof status === 'string' && PHOTO_OPTIONAL_STATUSES.has(status)) return true
+  // The website-only form (8 December 2026): published without its photos when
+  // the owner paid in full and has not sent them yet; the partner dashboard
+  // asks for them at every sign-in (components/partner/PhotosStep).
+  if (submission?.plan === 'website') return true
   // Payload's own upload validation, now with `required` switched on: the
   // required message, a valid id, and the field's filter options.
   return upload(value, { ...options, required: true })
@@ -420,6 +439,8 @@ export const Businesses: CollectionConfig = {
     // See hooks/guardKindFields.
     // Seating areas are never removed or shrunk under upcoming bookings
     // (Task 8). See hooks/protectSeatingAreaBookings.
+    // A restaurant cannot switch booking on without opening hours, nor lose
+    // them while it is on (final review D2). See hooks/guardBookingHours.
     beforeValidate: [
       refusePublishingRejected,
       requireRejectionReason,
@@ -427,6 +448,7 @@ export const Businesses: CollectionConfig = {
       requireContractToPublish,
       fillLocationFromMapUrl,
       guardKindFields,
+      guardBookingHours,
       protectSeatingAreaBookings,
     ],
     beforeChange: [
@@ -499,13 +521,14 @@ export const Businesses: CollectionConfig = {
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
-              // Required, except while a Magazine Places form is unfinished
-              // (the photo comes later, from the phone) or given up. The
-              // column is nullable to match (migration 20261124_120000).
+              // Required, except while a Magazine Places form is not yet
+              // published (the photo comes later, from the phone or the
+              // emailed photo link) or given up. The column is nullable to
+              // match (migration 20261124_120000).
               validate: validHeroImage,
               admin: {
                 description:
-                  'Required for every listing except a submission that is still incomplete, abandoned or rejected.',
+                  'Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up, and a website-only listing (the owner is asked for it at every sign-in). A magazine form cannot be published without it.',
               },
             },
             {
@@ -1205,6 +1228,25 @@ export const Businesses: CollectionConfig = {
           admin: {
             readOnly: true,
             description: 'Changed only by the actions on this page (payments, accept, reject).',
+          },
+        },
+        {
+          // Which public form sent it (7 December 2026): the magazine form, or
+          // the website-only one (tier Bronze, no magazine place, paid in full
+          // in one payment). Written once by lib/place-submission; empty on
+          // listings staff made themselves and on forms sent before it existed,
+          // which are all magazine forms.
+          name: 'plan',
+          label: 'Form',
+          type: 'select',
+          options: [
+            { label: 'Magazine place (website included)', value: 'magazine' },
+            { label: 'Website only (Bronze, paid in full)', value: 'website' },
+          ],
+          access: engineAccess,
+          admin: {
+            readOnly: true,
+            description: 'Set by the public form that sent it. Never changed by hand.',
           },
         },
         { name: 'ownerName', type: 'text', access: submissionAccess },

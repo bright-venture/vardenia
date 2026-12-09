@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import { resolveRules, type BookingRules } from '../lib/availability'
+import { cancelNoticeFor } from '@vardenia/core'
 import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
 import type { BookingExtrasConfig } from '../lib/listing-public'
@@ -35,6 +36,8 @@ export async function BookingPanel({
   answerHours,
   roomsOnPage = false,
   extras = null,
+  restaurant = false,
+  subcategories = [],
 }: {
   businessId: number
   rules: BookingRules | null | undefined
@@ -48,6 +51,16 @@ export async function BookingPanel({
   roomsOnPage?: boolean
   /** Seating areas (restaurant) or packages and the total (guest house). */
   extras?: BookingExtrasConfig | null
+  /**
+   * A restaurant (core isRestaurantListing, Task 4): the form asks for a day
+   * and a time only, and the server works out how long the table is held.
+   */
+  restaurant?: boolean
+  /**
+   * The listing's kinds, for a hotel's or guest house's cancellation notice
+   * (Task 12b, core cancelNoticeFor). Absent: no notice but a restaurant's.
+   */
+  subcategories?: readonly string[]
 }) {
   /**
    * `enabled` is read through `resolveRules` rather than off the raw group,
@@ -62,6 +75,13 @@ export async function BookingPanel({
 
   if (roomsOnPage) {
     const tr = await getTranslations('rooms')
+    // A hotel's cancellation notice (Task 12b): rooms are booked from the list
+    // below, so the rule is stated here, under the link to them.
+    const roomNotice = cancelNoticeFor({
+      subcategories,
+      noticeHours: (rules as { cancellationNoticeHours?: unknown } | null | undefined)
+        ?.cancellationNoticeHours,
+    })
     return (
       <section
         id="book"
@@ -75,6 +95,11 @@ export async function BookingPanel({
         >
           {tr('panelLink')}
         </a>
+        {roomNotice !== null ? (
+          <p className="text-ink-700 mt-4 text-sm leading-relaxed">
+            {t('cancelNoticeRuleStay', { hours: roomNotice })}
+          </p>
+        ) : null}
       </section>
     )
   }
@@ -92,7 +117,7 @@ export async function BookingPanel({
    * costs an effect and a second render to stop somebody clicking a day they
    * would immediately be told about anyway.
    */
-  const model = bookingFormModel(rules)
+  const model = bookingFormModel(rules, undefined, { restaurant, subcategories })
 
   // Shown under the form when set. Read off the same rules the form uses, at the
   // page's locale, so it is the Arabic policy on an Arabic page.
@@ -103,14 +128,13 @@ export async function BookingPanel({
    * What a guest can count on, said where they decide.
    *
    * Every one is true by construction, not by hope: Vardenia never takes
-   * payment, so booking is free and the venue is paid directly; whether the
-   * venue confirms or the booking is instant is the listing's own autoConfirm
-   * setting; and reviews can only be written after a booking that happened
+   * payment, so booking is free and the venue is paid directly; every booking
+   * is a request the venue confirms (no instant booking, 8 December 2026);
+   * and reviews can only be written after a booking that happened
    * (see review-service). The payment line appears only when the venue's
    * methods are known, because "cards accepted" guessed wrong is worse than
    * saying nothing.
    */
-  const instant = (rules as { autoConfirm?: boolean } | null | undefined)?.autoConfirm === true
   const methods = [
     payments?.cash ? t('payCash') : null,
     payments?.card ? t('payCard') : null,
@@ -135,63 +159,76 @@ export async function BookingPanel({
    */
   return (
     <>
-    <section
-      className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8"
-    >
-      <h2 className="font-display text-ink-900 text-2xl">
-        {model.mode === 'nights' ? t('headingStay') : t('heading')}
-      </h2>
+      <section className="vd-booking-panel border-ink-100 bg-surface-raised rounded-md border p-6 md:p-8">
+        <h2 className="font-display text-ink-900 text-2xl">
+          {model.mode === 'nights' ? t('headingStay') : t('heading')}
+        </h2>
 
-      <div className="mt-6">
-        <BookingForm businessId={businessId} model={model} locale={locale} extras={extras} />
-      </div>
+        <div className="mt-6">
+          <BookingForm businessId={businessId} model={model} locale={locale} extras={extras} />
+        </div>
+      </section>
 
-    </section>
-
-    {/* The promises and the cancellation policy stand on their own under the
+      {/* The promises and the cancellation policy stand on their own under the
         box (designer, 1 Dec 2026). */}
-    <div className="vd-booking-promises mt-5 space-y-5 px-1">
-      <ul className="text-ink-700 space-y-2 text-sm">
-        <li className="flex gap-2">
-          <span aria-hidden className="text-gold-700">
-            ✓
-          </span>
-          <span>
-            {t('promisePay', { venue })}
-            {methodList ? ` ${t('promisePayWith', { methods: methodList })}` : ''}
-          </span>
-        </li>
-        <li className="flex gap-2">
-          <span aria-hidden className="text-gold-700">
-            ✓
-          </span>
-          <span>
-            {instant
-              ? t('promiseInstant')
-              : answerHours
+      <div className="vd-booking-promises mt-5 space-y-5 px-1">
+        <ul className="text-ink-700 space-y-2 text-sm">
+          <li className="flex gap-2">
+            <span aria-hidden className="text-gold-700">
+              ✓
+            </span>
+            <span>
+              {t('promisePay', { venue })}
+              {methodList ? ` ${t('promisePayWith', { methods: methodList })}` : ''}
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <span aria-hidden className="text-gold-700">
+              ✓
+            </span>
+            <span>
+              {answerHours
                 ? t('promiseConfirmWithin', { venue, hours: answerHours })
                 : t('promiseConfirm', { venue })}
-          </span>
-        </li>
-        <li className="flex gap-2">
-          <span aria-hidden className="text-gold-700">
-            ✓
-          </span>
-          <span>{t('promiseReviews')}</span>
-        </li>
-      </ul>
+            </span>
+          </li>
+          <li className="flex gap-2">
+            <span aria-hidden className="text-gold-700">
+              ✓
+            </span>
+            <span>{t('promiseReviews')}</span>
+          </li>
+        </ul>
 
-      {cancellationPolicy ? (
-        <div className="border-ink-100 border-t pt-4">
-          <h3 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
-            {t('cancellationPolicy')}
-          </h3>
-          <p dir="auto" className="text-ink-700 mt-2 whitespace-pre-line text-sm leading-relaxed">
-            {cancellationPolicy}
-          </p>
-        </div>
-      ) : null}
-    </div>
+        {/* The cancellation notice (Task 7; hotels and guest houses since Task
+          12b, worded as a stay) is the enforced rule, so it is stated here
+          too, above the listing's own policy text. */}
+        {cancellationPolicy || model.cancelNoticeHours ? (
+          <div className="border-ink-100 border-t pt-4">
+            <h3 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
+              {t('cancellationPolicy')}
+            </h3>
+            {model.cancelNoticeHours ? (
+              <p className="text-ink-700 mt-2 text-sm leading-relaxed">
+                {t(
+                  model.cancelNoticeWording === 'stay'
+                    ? 'cancelNoticeRuleStay'
+                    : 'cancelNoticeRule',
+                  { hours: model.cancelNoticeHours },
+                )}
+              </p>
+            ) : null}
+            {cancellationPolicy ? (
+              <p
+                dir="auto"
+                className="text-ink-700 mt-2 whitespace-pre-line text-sm leading-relaxed"
+              >
+                {cancellationPolicy}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </>
   )
 }

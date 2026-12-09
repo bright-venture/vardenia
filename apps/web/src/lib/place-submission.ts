@@ -18,8 +18,9 @@ import {
   type IssueCoverage,
   type IssueCoverageFields,
   type NumberRange,
+  isWebsiteSubmission,
+  type AnySubmission,
   type PageLayout,
-  type PlaceSubmission,
   type PriceRow,
   type Slot,
 } from '@vardenia/core'
@@ -90,6 +91,7 @@ export type SubmissionOutcome =
         | 'kind-unavailable'
         | 'too-many-open'
         | 'session-used'
+        | 'not-open'
         | 'error'
       message: string
       /**
@@ -526,8 +528,12 @@ export function isSlugTaken(error: unknown): boolean {
  * number and four random hex characters, twice. Slugs are permanent once
  * published; staff can still change this one while it is a draft.
  */
-function slugAttempts(name: string, listingNumber: number): (string | undefined)[] {
-  const base = `${slugify(name) || 'place'}-${listingNumber}`
+function slugAttempts(name: string, listingNumber: number | null): (string | undefined)[] {
+  // A website-only listing has no number: its suffixes are random only.
+  const base =
+    listingNumber === null
+      ? `${slugify(name) || 'place'}-${randomBytes(2).toString('hex')}`
+      : `${slugify(name) || 'place'}-${listingNumber}`
   const random = () => `${base}-${randomBytes(2).toString('hex')}`
   return [undefined, base, random(), random()]
 }
@@ -540,7 +546,7 @@ function slugAttempts(name: string, listingNumber: number): (string | undefined)
  * from the stored draft, which is incomplete, so none of them refuses, frees
  * the number or publishes.
  */
-export function followUpData(input: PlaceSubmission, reference: string) {
+export function followUpData(input: AnySubmission, reference: string) {
   return {
     ...(input.locale === DEFAULT_LOCALE ? {} : { name: input.name, address: input.address }),
     submission: { reference },
@@ -714,19 +720,41 @@ interface CheckedForm {
   currency: string
 }
 
+/** The message when the website-only form has no price in the Settings. */
+export const WEBSITE_NOT_OPEN = 'Website listings are not open yet.'
+
 /**
  * The kind and every place of a form, checked against the issues as they are
  * now, without writing anything: what step 3 asks before the photos (2
  * December 2026: nothing is reserved there any more) and Submit asks again
  * before it creates the listing.
+ *
+ * A website-only form (7 December 2026) has no place: its price is the
+ * Settings website price, paid in full, so the first payment (the engine's
+ * "downpayment") is the whole price. Without a price set it is refused as not
+ * open.
  */
-async function checkForm(payload: Payload, input: PlaceSubmission): Promise<CheckedForm | Refused> {
+async function checkForm(payload: Payload, input: AnySubmission): Promise<CheckedForm | Refused> {
   // The schema refuses a hidden kind too; the service does not rely on it.
   if (!isSubmittableKind(input.kind)) {
     return {
       ok: false,
       code: 'kind-unavailable',
       message: 'That kind of place is not available yet.',
+    }
+  }
+  if (isWebsiteSubmission(input)) {
+    const settings = await getPlaceSettings(payload)
+    if (settings.websitePrice === null) {
+      return { ok: false, code: 'not-open', message: WEBSITE_NOT_OPEN }
+    }
+    return {
+      ok: true,
+      asked: [],
+      checked: [],
+      price: settings.websitePrice,
+      downpaymentAmount: settings.websitePrice,
+      currency: settings.currency,
     }
   }
 
@@ -788,7 +816,7 @@ export type OpenOutcome =
  */
 export async function openPlaceSession(args: {
   payload: Payload
-  input: PlaceSubmission
+  input: AnySubmission
   /**
    * The session this browser already has (the owner came back from a Submit
    * that was refused): kept, with its photos, while it is live and unused.
@@ -858,9 +886,12 @@ export async function openPlaceSession(args: {
  */
 export async function startPlaceSubmission(args: {
   payload: Payload
-  input: PlaceSubmission
-  /** The photo session from step 3, with its two photos. */
-  session?: { id: number; logo: number; hero: number }
+  input: AnySubmission
+  /**
+   * The photo session from step 3, with its photos. One or both are null when
+   * the owner chose "I'll add photos later" (lib/place-photo-later).
+   */
+  session?: { id: number; logo: number | null; hero: number | null }
 }): Promise<SubmissionOutcome> {
   const { payload, input, session } = args
 
@@ -869,36 +900,43 @@ export async function startPlaceSubmission(args: {
     if (!form.ok) return form
     const { asked, checked, price, downpaymentAmount } = form
     const writingRequests = asked.filter((place) => place.requestDescription)
-    const first = checked[0]!
+    const website = isWebsiteSubmission(input)
+    // A website-only form has no place: its location is the owner's choice.
+    const first = website ? null : checked[0]!
+    const requestDescription = website ? false : Boolean(input.requestDescription)
     const sessionToken = randomBytes(32).toString('base64url')
     // The absolute end of the session (see lib/place-session): what the browser
     // is shown as expiresAt. The idle time-out (holdMinutes) is separate and
     // moves with activity.
     const expiresAt = hardCapFrom(new Date())
 
-    // The allow-list. Tier is left to its default (silver); nothing
-    // commercial, verified, contract, payment, QR or staff-only is ever set
-    // here, and the slug only when the automatic one clashes. submittedAt is
-    // set when the owner finishes, not now. The listing holds no number of its
-    // own: its places do (collections/MagazinePlaces). Its location is the
-    // first place's, as the issue decided it.
+    // The allow-list. Tier is left to its default (silver) for the magazine
+    // form and set to bronze for the website-only one, by the path the
+    // server checked, never from the request; nothing else commercial,
+    // verified, contract, payment, QR or staff-only is ever set here, and the
+    // slug only when the automatic one clashes. submittedAt is set when the
+    // owner finishes, not now. The listing holds no number of its own: its
+    // places do (collections/MagazinePlaces). Its location is the first
+    // place's, as the issue decided it, or the owner's on the website form.
     const data = {
       name: input.name,
       tagline: input.tagline,
       description:
-        input.description && !input.requestDescription
+        input.description && !requestDescription
           ? richText(paragraphs(input.description))
           : undefined,
       category: categoryOfKind(input.kind),
       subcategories: [input.kind],
+      ...(website ? { tier: 'bronze' } : {}),
       // As the issue decided them: no city for an All Lebanon listing.
-      governorate: first.governorate,
-      city: first.city ?? undefined,
+      governorate: first ? first.governorate : input.governorate,
+      city: (first ? first.city : input.city) ?? undefined,
       address: input.address,
       payments: { cash: false, card: false, whish: false, omt: false },
       _status: 'draft',
       // The photos sent at step 3 (2 December 2026), on the listing from the start.
-      ...(session ? { logo: session.logo, heroImage: session.hero } : {}),
+      ...(session?.logo != null ? { logo: session.logo } : {}),
+      ...(session?.hero != null ? { heroImage: session.hero } : {}),
       // Public contact: shown on the listing page. Only these three come from
       // the form; the owner adds the rest later in the partner area.
       contact: {
@@ -908,6 +946,7 @@ export async function startPlaceSubmission(args: {
       },
       submission: {
         status: 'incomplete',
+        plan: website ? 'website' : 'magazine',
         ownerName: input.ownerName,
         ownerEmail: input.ownerEmail,
         ownerPhone: input.ownerPhone,
@@ -918,7 +957,7 @@ export async function startPlaceSubmission(args: {
     // A slug clash aborts the whole transaction (Payload ends the one it is
     // given when a write fails), so each attempt is a transaction of its own.
     // Any other failure, or the last clash, goes to the catch below.
-    const attempts = slugAttempts(input.name, first.listingNumber)
+    const attempts = slugAttempts(input.name, first ? first.listingNumber : null)
     for (const [i, slug] of attempts.entries()) {
       try {
         const started = await runInTransaction(payload, async (req) => {
@@ -966,7 +1005,8 @@ export async function startPlaceSubmission(args: {
             // skipQrGeneration: the default tier is silver, a printed tier, so
             // ensureQrCode would otherwise mint a QR code for every public
             // submission; staff get it when they set the tier and save or
-            // publish. skipAutoTranslate: an anonymous request must not call
+            // publish. A website-only listing is bronze, which has none.
+            // skipAutoTranslate: an anonymous request must not call
             // the translation engine (cost, abuse), and staff review the
             // owner's text first.
             context: {

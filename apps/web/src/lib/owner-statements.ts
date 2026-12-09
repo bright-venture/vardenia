@@ -10,6 +10,7 @@ import {
 } from '@vardenia/core'
 import config from '../payload.config'
 import { BUSINESS_USER_COLLECTION } from '../access/index'
+import { statementGuestNames } from './statement-guests'
 
 /**
  * A partner's own statements, for the dashboard.
@@ -24,6 +25,8 @@ export interface OwnerStatementLine {
   id: string
   day: string
   reference: string
+  /** The guest as first name and last initial, "Rania H."; empty when unknown. */
+  guest: string
   /** What the guest spent, which the rate is taken of. */
   base: number
   /** Whose figure that is; empty on lines from before receipts. */
@@ -67,6 +70,7 @@ interface Doc {
   lines?:
     | {
         id?: string | null
+        booking?: { id?: number | string | null } | number | string | null
         day?: string | null
         reference?: string | null
         base?: number | null
@@ -79,7 +83,19 @@ interface Doc {
     | null
 }
 
-function shape(doc: Doc, now: Date): OwnerStatement {
+const bookingIdOf = (line: NonNullable<Doc['lines']>[number]): string | null => {
+  const booking = line.booking
+  const id = typeof booking === 'object' && booking !== null ? booking.id : booking
+  return typeof id === 'number' || typeof id === 'string' ? String(id) : null
+}
+
+const bookingIdsOf = (docs: Doc[]): string[] => [
+  ...new Set(
+    docs.flatMap((doc) => (doc.lines ?? []).map(bookingIdOf).filter((id): id is string => !!id)),
+  ),
+]
+
+function shape(doc: Doc, now: Date, guests: Map<string, string>): OwnerStatement {
   return {
     id: doc.id,
     number: doc.number ?? '',
@@ -96,6 +112,7 @@ function shape(doc: Doc, now: Date): OwnerStatement {
       id: line.id ?? '',
       day: line.day ?? '',
       reference: line.reference ?? '',
+      guest: guests.get(bookingIdOf(line) ?? '') ?? '',
       base: Number(line.base ?? 0),
       baseFrom: line.baseFrom ?? '',
       rate: Number(line.rate ?? 0),
@@ -130,7 +147,9 @@ export async function ownerStatements(): Promise<OwnerStatement[]> {
     user: session.user,
   })
   const now = new Date()
-  return (result.docs as unknown as Doc[]).map((doc) => shape(doc, now))
+  const docs = result.docs as unknown as Doc[]
+  const guests = await statementGuestNames(session.payload, bookingIdsOf(docs))
+  return docs.map((doc) => shape(doc, now, guests))
 }
 
 export async function ownerStatement(id: number): Promise<OwnerStatement | null> {
@@ -143,5 +162,7 @@ export async function ownerStatement(id: number): Promise<OwnerStatement | null>
   const doc = await session.payload
     .findByID({ collection: 'statements', id, depth: 1, overrideAccess: false, user: session.user })
     .catch(() => null)
-  return doc ? shape(doc as unknown as Doc, new Date()) : null
+  if (!doc) return null
+  const guests = await statementGuestNames(session.payload, bookingIdsOf([doc as unknown as Doc]))
+  return shape(doc as unknown as Doc, new Date(), guests)
 }

@@ -26,6 +26,7 @@ import {
   publishHint,
   refusalWords,
   statusWords,
+  isWebsiteForm,
   type PanelAction,
   type PanelDoc,
   type PanelEntry,
@@ -635,5 +636,39 @@ describe('magazine places on the panel', () => {
     expect(panelActions(panelView(lapsed), staffUser, lapsed)).toContain('extend')
     const none = doc('lapsed', [{ id: 1, position: 1 }])
     expect(panelActions(panelView(none), staffUser, none)).not.toContain('extend')
+  })
+})
+
+describe('the website-only form (7 December 2026)', () => {
+  const site = (status: string, over: Parameters<typeof doc>[1] = {}): PanelDoc => {
+    const d = doc(status, { issue: null, ...over })
+    return { ...d, submission: { ...d.submission, plan: 'website' } }
+  }
+
+  it('says full payment, never downpayment, while it waits and in review', () => {
+    expect(isWebsiteForm(site('pending'))).toBe(true)
+    expect(isWebsiteForm(doc('pending'))).toBe(false)
+    expect(statusWords(site('awaiting_downpayment'))).toBe(
+      'Awaiting the full payment (website only)',
+    )
+    expect(statusWords(site('pending'))).toBe('In review (paid in full, website only)')
+    expect(statusWords(site('lapsed'))).toBe('Lapsed (the full payment was not made in time)')
+    // Everything else reads as for the magazine form.
+    expect(statusWords(site('paid'))).toBe(statusWords(doc('paid')))
+  })
+
+  it('names the deadline the full payment', () => {
+    const facts = moneyFacts(
+      site('awaiting_downpayment', {
+        payment: { price: 120, downpaymentAmount: 120, downpaymentDueAt: '2026-12-10T10:00:00Z' },
+      }),
+      new Date('2026-12-08T10:00:00Z'),
+    )
+    expect(facts.deadline?.label).toBe('Full payment due')
+    expect(facts.downpaymentExpected).toBe(120)
+  })
+
+  it('leaves the magazine wording alone', () => {
+    expect(statusWords(doc('awaiting_downpayment'))).toBe('Awaiting downpayment')
   })
 })

@@ -188,3 +188,21 @@ export function formatFromWord(raw: string | null): QrFormat | null {
   const word = (raw ?? '').trim().toLowerCase()
   return word === 'png' || word === 'svg' ? word : null
 }
+
+/**
+ * A code for an arbitrary address, as an image data URL for a screen.
+ *
+ * `qrSvg` and `qrPng` encode a stamp code behind the `/g/` scan route; the
+ * owner's visit-confirmation code carries its own signed link, so it needs the
+ * same encoder settings (level Q, four-module quiet zone, white ground) for a
+ * URL that is not a stamp code. Raster, because it goes straight into an
+ * `<img>` on a phone held up across a counter.
+ */
+export async function qrDataUrl(url: string, { pixels = 512 }: { pixels?: number } = {}) {
+  return QRCode.toDataURL(url, {
+    errorCorrectionLevel: ERROR_CORRECTION,
+    margin: QUIET_ZONE_MODULES,
+    width: Math.min(4096, Math.max(64, pixels)),
+    color: { dark: '#000000', light: LIGHT },
+  })
+}

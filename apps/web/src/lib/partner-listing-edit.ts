@@ -2,6 +2,8 @@ import type { PartnerEditableField } from '@vardenia/core/partner-fields'
 import { CONTACT_FIELDS, type ContactField } from '@vardenia/core/contact'
 import { STAY_FEATURES, type StayFeature, type StayPackageUnit } from '@vardenia/core/stay'
 import type { SeatingSetting } from '@vardenia/core/seating'
+import type { DurationMode } from '@vardenia/core/restaurant-booking'
+import type { OpeningHour } from './hours'
 import { richText } from './rich-text'
 
 /**
@@ -52,6 +54,30 @@ export interface SeatingRow {
   label: string
 }
 
+/** An opening-hours row as the form holds it: Payload's row id rides along. */
+export type OpeningHourRow = OpeningHour & { id?: string | null }
+
+/** An owner's booking settings (core PARTNER_EDITABLE_BOOKING_KEYS): all three at a restaurant, the notice alone at a hotel or guest house (Task 12b). */
+export interface BookingDraft {
+  enabled: boolean
+  /** Whole hours, 0 to 72; null when empty. */
+  cancellationNoticeHours: number | null
+  durationMode: DurationMode
+  /** Minutes before the start a guest may still ask, 0 to 1440; null when empty. */
+  leadTimeMinutes: number | null
+}
+
+/**
+ * The menu file as the form shows it (Task 11). Only `id` is ever sent;
+ * the rest is what the owner sees: a link to the file and its name.
+ */
+export interface MenuDraft {
+  id: number
+  url: string
+  name: string
+  mimeType: string
+}
+
 export interface StayDraft {
   nightlyPrice: string
   includedGuests: string
@@ -82,6 +108,12 @@ export interface ListingDraft {
   stay: StayDraft
   features: Record<StayFeature, boolean>
   seatingAreas: SeatingRow[]
+  /** Restaurants only (Task 6): the days and sessions they are open. */
+  openingHours: OpeningHourRow[]
+  /** Restaurants only (Task 6): the three booking settings an owner may change. */
+  booking: BookingDraft
+  /** Restaurants only (Task 11): the menu, a PDF or a photo of the owner's own upload. */
+  menu: MenuDraft | null
 }
 
 export function emptyDraft(): ListingDraft {
@@ -113,6 +145,14 @@ export function emptyDraft(): ListingDraft {
       boolean
     >,
     seatingAreas: [],
+    openingHours: [],
+    booking: {
+      enabled: false,
+      cancellationNoticeHours: null,
+      durationMode: '2h',
+      leadTimeMinutes: 60,
+    },
+    menu: null,
   }
 }
 
@@ -199,6 +239,26 @@ export type DraftProblem = 'number'
 const text = (value: string): string | null => {
   const trimmed = value.trim()
   return trimmed === '' ? null : trimmed
+}
+
+/**
+ * The cancellation notice as sent: whole hours, 0 to 72, like the field's own
+ * check, or null. Anything else is reported and nothing is sent.
+ */
+function noticeAt(hours: number | null, problems: Record<string, DraftProblem>): number | null {
+  if (hours !== null && !(Number.isInteger(hours) && hours >= 0 && hours <= 72)) {
+    problems['booking.cancellationNoticeHours'] = 'number'
+  }
+  return hours
+}
+
+/** The lead time as sent: whole minutes, 0 to 1440. Empty or anything else is reported. */
+function leadAt(minutes: number | null, problems: Record<string, DraftProblem>): number | null {
+  if (minutes === null || !(Number.isInteger(minutes) && minutes >= 0 && minutes <= 1440)) {
+    problems['booking.leadTimeMinutes'] = 'number'
+    return null
+  }
+  return minutes
 }
 
 /** Blank is null; anything that is not a finite number is reported. */
@@ -290,6 +350,38 @@ function builders(
         tables: numberAt(row.tables, `seatingAreas.${index}.tables`, problems),
         label: text(row.label),
       })),
+    })
+  }
+  if (kinds.seating) {
+    out.openingHours = (d) => ({
+      value: d.openingHours.map((row) => ({
+        ...(row.id ? { id: row.id } : {}),
+        day: row.day,
+        // A closed-all-day row has no times to send.
+        ...(row.closed
+          ? { closed: true }
+          : { opens: (row.opens ?? '').trim(), closes: (row.closes ?? '').trim(), closed: false }),
+      })),
+    })
+    // The menu goes by media id only; the guard checks it is the owner's own
+    // upload (lib/partner-media). Restaurants only, like the rest of this block.
+    out.menu = (d) => ({ value: d.menu?.id ?? null })
+    out.booking = (d) => ({
+      value: {
+        // `enabled` is never sent: booking on or off is the admin's switch.
+        cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
+        durationMode: d.booking.durationMode,
+        leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
+      },
+    })
+  } else if (kinds.hotel || kinds.getaway) {
+    // A hotel or guest house (Task 12b): the cancellation notice only. The
+    // guard refuses `enabled` and `durationMode` from these owners.
+    out.booking = (d) => ({
+      value: {
+        cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
+        leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
+      },
     })
   }
   return out
@@ -447,7 +539,18 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^features(\.\w+)?$/,
     )
   }
-  if (kinds.seating) out.push(/^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/)
+  if ((kinds.hotel || kinds.getaway) && !kinds.seating) {
+    // The notice only (Task 12b); the restaurant block below covers all three.
+    out.push(/^booking(\.(cancellationNoticeHours|leadTimeMinutes))?$/)
+  }
+  if (kinds.seating) {
+    out.push(
+      /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
+      /^openingHours(\.\d+\.(day|opens|closes|closed))?$/,
+      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes))?$/,
+      /^menu$/,
+    )
+  }
   return out
 }
 

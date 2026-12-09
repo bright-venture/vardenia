@@ -66,7 +66,7 @@ export const listingPaths = (slugs: (string | null | undefined)[]): string[] => 
   ])
 }
 
-const clearListingPages = async (slugs: (string | null | undefined)[]) => {
+export const clearListingPages = async (slugs: (string | null | undefined)[]) => {
   try {
     const { revalidatePath } = await import('next/cache')
     for (const path of listingPaths(slugs)) revalidatePath(path)

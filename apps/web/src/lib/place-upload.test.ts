@@ -397,3 +397,87 @@ describe('a photo sent before the listing exists', () => {
     expect(f.tables.media!.some((m) => m.id === first)).toBe(false)
   })
 })
+
+describe('the emailed photo link ("I\'ll add photos later", 4 December 2026)', () => {
+  const later = (
+    over: { business?: Record<string, unknown>; session?: Record<string, unknown> } = {},
+  ) =>
+    world({
+      business: {
+        logo: 41,
+        submission: { status: 'awaiting_downpayment', ownerEmail: 'nour@example.com' },
+        ...over.business,
+      },
+      session: {
+        purpose: 'later',
+        logoReceived: true,
+        // Days without activity: the link has no idle time-out.
+        updatedAt: ago(60 * 24 * 5),
+        ...over.session,
+      },
+    })
+
+  it('adds the missing photo to a sent form, closes the link and says so in the history', async () => {
+    const f = later()
+    const r = await upload(f, 'hero', jpeg())
+    expect(r).toEqual({ ok: true, slot: 'hero', logoReceived: true, heroReceived: true })
+    const mediaId = f.row('media').id
+    expect(business(f).heroImage).toBe(mediaId)
+    expect(business(f).logo).toBe(41)
+    expect(session(f).closedAt).toBe(NOW.toISOString())
+    expect((business(f).submission as { history?: unknown[] }).history).toEqual([
+      expect.objectContaining({
+        step: 'photos_added',
+        note: 'Added by the owner from the photo link',
+        by: null,
+      }),
+    ])
+  })
+
+  it.each(['pending', 'accepted', 'paid'])('works while the form is %s', async (status) => {
+    const f = later({ business: { submission: { status } } })
+    expect((await upload(f, 'hero', jpeg())).ok).toBe(true)
+  })
+
+  it('stays open while a photo is still missing, and writes no history line yet', async () => {
+    const f = later({ business: { logo: null }, session: { logoReceived: false } })
+    const r = await upload(f, 'hero', jpeg())
+    expect(r).toEqual({ ok: true, slot: 'hero', logoReceived: false, heroReceived: true })
+    expect(session(f).closedAt).toBeUndefined()
+    expect((business(f).submission as { history?: unknown[] }).history ?? []).toEqual([])
+  })
+
+  it.each([
+    ['incomplete', { business: { submission: { status: 'incomplete' } } }],
+    ['rejected', { business: { submission: { status: 'rejected' } } }],
+    ['lapsed', { business: { submission: { status: 'lapsed' } } }],
+    ['past its end date', { session: { expiresAt: ago(1) } }],
+    ['closed', { session: { closedAt: ago(5) } }],
+    ['without a listing', { session: { business: null } }],
+  ])('is not found when %s, and stores nothing', async (_, over) => {
+    const f = later(over as never)
+    expect(await upload(f, 'hero', jpeg())).toEqual({ ok: false, code: 'not-found' })
+    expect(f.tables.media).toHaveLength(0)
+  })
+
+  it('still takes photos on a published listing (website-only, 8 December 2026)', async () => {
+    const f = later({ business: { submission: { status: 'approved' } } } as never)
+    expect(await upload(f, 'hero', jpeg())).toMatchObject({ ok: true, slot: 'hero' })
+  })
+
+  it('is not touched like a form session (no idle clock to restart)', async () => {
+    const f = later({ business: { logo: null }, session: { logoReceived: false } })
+    await upload(f, 'logo', png())
+    expect(session(f).updatedAt).toBe(ago(60 * 24 * 5))
+  })
+
+  it('reports its status on a sent form', async () => {
+    const f = later()
+    expect(await placeSessionStatus({ payload: f.payload, token: TOKEN, now: NOW })).toEqual({
+      ok: true,
+      logoReceived: true,
+      heroReceived: false,
+      live: true,
+    })
+  })
+})

@@ -62,8 +62,11 @@ export interface FilterState {
   amenities: string[]
   /** Show only places open right now, in Beirut time. Evaluated live, not cached. */
   openNow?: boolean
-  /** Only places that take bookings through Vardenia. */
-  bookable?: boolean
+  /**
+   * 'book': only places that take bookings through Vardenia. 'walk-in': only
+   * places that do not (Restaurants only). Absent: both.
+   */
+  bookable?: 'book' | 'walk-in'
   /**
    * The guest's plans, carried rather than filtering: they decide what each
    * card says, not which cards appear. See lib/trip.
@@ -99,6 +102,9 @@ export function anyFilterApplied(state: FilterState): boolean {
 export function filterHref(base: string, state: FilterState, change: Partial<FilterState>): string {
   const next = { ...state, ...change }
 
+  // Walk-in only means something for Restaurants alone; leaving them drops it.
+  if (next.bookable === 'walk-in' && next.subcategory !== RESTAURANTS) next.bookable = undefined
+
   // Choosing a different governorate cannot keep the old city: it belongs to
   // somewhere else, and the pair would return nothing while looking deliberate.
   if ('governorate' in change && change.governorate !== state.governorate) {
@@ -111,7 +117,9 @@ export function filterHref(base: string, state: FilterState, change: Partial<Fil
   if (next.city) params.set('city', next.city)
   if (next.amenities.length > 0) params.set('has', [...next.amenities].sort().join(','))
   if (next.openNow) params.set('open', '1')
-  if (next.bookable) params.set('book', '1')
+  // 'book' keeps the old `book=1` so saved links and cache keys do not change.
+  if (next.bookable === 'book') params.set('book', '1')
+  if (next.bookable === 'walk-in') params.set('book', 'walk-in')
   // Last, so the filters read first in an address somebody is looking at.
   for (const [key, value] of tripParams(next.trip)) params.set(key, value)
 
@@ -137,6 +145,8 @@ export interface RawFilterParams {
   has?: string
   open?: string
   book?: string
+  /** Also read: ?bookable=book|walk-in|1. */
+  bookable?: string
   date?: string
   time?: string
   nights?: string
@@ -167,15 +177,30 @@ export interface RawFilterParams {
  * A city is only kept if it belongs to the chosen governorate, so the pair
  * can never contradict itself.
  */
+/** The kind of place that has the walk-in choice. */
+const RESTAURANTS = 'restaurants'
+
+/**
+ * `1` (the old link) and `book` mean book online; `walk-in` is honoured on
+ * Restaurants only. Anything else is no choice, so a crafted query cannot
+ * invent a cache key.
+ */
+function parseBookable(value: string | undefined, subcategory?: string): FilterState['bookable'] {
+  if (value === '1' || value === 'book') return 'book'
+  if (value === 'walk-in' && subcategory === RESTAURANTS) return 'walk-in'
+  return undefined
+}
+
 export function parseFilterState(
   raw: RawFilterParams,
   subcategories: readonly { slug: string }[],
 ): FilterState {
   const governorate = GOVERNORATES.some((g) => g.slug === raw.where) ? raw.where : undefined
+  const subcategory = subcategories.some((c) => c.slug === raw.filter) ? raw.filter : undefined
   const cities = GOVERNORATES.find((g) => g.slug === governorate)?.cities ?? []
 
   return {
-    subcategory: subcategories.some((c) => c.slug === raw.filter) ? raw.filter : undefined,
+    subcategory,
     governorate,
     // Older links still work: ?district=jounieh (the name until 26 November
     // 2026), and ?area=jounieh from the time of the Areas list when that place
@@ -188,7 +213,7 @@ export function parseFilterState(
     // Only the exact value the toggle sets, so a crafted query cannot invent a
     // new cache key or an ambiguous "on".
     openNow: raw.open === '1',
-    bookable: raw.book === '1',
+    bookable: parseBookable(raw.book ?? raw.bookable, subcategory),
     // Against today in Beirut, so a stale shared link with last week's date
     // shows the plain directory rather than every place "not bookable then".
     trip: parseTrip(raw, beirutDate(new Date())),
@@ -371,10 +396,27 @@ export async function ListingFilters({
         </FilterChip>
 
         {showBookable ? (
-          <FilterChip href={href({ bookable: !state.bookable })} active={Boolean(state.bookable)}>
+          <FilterChip
+            href={href({ bookable: state.bookable === 'book' ? undefined : 'book' })}
+            active={state.bookable === 'book'}
+          >
             {t('directory.trip.onlineOnly')}
           </FilterChip>
         ) : null}
+
+        {/* Restaurants only: the two ways to eat there. Tapping the active one
+            clears it. */}
+        {state.subcategory === RESTAURANTS
+          ? (['book', 'walk-in'] as const).map((choice) => (
+              <FilterChip
+                key={choice}
+                href={href({ bookable: state.bookable === choice ? undefined : choice })}
+                active={state.bookable === choice}
+              >
+                {t(choice === 'book' ? 'directory.bookOnline' : 'directory.walkInOnly')}
+              </FilterChip>
+            ))
+          : null}
 
         {/* Region, city and the amenities live in here. */}
         <FilterSheet

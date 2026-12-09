@@ -206,3 +206,67 @@ describe('recordSubmissionHistory: engine lines', () => {
     expect(new Set(values).size).toBe(values.length)
   })
 })
+
+describe("recordSubmissionHistory: photos added by staff (I'll add photos later)", () => {
+  const sent = { status: 'awaiting_downpayment' }
+
+  it('records the save that completes both photos on a sent form, with who', () => {
+    const out = run(
+      { logo: 1, heroImage: 2, submission: { ...sent } },
+      { logo: 1, heroImage: null, submission: { ...sent } },
+      staff,
+    )
+    expect(out.submission?.history).toEqual([
+      expect.objectContaining({ step: 'photos_added', note: 'Added by staff', by: 5 }),
+    ])
+  })
+
+  it.each([
+    [
+      'one photo still missing',
+      { logo: 1, heroImage: null },
+      { logo: null, heroImage: null },
+      staff,
+    ],
+    ['both were already there', { logo: 1, heroImage: 2 }, { logo: 1, heroImage: 3 }, staff],
+    [
+      'nobody signed in (the owner, through the link, brings its own line)',
+      { logo: 1, heroImage: 2 },
+      { logo: 1 },
+      null,
+    ],
+  ])('adds nothing when %s', (_, data, before, user) => {
+    const out = run(
+      { ...data, submission: { ...sent } },
+      { ...before, submission: { ...sent } },
+      user,
+    )
+    expect(out.submission?.history).toEqual([])
+  })
+
+  it.each(['incomplete', 'rejected'])('adds nothing on a form that is %s', (status) => {
+    const out = run(
+      { logo: 1, heroImage: 2, submission: { status } },
+      { logo: 1, heroImage: null, submission: { status } },
+      staff,
+    )
+    expect(out.submission?.history).toEqual([])
+  })
+
+  it('knows the new steps', () => {
+    const steps = HISTORY_STEPS.map((s) => s.value)
+    expect(steps).toContain('photo_link_sent')
+    expect(steps).toContain('photos_added')
+  })
+})
+
+describe('recordSubmissionHistory: photos added after publishing (8 December 2026)', () => {
+  it('notes the photos on a published listing too', () => {
+    const out = run(
+      { logo: 1, heroImage: 2, submission: { status: 'approved' } },
+      { logo: 1, heroImage: null, submission: { status: 'approved' } },
+      { id: 5, collection: 'users', roles: ['staff'] },
+    )
+    expect(out.submission?.history?.map((h) => h.step)).toContain('photos_added')
+  })
+})

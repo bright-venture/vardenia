@@ -392,7 +392,7 @@ async function accountOf(payload: LoadedPayload, headers: Headers): Promise<stri
  *  - `perAccount` and signed in: WRITE_PER_WINDOW per account, and
  *    WRITE_CONNECTION_PER_WINDOW per connection; refused when either is over,
  *    as for sign-in (checkRatePerEmail).
- *  - Otherwise (the Questions form, a "Did you go?" or receipt link opened while
+ *  - Otherwise (the Questions form, or a report link opened while
  *    signed out): WRITE_PER_WINDOW per connection.
  *
  * Counted in the database, like the other shared limits, and keyed by hashes
@@ -517,9 +517,9 @@ export function withRateLimit(
  *
  * `Response.redirect()` returns a response whose headers are immutable, and
  * setting one throws "TypeError: immutable". The guest's "Yes, I went"
- * (/booking/attendance/answer) and the receipt form (/booking/receipt) both
- * answer with a redirect, so both failed with a 500 after doing their work's
- * redirect step (found on staging, 16 November 2026). Such a response is copied
+ * (/booking/attendance/answer, and the receipt form that has since been
+ * removed) both answered with a redirect, so both failed with a 500 after doing
+ * their work's redirect step (found on staging, 16 November 2026). Such a response is copied
  * into one that can take headers: same status, same body, same headers.
  */
 function withHeaders(response: Response, extra: Record<string, string>): Response {

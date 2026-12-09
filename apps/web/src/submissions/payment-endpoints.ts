@@ -14,6 +14,7 @@ import {
   type PaymentOutcome,
 } from '../lib/place-payments'
 import { resendPaymentEmail } from '../lib/place-payment-notify'
+import { resendPhotoLink } from '../lib/place-photo-later'
 import { json, readActionBody } from './action-body'
 
 /**
@@ -150,5 +151,27 @@ export const resendPaymentEmailEndpoint: Endpoint = {
     })
     if (!outcome.ok) return json({ error: outcome.message, code: outcome.code }, outcome.status)
     return json({ ok: true })
+  },
+}
+
+/**
+ * Resend photo link (staff and admin), "I'll add photos later" (4 December
+ * 2026): a new link for PHOTO_LINK_DAYS days, emailed to the owner; the
+ * earlier one stops working (lib/place-photo-later). Body: { businessId }.
+ * Answers { ok: true, expiresAt } or { error, code }.
+ */
+export const resendPhotoLinkEndpoint: Endpoint = {
+  path: '/resend-photo-link',
+  method: 'post',
+  handler: async (req) => {
+    const read = await readActionBody(req, ['businessId'])
+    if (!read.ok) return read.response
+    const outcome = await resendPhotoLink({
+      payload: req.payload,
+      user: req.user,
+      businessId: read.body.businessId,
+    })
+    if (!outcome.ok) return json({ error: outcome.message, code: outcome.code }, outcome.status)
+    return json({ ok: true, expiresAt: outcome.expiresAt })
   },
 }

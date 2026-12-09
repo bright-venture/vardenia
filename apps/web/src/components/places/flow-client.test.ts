@@ -23,6 +23,7 @@ describe('fetchTerms', () => {
     downpaymentAmount: 500,
     downpaymentDeadlineHours: 168,
     balanceDeadlineDays: 30,
+    websitePaymentHours: 24,
     holdMinutes: 60,
   }
 
@@ -30,6 +31,12 @@ describe('fetchTerms', () => {
     const f = reply(200, { ok: true, ...TERMS, extra: 'ignored' })
     expect(await fetchTerms(f)).toEqual(TERMS)
     expect(f).toHaveBeenCalledWith(TERMS_URL, expect.objectContaining({ cache: 'no-store' }))
+  })
+
+  it('falls back to 72 hours to pay a website listing when the route does not say', async () => {
+    const older: Partial<typeof TERMS> = { ...TERMS }
+    delete older.websitePaymentHours
+    expect((await fetchTerms(reply(200, { ok: true, ...older })))?.websitePaymentHours).toBe(72)
   })
 
   it('falls back to a 30 minute hold when the route does not say', async () => {

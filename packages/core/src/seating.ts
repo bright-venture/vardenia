@@ -21,6 +21,13 @@ import type { BookingStatus } from './booking'
  * The guarantee is the database trigger (apps/web/src/migrations-sql/
  * seating-capacity-trigger.sql, installed by the Task 11 migration);
  * areaCapacityVerdict is the same rule as a pure function, tested here.
+ *
+ * Restaurant booking (4 December 2026, plan Task 4): a restaurant no longer
+ * has a capacity, so none of the counting above applies to it any more. The
+ * owner confirms or declines each request, the trigger returns first for a
+ * restaurant (migration 20261205_100000_restaurant_booking), and the number of
+ * tables is optional (`tables: null`) and no longer checked. Areas exist only
+ * on restaurants, so the area remains a guest's preference, nothing more.
  */
 
 export const SEATING_SETTINGS = ['indoor', 'outdoor'] as const
@@ -52,7 +59,12 @@ export interface SeatingArea {
   key: SeatingAreaKey
   setting: SeatingSetting
   smoking: boolean
-  tables: number
+  /**
+   * The number stored before restaurant booking (4 December 2026, plan
+   * Task 4), or null. A restaurant no longer gives one: it has no capacity, the
+   * owner decides each request. Old whole numbers are still read.
+   */
+  tables: number | null
   label: string | null
 }
 
@@ -85,7 +97,8 @@ const validTables = (value: unknown): value is number =>
 
 /**
  * Why these areas cannot be saved on this listing, or null. Empty areas are
- * always fine. Checked on every save by apps/web hooks/guardKindFields, since
+ * always fine. The number of tables is neither required nor checked any more
+ * (Task 4: a restaurant has no capacity); only the area itself is. Checked on every save by apps/web hooks/guardKindFields, since
  * the admin hides the field on other kinds of place (and Payload then skips
  * its validation).
  */
@@ -107,11 +120,8 @@ export function seatingAreasProblem({
     const row = (isRecord(raw) ? raw : {}) as SeatingAreaRow
     const key = seatingAreaKey(row)
     if (!key) return 'Choose indoor or outdoor for each seating area.'
-    if (!validTables(row.tables)) {
-      return `Give the ${SEATING_AREA_NAMES[key]} area a number of tables: a whole number, 1 or more.`
-    }
     if (seen.has(key)) {
-      return `Each seating area can be listed once, and "${SEATING_AREA_NAMES[key]}" is listed twice. Put all its tables in one row.`
+      return `Each seating area can be listed once, and "${SEATING_AREA_NAMES[key]}" is listed twice.`
     }
     seen.add(key)
   }
@@ -119,9 +129,11 @@ export function seatingAreasProblem({
 }
 
 /**
- * The listing's areas, valid rows only, in their order. None for a listing
- * that cannot have areas, whatever is stored. A duplicate key (refused on save)
- * keeps the smaller number of tables, the same as the database trigger.
+ * The listing's areas, rows with a valid setting only, in their order. None
+ * for a listing that cannot have areas, whatever is stored. A row without a
+ * whole number of tables, 1 or more, is still an area, with `tables: null`
+ * (Task 4). A duplicate key (refused on save) keeps the smaller number of
+ * tables, the same as min() in the database, which ignores an empty one.
  */
 export function seatingAreasOf(listing: {
   subcategories?: readonly (string | null | undefined)[] | null
@@ -136,17 +148,20 @@ function areasFromRows(rows: readonly unknown[] | null | undefined): SeatingArea
   for (const raw of Array.isArray(rows) ? rows : []) {
     const row = (isRecord(raw) ? raw : {}) as SeatingAreaRow
     const key = seatingAreaKey(row)
-    if (!key || !validTables(row.tables)) continue
+    if (!key) continue
+    const tables = validTables(row.tables) ? row.tables : null
     const existing = out.find((area) => area.key === key)
     if (existing) {
-      existing.tables = Math.min(existing.tables, row.tables)
+      if (tables !== null) {
+        existing.tables = existing.tables === null ? tables : Math.min(existing.tables, tables)
+      }
       continue
     }
     out.push({
       key,
       setting: row.setting as SeatingSetting,
       smoking: row.smoking === true,
-      tables: row.tables,
+      tables,
       label: typeof row.label === 'string' && row.label.trim() ? row.label.trim() : null,
     })
   }
@@ -222,6 +237,8 @@ export function seatingAreaShrinkProblem({
     if (!kept) {
       return `The ${name} area has upcoming bookings, so it cannot be removed or changed. Cancel or move those bookings first.`
     }
+    // No number (Task 4: a restaurant gives none): nothing to fall short of.
+    if (kept.tables === null) continue
     const most = maxConcurrent(held)
     if (kept.tables < most) {
       return `The ${name} area has ${most} upcoming bookings at the same time, so it needs at least ${most} tables until they are over.`
@@ -281,7 +298,10 @@ export function areaCapacityVerdict(
     counts = (other) => areas.length === 0 || other.area === null
   } else {
     const area = areas.find((candidate) => candidate.key === row.area)
-    if (!area) return 'no-area'
+    // No number of tables: min() is NULL in the SQL, which refuses it as not
+    // offered. A restaurant never reaches this branch since Task 4 (the
+    // trigger returns first for a restaurant).
+    if (!area || area.tables === null) return 'no-area'
     allowed = area.tables
     counts = (other) => other.area === row.area
   }

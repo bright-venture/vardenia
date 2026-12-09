@@ -28,20 +28,20 @@ import { stampAmountEnteredAt } from '../hooks/stampAmountEnteredAt'
 import { stampReceiptAmount } from '../hooks/stampReceiptAmount'
 
 /**
- * What the guest spent: the venue gives it once, staff may correct it.
+ * What the guest spent: the venue enters it and may correct it until the visit
+ * is confirmed; staff may always correct it.
  *
- * Once, like the guest's own answer, because it is what the commission is
- * taken of: a venue that could lower it after the guest has said otherwise
- * would settle every dispute in its own favour. A venue that typed it wrong
- * asks the team.
+ * Until `completed` (the guest's scan, or the 24 hour auto-complete) because
+ * the commission is taken of it: once the booking is completed the amount is
+ * locked, and a venue that typed it wrong asks the team. Every change re-stamps
+ * `amountEnteredAt` (hooks/stampAmountEnteredAt).
  */
-const venueOnceOrStaff: FieldAccess = ({ req, doc }) => {
+const ownerUntilConfirmed: FieldAccess = ({ req, doc }) => {
   if (isStaffUser(req.user)) return true
   if ((req.user as { collection?: string } | null)?.collection !== BUSINESS_USER_COLLECTION) {
     return false
   }
-  const stored = (doc as { amount?: unknown } | undefined)?.amount
-  return stored === null || stored === undefined
+  return (doc as { status?: unknown } | undefined)?.status !== 'completed'
 }
 
 const idOf = (value: unknown): string | null => {
@@ -562,13 +562,51 @@ export const Bookings: CollectionConfig = {
       },
     },
     {
+      /**
+       * The restaurant duration tag the booking was made with (Task 8):
+       * '2h' or 'open' (to the session's close). A snapshot of the listing's
+       * `booking.durationMode`, written by the booking service only, so the
+       * "Did you go?" email goes out at closing for 'open' bookings. Empty on
+       * older bookings and everything but restaurants (read as '2h'). Matches
+       * bookings.duration_mode (migration 20261205_100000_restaurant_booking);
+       * no enumName, so the type is enum_bookings_duration_mode.
+       */
+      name: 'durationMode',
+      type: 'select',
+      options: [
+        { label: '2 hours', value: '2h' },
+        { label: 'Open (to closing)', value: 'open' },
+      ],
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        description: 'Set automatically when a restaurant booking is made.',
+      },
+    },
+    {
       name: 'declineReason',
       type: 'text',
-      maxLength: 200,
+      maxLength: 500,
+      access: { update: isStaffOrOwnerFieldLevel },
+      admin: {
+        description: 'Optional. Sent to the guest when a booking is declined or called off.',
+      },
+    },
+    {
+      /**
+       * A restaurant's offer when it turns a request down: "we are full at 20:00
+       * but have a table at 21:30". Printed under the reason in the email and in
+       * My bookings. Matches the column bookings.availability_today (migration
+       * 20261205_100000_restaurant_booking). Restaurants only in practice: the
+       * email drops it for any other kind of listing.
+       */
+      name: 'availabilityToday',
+      type: 'text',
+      maxLength: 300,
       access: { update: isStaffOrOwnerFieldLevel },
       admin: {
         description:
-          'Optional. Sent to the guest when a booking is declined or called off. One line.',
+          'Optional. What the restaurant can offer the guest today, sent with a decline.',
       },
     },
 
@@ -612,6 +650,50 @@ export const Bookings: CollectionConfig = {
      * neither the guest editing their booking nor the venue can set it here.
      * Staff may correct one, which is why update is staff and not nobody.
      */
+    /**
+     * Visit confirmation (8 December 2026). Written by server code only
+     * (access overridden there): the guest's scan, the 24 hour auto-complete
+     * and the guest's "Report a problem". Nothing here is edited by hand.
+     */
+    {
+      type: 'collapsible',
+      label: 'Visit confirmation',
+      admin: { position: 'sidebar', initCollapsed: true },
+      fields: [
+        {
+          name: 'visitConfirmedAt',
+          label: 'Visit confirmed on',
+          type: 'date',
+          access: { create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+          },
+        },
+        {
+          name: 'visitConfirmedBy',
+          label: 'Confirmed by',
+          type: 'select',
+          options: [
+            { label: 'The guest scanned the code', value: 'scan' },
+            { label: 'Completed automatically after 24 hours', value: 'auto' },
+          ],
+          access: { create: () => false, update: () => false },
+          admin: { readOnly: true },
+        },
+        {
+          name: 'problemReportedAt',
+          label: 'Problem reported on',
+          type: 'date',
+          access: { read: isStaffOrOwnerFieldLevel, create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            description: 'The guest reported a problem with this visit. Billing waits for staff.',
+            date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+          },
+        },
+      ],
+    },
     {
       type: 'collapsible',
       label: 'Did the guest come?',
@@ -685,7 +767,7 @@ export const Bookings: CollectionConfig = {
           access: { create: () => false, update: isStaffFieldLevel },
           admin: {
             description:
-              'Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount the guest gave, and gives the guest the stamp.',
+              'Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount on the booking; the stamp follows the guest\'s answer if they gave one.',
           },
         },
       ],
@@ -712,7 +794,7 @@ export const Bookings: CollectionConfig = {
           access: {
             read: isStaffOrOwnerFieldLevel,
             create: isStaffFieldLevel,
-            update: venueOnceOrStaff,
+            update: ownerUntilConfirmed,
           },
           admin: {
             step: 0.01,

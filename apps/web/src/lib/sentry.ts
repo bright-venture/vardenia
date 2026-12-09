@@ -86,10 +86,19 @@ interface ScrubbableEvent {
   contexts?: { trace?: { data?: Record<string, unknown> } }
 }
 
-/** A URL without its query string, which can carry a reset or visit token. */
+/**
+ * The visit, report and confirm pages carry a signed token as a path segment
+ * (/visit/<token>, /report/<token>, /confirm/<token>); the token is a credential
+ * for that booking, so it never leaves this site.
+ */
+function maskPathTokens(text: string): string {
+  return text.replace(/\/(visit|report|confirm)\/[^/?#\s]+/g, '/$1/[token]')
+}
+
+/** A URL without its query string (a reset or visit token) or path token. */
 function withoutQuery(url: string): string {
   const cut = url.search(/[?#]/)
-  return redact(cut === -1 ? url : url.slice(0, cut))
+  return maskPathTokens(redact(cut === -1 ? url : url.slice(0, cut)))
 }
 
 /**
@@ -149,7 +158,8 @@ export function scrubTransaction<T extends ScrubbableEvent>(event: T): T {
   if (event.transaction) event.transaction = withoutQuery(event.transaction)
   scrubSpanData(event.contexts?.trace?.data)
   for (const span of event.spans ?? []) {
-    if (span.description) span.description = redact(span.description.replace(/[?#]\S*/g, ''))
+    if (span.description)
+      span.description = maskPathTokens(redact(span.description.replace(/[?#]\S*/g, '')))
     scrubSpanData(span.data)
   }
   return event

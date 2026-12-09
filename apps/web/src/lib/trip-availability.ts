@@ -1,5 +1,6 @@
-import { seatingAreasOf } from '@vardenia/core'
+import { isRestaurantListing, seatingAreasOf, type DurationMode } from '@vardenia/core'
 import { anyAreaVerdict } from './seating-booking'
+import { checkRestaurantRequest } from './restaurant-booking'
 import { getPayload } from 'payload'
 import { OCCUPYING_STATUSES, type BookingStatus } from '@vardenia/core'
 import config from '../payload.config'
@@ -179,6 +180,27 @@ export function tripVerdictFor(
         // On the Stay search the party is the adults; children come on top.
         request: { interval, adults: trip.party, children: trip.children ?? 0 },
         now,
+      }),
+    )
+  }
+
+  /*
+   * A restaurant (Task 4, 4 December 2026): no capacity, so never "full" -
+   * the same answer the booking service gives (lib/restaurant-booking). Any
+   * seating area will do for a card, so none is asked for.
+   */
+  if (isRestaurantListing(Array.isArray(listing.subcategories) ? listing.subcategories : [])) {
+    return verdictFrom(
+      checkRestaurantRequest({
+        rules,
+        hours: listing.openingHours as OpeningHour[] | null | undefined,
+        closures,
+        areas: [],
+        area: null,
+        now,
+        start: interval.start,
+        partySize: trip.party + (trip.children ?? 0),
+        mode: (rules as { durationMode?: DurationMode | null } | null | undefined)?.durationMode,
       }),
     )
   }

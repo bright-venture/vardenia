@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Payload } from 'payload'
+import type { CollectionBeforeValidateHook, Payload } from 'payload'
+import { guardBookingWrite } from '../hooks/guardBookingWrite'
 import {
   NotReadyError,
   assertReady,
@@ -106,6 +107,32 @@ describe('drawing up a month', () => {
     expect(() => assertReady('October', NOW)).toThrow(NotReadyError)
   })
 
+  it('leaves a booking whose bill was entered in the last 24 hours to the scan and the job', async () => {
+    const h = harness({
+      defaultRate: 10,
+      venues: [{ id: 1, name: 'Em Sherif' }],
+      bookings: {
+        1: [
+          dinner(20, {
+            status: 'confirmed',
+            amount: 100,
+            amountEnteredAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
+          }),
+          dinner(21, {
+            status: 'confirmed',
+            amount: 100,
+            amountEnteredAt: new Date(NOW.getTime() - 25 * 3_600_000).toISOString(),
+          }),
+        ],
+      },
+    })
+    const result = await drawUpStatements(h.payload, '2026-10', NOW)
+    expect(result.markedCompleted).toBe(1)
+    expect(h.updates.map((u) => u.id)).toEqual([21])
+    const data = h.creates[0]!.data as { lines: { booking: number }[] }
+    expect(data.lines.map((l) => l.booking)).toEqual([21])
+  })
+
   it('bills the default rate of what each guest who came spent', async () => {
     const h = harness({
       defaultRate: 10,
@@ -173,6 +200,85 @@ describe('drawing up a month', () => {
     expect(result.missingAmount).toEqual(['Chez Nouna (REF80)'])
     const data = h.creates[0]!.data as { lines: { booking: number }[] }
     expect(data.lines.map((line) => line.booking)).toEqual([81])
+  })
+
+  it('ignores a receipt amount on the row: the venue figure is billed', async () => {
+    const h = harness({
+      defaultRate: 10,
+      venues: [{ id: 9, name: 'Receipts' }],
+      bookings: { 9: [dinner(90, { amount: 60, receiptAmount: 84.5, guestAmount: 70 })] },
+    })
+    await drawUpStatements(h.payload, '2026-10', NOW)
+    const data = h.creates[0]!.data as { lines: { base: number; baseFrom: string }[] }
+    expect(data.lines.map((line) => [line.base, line.baseFrom])).toEqual([[60, 'venue']])
+  })
+
+  it('bills a visit completed without a scan at the owner amount', async () => {
+    const h = harness({
+      defaultRate: 10,
+      venues: [{ id: 9, name: 'Auto' }],
+      bookings: {
+        9: [
+          dinner(91, { amount: 80, visitConfirmedBy: 'auto', guestAnswer: null, guestAmount: 10 }),
+        ],
+      },
+    })
+    await drawUpStatements(h.payload, '2026-10', NOW)
+    const data = h.creates[0]!.data as { lines: { base: number; amount: number }[] }
+    expect(data.lines.map((line) => [line.base, line.amount])).toEqual([[80, 8]])
+  })
+
+  describe('a visit the guest reported', () => {
+    const reported = (id: number, over: Record<string, unknown> = {}) =>
+      dinner(id, { problemReportedAt: '2026-10-10T20:00:00.000Z', ...over })
+
+    it('is skipped until the team decides, and listed in its own section, outside the total', async () => {
+      const h = harness({
+        defaultRate: 10,
+        venues: [{ id: 5, name: 'Reported' }],
+        bookings: { 5: [dinner(50), reported(51), dinner(52, { amount: null })] },
+      })
+      const result = await drawUpStatements(h.payload, '2026-10', NOW)
+      const data = h.creates[0]!.data as { lines: { booking: number }[] }
+      expect(data.lines.map((line) => line.booking)).toEqual([50])
+      expect(result.held).toEqual([
+        { venue: 'Reported', reference: 'REF51', reason: 'reported' },
+        { venue: 'Reported', reference: 'REF52', reason: 'no-amount' },
+      ])
+      expect(result.missingAmount).toEqual(['Reported (REF52)'])
+    })
+
+    it('is billed once the team has decided, on the amount on the booking', async () => {
+      const h = harness({
+        defaultRate: 10,
+        venues: [{ id: 5, name: 'Decided' }],
+        bookings: {
+          5: [
+            reported(53, { attendanceVerdict: 'venue', amount: 100 }),
+            reported(54, { attendanceVerdict: 'guest', amount: 40, guestAnswer: 'came' }),
+          ],
+        },
+      })
+      const result = await drawUpStatements(h.payload, '2026-10', NOW)
+      const data = h.creates[0]!.data as { lines: { booking: number; base: number }[] }
+      expect(data.lines.map((line) => [line.booking, line.base])).toEqual([
+        [53, 100],
+        [54, 40],
+      ])
+      expect(result.held).toEqual([])
+    })
+
+    it('does not make a venue with only reported visits owe anything', async () => {
+      const h = harness({
+        defaultRate: 10,
+        venues: [{ id: 6, name: 'Only reported' }],
+        bookings: { 6: [reported(60)] },
+      })
+      const result = await drawUpStatements(h.payload, '2026-10', NOW)
+      expect(result.created).toBe(0)
+      expect(result.nothingOwed).toBe(1)
+      expect(result.held).toHaveLength(1)
+    })
   })
 
   it('does not bill a venue twice for the same month', async () => {
@@ -254,6 +360,28 @@ describe('drawing up a month', () => {
  * venue nobody at Vardenia can email must not have those clocks started
  * silently, so its draft stays a draft and is named for the team.
  */
+describe('the seven-day rule against the booking guard', () => {
+  it('completes a confirmed booking with no amount without the guard refusing it', async () => {
+    const h = harness({
+      defaultRate: 10,
+      venues: [{ id: 1, name: 'Em Sherif' }],
+      bookings: { 1: [dinner(12, { status: 'confirmed', amount: null, guestAmount: 60 })] },
+    })
+    await drawUpStatements(h.payload, '2026-10', NOW)
+    const call = h.updates[0] as { data: Record<string, unknown>; context: Record<string, unknown> }
+
+    await expect(
+      guardBookingWrite({
+        data: call.data,
+        req: { user: undefined, payload: h.payload },
+        operation: 'update',
+        originalDoc: dinner(12, { status: 'confirmed', amount: null, business: 1, customer: 5 }),
+        context: call.context,
+      } as unknown as Parameters<CollectionBeforeValidateHook>[0]),
+    ).resolves.toBeTruthy()
+  })
+})
+
 describe('sending a month', () => {
   const sending = (owners: Record<number, string[]>) => {
     const updates: Record<string, unknown>[] = []

@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import { sendPaymentEmail, type EmailResult, type NotifyBusiness } from './place-payment-notify'
 import { lapseUnpaidDownpayment, rejectUnpaid, type PaymentOutcome } from './place-payments'
-import { getPlaceSettings, type PlaceSettings } from './place-settings'
+import { firstPaymentHours, getPlaceSettings, type PlaceSettings } from './place-settings'
 import { reportError } from './report'
 
 /**
@@ -81,7 +81,8 @@ export function downpaymentReminderAt(b: NotifyBusiness, settings: PlaceSettings
   if (settings.downpaymentReminderMinutes <= 0) return null
   const due = timeOf(b.submission?.payment?.downpaymentDueAt)
   const sent = timeOf(b.submission?.submittedAt)
-  const from = sent ?? (due === null ? null : due - settings.downpaymentDeadlineHours * HOUR_MS)
+  const hours = firstPaymentHours(settings, b.submission?.plan)
+  const from = sent ?? (due === null ? null : due - hours * HOUR_MS)
   return from === null ? null : from + settings.downpaymentReminderMinutes * MINUTE_MS
 }
 

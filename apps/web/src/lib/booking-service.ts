@@ -14,13 +14,20 @@ import {
 import {
   canHaveRoomTypes,
   canTakeBookings,
+  cancelNoticeFor,
+  cancelNoticeWording,
+  isRestaurantListing,
+  noticeOf,
   OCCUPYING_STATUSES,
   resolveSeatingArea,
   seatingAreasOf,
   splitParty,
   type BookingStatus,
+  type CancelNoticeWording,
+  type DurationMode,
 } from '@vardenia/core'
 import { checkSeatingRequest } from './seating-booking'
+import { checkRestaurantRequest } from './restaurant-booking'
 import {
   checkRoomRequest,
   optionLabel,
@@ -74,13 +81,68 @@ export type BookingOutcome =
       replayed?: boolean
       /** The total of the price snapshot stored, USD (Task 7); absent when none. */
       total?: number
+      /**
+       * The listing's cancellation notice in hours (restaurant booking Task 7,
+       * B10; hotels and guest houses since Task 12b), for the confirmation
+       * email; absent when none.
+       */
+      cancelNoticeHours?: number
+      /** How the email words it: 'restaurant' or 'stay' (Task 12b). */
+      cancelWording?: CancelNoticeWording
+      /**
+       * A restaurant table's duration tag, as stamped on the booking (final
+       * review): the guest's email states it (PRD B3) and the venue's shows
+       * no end (PRD §7). Absent for every other kind of booking.
+       */
+      durationMode?: DurationMode
     }
   | {
       ok: false
       /** 'invalid': a request that cannot be priced as sent (an unknown package). */
       code: 'unavailable' | 'not-found' | 'rate-limited' | 'invalid' | 'error'
       message: string
+      /**
+       * The real error behind an `error` outcome (restaurant booking Task 12,
+       * B8), for the route to report with its stack. Never sent to the client.
+       */
+      cause?: unknown
     }
+
+/**
+ * The cancellation notice for a hotel room, a hotel without room types or a
+ * guest house (Task 12b), as outcome fields: the listing's current notice and
+ * how it is worded; nothing when there is none or the kind has none (core
+ * cancelNoticeFor).
+ */
+function stayNoticeFields(
+  business: { subcategories?: unknown },
+  rules: unknown,
+  roomBooking: boolean,
+): { cancelNoticeHours?: number; cancelWording?: CancelNoticeWording } {
+  const subcategories = Array.isArray(business.subcategories)
+    ? (business.subcategories as string[])
+    : []
+  const hours = cancelNoticeFor({
+    subcategories,
+    noticeHours: (rules as { cancellationNoticeHours?: unknown } | null | undefined)
+      ?.cancellationNoticeHours,
+  })
+  if (hours === null) return {}
+  return {
+    cancelNoticeHours: hours,
+    cancelWording: cancelNoticeWording({ subcategories, roomBooking }),
+  }
+}
+
+/** A booking request whose end is known (the schema leaves it optional). */
+type BookingRequestWithEnd = BookingRequest & { end: string }
+
+/** Every kind but a restaurant sends its end; see createBooking. */
+const MISSING_END: BookingOutcome = {
+  ok: false,
+  code: 'invalid',
+  message: 'An end time is required.',
+}
 
 /** Postgres raises this when the capacity trigger refuses an insert. */
 const CAPACITY_MESSAGE = 'fully booked'
@@ -428,7 +490,14 @@ export function translateInsertError(error: unknown, locale: Locale = 'en'): Boo
     return limitRefusal({ pending: MAX_PENDING_PER_CUSTOMER, upcoming: 0 }, true)!
   }
 
-  return { ok: false, code: 'error', message: COULD_NOT_BOOK[locale] ?? COULD_NOT_BOOK.en }
+  // The unexpected path: not a full table or a limit, but something broken. The
+  // original error rides along so /booking/request can report its stack.
+  return {
+    ok: false,
+    code: 'error',
+    message: COULD_NOT_BOOK[locale] ?? COULD_NOT_BOOK.en,
+    cause: error,
+  }
 }
 
 export interface CreateBookingArgs {
@@ -457,7 +526,6 @@ export async function createBooking({
   now = new Date(),
 }: CreateBookingArgs): Promise<BookingOutcome> {
   const start = new Date(request.start)
-  const end = new Date(request.end)
 
   const business = await payload
     .findByID({
@@ -505,6 +573,15 @@ export async function createBooking({
     }
   }
 
+  /*
+   * The schema allows a missing end because a restaurant's is worked out here
+   * (createRestaurantBooking). Every other kind still sends one, and is refused
+   * without it - checked on each path below that reads it.
+   */
+  const requestWithEnd: BookingRequestWithEnd | null = request.end
+    ? { ...request, end: request.end }
+    : null
+
   // A guest house is a whole property first, even one also filed as a hotel:
   // never room lines (core canHaveRoomTypes is false for any getaway).
   if (request.rooms && request.rooms.length > 0) {
@@ -518,11 +595,13 @@ export async function createBooking({
         message: unavailableMessage('room-unknown', request.locale ?? 'en'),
       }
     }
-    return createRoomBooking({ payload, request, customerId, now, business, rules })
+    if (!requestWithEnd) return MISSING_END
+    return createRoomBooking({ payload, request: requestWithEnd, customerId, now, business, rules })
   }
 
   if (isWholeProperty(business)) {
-    return createStayBooking({ payload, request, customerId, now, business, rules })
+    if (!requestWithEnd) return MISSING_END
+    return createStayBooking({ payload, request: requestWithEnd, customerId, now, business, rules })
   }
 
   /*
@@ -542,6 +621,18 @@ export async function createBooking({
       }
     }
   }
+
+  /*
+   * A restaurant (Task 4, 4 December 2026): no capacity, the owner decides,
+   * and the end is the server's. Placed after the room checks above, so a
+   * hotel also filed as a restaurant still books rooms as a hotel.
+   */
+  if (isRestaurantListing(subcategories)) {
+    return createRestaurantBooking({ payload, request, customerId, now, business, rules, hours })
+  }
+
+  if (!requestWithEnd) return MISSING_END
+  const end = new Date(requestWithEnd.end)
 
   const [existing, closures] = await Promise.all([
     overlappingBookings(payload, business.id, start, end, { withoutRooms: true }),
@@ -575,10 +666,7 @@ export async function createBooking({
     }
   }
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   /**
@@ -638,6 +726,8 @@ export async function createBooking({
       businessId: Number(business.id),
       businessName: String((business as { name?: unknown }).name ?? ''),
       ...(roomType ? { roomType } : {}),
+      // A hotel without room types (Task 12b); no other kind has a notice.
+      ...stayNoticeFields(business as { subcategories?: unknown }, rules, false),
     }
   } catch (error) {
     /**
@@ -653,6 +743,120 @@ export async function createBooking({
     const duplicate = await replayOfDuplicate(payload, error, business)
     if (duplicate) return duplicate
     return translateInsertError(error, request.locale ?? 'en')
+  }
+}
+
+/**
+ * A table at a restaurant (Task 4, 4 December 2026). See lib/restaurant-booking.
+ *
+ * No capacity: no other booking is read, and every request that passes the
+ * rules is written - pending unless the listing confirms on the spot, which
+ * guardBookingWrite decides from the admin-only `autoConfirm`. The owner then
+ * accepts or declines it.
+ *
+ * The end is the server's: two hours from the start, or the close of the
+ * opening session the start falls in, by the listing's `durationMode`
+ * (core restaurantInterval). An end sent by the client is ignored, and a
+ * missing one is fine. The per-guest limits apply as everywhere.
+ */
+async function createRestaurantBooking({
+  payload,
+  request,
+  customerId,
+  now,
+  business,
+  rules,
+  hours,
+}: {
+  payload: Payload
+  request: BookingRequest
+  customerId: number
+  now: Date
+  business: { id: number | string; name?: unknown }
+  rules: Parameters<typeof checkAvailability>[0]['rules']
+  hours: Parameters<typeof checkAvailability>[0]['hours']
+}): Promise<BookingOutcome> {
+  const locale = request.locale ?? 'en'
+  const start = new Date(request.start)
+  const businessId = Number(business.id)
+  const mode = (rules as { durationMode?: DurationMode | null } | null | undefined)?.durationMode
+  const notice = noticeOf(
+    (rules as { cancellationNoticeHours?: unknown } | null | undefined)?.cancellationNoticeHours,
+  )
+
+  /*
+   * A restaurant booking never runs past the day after it starts, so the
+   * closed dates that matter are those of the day it starts - asked as a
+   * zero-length span, which closedPeriods bounds to that one day.
+   */
+  const closures = Number.isNaN(start.getTime())
+    ? []
+    : await closedPeriods(payload, businessId, start, start)
+  const areas = seatingAreasOf(business as never)
+
+  const verdict = checkRestaurantRequest({
+    rules,
+    hours,
+    closures,
+    areas,
+    area: request.area,
+    now,
+    start,
+    partySize: request.partySize,
+    mode: mode ?? null,
+  })
+  if (!verdict.ok) {
+    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+  }
+  const { interval } = verdict
+  const seated = resolveSeatingArea(areas, request.area)
+  const area = seated.ok && seated.area ? seated.area.key : undefined
+
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
+  if (overLimit) return overLimit
+
+  try {
+    const booking = await payload.create({
+      collection: 'bookings',
+      data: {
+        business: businessId,
+        customer: customerId,
+        start: interval.start.toISOString(),
+        end: interval.end.toISOString(),
+        partySize: request.partySize,
+        ...(area ? { area } : {}),
+        // The duration tag it was made with, for "Did you go?" timing (Task 8).
+        durationMode: mode ?? '2h',
+        ...(request.notes ? { notes: request.notes } : {}),
+        locale,
+        // Placeholder; guardBookingWrite sets it from the listing's autoConfirm.
+        status: 'pending',
+        ...(request.requestId ? { requestId: request.requestId } : {}),
+      },
+      overrideAccess: true,
+    })
+    return {
+      ok: true,
+      bookingId: booking.id,
+      reference: String((booking as { reference?: unknown }).reference ?? ''),
+      status: (booking as { status: BookingStatus }).status,
+      businessId,
+      businessName: String(business.name ?? ''),
+      start: interval.start.toISOString(),
+      end: interval.end.toISOString(),
+      durationMode: mode ?? '2h',
+      ...(notice !== null
+        ? { cancelNoticeHours: notice, cancelWording: 'restaurant' as const }
+        : {}),
+    }
+  } catch (error) {
+    if (request.requestId) {
+      const made = await bookingForAttempt(payload, customerId, request.requestId)
+      if (made) return replayOf(made, business)
+    }
+    const duplicate = await replayOfDuplicate(payload, error, business)
+    if (duplicate) return duplicate
+    return translateInsertError(error, locale)
   }
 }
 
@@ -675,7 +879,7 @@ async function createRoomBooking({
   rules,
 }: {
   payload: Payload
-  request: BookingRequest
+  request: BookingRequestWithEnd
   customerId: number
   now: Date
   business: { id: number | string; name?: unknown }
@@ -727,10 +931,7 @@ async function createRoomBooking({
     return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
   }
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   /*
@@ -788,6 +989,7 @@ async function createRoomBooking({
       start: interval.start.toISOString(),
       end: interval.end.toISOString(),
       ...(price ? { total: price.total } : {}),
+      ...stayNoticeFields(business as { subcategories?: unknown }, rules, true),
     }
   } catch (error) {
     if (request.requestId) {
@@ -816,7 +1018,7 @@ async function createStayBooking({
   rules,
 }: {
   payload: Payload
-  request: BookingRequest
+  request: BookingRequestWithEnd
   customerId: number
   now: Date
   business: { id: number | string; name?: unknown }
@@ -876,10 +1078,7 @@ async function createStayBooking({
   }
   const price = quote.ok ? priceSnapshotData(quote, now) : null
 
-  const overLimit = limitRefusal(
-    await upcomingBookingCounts(payload, customerId),
-    (rules as { autoConfirm?: boolean } | undefined)?.autoConfirm !== true,
-  )
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
   try {
@@ -913,6 +1112,7 @@ async function createStayBooking({
       start: interval.start.toISOString(),
       end: interval.end.toISOString(),
       ...(price ? { total: price.total } : {}),
+      ...stayNoticeFields(business as { subcategories?: unknown }, rules, false),
     }
   } catch (error) {
     if (request.requestId) {

@@ -36,7 +36,6 @@ beforeEach(() => {
 describe('POST /reviews refusals', () => {
   it.each([
     ['not-eligible', 403],
-    ['not-bookable', 403],
     ['already-reviewed', 409],
     ['not-found', 404],
   ] as const)('maps %s to %i with { ok: false, code }', async (code, status) => {
@@ -47,5 +46,43 @@ describe('POST /reviews refusals', () => {
   it('answers 201 with { ok: true } for a created review', async () => {
     vi.mocked(createReview).mockResolvedValue({ ok: true, reviewId: 1 })
     expect(await post()).toEqual({ status: 201, body: { ok: true } })
+  })
+})
+
+describe('POST /reviews unexpected failure (Task 12, B8)', () => {
+  it('reports the real cause, not a stand-in error, and answers 500', async () => {
+    const { reportError } = await import('../../lib/report')
+    vi.mocked(reportError).mockClear()
+    const cause = new Error('connection terminated unexpectedly')
+    vi.mocked(createReview).mockResolvedValue({ ok: false, code: 'error', cause })
+    expect((await post()).status).toBe(500)
+    const [reported, context] = vi.mocked(reportError).mock.calls[0]!
+    expect(reported).toBe(cause)
+    expect(context).toMatchObject({ source: 'review.request' })
+  })
+})
+
+describe('POST /reviews who may call it (unchanged by Task 12c: walk-in listings need no booking, not no account)', () => {
+  const asUser = (user: unknown) =>
+    vi.mocked(getPayload).mockResolvedValue({ auth: vi.fn(async () => ({ user })) } as never)
+
+  it('refuses a signed-out caller with 401 and never reaches the service', async () => {
+    asUser(null)
+    expect((await post()).status).toBe(401)
+    expect(createReview).not.toHaveBeenCalled()
+  })
+
+  it('refuses an unverified customer with 403', async () => {
+    asUser({ id: 5, collection: 'customers', _verified: false, name: 'S' })
+    expect(await post()).toEqual({ status: 403, body: { ok: false, code: 'unverified' } })
+    expect(createReview).not.toHaveBeenCalled()
+  })
+
+  it('refuses staff and partner (listing owner) sessions: only customers review', async () => {
+    for (const collection of ['users', 'partners']) {
+      asUser({ id: 1, collection, _verified: true })
+      expect((await post()).status).toBe(401)
+    }
+    expect(createReview).not.toHaveBeenCalled()
   })
 })

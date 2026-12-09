@@ -6,6 +6,11 @@ import { currentOwner, ownerListings } from '../../../../../lib/session'
 import { SignOutButton } from '../../../../../components/SignOutButton'
 import { PartnerTabs } from '../../../../../components/PartnerTabs'
 import { ownsRestaurant } from '../../../../../lib/partner-listing-details'
+import { listingsNeedingPhotos } from '../../../../../lib/partner-photos'
+import { PhotosStep } from '../../../../../components/partner/PhotosStep'
+import { getPayload } from 'payload'
+import config from '../../../../../payload.config'
+import { bookingTabs } from '../../../../../lib/partner-tabs'
 
 /**
  * The chrome around the partner dashboard: who you are, and which part of it.
@@ -53,7 +58,17 @@ export default async function DashboardLayout({
    */
   if (!owner) return children
 
-  const [listings, restaurant] = await Promise.all([ownerListings(), ownsRestaurant()])
+  const [listings, restaurant, photoGaps] = await Promise.all([
+    ownerListings(),
+    ownsRestaurant(),
+    // Listings published without their photos (8 December 2026): the step
+    // below asks for them. Never stops the dashboard if it fails.
+    getPayload({ config })
+      .then((payload) => listingsNeedingPhotos(payload, owner.businessIds))
+      .catch(() => []),
+  ])
+
+  const shown = bookingTabs(listings)
 
   const venues = listings.map((listing) => listing.name).join(' · ')
 
@@ -91,11 +106,14 @@ export default async function DashboardLayout({
         <SignOutButton collection="business-users" redirectTo="/partner/login" />
       </header>
 
+      {/* Bookings is left out for an owner whose every listing is a restaurant
+          with booking off (lib/partner-tabs); /partner then opens on the
+          Business profile. Statements always shows. */}
       <PartnerTabs
-        bookings={t('tabBookings')}
         listing={t('tabListing')}
         scans={t('tabScans')}
-        statements={t('tabStatements')}
+        {...(shown.bookings ? { bookings: t('tabBookings') } : {})}
+        {...(shown.statements ? { statements: t('tabStatements') } : {})}
         {...(listings.length > 0 ? { details: t('tabDetails') } : {})}
         {...(listings.some((listing) => listing.hasRooms) ? { rooms: t('tabRooms') } : {})}
         {...(restaurant ? { branches: t('tabBranches') } : {})}
@@ -112,6 +130,8 @@ export default async function DashboardLayout({
       ) : null}
 
       {children}
+
+      <PhotosStep listings={photoGaps} locale={locale} />
 
       {/* The way back to the public site. Small, at the bottom, because it
           leaves the dashboard. */}

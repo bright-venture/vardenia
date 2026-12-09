@@ -6,7 +6,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import { PlaceSubmissionForm } from '../../../../components/places/PlaceSubmissionForm'
 import { hiddenPages } from '../../../../lib/hidden-pages'
-import { ButtonLink } from '../../../../components/ui'
+import { LinkArrow } from '../../../../components/LinkArrow'
+import { Link } from '../../../../i18n/routing'
 
 /**
  * Where businesses book a place in the printed magazine (19 November 2026).
@@ -40,11 +41,13 @@ export default async function MagazinePlacesPage({ params }: Props) {
   const t = await getTranslations('magazinePlaces')
 
   // "More info" sits here, not in the menu (designer, 29 Nov 2026): the page
-  // for a business that wants to know more before booking.
+  // for a business that wants to know more before booking. A text link at the
+  // end of the intro line (4 Dec 2026; it was a button on its own row, which
+  // read like a step of the form).
   const moreInfo = (await hiddenPages()).includes('add-your-business') ? null : (
-    <ButtonLink href={BUSINESS_GUIDE_HREF} variant="outline">
-      {businessGuide[locale].title}
-    </ButtonLink>
+    <Link href={BUSINESS_GUIDE_HREF} className="vd-text-link whitespace-nowrap" data-how-it-works>
+      {businessGuide[locale].title} <LinkArrow />
+    </Link>
   )
 
   // The three-step form with the page preview beside it (designer, 1 December
@@ -54,8 +57,18 @@ export default async function MagazinePlacesPage({ params }: Props) {
     <main className={styles.sales}>
       <header className={styles.salesTitle}>
         <h1>{t('title')}</h1>
-        <p>{t('sales.intro')}</p>
-        {moreInfo ? <p className="mt-4">{moreInfo}</p> : null}
+        <p>
+          {t('sales.intro')}
+          {moreInfo ? <> {moreInfo}</> : null}
+        </p>
+        {/* The website-only form (7 December 2026): a smaller line, so the
+            magazine stays the main path. */}
+        <p data-website-link>
+          {t('website.linkLead')}{' '}
+          <Link href="/website-listing" className="vd-text-link whitespace-nowrap">
+            {t('website.link')} <LinkArrow />
+          </Link>
+        </p>
       </header>
       <PlaceSubmissionForm locale={locale as Locale} salesView />
     </main>

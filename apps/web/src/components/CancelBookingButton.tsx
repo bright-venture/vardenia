@@ -26,6 +26,14 @@ import { NOTICE_ERROR, SECONDARY_BUTTON } from './formStyles'
  * be cancelled. guardBookingWrite refuses that write, so this is the two of them
  * agreeing rather than the component deciding on its own.
  *
+ * `mayCancel` is the listing's cancellation notice (Task 7; hotels and guest
+ * houses too since Task 12b, worded for the property): the account page
+ * asks core `customerMayCancel` with the listing's current notice and its own
+ * clock, and passes the answer. Inside the notice the button goes, as the
+ * guard refuses the cancel. Should the notice pass while the page is open, the
+ * guard's refusal (code `cancel-notice`) is shown as the rule, in the page's
+ * language.
+ *
  * # Two presses, because there is no third
  *
  * `cancelled` is terminal: `BOOKING_TRANSITIONS` allows nothing after it, so
@@ -38,6 +46,7 @@ export function CancelBookingButton({
   id,
   status,
   ended,
+  mayCancel = true,
 }: {
   id: number | string
   status: BookingStatus
@@ -47,8 +56,11 @@ export function CancelBookingButton({
    * See partitionBookings.
    */
   ended: boolean
+  /** core customerMayCancel, worked out by the account page. Absent: true. */
+  mayCancel?: boolean
 }) {
   const t = useTranslations('account')
+  const booking = useTranslations('booking')
   const common = useTranslations('common')
   const router = useRouter()
 
@@ -56,7 +68,13 @@ export function CancelBookingButton({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
-  if (!availableActions('customer', status, ended).includes('cancelled')) return null
+  if (
+    !availableActions('customer', status, ended, { customerMayCancel: mayCancel }).includes(
+      'cancelled',
+    )
+  ) {
+    return null
+  }
 
   async function cancel() {
     setProblem(null)
@@ -79,9 +97,21 @@ export function CancelBookingButton({
       }
 
       const body = (await response.json().catch(() => null)) as {
-        errors?: { message?: string }[]
+        errors?: {
+          message?: string
+          data?: { code?: unknown; hours?: unknown; wording?: unknown }
+        }[]
       } | null
-      setProblem(body?.errors?.[0]?.message ?? common('error'))
+      const refusal = body?.errors?.[0]
+      const hours = Number(refusal?.data?.hours)
+      setProblem(
+        refusal?.data?.code === 'cancel-notice' && Number.isFinite(hours) && hours > 0
+          ? booking(
+              refusal.data?.wording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule',
+              { hours },
+            )
+          : (refusal?.message ?? common('error')),
+      )
     } catch {
       setProblem(common('error'))
     } finally {

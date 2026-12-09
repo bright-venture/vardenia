@@ -7,6 +7,7 @@ import {
   formatFromParam,
   parseCodeParam,
   qrPng,
+  qrDataUrl,
   qrSvg,
   scanUrl,
   formatFromWord,
@@ -292,5 +293,14 @@ describe('the two format parsers, and the difference between them', () => {
     for (const value of ['jpg', '', '  ', 'pngg', 'K3M9QP2.png', null]) {
       expect(formatFromWord(value), String(value)).toBeNull()
     }
+  })
+})
+
+describe('qrDataUrl', () => {
+  it('is a PNG data URL, stable for one input and different for another', async () => {
+    const a = await qrDataUrl('https://vardenia.com/confirm/1.2.3.abc')
+    expect(a.startsWith('data:image/png;base64,')).toBe(true)
+    expect(await qrDataUrl('https://vardenia.com/confirm/1.2.3.abc')).toBe(a)
+    expect(await qrDataUrl('https://vardenia.com/confirm/1.2.4.abc')).not.toBe(a)
   })
 })

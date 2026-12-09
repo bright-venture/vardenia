@@ -42,16 +42,20 @@ const run = (user: unknown, original: Record<string, unknown>, data: Record<stri
   } as unknown as Args)
 
 describe('marking a booking completed', () => {
-  it('lets the business do it once the booking is over, from confirmed, with the amount', async () => {
-    await expect(
-      run(owner, doc('confirmed'), { status: 'completed', amount: 40 }),
-    ).resolves.toBeTruthy()
+  it('never lets the business do it, even once the booking is over and with an amount', async () => {
+    await expect(run(owner, doc('confirmed'), { status: 'completed', amount: 40 })).rejects.toThrow(
+      /cannot change a booking to completed/i,
+    )
+  })
+
+  it('lets staff do it, from confirmed, once the booking has started', async () => {
+    await expect(run(staff, doc('confirmed'), { status: 'completed' })).resolves.toBeTruthy()
   })
 
   it('refuses the business before the booking has happened', async () => {
     await expect(
       run(owner, doc('confirmed', future), { status: 'completed', amount: 40 }),
-    ).rejects.toThrow(/not happened yet/i)
+    ).rejects.toThrow(/cannot change a booking to completed/i)
   })
 
   it('refuses a customer marking their own booking completed', async () => {
@@ -82,8 +86,10 @@ describe('marking a booking completed', () => {
     )
   })
 
-  it('does not let the business complete without saying what the guest spent', async () => {
-    await expect(run(owner, doc('confirmed'), { status: 'completed' })).rejects.toThrow(/spent/i)
+  it('does not let the business complete without an amount either', async () => {
+    await expect(run(owner, doc('confirmed'), { status: 'completed' })).rejects.toThrow(
+      /cannot change a booking to completed/i,
+    )
   })
 })
 

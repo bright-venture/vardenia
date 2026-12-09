@@ -2,7 +2,7 @@ import type { Locale } from '@vardenia/i18n'
 
 import { escapeHtml, oneLine, paragraphHtml, type EmailParagraph } from './email-content'
 import { emailPalette } from './email-palette'
-import { governorateLabel } from './labels'
+import { cityLabel, governorateLabel } from './labels'
 import {
   magazineGreeting,
   renderMagazineEmail,
@@ -121,6 +121,45 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
   }
 
   return { team }
+}
+
+/**
+ * The team alert for the website-only form (7 December 2026): no issue or
+ * number, the region and city instead, and the full price to wait for.
+ */
+export function websiteSubmissionEmails(
+  args: Omit<PlaceSubmissionEmailArgs, 'listingNumber' | 'issueTitle' | 'places'> & {
+    city: string
+  },
+): { team: PlaceSubmissionEmail } {
+  const name = oneLine(args.businessName)
+  const content = renderMagazineEmail({
+    locale: 'en',
+    origin: args.origin,
+    heading: 'A new website listing was submitted',
+    intro: [
+      'Website only (tier Bronze, no magazine page). The owner accepted the terms. It waits for the full payment, then for review. Nothing is public.',
+    ],
+    details: {
+      heading: 'Submission details',
+      rows: [
+        ['Reference', args.reference],
+        ['Business', args.businessName],
+        ['Form', 'Website only'],
+        ['Region', governorateLabel(args.governorate, 'en')],
+        ...(args.city ? ([['City', cityLabel(args.city, 'en')]] as [string, string][]) : []),
+        ['Owner', args.ownerName],
+        ['Email', args.ownerEmail],
+        ['Phone', args.ownerPhone],
+      ],
+    },
+    action: {
+      href: `${args.origin}/admin/collections/businesses/${encodeURIComponent(String(args.businessId))}`,
+      label: 'Open in the admin',
+    },
+    internal: true,
+  })
+  return { team: { subject: `New website listing submitted: ${name}`, ...content } }
 }
 
 export interface PlaceRejectionEmailArgs {

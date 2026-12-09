@@ -71,11 +71,11 @@ export interface BillableBooking {
   amount?: number | null
   /** What the guest says they spent, roughly, in US dollars. */
   guestAmount?: number | null
-  /** The total on the guest's receipt, in US dollars (see receiptInDollars). */
-  receiptAmount?: number | null
   /** The guest's own answer, and the team's decision where it disagreed. */
   guestAnswer?: GuestAnswer | null
   verdict?: AttendanceVerdict | null
+  /** When the guest reported a problem. Billing waits for a verdict. */
+  problemReportedAt?: Date | null
   /** The Beirut day the booking starts on, "YYYY-MM-DD". */
   day: string
 }
@@ -124,36 +124,24 @@ export function hasCommission(settings: CommissionSettings | null | undefined): 
 /**
  * What the commission is taken of, and whose figure it is.
  *
- * The receipt first: it is what was actually paid, printed by the venue's own
- * till, where the venue's figure is typed afterwards by the party that pays
- * the commission and the guest's is a memory. Then the venue's, then the
- * guest's estimate, which is better than nothing for a booking the venue never
- * marked.
+ * The venue's amount first: it is what the venue typed for the visit and the
+ * guest confirmed by scanning (or let stand), and the team may correct it on
+ * the booking when a guest reports a problem. Then the guest's estimate, for
+ * an old booking the venue never gave an amount for. A receipt is never read:
+ * `receiptAmount` stays on the booking but is no part of billing.
  *
- * Where the team settled a disagreement, its decision comes first: "the venue
- * is right" bills the venue's figure even over a receipt (the guest may have
- * typed the total wrong, or sent the wrong bill), and "the guest is right"
- * bills the receipt, else the guest's figure. Null when nobody said anything:
- * the line cannot be billed until somebody does.
+ * The team's decision does not change which figure is taken. "The venue is
+ * right" bills the amount as it stands; "the guest is right" bills the amount
+ * the team set on the booking. Either way it is the booking's `amount`. Null
+ * when nobody gave one: the line cannot be billed until somebody does.
  */
 export function billableAmount(
-  booking: Pick<BillableBooking, 'amount' | 'guestAmount' | 'receiptAmount' | 'verdict'>,
+  booking: Pick<BillableBooking, 'amount' | 'guestAmount' | 'verdict'>,
 ): { amount: number; from: BaseSource } | null {
-  const figures: Record<BaseSource, number | null> = {
-    receipt: positive(booking.receiptAmount),
-    venue: positive(booking.amount),
-    guest: positive(booking.guestAmount),
-  }
-  const order: BaseSource[] =
-    booking.verdict === 'venue'
-      ? ['venue', 'receipt', 'guest']
-      : booking.verdict === 'guest'
-        ? ['receipt', 'guest', 'venue']
-        : ['receipt', 'venue', 'guest']
-  for (const from of order) {
-    const amount = figures[from]
-    if (amount !== null) return { amount, from }
-  }
+  const venue = positive(booking.amount)
+  if (venue !== null) return { amount: venue, from: 'venue' }
+  const guest = positive(booking.guestAmount)
+  if (guest !== null) return { amount: guest, from: 'guest' }
   return null
 }
 
@@ -191,7 +179,8 @@ export function isWaived(
  * What one booking costs the venue.
  *
  * Null when it costs nothing: no rate, the guest did not come, or the launch
- * offer covers it. `'no-amount'` when it is owed but nobody has said what the
+ * offer covers it. Also null while the guest's reported problem is undecided:
+ * nothing is billed until the team says who is right. `'no-amount'` when it is owed but nobody has said what the
  * guest spent, so the team can chase the venue instead of the line vanishing.
  */
 export function commissionFor(
@@ -200,6 +189,7 @@ export function commissionFor(
   now: Date,
 ): CommissionLine | 'no-amount' | null {
   if (!settings || !hasCommission(settings)) return null
+  if (booking.problemReportedAt && !booking.verdict) return null
   if (!countsAsCompleted(booking, now)) return null
   if (isWaived(settings, booking)) return null
   const base = billableAmount(booking)
@@ -219,7 +209,9 @@ export function commissionFor(
  * Except where the guest and the venue disagreed and the team decided for the
  * guest (see ./attendance): then the guest's answer is what counts. A visit
  * the venue marked a no-show is billed if the guest came; a visit the venue
- * marked completed is not, if the guest did not.
+ * marked completed is not, if the guest did not. A guest who gave no answer
+ * (the visit was completed by the 24 hour rule and then reported) has none to
+ * count, so the booking's own status decides, as it does without a verdict.
  */
 export function countsAsCompleted(
   booking: Pick<BillableBooking, 'status' | 'end'> & {
@@ -228,7 +220,7 @@ export function countsAsCompleted(
   },
   now: Date,
 ): boolean {
-  if (booking.verdict === 'guest') return booking.guestAnswer === 'came'
+  if (booking.verdict === 'guest' && booking.guestAnswer) return booking.guestAnswer === 'came'
   if (booking.status === 'completed') return true
   if (booking.status !== 'confirmed') return false
   const end = booking.end.getTime()

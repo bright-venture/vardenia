@@ -11,8 +11,14 @@ import { advisoryLock, partnerLockKey } from '../lib/partner-lock'
 import { notifyAfterChange } from '../lib/place-payment-notify'
 import { addMonths } from '../lib/place-payment-rules'
 
+/** A logo or main photo is set: an id, or a populated media document. */
+const hasMedia = (value: unknown): boolean =>
+  value !== null && value !== undefined && value !== '' && value !== 0
+
 type Submission = {
   status?: string
+  /** Which form sent it: 'website' for the website-only form (7 December 2026). */
+  plan?: string | null
   payment?: { stage?: string | null } | null
   terms?: { termMonths?: number | null } | null
   ownerName?: string
@@ -134,6 +140,27 @@ export const refusePublishingUnfinished: CollectionBeforeValidateHook = ({ data,
   const status = merged.status
   if (status === 'incomplete' || status === 'abandoned' || status === 'lapsed') {
     throw new APIError(`This submission is ${status}, so it cannot be published.`, 400, null, true)
+  }
+  // "I'll add photos later" (4 December 2026): a fully paid form listing
+  // still needs both photos before it goes live, so a missing one never
+  // reaches the website or the printed magazine. Not the website-only form
+  // (8 December 2026): it has no printed page, and an owner who paid in full
+  // is not held back by photos. The listing shows a placeholder, stays off the
+  // home page, and the owner is asked for the photos at every sign-in
+  // (components/partner/PhotosStep).
+  if (status === 'paid' && merged.plan !== 'website') {
+    const has = (field: 'logo' | 'heroImage') => {
+      const value = data && field in data ? data[field] : originalDoc?.[field]
+      return value !== null && value !== undefined && value !== ''
+    }
+    if (!has('logo') || !has('heroImage')) {
+      throw new APIError(
+        'This listing still needs its logo and main photo. Send the owner a new photo link from the submission, or upload the photos they sent you, then publish.',
+        400,
+        null,
+        true,
+      )
+    }
   }
   if (typeof status !== 'string' || !NOT_PAID.has(status)) return data
   throw new APIError(
@@ -282,7 +309,12 @@ export const linkPartnerOnPublish: CollectionAfterChangeHook = async ({
           businesses: [doc.id],
           password: randomBytes(32).toString('base64url'),
         } as never,
-        context: { magazinePartnerInvitation: true },
+        context: {
+          magazinePartnerInvitation: true,
+          // Published without its photos (website-only, 8 December 2026): the
+          // invitation says they will be asked for at sign-in.
+          partnerPhotosMissing: !hasMedia(doc.logo) || !hasMedia(doc.heroImage),
+        },
         depth: 0,
         req,
         overrideAccess: true,

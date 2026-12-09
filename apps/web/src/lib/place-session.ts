@@ -31,9 +31,14 @@ export interface SessionClock {
   updatedAt?: string | null
   createdAt?: string | null
   closedAt?: string | null
+  /** 'later': the emailed photo link (lib/place-photo-later); else the form's QR session. */
+  purpose?: string | null
 }
 
 export type SessionLife = 'live' | 'closed' | 'expired' | 'idle'
+
+/** Whether a session is the emailed "add your photos later" link. */
+export const isLaterSession = (session: { purpose?: string | null }) => session.purpose === 'later'
 
 export function placeSessionLife(
   session: SessionClock,
@@ -42,6 +47,8 @@ export function placeSessionLife(
 ): SessionLife {
   if (session.closedAt) return 'closed'
   if (new Date(session.expiresAt).getTime() <= now.getTime()) return 'expired'
+  // The emailed photo link has no idle time-out: only its end date.
+  if (isLaterSession(session)) return 'live'
   const last = session.updatedAt ?? session.createdAt
   if (last && new Date(last).getTime() < now.getTime() - holdMinutes * 60_000) return 'idle'
   return 'live'

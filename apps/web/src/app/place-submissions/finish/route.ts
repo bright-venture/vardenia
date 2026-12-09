@@ -8,7 +8,9 @@ import { verifyTurnstile } from '../../../lib/turnstile'
 
 /**
  * Step 3 of the "add your place" form: the owner accepts the terms and sends
- * the submission. JSON `{ sessionToken, acceptedTerms, turnstileToken, locale? }`.
+ * the submission. JSON `{ sessionToken, acceptedTerms, turnstileToken, locale?, photosLater? }`.
+ * `photosLater: true` (the owner chose "I'll add photos later") sends it
+ * without the photos it lacks; only the boolean `true` counts.
  * `locale` only picks the language of the owner's confirmation email.
  *
  * Same door as the start route: rate limited per address (its own counters),
@@ -61,6 +63,7 @@ export const POST = withRateLimit(
 
     const payload = await getPayload({ config })
     const emailLocale = locale === 'ar' ? 'ar' : 'en'
+    const photosLater = read.body.photosLater === true
     // The whole form comes with Submit (2 December 2026): the listing is made
     // from it now, with the photos and the terms. A page loaded before then
     // sends no form, and finishes its draft as before.
@@ -74,6 +77,7 @@ export const POST = withRateLimit(
         input: parsed.input,
         acceptedTerms,
         locale: emailLocale,
+        photosLater,
       })
     } else {
       outcome = await finishPlaceSubmission({
@@ -81,6 +85,7 @@ export const POST = withRateLimit(
         token: sessionToken,
         acceptedTerms,
         locale: emailLocale,
+        photosLater,
       })
     }
 

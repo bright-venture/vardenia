@@ -20,9 +20,10 @@ import { transactionDb } from './transaction-db'
  *    the application check itself race-safe for area bookings, whatever
  *    trigger is installed. When the trigger takes the same lock in the same
  *    transaction it is re-entrant (advisory locks stack per session).
- *  - hooks/protectSeatingAreaBookings takes it before checking that a change
- *    to a listing's areas strands no upcoming booking, so a booking cannot be
- *    inserted into an area between that check and the commit that removes it.
+ *  - hooks/protectSeatingAreaBookings used to take it before checking that a
+ *    change to a listing's areas strands no upcoming booking. Since restaurant
+ *    booking (4 December 2026, plan Task 4) that hook refuses nothing and
+ *    takes no lock.
  *
  * No timeout, like the trigger's own wait: the work under it is a count and an
  * insert. Outside a transaction it falls back to the pool and protects only its

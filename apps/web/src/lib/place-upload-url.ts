@@ -10,9 +10,19 @@ import type { Locale } from '@vardenia/i18n'
  * from the address bar at once (see PlacePhotoUpload). For the same reason the
  * token must not be logged or reported anywhere that handles this URL.
  */
-export function placeUploadUrl(origin: string, token: string, locale: Locale | string): string {
-  return `${origin.replace(/\/+$/, '')}/${locale}/magazine-places/upload#t=${encodeURIComponent(token)}`
+export function placeUploadUrl(
+  origin: string,
+  token: string,
+  locale: Locale | string,
+  /** The emailed "add your photos later" link: the page then thanks the owner instead of sending them back to the form. */
+  options: { later?: boolean } = {},
+): string {
+  const later = options.later ? '&later=1' : ''
+  return `${origin.replace(/\/+$/, '')}/${locale}/magazine-places/upload#t=${encodeURIComponent(token)}${later}`
 }
+
+/** Whether the fragment is the emailed photo link's (`#t=...&later=1`). */
+export const isLaterHash = (hash: string) => /(?:^#?|&)later=1(?:&|$)/.test(hash)
 
 /** The token out of a fragment (`#t=...`), or null. Used by the phone page. */
 export function tokenFromHash(hash: string): string | null {

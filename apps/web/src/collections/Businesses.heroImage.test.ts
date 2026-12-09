@@ -16,8 +16,19 @@ const check = (value: unknown, status?: string) =>
   validHeroImage(value, options(status === undefined ? {} : { submission: { status } }))
 
 describe('validHeroImage', () => {
-  const optional = ['incomplete', 'abandoned', 'rejected']
-  const required = ['pending', 'accepted', 'approved', 'lapsed', 'expired']
+  // Sent forms may wait for their photos ("I'll add photos later", 4 December
+  // 2026); publishing still needs them (refusePublishingUnfinished).
+  const optional = [
+    'incomplete',
+    'abandoned',
+    'rejected',
+    'awaiting_downpayment',
+    'pending',
+    'accepted',
+    'paid',
+    'lapsed',
+  ]
+  const required = ['approved', 'expired']
 
   it.each(optional)('allows no photo while %s', async (status) => {
     expect(await check(null, status)).toBe(true)
@@ -40,7 +51,7 @@ describe('validHeroImage', () => {
 
   it("still runs Payload's own upload validation after the status check", async () => {
     // An id that is not a valid number is refused by Payload's upload validator.
-    expect(await check('not-a-number', 'pending')).toMatch(/invalid relationships/)
+    expect(await check('not-a-number', 'approved')).toMatch(/invalid relationships/)
     // ...but an unfinished form skips it, since no photo is expected.
     expect(await check('not-a-number', 'incomplete')).toBe(true)
   })
@@ -59,5 +70,22 @@ describe('validHeroImage', () => {
     const field = find(Businesses.fields)!
     expect(field.validate).toBe(validHeroImage)
     expect(field.required).toBeUndefined()
+  })
+})
+
+describe('validHeroImage: the website-only form (8 December 2026)', () => {
+  it.each(['approved', 'expired', 'paid'])(
+    'allows no photo on a website listing that is %s',
+    async (status) => {
+      expect(await validHeroImage(null, options({ submission: { status, plan: 'website' } }))).toBe(
+        true,
+      )
+    },
+  )
+
+  it('still requires it on a published magazine listing', async () => {
+    expect(
+      await validHeroImage(null, options({ submission: { status: 'approved', plan: 'magazine' } })),
+    ).toBe(REQUIRED)
   })
 })

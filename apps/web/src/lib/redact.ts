@@ -54,6 +54,11 @@ const REDACTIONS: [RegExp, string][] = [
   ],
   // Email addresses.
   [/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g, '[email]'],
+  // Phone numbers: international (+ then digits), (area) groups, and separated local groups like 03/123456 or 70 123 456. Never bare digit runs (dates, epochs, ids, IPs, UUIDs).
+  [
+    /(?<![\w+-])\+\d[\d\s().-]{7,}\d|(?<![\w.:/-])\(\d{2,4}\)[\s.-]?\d{3}[\s.-]\d{3,4}(?![\w.:-])|(?<![\w.:/-])\d{2}[\s/.-]\d{3}[\s.-]?\d{3}(?![\w.:-])/g,
+    '[phone]',
+  ],
   // Long opaque strings: reset tokens, verification tokens, session ids.
   [/\b[a-f0-9]{32,}\b/gi, '[hex]'],
 ]
