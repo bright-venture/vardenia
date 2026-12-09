@@ -1061,7 +1061,7 @@ export function CinematicJourney({
               </button>
             )
             return (
-              <article key={p.id} className="vd-postcard">
+              <article key={p.id} className="vd-postcard" data-selected={back || undefined}>
                 <div
                   className={`vd-postcard-photo ${back ? 'vd-flipped' : ''}`}
                   onPointerEnter={(event) => {

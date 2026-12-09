@@ -16,6 +16,7 @@ import { LanguageSwitcher, LanguageSwitcherLinks } from './LanguageSwitcher'
 import { AccountIconLink, AccountLink, AccountSheetLinks } from './AccountLink'
 import { SavedNavLink } from './SavedNavLink'
 import { HeaderBar } from './header/HeaderBar'
+import { MenuUnderline } from './header/MenuUnderline'
 import { DropdownNav } from './header/DropdownNav'
 import { DiscoveryMenu } from './header/DiscoveryMenu'
 import { SEARCH_ICON } from './navIcons'
@@ -246,6 +247,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 {aboutMenu}
               </DropdownNav>
             ) : null}
+            <MenuUnderline />
           </nav>
         </div>
 

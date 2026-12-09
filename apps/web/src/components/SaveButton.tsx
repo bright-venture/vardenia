@@ -11,7 +11,7 @@
  * card is already reflected on the page and the other way round.
  */
 
-import type { MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Heart } from 'lucide-react'
 import { useSaved } from './SavedProvider'
 
@@ -31,6 +31,7 @@ export function SaveButton({
   name?: string
 }) {
   const { isSaved, toggle, labels } = useSaved()
+  const [interacted, setInteracted] = useState(false)
   const saved = isSaved(slug)
   const text = saved ? labels.saved : labels.save
   const label = name ? `${text} ${name}` : text
@@ -42,6 +43,7 @@ export function SaveButton({
   const handle = (event: MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
+    setInteracted(true)
     toggle(slug)
   }
 
@@ -50,6 +52,7 @@ export function SaveButton({
       <button
         type="button"
         onClick={handle}
+        data-save-pulse={interacted && saved ? true : undefined}
         aria-pressed={saved}
         className={`focus-visible:outline-gold-500 inline-flex items-center justify-center gap-2 rounded-md border px-6 py-3.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
           saved
@@ -70,10 +73,11 @@ export function SaveButton({
     <button
       type="button"
       onClick={handle}
+      data-save-pulse={interacted && saved ? true : undefined}
       aria-pressed={saved}
       aria-label={label}
       title={text}
-      className={`bg-surface-base/85 focus-visible:outline-gold-500 pointer-events-auto inline-flex size-9 items-center justify-center rounded-md backdrop-blur transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`bg-surface-base/85 focus-visible:outline-gold-500 pointer-events-auto inline-flex size-11 items-center justify-center rounded-md backdrop-blur transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
         saved ? 'text-gold-700' : 'text-ink-700 hover:text-gold-700'
       }`}
     >
