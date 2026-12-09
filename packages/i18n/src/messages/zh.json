@@ -213,8 +213,12 @@
     "closedDatesTitle": "以下日期休息",
     "durationTag2h": "餐桌保留 2 小时",
     "durationTagOpen": "开放预订，不限时间",
-    "cancelNoticeEnded": "免费取消已于 {time} 截止。如需现在取消，请致电餐厅。",
-    "cancelNoticeEndedStay": "在线取消已于 {time} 截止。如需现在取消，请联系住宿方。"
+    "cancelClosedTitle": "此预订的在线取消已关闭。",
+    "cancelClosedRule": "{place} 接受最晚在预订时间前 {hours} 小时取消。",
+    "cancelClosedRuleStay": "{place} 接受最晚在入住前 {hours} 小时在线取消。",
+    "cancelClosedAction": "如需取消或更改，请致电餐厅。",
+    "cancelClosedActionStay": "如需取消或更改，请联系住宿方。",
+    "callPlace": "致电 {place}"
   },
   "account": {
     "title": "您的账户",

@@ -213,8 +213,12 @@
     "closedDatesTitle": "इन तारीखों पर बंद",
     "durationTag2h": "टेबल 2 घंटे के लिए",
     "durationTagOpen": "खुली बुकिंग, कोई समय सीमा नहीं",
-    "cancelNoticeEnded": "मुफ़्त रद्दीकरण {time} पर समाप्त हो गया। अभी रद्द करने के लिए, कृपया रेस्टोरेंट को कॉल करें।",
-    "cancelNoticeEndedStay": "ऑनलाइन रद्दीकरण {time} पर समाप्त हो गया। अभी रद्द करने के लिए, कृपया प्रॉपर्टी से संपर्क करें।"
+    "cancelClosedTitle": "इस बुकिंग के लिए ऑनलाइन रद्दीकरण बंद है।",
+    "cancelClosedRule": "{place} बुकिंग के समय से {hours, plural, one {1 घंटा} other {# घंटे}} पहले तक रद्दीकरण स्वीकार करता है।",
+    "cancelClosedRuleStay": "{place} चेक-इन से {hours, plural, one {1 घंटा} other {# घंटे}} पहले तक ऑनलाइन रद्दीकरण स्वीकार करता है।",
+    "cancelClosedAction": "रद्द करने या बदलने के लिए, कृपया रेस्टोरेंट को कॉल करें।",
+    "cancelClosedActionStay": "रद्द करने या बदलने के लिए, कृपया प्रॉपर्टी से संपर्क करें।",
+    "callPlace": "{place} को कॉल करें"
   },
   "account": {
     "title": "आपका खाता",

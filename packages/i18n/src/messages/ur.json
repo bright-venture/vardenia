@@ -213,8 +213,12 @@
     "closedDatesTitle": "ان تاریخوں پر بند",
     "durationTag2h": "میز 2 گھنٹے کے لیے",
     "durationTagOpen": "کھلی بکنگ، کوئی وقت کی حد نہیں",
-    "cancelNoticeEnded": "مفت منسوخی {time} پر ختم ہو گئی۔ ابھی منسوخ کرنے کے لیے، براہ کرم ریسٹورنٹ کو کال کریں۔",
-    "cancelNoticeEndedStay": "آن لائن منسوخی {time} پر ختم ہو گئی۔ ابھی منسوخ کرنے کے لیے، براہ کرم پراپرٹی سے رابطہ کریں۔"
+    "cancelClosedTitle": "اس بکنگ کے لیے آن لائن منسوخی بند ہے۔",
+    "cancelClosedRule": "{place} بکنگ کے وقت سے {hours, plural, one {1 گھنٹہ} other {# گھنٹے}} پہلے تک منسوخی قبول کرتا ہے۔",
+    "cancelClosedRuleStay": "{place} چیک اِن سے {hours, plural, one {1 گھنٹہ} other {# گھنٹے}} پہلے تک آن لائن منسوخی قبول کرتا ہے۔",
+    "cancelClosedAction": "منسوخ کرنے یا تبدیل کرنے کے لیے، براہ کرم ریسٹورنٹ کو کال کریں۔",
+    "cancelClosedActionStay": "منسوخ کرنے یا تبدیل کرنے کے لیے، براہ کرم پراپرٹی سے رابطہ کریں۔",
+    "callPlace": "{place} کو کال کریں"
   },
   "account": {
     "title": "آپ کا اکاؤنٹ",

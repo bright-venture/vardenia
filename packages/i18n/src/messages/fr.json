@@ -213,8 +213,12 @@
     "closedDatesTitle": "Fermé à ces dates",
     "durationTag2h": "Table réservée pour 2 heures",
     "durationTagOpen": "Réservation ouverte, sans limite de temps",
-    "cancelNoticeEnded": "L'annulation gratuite a pris fin le {time}. Pour annuler maintenant, appelez le restaurant.",
-    "cancelNoticeEndedStay": "L'annulation en ligne a pris fin le {time}. Pour annuler maintenant, contactez l'établissement."
+    "cancelClosedTitle": "L'annulation en ligne est fermée pour cette réservation.",
+    "cancelClosedRule": "{place} accepte les annulations jusqu'à {hours, plural, one {1 heure} other {# heures}} avant l'heure de la réservation.",
+    "cancelClosedRuleStay": "{place} accepte les annulations en ligne jusqu'à {hours, plural, one {1 heure} other {# heures}} avant l'arrivée.",
+    "cancelClosedAction": "Pour l'annuler ou la modifier, appelez le restaurant.",
+    "cancelClosedActionStay": "Pour l'annuler ou la modifier, contactez l'établissement.",
+    "callPlace": "Appeler {place}"
   },
   "account": {
     "title": "Votre compte",

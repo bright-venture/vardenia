@@ -119,6 +119,8 @@ export function bookingCancelState(
   deadline: Date | null
   /** The deadline is behind us: the page says it ended, not "until" (9 December 2026). */
   deadlinePassed: boolean
+  /** The listing's notice in hours, so the page can state the rule; null without one. */
+  noticeHours: number | null
   wording: CancelNoticeWording
 } {
   const listing =
@@ -148,5 +150,5 @@ export function bookingCancelState(
   const open = status === 'confirmed' && end.getTime() > now.getTime()
   const deadline = open ? cancelDeadline(start, noticeHours) : null
   const deadlinePassed = deadline !== null && deadline.getTime() <= now.getTime()
-  return { mayCancel, deadline, deadlinePassed, wording }
+  return { mayCancel, deadline, deadlinePassed, noticeHours, wording }
 }

@@ -213,8 +213,12 @@
     "closedDatesTitle": "مغلق في هذه التواريخ",
     "durationTag2h": "الطاولة محجوزة لمدة ساعتين",
     "durationTagOpen": "حجز مفتوح، بلا حد زمني",
-    "cancelNoticeEnded": "انتهى الإلغاء المجاني في {time}. للإلغاء الآن، يرجى الاتصال بالمطعم.",
-    "cancelNoticeEndedStay": "انتهى الإلغاء عبر الإنترنت في {time}. للإلغاء الآن، يرجى التواصل مع مكان الإقامة."
+    "cancelClosedTitle": "الإلغاء عبر الإنترنت مغلق لهذا الحجز.",
+    "cancelClosedRule": "يقبل {place} الإلغاء حتى {hours, plural, one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}} قبل موعد الحجز.",
+    "cancelClosedRuleStay": "يقبل {place} الإلغاء عبر الإنترنت حتى {hours, plural, one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}} قبل تسجيل الوصول.",
+    "cancelClosedAction": "للإلغاء أو التعديل، يرجى الاتصال بالمطعم.",
+    "cancelClosedActionStay": "للإلغاء أو التعديل، يرجى التواصل مع مكان الإقامة.",
+    "callPlace": "اتصل بـ {place}"
   },
   "account": {
     "title": "حسابك",

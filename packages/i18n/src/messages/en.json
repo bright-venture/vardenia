@@ -213,8 +213,12 @@
     "closedDatesTitle": "Closed on these dates",
     "durationTag2h": "Table held for 2 hours",
     "durationTagOpen": "Open booking, no time limit",
-    "cancelNoticeEnded": "Free cancellation ended on {time}. To cancel now, please call the restaurant.",
-    "cancelNoticeEndedStay": "Online cancellation ended on {time}. To cancel now, please contact the property."
+    "cancelClosedTitle": "Online cancellation is closed for this booking.",
+    "cancelClosedRule": "{place} accepts cancellations up to {hours, plural, one {1 hour} other {# hours}} before the booking time.",
+    "cancelClosedRuleStay": "{place} accepts online cancellations up to {hours, plural, one {1 hour} other {# hours}} before check-in.",
+    "cancelClosedAction": "To cancel or change it, please call the restaurant.",
+    "cancelClosedActionStay": "To cancel or change it, please contact the property.",
+    "callPlace": "Call {place}"
   },
   "account": {
     "title": "Your account",
