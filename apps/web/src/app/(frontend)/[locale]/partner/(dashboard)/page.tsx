@@ -309,14 +309,15 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
           <label className="sr-only" htmlFor="partner-search">
             {t('searchLabel')}
           </label>
-          <div className="border-ink-100 focus-within:border-gold-500 bg-surface-raised flex h-11 items-stretch overflow-hidden rounded-md border transition-colors">
+          {/* The focus ring is the box's; see the bill field in BookingActions. */}
+          <div className="border-ink-100 focus-within:border-gold-700 focus-within:ring-gold-300 bg-surface-raised flex h-11 items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2">
             <input
               id="partner-search"
               name="q"
               type="search"
               defaultValue={filter.search}
               placeholder={t('searchPlaceholder')}
-              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-sm outline-none"
+              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-sm outline-none focus-visible:!outline-none"
             />
             <button
               type="submit"

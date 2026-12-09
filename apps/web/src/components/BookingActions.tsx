@@ -259,13 +259,23 @@ export function BookingActions({
           }}
           className="border-ink-100 mt-1 border-s-2 ps-3"
         >
-          <label className="text-ink-700 block text-xs" htmlFor={`bill-${id}`}>
+          <label className="text-ink-900 block text-sm font-medium" htmlFor={`bill-${id}`}>
             {t('billAmountLabel')}
           </label>
-          <p className="text-ink-500 mt-0.5 text-[11px]">{t('billHint')}</p>
-          <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center overflow-hidden rounded-md border transition-colors">
-            <span className="text-ink-500 ps-3 text-sm" aria-hidden>
-              $
+          <p className="text-ink-500 mt-0.5 text-xs">{t('billHint')}</p>
+          {/* One box with the currency as a fixed prefix. The focus ring is the
+              box's: the site-wide outline sits 5px outside the input, and this
+              box clipped it into a stray gold bar beside the "$" (9 December
+              2026), so the input itself draws none. */}
+          <div
+            dir="ltr"
+            className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2"
+          >
+            <span
+              className="text-ink-500 border-ink-100 bg-surface-sunken flex items-center border-e px-3 text-sm font-medium"
+              aria-hidden
+            >
+              USD
             </span>
             <input
               id={`bill-${id}`}
@@ -275,7 +285,8 @@ export function BookingActions({
               value={bill}
               onChange={(event) => setBill(event.target.value)}
               autoFocus
-              className="text-ink-900 w-full bg-transparent px-2 py-2 text-sm outline-none"
+              placeholder="0.00"
+              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums outline-none focus-visible:!outline-none"
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
