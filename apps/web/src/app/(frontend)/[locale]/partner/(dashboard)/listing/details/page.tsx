@@ -1,9 +1,18 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { DEFAULT_LOCALE, LOCALE_META, dataLocale, dirFor, isLocale } from '@vardenia/i18n'
+import {
+  DEFAULT_LOCALE,
+  LOCALE_META,
+  dataLocale,
+  dirFor,
+  isLocale,
+  type Locale,
+} from '@vardenia/i18n'
 import { Link } from '../../../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../../../lib/session'
+import { currentOwner, ownerClosures, ownerListings } from '../../../../../../../lib/session'
+import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
+import { ClosedDates } from '../../../../../../../components/ClosedDates'
 import { ownerEditableListings } from '../../../../../../../lib/partner-listing-details'
 import { LINK } from '../../../../../../../components/formStyles'
 import { ListingDetailsForm } from '../../../../../../../components/partner/ListingDetailsForm'
@@ -45,7 +54,13 @@ export default async function PartnerDetailsPage({ params }: Props) {
   if (!owner) notFound()
 
   const t = await getTranslations('partnerDetails')
-  const [listings, names] = await Promise.all([ownerEditableListings(locale), ownerListings()])
+  const [listings, names, closures, partner] = await Promise.all([
+    ownerEditableListings(locale),
+    ownerListings(),
+    ownerClosures(),
+    getTranslations('partner'),
+  ])
+  const day = (date: string) => beirutCalendarDayLabel(date, dataLocale(locale as Locale))
   const offDefault = dataLocale(locale) !== DEFAULT_LOCALE
   // The name in this language may be empty; the dashboard's own name is not.
   const nameOf = (id: number, local: string) =>
@@ -88,6 +103,29 @@ export default async function PartnerDetailsPage({ params }: Props) {
           />
         ))
       )}
+
+      {/*
+        Holidays and one-off closures (moved here from Business profile on 9
+        December 2026): right after the details form, whose opening hours are
+        the weekly pattern, so every "when are we open" setting is on one page.
+        Its own form, so it cannot sit inside the details form. The dates are
+        formatted on the server: they are Beirut calendar days, and a browser's
+        own timezone must never get a vote on which day a venue said it was
+        closed.
+      */}
+      <ClosedDates
+        listings={names.map((listing) => ({ id: listing.id, name: listing.name }))}
+        closures={closures.map((closure) => ({
+          id: closure.id,
+          business: closure.business,
+          label:
+            closure.startsOn === closure.endsOn
+              ? day(closure.startsOn)
+              : partner('closedRange', { from: day(closure.startsOn), to: day(closure.endsOn) }),
+          note: closure.note,
+          bookings: closure.bookings,
+        }))}
+      />
     </section>
   )
 }

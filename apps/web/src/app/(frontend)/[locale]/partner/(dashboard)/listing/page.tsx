@@ -2,22 +2,20 @@ import { PageHero } from '../../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
+import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../i18n/routing'
-import { currentOwner, ownerClosures, ownerListings } from '../../../../../../lib/session'
-import { beirutCalendarDayLabel } from '../../../../../../lib/beirut'
+import { currentOwner, ownerListings } from '../../../../../../lib/session'
 import { LINK } from '../../../../../../components/formStyles'
-import { ClosedDates } from '../../../../../../components/ClosedDates'
 import { QrCodePanel } from '../../../../../../components/QrCodePanel'
 
 /**
  * Everything about the listing that is not a booking.
  *
- * The public page, the printed code, and the days the venue is shut. All three
- * are read or changed occasionally - a partner opens this when they print table
- * cards or when they remember they are closed in August - which is exactly why
- * they are no longer stacked underneath the reservation book somebody reads
- * every service.
+ * The public page and the printed code. Both are read or changed occasionally -
+ * a partner opens this when they print table cards - which is exactly why they
+ * are no longer stacked underneath the reservation book somebody reads every
+ * service. The closed dates moved to Listing details on 9 December 2026, under
+ * the opening hours, so everything about when the place is open is on one page.
  *
  * Dynamic and noindex, like the book: it is one account's own page.
  */
@@ -54,7 +52,7 @@ export default async function PartnerListingPage({ params }: Props) {
     )
   }
 
-  const [listings, closures] = await Promise.all([ownerListings(), ownerClosures()])
+  const listings = await ownerListings()
 
   /** Only a published listing has a public page to send anybody to. */
   const published = listings.filter((listing) => listing.published && listing.slug)
@@ -111,30 +109,6 @@ export default async function PartnerListingPage({ params }: Props) {
           id: listing.id,
           name: listing.name,
           code: listing.code,
-        }))}
-      />
-
-      {/*
-        The dates are formatted here rather than in the client component: they
-        are Beirut calendar days, and `beirutCalendarDayLabel` is a server-side
-        concern for the same reason every other time on the dashboard is - a
-        browser's own timezone must never get a vote on which day a venue said it
-        was closed.
-      */}
-      <ClosedDates
-        listings={listings.map((listing) => ({ id: listing.id, name: listing.name }))}
-        closures={closures.map((closure) => ({
-          id: closure.id,
-          business: closure.business,
-          label:
-            closure.startsOn === closure.endsOn
-              ? beirutCalendarDayLabel(closure.startsOn, dataLocale(locale as Locale))
-              : t('closedRange', {
-                  from: beirutCalendarDayLabel(closure.startsOn, dataLocale(locale as Locale)),
-                  to: beirutCalendarDayLabel(closure.endsOn, dataLocale(locale as Locale)),
-                }),
-          note: closure.note,
-          bookings: closure.bookings,
         }))}
       />
     </>
