@@ -121,9 +121,19 @@ export default async function VisitPage({
         <label htmlFor="spent" className="text-ink-700 block text-sm">
           {t('spentLabel')}
         </label>
-        <div className="border-ink-100 focus-within:border-gold-500 mt-2 flex max-w-[12rem] items-center overflow-hidden rounded-md border transition-colors">
-          <span className="text-ink-500 ps-3 text-sm" aria-hidden>
-            $
+        {/* Same box as the owner's bill field (BookingActions): a fixed USD
+            prefix and one focus ring on the box. The site-wide outline sits
+            5px outside the input and this box clipped it into a gold bar
+            beside the "$" (9 December 2026), so the input draws none. */}
+        <div
+          dir="ltr"
+          className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2"
+        >
+          <span
+            className="text-ink-500 border-ink-100 bg-surface-sunken flex items-center border-e px-3 text-sm font-medium"
+            aria-hidden
+          >
+            USD
           </span>
           <input
             id="spent"
@@ -131,7 +141,8 @@ export default async function VisitPage({
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            className="text-ink-900 w-full bg-transparent px-2 py-2 text-sm outline-none"
+            placeholder="0.00"
+            className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums outline-none focus-visible:!outline-none"
           />
         </div>
         <p className="text-ink-500 mt-1 text-xs">{t('spentHint')}</p>
