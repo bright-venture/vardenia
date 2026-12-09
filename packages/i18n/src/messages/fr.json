@@ -35,6 +35,8 @@
     "moreInfo": "En savoir plus",
     "language": "Langue",
     "magazinePlacesNote": "Réservez une place dans le magazine imprimé",
+    "listOnWebsite": "Figurer sur le site",
+    "listOnWebsiteNote": "Créez votre fiche en ligne",
     "applyMagazine": "Postuler pour le magazine"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "Choisissez une taille et une page disponible pour voir votre annonce ici."
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "Fiche en ligne",
+      "intro": "Votre année commence à la publication de votre fiche sur Vardenia.",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "Réserver une place dans le magazine",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "Photos",
+      "tagline": "Accroche",
+      "taglineHint": "Sous le nom de votre établissement. Exemple : « Poissons frais sur le port de Byblos ».",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

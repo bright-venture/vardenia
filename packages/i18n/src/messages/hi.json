@@ -35,6 +35,8 @@
     "moreInfo": "और जानकारी",
     "language": "भाषा",
     "magazinePlacesNote": "छपी पत्रिका में जगह बुक करें",
+    "listOnWebsite": "वेबसाइट पर अपना व्यवसाय जोड़ें",
+    "listOnWebsiteNote": "अपनी ऑनलाइन लिस्टिंग बनाएँ",
     "applyMagazine": "पत्रिका के लिए आवेदन करें"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "यहाँ अपनी लिस्टिंग देखने के लिए आकार और उपलब्ध पेज चुनें।"
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "वेबसाइट लिस्टिंग",
+      "intro": "आपकी लिस्टिंग Vardenia पर प्रकाशित होने की तारीख से एक साल तक रहेगी।",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "पत्रिका में जगह बुक करें",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "फ़ोटो",
+      "tagline": "टैगलाइन",
+      "taglineHint": "आपके व्यवसाय के नाम के नीचे दिखेगी। उदाहरण के लिए, “बाइब्लोस बंदरगाह पर ताज़ा सीफ़ूड।”",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

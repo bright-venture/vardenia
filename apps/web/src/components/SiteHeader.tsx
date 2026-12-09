@@ -164,6 +164,11 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
         }
       : null,
     {
+      href: '/website-listing',
+      name: t('nav.listOnWebsite'),
+      description: t('nav.listOnWebsiteNote'),
+    },
+    {
       href: '/magazine-places',
       // Named for what the reader does here, and the menu's main call to
       // action, drawn navy (designer, 1 Dec 2026).
