@@ -747,6 +747,8 @@ export const Bookings: CollectionConfig = {
           admin: {
             readOnly: true,
             description: 'The guest and the venue disagree. Settle it with "Team decision" below.',
+            // "Needs review" in the bookings list instead of true / false.
+            components: { Cell: '/components/admin/ListCells#DisputedCell' },
           },
         },
         {
