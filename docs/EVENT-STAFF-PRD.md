@@ -1,6 +1,6 @@
 # Event Staff: product requirements
 
-Version 2, 10 December 2026. Opened on the website the same day. Version 2 adds the status emails to the guest, cancelling from the Account page and the admin home alert (decisions D1, D2 and D4).
+Final, 10 December 2026. How Event Staff works on the website today.
 
 ## 1. What Event Staff is
 
@@ -27,7 +27,7 @@ There is no partner or business side.
 
 ## 3. The guest's journey
 
-1. **Find it.** "Event Staff" is in the Discover menu with the other sections, and has its own page at `/event-staff`.
+1. **Find it.** "Event Staff" is in the Discover menu, after Services, with no Coming soon badge. It has its own page at `/event-staff`.
 2. **Choose what they need.** The page asks "What do you need?" and offers two cards:
    - **Hostesses:** welcome your guests, guide them and look after the room.
    - **Waiters:** serve food and drinks to your guests.
@@ -89,23 +89,23 @@ There is no partner or business side.
 
 The pages, form, statuses, the Cancel button and every email to the guest are in all 10 site languages, in the language the guest used to send the request. The team's emails and the admin home are in English.
 
-## 7. Not included today
+## 7. Not included
 
-1. **The guest cannot change** a request online (only cancel it). To change the date or numbers they contact the team, or cancel and send a new one.
-2. **Only two roles**, hostesses and waiters. No bartenders, ushers, valet or cleaning staff.
-3. **No quote or payment on the site.** Price and payment are handled offline.
-4. **No team member is assigned** to a request. Anyone in the team can pick it up.
+1. **Changing a request online.** The guest can only cancel. To change the date or numbers they contact the team, or cancel and send a new request.
+2. **Other roles.** Only hostesses and waiters. No bartenders, ushers, valet or cleaning staff.
+3. **Quotes and payment on the site.** Price and payment are agreed with the team, offline.
+4. **Assigning a request** to one team member. Anyone in the team can pick it up.
 
-## 8. Decisions for the owner
+## 8. Open questions
 
-| #   | Question                                                                               | Decision                                           |
-| --- | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| D1  | Email the guest when the team sets Confirmed or Declined?                              | **Built** (version 2)                              |
-| D2  | Let the guest cancel from their Account page while it is still Received or In contact? | **Built** (version 2)                              |
-| D3  | Add more roles (bartenders, ushers)?                                                   | Open. Suggested: later, once demand is clear       |
-| D4  | Flag requests left on New for more than 24 hours on the admin home?                    | **Built** (version 2)                              |
-| D5  | Should the team's alert also go to a shared address (for example events@)?             | Open. Suggested: only if one person handles events |
+| #   | Question                                                                   | Suggestion                        |
+| --- | -------------------------------------------------------------------------- | --------------------------------- |
+| Q1  | Add more roles (bartenders, ushers)?                                       | Later, once demand is clear       |
+| Q2  | Should the team's alert also go to a shared address (for example events@)? | Only if one person handles events |
 
-## 9. Going live
+## 9. Technical notes
 
-The Cancelled status needs one database change: a new value on the request status list. It ships as the migration `20261210_100000_staff_request_cancelled`, which runs by itself on the next production deploy. The development database needs the same value added once before cancelling can be tried there.
+- **Where it lives:** pages under `/event-staff`; requests saved in the **Staff requests** collection; sent through `POST /booking/staff-request` and cancelled through `POST /booking/staff-request/cancel`.
+- **Statuses:** new, contacted, confirmed, declined, cancelled. The Cancelled value was added to the development database on 10 December 2026, and reaches production with the migration `20261210_100000_staff_request_cancelled` on the next deploy.
+- **Emails:** the guest's copy of a new request, the guest's Confirmed or Declined email, the team's new request alert and the team's cancellation alert. If an email fails, the request or the change is kept and the failure is reported.
+- **On or off:** one switch, `EVENT_STAFF_COMING_SOON` in `packages/core/src/sections.ts`.
