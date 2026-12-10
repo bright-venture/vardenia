@@ -57,6 +57,7 @@ export function BookingActions({
    * hydration mismatch waiting to happen.
    */
   ended,
+  started = ended,
   /**
    * What the guest spent, as this venue entered it, or null. The commission is
    * taken of it (core/booking-fees).
@@ -83,6 +84,8 @@ export function BookingActions({
   id: number | string
   status: BookingStatus
   ended: boolean
+  /** Whether the booking has started: the bill can be entered from then. */
+  started?: boolean
   amount?: number | null
   stage: VisitStage
   qr?: string | null
@@ -172,7 +175,7 @@ export function BookingActions({
       </div>
     )
   }
-  const showBillEntry = askingBill || (stage === 'before-bill' && ended)
+  const showBillEntry = askingBill || (stage === 'before-bill' && started)
   if (actions.length === 0 && stage !== 'awaiting-scan' && !showBillEntry) return null
 
   /**
@@ -447,7 +450,7 @@ export function BookingActions({
               </div>
             </div>
           ) : null}
-          {stage === 'before-bill' && ended ? (
+          {stage === 'before-bill' && started ? (
             <button
               type="button"
               disabled={busy !== null}

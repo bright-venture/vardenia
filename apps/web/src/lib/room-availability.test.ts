@@ -150,6 +150,42 @@ describe('a room request', () => {
       }),
     ).toMatchObject({ ok: false, reason: 'closed-period' })
   })
+
+  describe('a closure inside a multi-night stay', () => {
+    const withClosure = (startsOn: string, endsOn: string, date: string, nights: number) =>
+      checkRoomRequest({
+        rules: RULES,
+        closures: [{ startsOn, endsOn }],
+        types: [twin],
+        existing: [],
+        request: { interval: stay(date, nights), guests: 2, lines: [{ roomType: 1, count: 1 }] },
+        now: NOW,
+      })
+
+    it('refuses a stay that starts before the closure and runs through it', () => {
+      // Nights of the 10th, 11th, 12th; the 11th is shut.
+      expect(withClosure('2026-12-11', '2026-12-11', '2026-12-10', 3)).toMatchObject({
+        ok: false,
+        reason: 'closed-period',
+      })
+    })
+
+    it('refuses a stay that starts on the first closed day', () => {
+      expect(withClosure('2026-12-10', '2026-12-12', '2026-12-10', 2)).toMatchObject({
+        ok: false,
+        reason: 'closed-period',
+      })
+    })
+
+    it('allows leaving on the first day of a closure (check-out is not a night)', () => {
+      // Nights of the 10th and 11th; check-out is on the 12th, the closed day.
+      expect(withClosure('2026-12-12', '2026-12-14', '2026-12-10', 2)).toEqual({ ok: true })
+    })
+
+    it('allows arriving on the day after a closure ends', () => {
+      expect(withClosure('2026-12-08', '2026-12-09', '2026-12-10', 2)).toEqual({ ok: true })
+    })
+  })
 })
 
 describe('filters', () => {

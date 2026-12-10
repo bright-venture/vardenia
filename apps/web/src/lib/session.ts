@@ -606,7 +606,7 @@ export interface OwnerBookingsResult {
    * to - a value that changes between renders belongs to the data layer. One
    * clock for the whole list, so two bookings a minute apart cannot disagree.
    */
-  docs: (Booking & { guest: OwnerBookingGuest | null; ended: boolean })[]
+  docs: (Booking & { guest: OwnerBookingGuest | null; ended: boolean; started: boolean })[]
   totalDocs: number
   /** Requests still waiting on an answer, across every filter. */
   awaiting: number
@@ -677,7 +677,13 @@ export async function ownerBookings(
      * worst case is one fewer button, rather than a no-show recorded against
      * somebody who was never given the chance to arrive.
      */
-    return { ...doc, ended: Number.isFinite(end) && end < now }
+    const start = new Date(doc.start).getTime()
+    return {
+      ...doc,
+      ended: Number.isFinite(end) && end < now,
+      // The bill can be entered from the start (guardBookingWrite).
+      started: Number.isFinite(start) && start <= now,
+    }
   })
 
   return {

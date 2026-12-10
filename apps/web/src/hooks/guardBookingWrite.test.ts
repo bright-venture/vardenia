@@ -520,10 +520,14 @@ describe('the bill an owner enters', () => {
     await expect(enter(84, booking(true))).resolves.toBeTruthy()
   })
 
-  it('is refused before the end, with the existing wording', async () => {
+  it('passes once the booking has started, before its end', async () => {
+    await expect(enter(84, { ...booking(true), start: past, end: future })).resolves.toBeTruthy()
+  })
+
+  it('is refused before the start', async () => {
     await expect(enter(84, booking(false))).rejects.toMatchObject({
       status: 400,
-      message: expect.stringMatching(/has not happened yet/),
+      message: expect.stringMatching(/has not started yet/),
     })
   })
 

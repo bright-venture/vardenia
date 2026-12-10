@@ -354,12 +354,15 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         if (from !== 'confirmed') {
           throw new APIError('A bill can only be entered on a confirmed booking.', 400)
         }
-        const end = new Date(String((data.end ?? originalDoc.end) as string)).getTime()
-        if (Number.isFinite(end) && end > Date.now()) {
-          throw new APIError(
-            'This booking has not happened yet, so it cannot be marked as done or as a no-show.',
-            400,
-          )
+        /*
+         * From the start, not the end (decided 10 December 2026, every service):
+         * guests often pay and leave before the booked end, a hotel guest before
+         * check-out, and the scan has to happen while they are still there. The
+         * guest's 24 h window to report a problem is the check on a false bill.
+         */
+        const start = new Date(String((data.start ?? originalDoc.start) as string)).getTime()
+        if (Number.isFinite(start) && start > Date.now()) {
+          throw new APIError('This booking has not started yet, so a bill cannot be entered.', 400)
         }
         const amount = Number(askedAmount)
         if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {

@@ -750,6 +750,7 @@ async function BookingList({
                       id={row.id}
                       status={row.status as BookingStatus}
                       ended={row.ended}
+                      started={row.started}
                       amount={typeof row.amount === 'number' ? row.amount : null}
                       stage={visit.get(row.id)?.stage ?? 'closed'}
                       qr={visit.get(row.id)?.qr ?? null}
