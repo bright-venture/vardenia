@@ -1837,9 +1837,6 @@ export interface StaffRequest {
   phone?: string | null;
   eventType: 'wedding' | 'private-dinner' | 'corporate' | 'other';
   guests: number;
-  /**
-   * Empty means the guest is not sure.
-   */
   staffWanted?: number | null;
   eventDate: string;
   startTime?: string | null;

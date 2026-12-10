@@ -32,7 +32,6 @@ export function StaffRequestForm({
   const [startTime, setStartTime] = useState('19:00')
   const [hours, setHours] = useState('5')
   const [venue, setVenue] = useState('')
-  const [staffWanted, setStaffWanted] = useState('')
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +56,6 @@ export function StaffRequestForm({
           startTime,
           hours,
           venue,
-          staffWanted,
           notes,
         }),
       })
@@ -193,22 +191,6 @@ export function StaffRequestForm({
           value={venue}
           onChange={(e) => setVenue(e.target.value)}
         />
-      </label>
-
-      <label className="block">
-        <span className={LABEL}>{t('staffWanted')}</span>
-        <select
-          className={`${INPUT} mt-1`}
-          value={staffWanted}
-          onChange={(e) => setStaffWanted(e.target.value)}
-        >
-          <option value="">{t('notSure')}</option>
-          {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
       </label>
 
       <label className="block">

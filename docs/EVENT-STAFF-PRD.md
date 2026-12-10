@@ -36,17 +36,16 @@ There is no partner or business side.
    - Email not confirmed yet: the page asks them to confirm it first.
 4. **Fill in the form.** Name and email come from the account. The phone is filled in from the account, can be changed, and is required: the team arranges everything by phone.
 
-   | Field                 | Required | Rule                                              |
-   | --------------------- | -------- | ------------------------------------------------- |
-   | Type of event         | Yes      | Wedding, Private dinner, Corporate event, Other   |
-   | Guests at the event   | Yes      | 1 to 5,000                                        |
-   | Date                  | Yes      | Today or later (Beirut time)                      |
-   | Starts at             | No       | A time, HH:MM                                     |
-   | How many hours        | No       | 1 to 24                                           |
-   | Area or venue         | Yes      | Free text                                         |
-   | How many do you need? | No       | 1 to 500, or "Not sure, advise me"                |
-   | Phone                 | Yes      | So the team can call. 7 to 15 digits, any country |
-   | Anything else         | No       | Up to 1,000 characters                            |
+   | Field               | Required | Rule                                              |
+   | ------------------- | -------- | ------------------------------------------------- |
+   | Type of event       | Yes      | Wedding, Private dinner, Corporate event, Other   |
+   | Guests at the event | Yes      | 1 to 5,000                                        |
+   | Date                | Yes      | Today or later (Beirut time)                      |
+   | Starts at           | No       | A time, HH:MM                                     |
+   | How many hours      | No       | 1 to 24                                           |
+   | Area or venue       | Yes      | Free text                                         |
+   | Phone               | Yes      | So the team can call. 7 to 15 digits, any country |
+   | Anything else       | No       | Up to 1,000 characters                            |
 
 5. **Send.** The page confirms "Your request has been sent" with a **reference** (8 characters, like the booking references).
 6. **Email copy.** The guest gets an email in their own language with the reference, date, guests and venue.

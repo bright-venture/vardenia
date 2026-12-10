@@ -60,8 +60,6 @@ export const POST = withRateLimit(
     const eventDate = text(body.eventDate, 10)
     const startTime = text(body.startTime, 5)
     const hours = body.hours === '' || body.hours == null ? null : whole(body.hours, 1, 24)
-    const staffWanted =
-      body.staffWanted === '' || body.staffWanted == null ? null : whole(body.staffWanted, 1, 500)
     const venue = text(body.venue, 200)
     // Required: the team arranges everything by phone (10 Dec 2026). Any country,
     // 7 to 15 digits, phone characters only.
@@ -98,7 +96,6 @@ export const POST = withRateLimit(
           phone,
           eventType: eventType as (typeof EVENT_TYPES)[number],
           guests,
-          ...(staffWanted ? { staffWanted } : {}),
           eventDate,
           ...(startTime ? { startTime } : {}),
           ...(hours ? { hours } : {}),

@@ -1034,8 +1034,6 @@
     "startTime": "开始时间",
     "hours": "几个小时",
     "venue": "地区或场地",
-    "staffWanted": "需要几位？",
-    "notSure": "不确定，请建议",
     "notes": "其他说明",
     "submit": "发送请求",
     "sending": "发送中...",

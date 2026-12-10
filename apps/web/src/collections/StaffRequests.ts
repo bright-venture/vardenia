@@ -115,7 +115,9 @@ export const StaffRequests: CollectionConfig = {
           label: 'Staff wanted',
           type: 'number',
           min: 1,
-          admin: { description: 'Empty means the guest is not sure.' },
+          // Removed from the form on 10 Dec 2026 (the team asks by phone). The column
+          // stays for older requests, shown only when one was given.
+          admin: { readOnly: true, condition: (data) => data?.staffWanted != null },
         },
       ],
     },
