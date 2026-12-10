@@ -23,7 +23,7 @@ import { HINT, INPUT, LABEL } from '../formStyles'
  */
 
 export interface BookingExtrasValue {
-  area: SeatingAreaKey | ''
+  area: string
   packageId: string
 }
 
@@ -141,7 +141,7 @@ export function BookingExtras({
   }, [question])
 
   const areaName = (area: BookingExtrasConfig['areas'][number]) =>
-    area.label ? `${area.label} (${t(AREA_KEY[area.key])})` : t(AREA_KEY[area.key])
+    area.label ? `${area.label} (${t(AREA_KEY[area.kind])})` : t(AREA_KEY[area.kind])
 
   return (
     <>
@@ -153,7 +153,7 @@ export function BookingExtras({
           <select
             id={`${ids}-area`}
             value={value.area}
-            onChange={(event) => onChange({ ...value, area: event.target.value as SeatingAreaKey })}
+            onChange={(event) => onChange({ ...value, area: event.target.value })}
             className={`mt-1.5 ${INPUT}`}
           >
             {config.areas.map((area) => (

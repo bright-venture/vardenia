@@ -283,7 +283,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
             {areas.map((area) => (
               <li key={area.key} className={CHIP} dir="auto">
                 {area.label ? `${area.label} · ` : ''}
-                {t(AREA_KEY[area.key])}
+                {t(AREA_KEY[area.kind])}
               </li>
             ))}
           </ul>

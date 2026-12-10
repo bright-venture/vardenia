@@ -36,7 +36,7 @@ export type SeatingSetting = (typeof SEATING_SETTINGS)[number]
 export const SEATING_AREA_KEYS = ['indoor', 'indoor-smoking', 'outdoor', 'outdoor-smoking'] as const
 export type SeatingAreaKey = (typeof SEATING_AREA_KEYS)[number]
 
-export const MAX_SEATING_AREAS = 8
+export const MAX_SEATING_AREAS = 20
 
 /** The English name of an area, for messages and the admin. */
 export const SEATING_AREA_NAMES: Record<SeatingAreaKey, string> = {
@@ -56,7 +56,15 @@ export interface SeatingAreaRow {
 }
 
 export interface SeatingArea {
-  key: SeatingAreaKey
+  /**
+   * What a guest picks and a booking remembers (`areaId`). Unique on the
+   * listing. The first area of a kind keeps the kind as its key (`outdoor`),
+   * so bookings made when a kind could be listed once still match; every
+   * further area of that kind is `outdoor:<row id>`, stable when rows move.
+   */
+  key: string
+  /** indoor, indoor-smoking, outdoor or outdoor-smoking: what the database stores in `area`. */
+  kind: SeatingAreaKey
   setting: SeatingSetting
   smoking: boolean
   /**
@@ -66,6 +74,13 @@ export interface SeatingArea {
    */
   tables: number | null
   label: string | null
+}
+
+/** The kind inside an area key (`outdoor:abc` -> `outdoor`), or null. */
+export function seatingAreaKindOf(key: unknown): SeatingAreaKey | null {
+  if (typeof key !== 'string') return null
+  const kind = key.split(':')[0]
+  return isSeatingAreaKey(kind) ? kind : null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -115,15 +130,9 @@ export function seatingAreasProblem({
   if (rows.length > MAX_SEATING_AREAS) {
     return `A restaurant has at most ${MAX_SEATING_AREAS} seating areas.`
   }
-  const seen = new Set<SeatingAreaKey>()
   for (const raw of rows) {
     const row = (isRecord(raw) ? raw : {}) as SeatingAreaRow
-    const key = seatingAreaKey(row)
-    if (!key) return 'Choose indoor or outdoor for each seating area.'
-    if (seen.has(key)) {
-      return `Each seating area can be listed once, and "${SEATING_AREA_NAMES[key]}" is listed twice.`
-    }
-    seen.add(key)
+    if (!seatingAreaKey(row)) return 'Choose indoor or outdoor for each seating area.'
   }
   return null
 }
@@ -145,23 +154,20 @@ export function seatingAreasOf(listing: {
 
 function areasFromRows(rows: readonly unknown[] | null | undefined): SeatingArea[] {
   const out: SeatingArea[] = []
+  const perKind = new Map<SeatingAreaKey, number>()
   for (const raw of Array.isArray(rows) ? rows : []) {
     const row = (isRecord(raw) ? raw : {}) as SeatingAreaRow
-    const key = seatingAreaKey(row)
-    if (!key) continue
-    const tables = validTables(row.tables) ? row.tables : null
-    const existing = out.find((area) => area.key === key)
-    if (existing) {
-      if (tables !== null) {
-        existing.tables = existing.tables === null ? tables : Math.min(existing.tables, tables)
-      }
-      continue
-    }
+    const kind = seatingAreaKey(row)
+    if (!kind) continue
+    const nth = (perKind.get(kind) ?? 0) + 1
+    perKind.set(kind, nth)
+    const id = typeof row.id === 'string' || typeof row.id === 'number' ? String(row.id) : ''
     out.push({
-      key,
+      key: nth === 1 ? kind : `${kind}:${id || nth}`,
+      kind,
       setting: row.setting as SeatingSetting,
       smoking: row.smoking === true,
-      tables,
+      tables: validTables(row.tables) ? row.tables : null,
       label: typeof row.label === 'string' && row.label.trim() ? row.label.trim() : null,
     })
   }
@@ -181,7 +187,12 @@ export function resolveSeatingArea(
 ): { ok: true; area: SeatingArea | null } | { ok: false; reason: SeatingAreaRefusal } {
   if (areas.length === 0) return { ok: true, area: null }
   if (!requested) return { ok: false, reason: 'area-required' }
-  const area = areas.find((candidate) => candidate.key === requested)
+  // An exact key; else the first area of the same kind (a booking made for an
+  // area since removed, or before a kind could be listed more than once).
+  const kind = seatingAreaKindOf(requested)
+  const area =
+    areas.find((candidate) => candidate.key === requested) ??
+    (kind ? areas.find((candidate) => candidate.kind === kind) : undefined)
   return area ? { ok: true, area } : { ok: false, reason: 'area-unknown' }
 }
 
@@ -230,10 +241,10 @@ export function seatingAreaShrinkProblem({
 }): string | null {
   const now = areasFromRows(after)
   for (const old of areasFromRows(before)) {
-    const held = bookings.filter((booking) => booking.area === old.key)
+    const held = bookings.filter((booking) => booking.area === old.kind)
     if (held.length === 0) continue
-    const kept = now.find((area) => area.key === old.key)
-    const name = SEATING_AREA_NAMES[old.key]
+    const kept = now.find((area) => area.kind === old.kind)
+    const name = SEATING_AREA_NAMES[old.kind]
     if (!kept) {
       return `The ${name} area has upcoming bookings, so it cannot be removed or changed. Cancel or move those bookings first.`
     }
@@ -297,12 +308,16 @@ export function areaCapacityVerdict(
           : 1
     counts = (other) => areas.length === 0 || other.area === null
   } else {
-    const area = areas.find((candidate) => candidate.key === row.area)
+    // The trigger counts by kind and takes the smallest number of tables
+    // among rows of that kind (min() ignores an empty one).
+    const tables = areas
+      .filter((candidate) => candidate.kind === row.area && candidate.tables !== null)
+      .map((candidate) => candidate.tables as number)
     // No number of tables: min() is NULL in the SQL, which refuses it as not
     // offered. A restaurant never reaches this branch since Task 4 (the
     // trigger returns first for a restaurant).
-    if (!area || area.tables === null) return 'no-area'
-    allowed = area.tables
+    if (tables.length === 0) return 'no-area'
+    allowed = Math.min(...tables)
     counts = (other) => other.area === row.area
   }
 

@@ -34,8 +34,20 @@ describe('BookingExtras', () => {
         value={{ area: 'indoor', packageId: '' }}
         config={{
           areas: [
-            { key: 'indoor', setting: 'indoor', smoking: false, label: null },
-            { key: 'outdoor-smoking', setting: 'outdoor', smoking: true, label: 'Terrace' },
+            {
+              key: 'indoor',
+              kind: 'indoor' as const,
+              setting: 'indoor',
+              smoking: false,
+              label: null,
+            },
+            {
+              key: 'outdoor-smoking',
+              kind: 'outdoor-smoking' as const,
+              setting: 'outdoor',
+              smoking: true,
+              label: 'Terrace',
+            },
           ],
           packages: [],
         }}

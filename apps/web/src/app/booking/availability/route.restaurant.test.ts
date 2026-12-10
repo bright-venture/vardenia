@@ -85,8 +85,22 @@ describe('availability at a restaurant: no capacity', () => {
     expect(body).toEqual({
       ok: true,
       areas: [
-        { area: 'indoor', setting: 'indoor', smoking: false, label: 'Hall', ok: true },
-        { area: 'outdoor-smoking', setting: 'outdoor', smoking: true, label: null, ok: true },
+        {
+          area: 'indoor',
+          kind: 'indoor',
+          setting: 'indoor',
+          smoking: false,
+          label: 'Hall',
+          ok: true,
+        },
+        {
+          area: 'outdoor-smoking',
+          kind: 'outdoor-smoking',
+          setting: 'outdoor',
+          smoking: true,
+          label: null,
+          ok: true,
+        },
       ],
     })
   })

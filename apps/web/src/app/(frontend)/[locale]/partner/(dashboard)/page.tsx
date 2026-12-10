@@ -554,7 +554,7 @@ async function BookingList({
               const business = row.business
               const name = typeof business === 'object' && business ? (business.name ?? '') : ''
               const cancelled = row.status === 'cancelled'
-              const areaName = seatingAreaLabel(business, row.area, {
+              const areaName = seatingAreaLabel(business, row.areaId ?? row.area, {
                 indoor: booking('seatingAreaIndoor'),
                 'indoor-smoking': booking('seatingAreaIndoorSmoking'),
                 outdoor: booking('seatingAreaOutdoor'),

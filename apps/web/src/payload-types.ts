@@ -1614,6 +1614,10 @@ export interface Booking {
   children?: number | null;
   area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null;
   /**
+   * Which of the listing's seating areas, when it has several of one kind. `area` keeps the kind.
+   */
+  areaId?: string | null;
+  /**
    * The room or unit type requested, for a stay. Empty for a table booking.
    */
   roomType?: string | null;
@@ -2634,6 +2638,7 @@ export interface BookingsSelect<T extends boolean = true> {
   partySize?: T;
   children?: T;
   area?: T;
+  areaId?: T;
   roomType?: T;
   rooms?:
     | T

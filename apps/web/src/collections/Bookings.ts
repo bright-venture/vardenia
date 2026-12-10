@@ -317,6 +317,20 @@ export const Bookings: CollectionConfig = {
 
     {
       /**
+       * Which of the listing's seating areas, when it has several of one kind
+       * (core seatingAreasOf key: `outdoor`, or `outdoor:<row id>`). `area`
+       * above keeps the kind. Set by guardBookingWrite and the booking service.
+       */
+      name: 'areaId',
+      label: 'Seating area (specific)',
+      type: 'text',
+      maxLength: 80,
+      access: { update: isStaffFieldLevel },
+      admin: { condition: (data) => Boolean(data?.areaId), readOnly: true },
+    },
+
+    {
+      /**
        * The restaurant seating area this booking holds (Task 8, core/seating):
        * `indoor`, `indoor-smoking`, `outdoor` or `outdoor-smoking`. Set on
        * every new booking at a restaurant with seating areas (required there,

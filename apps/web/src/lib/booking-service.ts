@@ -665,7 +665,7 @@ export async function createBooking({
     request: { interval: { start, end }, partySize: request.partySize },
   })
   const seated = resolveSeatingArea(areas, request.area)
-  const area = seated.ok && seated.area ? seated.area.key : undefined
+  const area = seated.ok && seated.area ? seated.area : undefined
 
   if (!verdict.ok) {
     return {
@@ -701,7 +701,7 @@ export async function createBooking({
         end: end.toISOString(),
         partySize: request.partySize,
         ...(roomType ? { roomType } : {}),
-        ...(area ? { area } : {}),
+        ...(area ? { area: area.kind, areaId: area.key } : {}),
         ...(request.notes ? { notes: request.notes } : {}),
 
         /**
@@ -819,7 +819,7 @@ async function createRestaurantBooking({
   }
   const { interval } = verdict
   const seated = resolveSeatingArea(areas, request.area)
-  const area = seated.ok && seated.area ? seated.area.key : undefined
+  const area = seated.ok && seated.area ? seated.area : undefined
 
   const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
@@ -833,7 +833,7 @@ async function createRestaurantBooking({
         start: interval.start.toISOString(),
         end: interval.end.toISOString(),
         partySize: request.partySize,
-        ...(area ? { area } : {}),
+        ...(area ? { area: area.kind, areaId: area.key } : {}),
         // The duration tag it was made with, for "Did you go?" timing (Task 8).
         durationMode: mode ?? '2h',
         ...(request.notes ? { notes: request.notes } : {}),

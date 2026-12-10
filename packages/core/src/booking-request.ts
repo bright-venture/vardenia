@@ -1,6 +1,5 @@
 import { z } from './zod'
 import { LOCALE_CODES } from './locales'
-import { SEATING_AREA_KEYS } from './seating'
 
 /**
  * What a customer sends to ask for a booking.
@@ -136,7 +135,7 @@ export const bookingRequestSchema = z
      * by the server when the listing has areas, and checked against them; a
      * listing without areas ignores it. See core/seating.
      */
-    area: z.enum(SEATING_AREA_KEYS).optional(),
+    area: z.string().trim().min(1).max(80).optional(),
 
     /** What the customer wants us to pass on: a dietary need, an anniversary. */
     notes: z.string().trim().max(1000, 'too long').optional(),
@@ -200,7 +199,7 @@ export const availabilityQuerySchema = z.object({
   /** A guest house package to quote (Task 7). */
   packageId: z.string().trim().min(1).max(64).optional(),
   /** A restaurant seating area to judge (Task 8); without it, every area is answered. */
-  area: z.enum(SEATING_AREA_KEYS).optional(),
+  area: z.string().trim().min(1).max(80).optional(),
 })
 
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>

@@ -181,6 +181,7 @@ export const GET = withRateLimit(async (request: Request) => {
               const verdict = restaurantCheck(area.key, true)
               return {
                 area: area.key,
+                kind: area.kind,
                 setting: area.setting,
                 smoking: area.smoking,
                 label: area.label,

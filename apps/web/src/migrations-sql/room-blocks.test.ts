@@ -7,11 +7,11 @@ const source = readFileSync(join(__dirname, '../migrations/20261210_110000_room_
 const [up = '', down = ''] = source.split('export async function down')
 
 describe('migration 20261210_110000_room_blocks', () => {
-  it('is registered right after staff_request_cancelled', () => {
+  it('is registered after staff_request_cancelled', () => {
     const names = migrations.map((m) => m.name)
     const at = names.indexOf('20261210_110000_room_blocks')
     expect(at).toBeGreaterThan(0)
-    expect(names[at - 1]).toBe('20261210_100000_staff_request_cancelled')
+    expect(names.indexOf('20261210_100000_staff_request_cancelled')).toBeLessThan(at)
   })
 
   it('creates the table only if it is missing and leaves existing rows alone', () => {

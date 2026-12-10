@@ -1438,7 +1438,7 @@
     "featureBarbecue": "Barbecue",
     "featurePool": "Pool",
     "seatingTitle": "Seating areas",
-    "seatingHint": "Where guests can sit. One row per area. Up to {max}.",
+    "seatingHint": "Where guests can sit. Add as many as you need, even several indoor or several outdoor ones, and name each. Up to {max}.",
     "addArea": "Add an area",
     "removeArea": "Remove this area",
     "bookingTitle": "Online booking",

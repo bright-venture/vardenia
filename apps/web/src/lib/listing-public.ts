@@ -237,7 +237,8 @@ export function stayFactsView(
 }
 
 export interface SeatingAreaView {
-  key: SeatingAreaKey
+  key: string
+  kind: SeatingAreaKey
   setting: 'indoor' | 'outdoor'
   smoking: boolean
   /** The owner's own name for the area, in the page language, when given. */
@@ -254,6 +255,7 @@ export function seatingAreaViews(listing: {
     seatingAreas: Array.isArray(listing.seatingAreas) ? listing.seatingAreas : null,
   }).map((area) => ({
     key: area.key,
+    kind: area.kind,
     setting: area.setting,
     smoking: area.smoking,
     label: area.label,

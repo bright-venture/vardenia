@@ -60,6 +60,7 @@ export function isTwin(data: Record<string, unknown>, doc: Record<string, unknow
   if (Number(doc.partySize) !== Number(data.partySize)) return false
   if (Number(doc.children ?? 0) !== Number(data.children ?? 0)) return false
   if (data.area && (doc.area ?? null) !== data.area) return false
+  if (data.areaId && (doc.areaId ?? null) !== data.areaId) return false
   if (Array.isArray(data.rooms) && data.rooms.length > 0) {
     if (linesKey(data.rooms) !== linesKey(doc.rooms)) return false
   }

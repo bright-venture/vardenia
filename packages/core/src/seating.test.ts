@@ -35,7 +35,7 @@ describe('the area key', () => {
 
   it('has exactly four keys', () => {
     expect(SEATING_AREA_KEYS).toEqual(['indoor', 'indoor-smoking', 'outdoor', 'outdoor-smoking'])
-    expect(MAX_SEATING_AREAS).toBe(8)
+    expect(MAX_SEATING_AREAS).toBe(20)
   })
 })
 
@@ -67,16 +67,17 @@ describe('seatingAreasProblem', () => {
     )
   })
 
-  it('refuses the same area twice, naming it', () => {
-    const problem = seatingAreasProblem({
-      subcategories: ['restaurants'],
-      areas: [
-        { setting: 'indoor', smoking: true, tables: 2 },
-        { setting: 'indoor', smoking: true, tables: 5 },
-      ],
-    })
-    expect(problem).toMatch(/Indoor, smoking/)
-    expect(problem).toMatch(/once/)
+  it('accepts several areas of the same kind', () => {
+    expect(
+      seatingAreasProblem({
+        subcategories: ['restaurants'],
+        areas: [
+          { setting: 'indoor', label: 'Hall' },
+          { setting: 'indoor', label: 'Library' },
+          { setting: 'indoor', smoking: true },
+        ],
+      }),
+    ).toBeNull()
   })
 
   /*
@@ -114,18 +115,14 @@ describe('seatingAreasProblem', () => {
     }
   })
 
-  it('still refuses the same area twice when no tables are given', () => {
-    expect(
-      seatingAreasProblem({
-        subcategories: ['restaurants'],
-        areas: [{ setting: 'outdoor' }, { setting: 'outdoor', tables: null }],
-      }),
-    ).toMatch(/Outdoor.*twice/)
-  })
-
-  it('refuses more than 8 rows', () => {
-    const areas = Array.from({ length: 9 }, () => ({ setting: 'indoor', tables: 1 }))
-    expect(seatingAreasProblem({ subcategories: ['restaurants'], areas })).toMatch(/8/)
+  it('refuses more rows than the limit', () => {
+    const areas = Array.from({ length: MAX_SEATING_AREAS + 1 }, () => ({
+      setting: 'indoor',
+      tables: 1,
+    }))
+    expect(seatingAreasProblem({ subcategories: ['restaurants'], areas })).toMatch(
+      new RegExp(String(MAX_SEATING_AREAS)),
+    )
   })
 })
 
@@ -141,8 +138,22 @@ describe('seatingAreasOf', () => {
         ],
       }),
     ).toEqual([
-      { key: 'indoor', setting: 'indoor', smoking: false, tables: 10, label: 'Hall' },
-      { key: 'outdoor-smoking', setting: 'outdoor', smoking: true, tables: 3, label: null },
+      {
+        key: 'indoor',
+        kind: 'indoor',
+        setting: 'indoor',
+        smoking: false,
+        tables: 10,
+        label: 'Hall',
+      },
+      {
+        key: 'outdoor-smoking',
+        kind: 'outdoor-smoking',
+        setting: 'outdoor',
+        smoking: true,
+        tables: 3,
+        label: null,
+      },
     ])
   })
 
@@ -163,26 +174,76 @@ describe('seatingAreasOf', () => {
         ],
       }),
     ).toEqual([
-      { key: 'indoor', setting: 'indoor', smoking: false, tables: null, label: null },
-      { key: 'outdoor', setting: 'outdoor', smoking: false, tables: null, label: null },
-      { key: 'outdoor-smoking', setting: 'outdoor', smoking: true, tables: null, label: 'Terrace' },
-      { key: 'indoor-smoking', setting: 'indoor', smoking: true, tables: 6, label: null },
+      {
+        key: 'indoor',
+        kind: 'indoor',
+        setting: 'indoor',
+        smoking: false,
+        tables: null,
+        label: null,
+      },
+      {
+        key: 'outdoor',
+        kind: 'outdoor',
+        setting: 'outdoor',
+        smoking: false,
+        tables: null,
+        label: null,
+      },
+      {
+        key: 'outdoor-smoking',
+        kind: 'outdoor-smoking',
+        setting: 'outdoor',
+        smoking: true,
+        tables: null,
+        label: 'Terrace',
+      },
+      {
+        key: 'indoor-smoking',
+        kind: 'indoor-smoking',
+        setting: 'indoor',
+        smoking: true,
+        tables: 6,
+        label: null,
+      },
     ])
   })
 
-  it('a duplicate keeps the number it has, as min() in the database ignores an empty one', () => {
-    const tablesOf = (rows: unknown[]) =>
-      seatingAreasOf({ subcategories: ['restaurants'], seatingAreas: rows }).map((area) => [
-        area.key,
-        area.tables,
-      ])
-    expect(tablesOf([{ setting: 'indoor' }, { setting: 'indoor', tables: 4 }])).toEqual([
-      ['indoor', 4],
+  it('lists every row as its own area: the first of a kind keeps the kind as key, the rest add their row id', () => {
+    const areas = seatingAreasOf({
+      subcategories: ['restaurants'],
+      seatingAreas: [
+        { id: 'a', setting: 'indoor', label: 'Hall' },
+        { id: 'b', setting: 'indoor', label: 'Library' },
+        { id: 'c', setting: 'indoor' },
+        { id: 'd', setting: 'outdoor' },
+      ],
+    })
+    expect(areas.map((area) => [area.key, area.kind, area.label])).toEqual([
+      ['indoor', 'indoor', 'Hall'],
+      ['indoor:b', 'indoor', 'Library'],
+      ['indoor:c', 'indoor', null],
+      ['outdoor', 'outdoor', null],
     ])
-    expect(tablesOf([{ setting: 'indoor', tables: 4 }, { setting: 'indoor' }])).toEqual([
-      ['indoor', 4],
-    ])
-    expect(tablesOf([{ setting: 'indoor' }, { setting: 'indoor' }])).toEqual([['indoor', null]])
+  })
+
+  it('resolves an exact key, else the first area of that kind, else refuses', () => {
+    const areas = seatingAreasOf({
+      subcategories: ['restaurants'],
+      seatingAreas: [
+        { id: 'a', setting: 'indoor' },
+        { id: 'b', setting: 'indoor' },
+      ],
+    })
+    expect(resolveSeatingArea(areas, 'indoor:b')).toMatchObject({
+      ok: true,
+      area: { key: 'indoor:b' },
+    })
+    expect(resolveSeatingArea(areas, 'indoor:gone')).toMatchObject({
+      ok: true,
+      area: { key: 'indoor' },
+    })
+    expect(resolveSeatingArea(areas, 'outdoor')).toEqual({ ok: false, reason: 'area-unknown' })
   })
 
   it('ignores areas stored on a listing that is not a restaurant', () => {
@@ -192,18 +253,6 @@ describe('seatingAreasOf', () => {
         seatingAreas: [{ setting: 'indoor', tables: 4 }],
       }),
     ).toEqual([])
-  })
-
-  it('keeps the smaller number of tables of a duplicate, as the database does', () => {
-    expect(
-      seatingAreasOf({
-        subcategories: ['restaurants'],
-        seatingAreas: [
-          { setting: 'indoor', tables: 9 },
-          { setting: 'indoor', tables: 2 },
-        ],
-      }).map((area) => [area.key, area.tables]),
-    ).toEqual([['indoor', 2]])
   })
 })
 
@@ -431,14 +480,14 @@ describe('the partner allow-list and the booking request', () => {
     partySize: 2,
   }
 
-  it('accepts one of the four area keys, and nothing else', () => {
+  it('accepts any area key as text, and an empty one not', () => {
     for (const area of SEATING_AREA_KEYS) {
       expect(bookingRequestSchema.safeParse({ ...request, area }).success, area).toBe(true)
       expect(availabilityQuerySchema.safeParse({ ...request, area }).success, area).toBe(true)
     }
     expect(bookingRequestSchema.safeParse(request).success).toBe(true)
-    expect(bookingRequestSchema.safeParse({ ...request, area: 'rooftop' }).success).toBe(false)
-    expect(availabilityQuerySchema.safeParse({ ...request, area: 'rooftop' }).success).toBe(false)
+    expect(bookingRequestSchema.safeParse({ ...request, area: 'outdoor:abc' }).success).toBe(true)
+    expect(bookingRequestSchema.safeParse({ ...request, area: '' }).success).toBe(false)
   })
 })
 

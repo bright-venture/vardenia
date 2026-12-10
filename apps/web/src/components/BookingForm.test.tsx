@@ -182,7 +182,15 @@ describe('BookingForm', () => {
           model={bookingFormModel(restaurant, NOW)}
           locale="en"
           extras={{
-            areas: [{ key: 'indoor', setting: 'indoor', smoking: false, label: null }],
+            areas: [
+              {
+                key: 'indoor',
+                kind: 'indoor' as const,
+                setting: 'indoor',
+                smoking: false,
+                label: null,
+              },
+            ],
             packages: [],
           }}
         />
