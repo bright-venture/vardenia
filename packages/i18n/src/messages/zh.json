@@ -1419,7 +1419,7 @@
     "childrenCountAsGuests": "Children count as guests",
     "minNights": "Minimum nights",
     "packages": "Packages",
-    "packagesHint": "客人可以选择以代替每晚价格的优惠，例如含早餐的周末。客人在预订时选择。清洁费仍会加上。最多 {max} 个。",
+    "packagesHint": "客人可以选择以代替每晚价格的优惠，例如含早餐的周末。客人在预订时选择，并可设置条件（晚数、到达日、日期）。清洁费仍会加上。最多 {max} 个。",
     "addPackage": "Add a package",
     "removePackage": "Remove this package",
     "packageLabel": "Name",
@@ -1589,7 +1589,21 @@
     "previewEmpty": "为清洁空出：{days}",
     "previewBelowMin": "您的最少入住为 {count} 晚。请选择更多晚。",
     "previewAboveMax": "您的上限为 {count} 位客人。请选择更少客人。",
-    "previewNoPrice": "添加每晚价格（或覆盖这些日期的季节）即可看到总额。"
+    "previewNoPrice": "添加每晚价格（或覆盖这些日期的季节）即可看到总额。",
+    "unitPerStayHint": "整个入住一个固定价格，不论几晚。例如：2 晚或 3 晚都是 500 美元。",
+    "unitPerNightHint": "价格按每晚计，代替每晚价格。例如：每晚 250 美元，2 晚为 500 美元。",
+    "unitPerPersonPerNightHint": "价格按每位客人每晚计；不再加收额外客人费。例如：每人每晚 50 美元，4 人 2 晚 = 4 × 2 × 50 = 400 美元。",
+    "packageRules": "条件（可选）",
+    "packageRulesHint": "留空表示没有限制。例如：恰好 2 晚、周五到达，就是周五到周日的周末。只有入住符合条件时，客人才能选择该套餐。",
+    "packageNights": "恰好几晚",
+    "packageAnyNights": "不限",
+    "packageArrivalDay": "到达日",
+    "packageAnyDay": "任意一天",
+    "packageFrom": "开始提供",
+    "packageTo": "提供至",
+    "previewPackageNights": "该套餐限定其他晚数。请更改上面的晚数，或修改其条件。",
+    "previewPackageArrival": "该套餐在一周中的另一天开始。请更改上面的到达日，或修改其条件。",
+    "previewPackageDates": "该套餐在这些日期不提供。请更改上面的到达日，或修改其条件。"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1748,5 +1762,13 @@
     "notFinal": "这里只显示您的位置在杂志中的哪里，并非最终设计。我们的团队会在印刷前设计您的页面。",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
+  },
+  "packageRules": {
+    "oneNight": "恰好 1 晚",
+    "nights": "恰好 {nights} 晚",
+    "arrival": "{day}到达",
+    "between": "{from} 至 {to}",
+    "from": "自 {from} 起",
+    "until": "至 {to}"
   }
 }

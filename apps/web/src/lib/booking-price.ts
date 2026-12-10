@@ -101,6 +101,9 @@ const REFUSAL_WORDING: Record<QuoteRefusal, UnavailableReason> = {
   'above-max-guests': 'party-too-large',
   'unknown-package': 'unknown-package',
   'inactive-package': 'inactive-package',
+  'package-nights': 'package-nights',
+  'package-arrival-day': 'package-arrival-day',
+  'package-dates': 'package-dates',
   'no-price': 'no-price',
 }
 

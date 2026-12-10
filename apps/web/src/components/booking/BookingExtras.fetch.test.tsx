@@ -62,7 +62,17 @@ const extrasProps = {
       },
     ],
     packages: [
-      { id: 'p1', label: 'Weekend', description: null, price: 300, unit: 'per-stay' as const },
+      {
+        id: 'p1',
+        label: 'Weekend',
+        description: null,
+        price: 300,
+        unit: 'per-stay' as const,
+        nights: null,
+        arrivalDay: null,
+        availableFrom: null,
+        availableTo: null,
+      },
     ],
   },
 }

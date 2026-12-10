@@ -177,6 +177,13 @@ export function toEditable(
             ? (row.unit as StayPackageUnit)
             : 'per-stay',
           active: row.active !== false,
+          nights: num(row.nights),
+          arrivalDay:
+            typeof row.arrivalDay === 'number' && row.arrivalDay >= 0 && row.arrivalDay <= 6
+              ? String(row.arrivalDay)
+              : '',
+          availableFrom: str(row.availableFrom).slice(0, 10),
+          availableTo: str(row.availableTo).slice(0, 10),
         })),
       },
       features: Object.fromEntries(

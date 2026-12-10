@@ -41,6 +41,12 @@ export interface PackageRow {
   price: string
   unit: StayPackageUnit
   active: boolean
+  /** Rules (10 December 2026); '' means no rule. */
+  nights: string
+  /** '' or '0' (Sunday) to '6' (Saturday). */
+  arrivalDay: string
+  availableFrom: string
+  availableTo: string
 }
 
 /** A season as the form holds it (10 December 2026). */
@@ -435,6 +441,10 @@ function builders(
           price: numberAt(row.price, `stay.packages.${index}.price`, problems),
           unit: row.unit,
           active: row.active,
+          nights: numberAt(row.nights, `stay.packages.${index}.nights`, problems),
+          arrivalDay: row.arrivalDay === '' ? null : Number(row.arrivalDay),
+          availableFrom: row.availableFrom.trim() || null,
+          availableTo: row.availableTo.trim() || null,
         })),
       },
     })

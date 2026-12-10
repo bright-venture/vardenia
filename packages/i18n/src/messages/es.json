@@ -1419,7 +1419,7 @@
     "childrenCountAsGuests": "Children count as guests",
     "minNights": "Minimum nights",
     "packages": "Packages",
-    "packagesHint": "Una oferta que el huésped puede elegir en lugar del precio por noche, por ejemplo un fin de semana con desayuno. El huésped la elige al reservar. La tarifa de limpieza se suma igualmente. Hasta {max}.",
+    "packagesHint": "Una oferta que el huésped puede elegir en lugar del precio por noche, por ejemplo un fin de semana con desayuno. El huésped la elige al reservar, y puede tener condiciones (noches, día de llegada, fechas). La tarifa de limpieza se suma igualmente. Hasta {max}.",
     "addPackage": "Add a package",
     "removePackage": "Remove this package",
     "packageLabel": "Name",
@@ -1589,7 +1589,21 @@
     "previewEmpty": "Vacías para limpiar: {days}",
     "previewBelowMin": "Tu estancia mínima es de {count} noches. Elige más noches.",
     "previewAboveMax": "Tu límite es de {count} huéspedes. Elige menos huéspedes.",
-    "previewNoPrice": "Añade un precio por noche (o una temporada que cubra estas fechas) para ver un total."
+    "previewNoPrice": "Añade un precio por noche (o una temporada que cubra estas fechas) para ver un total.",
+    "unitPerStayHint": "Un precio fijo por toda la estancia, sin importar las noches. Ejemplo: 500 $ por 2 o 3 noches siguen siendo 500 $.",
+    "unitPerNightHint": "El precio es por noche y sustituye al precio por noche. Ejemplo: 250 $ por 2 noches son 500 $.",
+    "unitPerPersonPerNightHint": "El precio es por huésped y por noche; no se suma la tarifa por persona extra. Ejemplo: 50 $ para 4 huéspedes y 2 noches = 4 × 2 × 50 $ = 400 $.",
+    "packageRules": "Condiciones (opcional)",
+    "packageRulesHint": "Deja una casilla vacía si no hay regla. Ejemplo: exactamente 2 noches, llegando el viernes, lo convierte en un fin de semana de viernes a domingo. El huésped solo puede elegir el paquete si su estancia coincide.",
+    "packageNights": "Exactamente estas noches",
+    "packageAnyNights": "Cualquier número",
+    "packageArrivalDay": "Día de llegada",
+    "packageAnyDay": "Cualquier día",
+    "packageFrom": "Se ofrece desde",
+    "packageTo": "Se ofrece hasta",
+    "previewPackageNights": "Este paquete es para otro número de noches. Cambia las noches de arriba o sus condiciones.",
+    "previewPackageArrival": "Este paquete empieza otro día de la semana. Cambia el día de llegada de arriba o sus condiciones.",
+    "previewPackageDates": "Este paquete no se ofrece en estas fechas. Cambia el día de llegada de arriba o sus condiciones."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1748,5 +1762,13 @@
     "notFinal": "Esto solo muestra dónde va tu lugar en la revista. No es el diseño final: nuestro equipo diseña tu página antes de imprimirla.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
+  },
+  "packageRules": {
+    "oneNight": "Exactamente 1 noche",
+    "nights": "Exactamente {nights} noches",
+    "arrival": "Llegada el {day}",
+    "between": "Del {from} al {to}",
+    "from": "Desde el {from}",
+    "until": "Hasta el {to}"
   }
 }

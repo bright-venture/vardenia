@@ -5,6 +5,7 @@ import {
   STAY_PACKAGE_UNITS,
   countedGuests,
   featuresProblem,
+  packageRuleBroken,
   quoteStay,
   roundMoney,
   splitParty,
@@ -573,5 +574,75 @@ describe('stayCleaningNights and stayProblem for the new fields', () => {
     expect(stayProblem({ subcategories: ['hotels'], stay: { cleaningFee: 30 } })).toMatch(
       /only for guest houses/,
     )
+  })
+})
+
+describe('package rules (10 December 2026)', () => {
+  const pack = {
+    id: 'wknd',
+    label: 'Weekend with breakfast',
+    price: 500,
+    unit: 'per-stay' as const,
+    nights: 2,
+    arrivalDay: 5, // Friday
+    availableFrom: '2027-01-01',
+    availableTo: '2027-03-15',
+  }
+  const stay = { nightlyPrice: 200, packages: [pack] }
+  const quote = (checkIn: string, nights: number) =>
+    quoteStay({ nights, adults: 2, stay, packageId: 'wknd', checkIn })
+
+  it('prices a stay that matches every rule', () => {
+    // Friday 8 January 2027, 2 nights.
+    expect(quote('2027-01-08', 2)).toMatchObject({ ok: true, total: 500 })
+  })
+
+  it('refuses another number of nights, another arrival day, or other dates', () => {
+    expect(quote('2027-01-08', 3)).toEqual({ ok: false, reason: 'package-nights' })
+    expect(quote('2027-01-07', 2)).toEqual({ ok: false, reason: 'package-arrival-day' })
+    expect(quote('2026-12-25', 2)).toEqual({ ok: false, reason: 'package-dates' })
+    // Friday 12 March: the second night (13 March) is in, but 3 nights would not be.
+    expect(quote('2027-03-12', 2)).toMatchObject({ ok: true })
+  })
+
+  it('checks every night against the last date', () => {
+    const lastDay = { ...stay, packages: [{ ...pack, nights: null, arrivalDay: null }] }
+    const q = (checkIn: string, nights: number) =>
+      quoteStay({ nights, adults: 2, stay: lastDay, packageId: 'wknd', checkIn })
+    expect(q('2027-03-14', 2)).toMatchObject({ ok: true }) // nights 14 and 15
+    expect(q('2027-03-14', 3)).toEqual({ ok: false, reason: 'package-dates' })
+  })
+
+  it('a package without rules works as before', () => {
+    const plain = {
+      ...stay,
+      packages: [{ id: 'p', label: 'x', price: 300, unit: 'per-stay' as const }],
+    }
+    expect(
+      quoteStay({ nights: 4, adults: 2, stay: plain, packageId: 'p', checkIn: '2027-01-05' }),
+    ).toMatchObject({ ok: true, total: 300 })
+  })
+
+  it('packageRuleBroken checks only the nights without a check-in day', () => {
+    expect(packageRuleBroken(pack, 2)).toBeNull()
+    expect(packageRuleBroken(pack, 3)).toBe('package-nights')
+  })
+
+  it('stayProblem refuses rules that cannot work', () => {
+    const subcategories = ['getaways']
+    const withPack = (over: Record<string, unknown>) => ({
+      subcategories,
+      stay: { nightlyPrice: 200, packages: [{ ...pack, ...over }] },
+    })
+    expect(stayProblem(withPack({}))).toBeNull()
+    expect(stayProblem(withPack({ nights: 1.5 }))).toMatch(/whole number/)
+    expect(stayProblem(withPack({ arrivalDay: 7 }))).toMatch(/day of the week/)
+    expect(stayProblem(withPack({ availableTo: '2026-12-01' }))).toMatch(/before its first date/)
+    expect(
+      stayProblem({
+        subcategories,
+        stay: { nightlyPrice: 200, minNights: 3, packages: [pack] },
+      }),
+    ).toMatch(/minimum stay/)
   })
 })

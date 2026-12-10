@@ -66,7 +66,17 @@ describe('BookingExtras', () => {
         config={{
           areas: [],
           packages: [
-            { id: 'p1', label: 'Weekend', description: null, price: 300, unit: 'per-stay' },
+            {
+              id: 'p1',
+              label: 'Weekend',
+              description: null,
+              price: 300,
+              unit: 'per-stay',
+              nights: null,
+              arrivalDay: null,
+              availableFrom: null,
+              availableTo: null,
+            },
           ],
         }}
       />,

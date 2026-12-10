@@ -74,6 +74,10 @@ describe('stayPreview', () => {
             price: '500',
             unit: 'per-stay',
             active: true,
+            nights: '',
+            arrivalDay: '',
+            availableFrom: '',
+            availableTo: '',
           },
         ],
       }),
@@ -126,5 +130,32 @@ describe('nextThursday', () => {
     expect(nextThursday('2026-12-10')).toBe('2026-12-17') // a Thursday
     expect(nextThursday('2026-12-11')).toBe('2026-12-17')
     expect(nextThursday('2026-12-14')).toBe('2026-12-17')
+  })
+})
+
+describe('stayPreview with package rules (10 December 2026)', () => {
+  const withRules = draft({
+    packages: [
+      {
+        key: 'p',
+        id: null,
+        label: 'Weekend with breakfast',
+        description: '',
+        price: '500',
+        unit: 'per-stay',
+        active: true,
+        nights: '2',
+        arrivalDay: '5',
+        availableFrom: '',
+        availableTo: '',
+      },
+    ],
+  })
+  it('prices a Friday, 2-night stay and refuses others', () => {
+    const ask = (checkIn: string, nights: number) =>
+      stayPreview(withRules, { checkIn, nights, guests: 2, packageKey: 'p' })
+    expect(ask('2026-12-18', 2)).toMatchObject({ ok: true, total: 500 })
+    expect(ask('2026-12-18', 3)).toEqual({ ok: false, reason: 'package-nights' })
+    expect(ask('2026-12-17', 2)).toEqual({ ok: false, reason: 'package-arrival-day' })
   })
 })

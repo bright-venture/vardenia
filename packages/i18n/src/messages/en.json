@@ -1419,7 +1419,7 @@
     "childrenCountAsGuests": "Children count as guests",
     "minNights": "Minimum nights",
     "packages": "Packages",
-    "packagesHint": "An offer the guest can choose instead of the price per night, for example a weekend with breakfast. The guest picks it when booking. The cleaning fee is still added. Up to {max}.",
+    "packagesHint": "An offer the guest can choose instead of the price per night, for example a weekend with breakfast. The guest picks it when booking, and it can have conditions (nights, arrival day, dates). The cleaning fee is still added. Up to {max}.",
     "addPackage": "Add a package",
     "removePackage": "Remove this package",
     "packageLabel": "Name",
@@ -1589,7 +1589,21 @@
     "previewEmpty": "Kept empty for cleaning: {days}",
     "previewBelowMin": "Your minimum stay is {count} nights. Choose more nights.",
     "previewAboveMax": "Your limit is {count} guests. Choose fewer guests.",
-    "previewNoPrice": "Add a price per night (or a season that covers these dates) to see a total."
+    "previewNoPrice": "Add a price per night (or a season that covers these dates) to see a total.",
+    "unitPerStayHint": "One fixed price for the whole stay, however many nights. Example: $500 for 2 nights or 3 nights is still $500.",
+    "unitPerNightHint": "The price is for each night and replaces the price per night. Example: $250 for 2 nights is $500.",
+    "unitPerPersonPerNightHint": "The price is for each guest, each night; no extra guest fee is added. Example: $50 for 4 guests and 2 nights is 4 × 2 × $50 = $400.",
+    "packageRules": "Conditions (optional)",
+    "packageRulesHint": "Leave a box empty for no rule. Example: exactly 2 nights, arriving on Friday, makes it a Friday-to-Sunday weekend. A guest can only choose the package when the stay matches.",
+    "packageNights": "Exactly this many nights",
+    "packageAnyNights": "Any number",
+    "packageArrivalDay": "Arrival day",
+    "packageAnyDay": "Any day",
+    "packageFrom": "Offered from",
+    "packageTo": "Offered until",
+    "previewPackageNights": "This package is for a different number of nights. Change the nights above, or its conditions.",
+    "previewPackageArrival": "This package starts on a different day of the week. Change the arrival day above, or its conditions.",
+    "previewPackageDates": "This package is not offered on these dates. Change the arrival day above, or its conditions."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1748,5 +1762,13 @@
     "notFinal": "This shows only where your place sits in the magazine. It is not the final design: our team designs your page before print.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
+  },
+  "packageRules": {
+    "oneNight": "Exactly 1 night",
+    "nights": "Exactly {nights} nights",
+    "arrival": "Arriving on {day}",
+    "between": "From {from} to {to}",
+    "from": "From {from}",
+    "until": "Until {to}"
   }
 }

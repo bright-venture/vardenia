@@ -122,7 +122,13 @@ export function StayPricePreview({ draft, locale }: { draft: StayDraft; locale: 
               ? t('previewBelowMin', { count: Number(draft.minNights) || 1 })
               : preview.reason === 'above-max-guests'
                 ? t('previewAboveMax', { count: Number(draft.maxGuests) || 0 })
-                : t('previewNoPrice')}
+                : preview.reason === 'package-nights'
+                  ? t('previewPackageNights')
+                  : preview.reason === 'package-arrival-day'
+                    ? t('previewPackageArrival')
+                    : preview.reason === 'package-dates'
+                      ? t('previewPackageDates')
+                      : t('previewNoPrice')}
           </p>
         ) : (
           <>

@@ -134,10 +134,26 @@ export interface StayPackageView {
   description: string | null
   price: number
   unit: StayPackageUnit
+  /** Rules (10 December 2026); null means no rule. 0 Sunday ... 6 Saturday. */
+  nights: number | null
+  arrivalDay: number | null
+  availableFrom: string | null
+  availableTo: string | null
 }
 
-/** The packages a guest can pick: active, named, priced. */
-export function stayPackagesOf(stay: unknown): StayPackageView[] {
+const isoDayOf = (value: unknown): string | null => {
+  const day = typeof value === 'string' ? value.slice(0, 10) : ''
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
+}
+
+/**
+ * The packages a guest can pick: active, named, priced, and not past their
+ * last offered date.
+ */
+export function stayPackagesOf(
+  stay: unknown,
+  today: string = beirutDate(new Date()),
+): StayPackageView[] {
   if (!isRecord(stay) || !Array.isArray(stay.packages)) return []
   const out: StayPackageView[] = []
   for (const raw of stay.packages) {
@@ -149,7 +165,25 @@ export function stayPackagesOf(stay: unknown): StayPackageView[] {
     const unit = (STAY_PACKAGE_UNITS as readonly string[]).includes(String(raw.unit))
       ? (raw.unit as StayPackageUnit)
       : 'per-stay'
-    out.push({ id, label, description: text(raw.description), price, unit })
+    const nights = num(raw.nights)
+    const arrivalDay = num(raw.arrivalDay)
+    const availableFrom = isoDayOf(raw.availableFrom)
+    const availableTo = isoDayOf(raw.availableTo)
+    if (availableTo !== null && availableTo < today) continue
+    out.push({
+      id,
+      label,
+      description: text(raw.description),
+      price,
+      unit,
+      nights: nights !== null && nights >= 1 ? Math.floor(nights) : null,
+      arrivalDay:
+        arrivalDay !== null && Number.isInteger(arrivalDay) && arrivalDay >= 0 && arrivalDay <= 6
+          ? arrivalDay
+          : null,
+      availableFrom,
+      availableTo,
+    })
   }
   return out
 }

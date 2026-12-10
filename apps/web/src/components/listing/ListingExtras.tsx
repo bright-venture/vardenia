@@ -7,6 +7,7 @@ import {
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { dateLocale } from '../../lib/beirut'
+import { PackageRules } from './PackageRules'
 import {
   contactLinks,
   hotelFacilitiesView,
@@ -248,6 +249,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                         unit: t(UNIT_KEY[pack.unit]),
                       })}
                     </p>
+                    <PackageRules rules={pack} className="text-ink-700 mt-1 text-sm font-medium" />
                     {pack.description ? (
                       <p dir="auto" className="text-ink-500 mt-1 text-sm">
                         {pack.description}

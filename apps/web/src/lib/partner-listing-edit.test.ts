@@ -50,6 +50,10 @@ const base = (): ListingDraft => ({
         price: '300',
         unit: 'per-stay',
         active: true,
+        nights: '',
+        arrivalDay: '',
+        availableFrom: '',
+        availableTo: '',
       },
     ],
   },
@@ -110,6 +114,10 @@ describe('buildListingPatch', () => {
       price: '20',
       unit: 'per-person-per-night',
       active: false,
+      nights: '',
+      arrivalDay: '',
+      availableFrom: '',
+      availableTo: '',
     })
     draft.seatingAreas.push({
       key: 'c',
@@ -187,6 +195,10 @@ describe('buildListingPatch', () => {
           price: 300,
           unit: 'per-stay',
           active: true,
+          nights: null,
+          arrivalDay: null,
+          availableFrom: null,
+          availableTo: null,
         },
       ],
     })

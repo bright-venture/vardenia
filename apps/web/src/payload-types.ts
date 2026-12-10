@@ -646,6 +646,22 @@ export interface Business {
            * Off hides it from guests.
            */
           active?: boolean | null;
+          /**
+           * Optional.
+           */
+          nights?: number | null;
+          /**
+           * Optional.
+           */
+          arrivalDay?: number | null;
+          /**
+           * Optional.
+           */
+          availableFrom?: string | null;
+          /**
+           * Optional.
+           */
+          availableTo?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -662,7 +678,7 @@ export interface Business {
     pool?: boolean | null;
   };
   /**
-   * Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).
+   * Optional. When set, guests choose an area when they book. As many areas as you need, including several indoor or several outdoor ones; give each a name.
    */
   seatingAreas?:
     | {
@@ -1612,11 +1628,8 @@ export interface Booking {
   end: string;
   partySize: number;
   children?: number | null;
-  area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null;
-  /**
-   * Which of the listing's seating areas, when it has several of one kind. `area` keeps the kind.
-   */
   areaId?: string | null;
+  area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null;
   /**
    * The room or unit type requested, for a stay. Empty for a table booking.
    */
@@ -2424,6 +2437,10 @@ export interface BusinessesSelect<T extends boolean = true> {
               price?: T;
               unit?: T;
               active?: T;
+              nights?: T;
+              arrivalDay?: T;
+              availableFrom?: T;
+              availableTo?: T;
               id?: T;
             };
       };
@@ -2637,8 +2654,8 @@ export interface BookingsSelect<T extends boolean = true> {
   end?: T;
   partySize?: T;
   children?: T;
-  area?: T;
   areaId?: T;
+  area?: T;
   roomType?: T;
   rooms?:
     | T

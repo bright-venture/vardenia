@@ -1419,7 +1419,7 @@
     "childrenCountAsGuests": "Children count as guests",
     "minNights": "Minimum nights",
     "packages": "Packages",
-    "packagesHint": "Une offre que le client peut choisir à la place du prix par nuit, par exemple un week-end avec petit-déjeuner. Le client la choisit en réservant. Les frais de ménage s'ajoutent quand même. Jusqu'à {max}.",
+    "packagesHint": "Une offre que le client peut choisir à la place du prix par nuit, par exemple un week-end avec petit-déjeuner. Le client la choisit en réservant, et elle peut avoir des conditions (nuits, jour d'arrivée, dates). Les frais de ménage s'ajoutent quand même. Jusqu'à {max}.",
     "addPackage": "Add a package",
     "removePackage": "Remove this package",
     "packageLabel": "Name",
@@ -1589,7 +1589,21 @@
     "previewEmpty": "Laissées vides pour le ménage : {days}",
     "previewBelowMin": "Votre séjour minimum est de {count} nuits. Choisissez plus de nuits.",
     "previewAboveMax": "Votre limite est de {count} personnes. Choisissez moins de personnes.",
-    "previewNoPrice": "Ajoutez un prix par nuit (ou une saison qui couvre ces dates) pour voir un total."
+    "previewNoPrice": "Ajoutez un prix par nuit (ou une saison qui couvre ces dates) pour voir un total.",
+    "unitPerStayHint": "Un prix fixe pour tout le séjour, quel que soit le nombre de nuits. Exemple : 500 $ pour 2 ou 3 nuits reste 500 $.",
+    "unitPerNightHint": "Le prix est par nuit et remplace le prix par nuit. Exemple : 250 $ pour 2 nuits font 500 $.",
+    "unitPerPersonPerNightHint": "Le prix est par personne et par nuit ; aucun frais de personne en plus n'est ajouté. Exemple : 50 $ pour 4 personnes et 2 nuits = 4 × 2 × 50 $ = 400 $.",
+    "packageRules": "Conditions (facultatif)",
+    "packageRulesHint": "Laissez une case vide pour aucune règle. Exemple : exactement 2 nuits, arrivée le vendredi, en fait un week-end du vendredi au dimanche. Le client ne peut choisir la formule que si son séjour correspond.",
+    "packageNights": "Exactement ce nombre de nuits",
+    "packageAnyNights": "Nombre libre",
+    "packageArrivalDay": "Jour d'arrivée",
+    "packageAnyDay": "N'importe quel jour",
+    "packageFrom": "Proposée à partir du",
+    "packageTo": "Proposée jusqu'au",
+    "previewPackageNights": "Cette formule est pour un autre nombre de nuits. Changez les nuits ci-dessus ou ses conditions.",
+    "previewPackageArrival": "Cette formule commence un autre jour de la semaine. Changez le jour d'arrivée ci-dessus ou ses conditions.",
+    "previewPackageDates": "Cette formule n'est pas proposée à ces dates. Changez le jour d'arrivée ci-dessus ou ses conditions."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1748,5 +1762,13 @@
     "notFinal": "Ceci montre seulement l'emplacement de votre place dans le magazine. Ce n'est pas le design final : notre équipe conçoit votre page avant l'impression.",
     "openForm": "Back to the places form",
     "unavailable": "This issue is not available to view."
+  },
+  "packageRules": {
+    "oneNight": "Exactement 1 nuit",
+    "nights": "Exactement {nights} nuits",
+    "arrival": "Arrivée le {day}",
+    "between": "Du {from} au {to}",
+    "from": "À partir du {from}",
+    "until": "Jusqu'au {to}"
   }
 }

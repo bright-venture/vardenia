@@ -88,6 +88,13 @@ export interface StayPackage {
   unit?: StayPackageUnit | null
   /** Absent means active (the field defaults to true). */
   active?: boolean | null
+  /** Rules (10 December 2026), each optional: only for exactly this many nights. */
+  nights?: number | null
+  /** Only for a stay arriving on this weekday: 0 Sunday ... 6 Saturday. */
+  arrivalDay?: number | null
+  /** Only when every night falls between these days (YYYY-MM-DD, inclusive). */
+  availableFrom?: string | null
+  availableTo?: string | null
 }
 
 /** A dated price period, e.g. ski season (10 December 2026). */
@@ -128,6 +135,9 @@ export type StayRefusal =
   | 'above-max-guests'
   | 'unknown-package'
   | 'inactive-package'
+  | 'package-nights'
+  | 'package-arrival-day'
+  | 'package-dates'
   | 'no-price'
 
 export interface StayQuoteLine {
@@ -301,6 +311,37 @@ export function nightRate(
     : null
 }
 
+/**
+ * Which of a package's rules this stay breaks, or null (10 December 2026).
+ * Without a check-in day only the nights rule can be checked; a booking
+ * always quotes with its check-in day, so the other two are enforced there.
+ */
+export function packageRuleBroken(
+  pack: StayPackage,
+  nights: number,
+  checkIn?: string | null,
+): 'package-nights' | 'package-arrival-day' | 'package-dates' | null {
+  if (finite(pack.nights) && pack.nights >= 1 && nights !== Math.floor(pack.nights)) {
+    return 'package-nights'
+  }
+  const first = dayOf(checkIn)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(first)) return null
+  const arrival = pack.arrivalDay
+  if (
+    finite(arrival) &&
+    arrival >= 0 &&
+    arrival <= 6 &&
+    new Date(`${first}T00:00:00Z`).getUTCDay() !== arrival
+  ) {
+    return 'package-arrival-day'
+  }
+  const from = dayOf(pack.availableFrom)
+  const to = dayOf(pack.availableTo)
+  const last = plusDays(first, Math.max(0, nights - 1))
+  if ((from && first < from) || (to && last > to)) return 'package-dates'
+  return null
+}
+
 /** The price of a stay, or why it cannot be quoted. Pure; see the note at the top. */
 export function quoteStay({
   nights,
@@ -333,6 +374,8 @@ export function quoteStay({
     const chosen = (stay?.packages ?? []).find((row) => row && String(row.id) === packageId)
     if (!chosen) return { ok: false, reason: 'unknown-package' }
     if (chosen.active === false) return { ok: false, reason: 'inactive-package' }
+    const broken = packageRuleBroken(chosen, nights, checkIn)
+    if (broken) return { ok: false, reason: broken }
     if (!finite(chosen.price)) return { ok: false, reason: 'no-price' }
     const unit: StayPackageUnit = (STAY_PACKAGE_UNITS as readonly string[]).includes(
       String(chosen.unit),
@@ -461,6 +504,23 @@ export function stayProblem(input: {
   }
   if ((stay?.packages ?? []).length > MAX_STAY_PACKAGES) {
     return `A guest house can have at most ${MAX_STAY_PACKAGES} packages.`
+  }
+  for (const pack of stay?.packages ?? []) {
+    const n = pack?.nights
+    if (n != null && (!Number.isInteger(n) || n < 1)) {
+      return "A package's number of nights must be a whole number, 1 or more."
+    }
+    const min = stay?.minNights
+    if (n != null && finite(min) && n < min) {
+      return 'A package cannot be for fewer nights than your minimum stay.'
+    }
+    const day = pack?.arrivalDay
+    if (day != null && (!Number.isInteger(day) || day < 0 || day > 6)) {
+      return "A package's arrival day must be a day of the week."
+    }
+    const from = dayOf(pack?.availableFrom)
+    const to = dayOf(pack?.availableTo)
+    if (from && to && to < from) return "A package's last date cannot be before its first date."
   }
   const seasons = stay?.seasons ?? []
   if (seasons.length > MAX_STAY_SEASONS) {

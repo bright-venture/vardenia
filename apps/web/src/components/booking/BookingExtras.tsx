@@ -7,6 +7,7 @@ import type { SeatingAreaKey } from '@vardenia/core/seating'
 import type { Locale } from '@vardenia/i18n'
 import type { BookingExtrasConfig } from '../../lib/listing-public'
 import { HINT, INPUT, LABEL } from '../formStyles'
+import { PackageRules } from '../listing/PackageRules'
 
 /**
  * The booking form's additions (Task 12): a restaurant's seating area, a guest
@@ -193,10 +194,15 @@ export function BookingExtras({
           </select>
           {(() => {
             const chosen = config.packages.find((pack) => pack.id === value.packageId)
-            return chosen?.description ? (
-              <p id={`${ids}-package-hint`} dir="auto" className={HINT}>
-                {chosen.description}
-              </p>
+            return chosen ? (
+              <div id={`${ids}-package-hint`}>
+                <PackageRules rules={chosen} className="text-ink-700 mt-1.5 text-xs font-medium" />
+                {chosen.description ? (
+                  <p dir="auto" className={HINT}>
+                    {chosen.description}
+                  </p>
+                ) : null}
+              </div>
             ) : null
           })()}
         </div>

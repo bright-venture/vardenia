@@ -57,6 +57,10 @@ export function stayConfigFromDraft(draft: StayDraft): StayConfig {
       price: amount(row.price),
       unit: row.unit,
       active: true,
+      nights: amount(row.nights),
+      arrivalDay: row.arrivalDay === '' ? null : Number(row.arrivalDay),
+      availableFrom: row.availableFrom || null,
+      availableTo: row.availableTo || null,
     })),
   }
 }
@@ -83,7 +87,25 @@ export type StayPreview =
       /** Nights kept empty before arrival and from the departure day, for cleaning. */
       emptyNights: string[]
     }
-  | { ok: false; reason: 'no-price' | 'below-min-nights' | 'above-max-guests' | 'invalid-input' }
+  | { ok: false; reason: PreviewRefusal }
+
+export type PreviewRefusal =
+  | 'no-price'
+  | 'below-min-nights'
+  | 'above-max-guests'
+  | 'invalid-input'
+  | 'package-nights'
+  | 'package-arrival-day'
+  | 'package-dates'
+
+const PREVIEW_REFUSALS: readonly string[] = [
+  'below-min-nights',
+  'above-max-guests',
+  'invalid-input',
+  'package-nights',
+  'package-arrival-day',
+  'package-dates',
+]
 
 export function stayPreview(
   draft: StayDraft,
@@ -111,10 +133,7 @@ export function stayPreview(
     const reason = quote.reason
     return {
       ok: false,
-      reason:
-        reason === 'below-min-nights' || reason === 'above-max-guests' || reason === 'invalid-input'
-          ? reason
-          : 'no-price',
+      reason: PREVIEW_REFUSALS.includes(reason) ? (reason as PreviewRefusal) : 'no-price',
     }
   }
   const packageLine = quote.lines.find((line) => line.kind === 'package')

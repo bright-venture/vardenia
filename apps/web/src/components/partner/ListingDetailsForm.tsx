@@ -41,6 +41,7 @@ import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
 import { BookingSettings } from './BookingSettings'
 import { StayPricePreview } from './StayPricePreview'
+import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
 import { dateLocale } from '../../lib/beirut'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
@@ -99,6 +100,25 @@ const PAYMENT_KEY: Record<PaymentMethod, string> = {
 }
 
 const CLEANING_NIGHT_OPTIONS = ['cleaningNights0', 'cleaningNights1', 'cleaningNights2'] as const
+
+/** A package row's rules as the conditions line reads them. */
+function packageRuleValues(row: PackageRow): PackageRuleValues {
+  const nights = Number(row.nights)
+  const iso = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null)
+  return {
+    nights: row.nights.trim() !== '' && Number.isInteger(nights) && nights >= 1 ? nights : null,
+    arrivalDay: row.arrivalDay === '' ? null : Number(row.arrivalDay),
+    availableFrom: iso(row.availableFrom),
+    availableTo: iso(row.availableTo),
+  }
+}
+
+/** What each way of charging a package means, with an example (10 December 2026). */
+const UNIT_HINT_KEY: Record<StayPackageUnit, string> = {
+  'per-stay': 'unitPerStayHint',
+  'per-night': 'unitPerNightHint',
+  'per-person-per-night': 'unitPerPersonPerNightHint',
+}
 
 const UNIT_KEY: Record<StayPackageUnit, string> = {
   'per-night': 'unitPerNight',
@@ -874,6 +894,7 @@ export function ListingDetailsForm({
                         fieldId={id(`package-${row.key}-unit`)}
                         error={fieldErrors[`stay.packages.${index}.unit`]}
                         title={t('packageUnit')}
+                        hint={t(UNIT_HINT_KEY[row.unit])}
                       >
                         {(props) => (
                           <select
@@ -891,6 +912,79 @@ export function ListingDetailsForm({
                           </select>
                         )}
                       </Field>
+                      {/* Rules (10 December 2026), each optional. */}
+                      <fieldset className="border-ink-100 rounded-md border p-4 sm:col-span-2">
+                        <legend className={`${LABEL} px-1`}>{t('packageRules')}</legend>
+                        <p className={HINT}>{t('packageRulesHint')}</p>
+                        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                          <Field
+                            fieldId={id(`package-${row.key}-nights`)}
+                            error={fieldErrors[`stay.packages.${index}.nights`]}
+                            title={t('packageNights')}
+                          >
+                            {(props) => (
+                              <input
+                                {...props}
+                                dir="ltr"
+                                type="text"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                placeholder={t('packageAnyNights')}
+                                value={row.nights}
+                                onChange={(e) => setPackage(index, { nights: e.target.value })}
+                              />
+                            )}
+                          </Field>
+                          <Field
+                            fieldId={id(`package-${row.key}-arrivalDay`)}
+                            error={fieldErrors[`stay.packages.${index}.arrivalDay`]}
+                            title={t('packageArrivalDay')}
+                          >
+                            {(props) => (
+                              <select
+                                {...props}
+                                value={row.arrivalDay}
+                                onChange={(e) => setPackage(index, { arrivalDay: e.target.value })}
+                              >
+                                <option value="">{t('packageAnyDay')}</option>
+                                {/* Monday first, as the calendar. */}
+                                {[1, 2, 3, 4, 5, 6, 0].map((day) => (
+                                  <option key={day} value={String(day)}>
+                                    {weekdayName(day, dateLocale(isLocale(locale) ? locale : 'en'))}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </Field>
+                          {(
+                            [
+                              ['availableFrom', 'packageFrom'],
+                              ['availableTo', 'packageTo'],
+                            ] as const
+                          ).map(([name, title]) => (
+                            <Field
+                              key={name}
+                              fieldId={id(`package-${row.key}-${name}`)}
+                              error={fieldErrors[`stay.packages.${index}.${name}`]}
+                              title={t(title)}
+                            >
+                              {(props) => (
+                                <input
+                                  {...props}
+                                  dir="ltr"
+                                  type="date"
+                                  value={row[name]}
+                                  onChange={(e) => setPackage(index, { [name]: e.target.value })}
+                                />
+                              )}
+                            </Field>
+                          ))}
+                        </div>
+                        <PackageRules
+                          rules={packageRuleValues(row)}
+                          className="text-ink-700 bg-surface-sunken mt-4 rounded-md px-3 py-2 text-sm"
+                        />
+                      </fieldset>
                       <div className="flex flex-wrap items-end justify-between gap-3">
                         <label className={CHECK}>
                           <input
@@ -929,6 +1023,10 @@ export function ListingDetailsForm({
                             price: '',
                             unit: 'per-stay',
                             active: true,
+                            nights: '',
+                            arrivalDay: '',
+                            availableFrom: '',
+                            availableTo: '',
                           },
                         ],
                       })

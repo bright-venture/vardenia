@@ -292,6 +292,43 @@ export const stayField: Field = {
             },
           ],
         },
+        // Rules (10 December 2026), each optional; empty means no rule.
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'nights',
+              label: 'Exactly this many nights',
+              type: 'number',
+              min: 1,
+              admin: { width: '25%', step: 1, description: 'Optional.' },
+            },
+            {
+              name: 'arrivalDay',
+              label: 'Arrival day (0 Sunday to 6 Saturday)',
+              type: 'number',
+              min: 0,
+              max: 6,
+              admin: { width: '25%', step: 1, description: 'Optional.' },
+            },
+            {
+              name: 'availableFrom',
+              label: 'Offered from (YYYY-MM-DD)',
+              type: 'text',
+              validate: (value: unknown) =>
+                value === null || value === undefined || value === '' ? true : isoDay(value),
+              admin: { width: '25%', description: 'Optional.' },
+            },
+            {
+              name: 'availableTo',
+              label: 'Offered until (YYYY-MM-DD)',
+              type: 'text',
+              validate: (value: unknown) =>
+                value === null || value === undefined || value === '' ? true : isoDay(value),
+              admin: { width: '25%', description: 'Optional.' },
+            },
+          ],
+        },
       ],
     },
   ],
