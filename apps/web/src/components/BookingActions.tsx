@@ -58,6 +58,7 @@ export function BookingActions({
    */
   ended,
   started = ended,
+  billing = true,
   /**
    * What the guest spent, as this venue entered it, or null. The commission is
    * taken of it (core/booking-fees).
@@ -86,6 +87,8 @@ export function BookingActions({
   ended: boolean
   /** Whether the booking has started: the bill can be entered from then. */
   started?: boolean
+  /** False hides the whole after-visit bill flow (lib/feature-flags). */
+  billing?: boolean
   amount?: number | null
   stage: VisitStage
   qr?: string | null
@@ -155,6 +158,7 @@ export function BookingActions({
     in the admin.
   */
   if (status === 'completed') {
+    if (!billing) return null
     if (amount === null || amount === undefined) return null
     if (!visitConfirmedBy) {
       // Completed before visit confirmation existed: the amount only, as before.
@@ -175,7 +179,7 @@ export function BookingActions({
       </div>
     )
   }
-  const showBillEntry = askingBill || (stage === 'before-bill' && started)
+  const showBillEntry = billing && (askingBill || (stage === 'before-bill' && started))
   if (actions.length === 0 && stage !== 'awaiting-scan' && !showBillEntry) return null
 
   /**
@@ -410,7 +414,7 @@ export function BookingActions({
         </form>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {stage === 'awaiting-scan' && amount !== null ? (
+          {billing && stage === 'awaiting-scan' && amount !== null ? (
             <div className="border-ink-100 w-full rounded-md border p-4">
               {/* The image is made on the server from the signed token. Large,
                   white and unstyled around the code: a phone has to read it. */}
@@ -450,7 +454,7 @@ export function BookingActions({
               </div>
             </div>
           ) : null}
-          {stage === 'before-bill' && started ? (
+          {billing && stage === 'before-bill' && started ? (
             <button
               type="button"
               disabled={busy !== null}

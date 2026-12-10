@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import config from '../../../../payload.config'
 import { isSchedulerRequest } from '../../../../lib/booking-expiry'
 import { reportError } from '../../../../lib/report'
+import { afterVisitBillingEnabled } from '../../../../lib/feature-flags'
 import { autoCompleteVisits } from '../../../../lib/visit-confirmation'
 
 /**
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   if (!isSchedulerRequest(request.headers.get('authorization'))) {
     return new Response('Not found.', { status: 404 })
   }
+  // The bill flow is hidden (lib/feature-flags): the job knocks and does nothing.
+  if (!afterVisitBillingEnabled()) return json({ ok: true, skipped: true })
 
   try {
     const payload = await getPayload({ config })

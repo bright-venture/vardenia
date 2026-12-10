@@ -19,11 +19,20 @@ const call = (authorization?: string) =>
 
 beforeEach(() => {
   process.env.CRON_SECRET = 'sekret'
+  process.env.AFTER_VISIT_BILLING = 'on'
   vi.mocked(autoCompleteVisits).mockReset()
   vi.mocked(reportError).mockClear()
 })
 
 describe('POST /booking/visit/auto-complete', () => {
+  it('does nothing while the bill flow is hidden', async () => {
+    delete process.env.AFTER_VISIT_BILLING
+    const response = await call('Bearer sekret')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ ok: true, skipped: true })
+    expect(autoCompleteVisits).not.toHaveBeenCalled()
+  })
+
   it('is 404 without the scheduler secret and does nothing', async () => {
     expect((await call()).status).toBe(404)
     expect((await call('Bearer wrong')).status).toBe(404)

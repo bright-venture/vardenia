@@ -30,6 +30,7 @@ import { seatingAreaLabel } from '../../../../../lib/seating-label'
 import { ownerStayNights } from '../../../../../lib/booking-kind'
 import { qrDataUrl } from '../../../../../lib/qr-image'
 import { visitQrUrl } from '../../../../../lib/visit-confirmation'
+import { afterVisitBillingEnabled } from '../../../../../lib/feature-flags'
 import { BookingActions } from '../../../../../components/BookingActions'
 
 /**
@@ -489,6 +490,7 @@ async function BookingList({
    * Built here, on the server, from the signed token: the browser is only ever
    * handed the finished image.
    */
+  const billingOn = afterVisitBillingEnabled()
   const visit = new Map<number | string, { stage: VisitStage; qr: string | null }>()
   await Promise.all(
     bookings.map(async (row) => {
@@ -503,7 +505,7 @@ async function BookingList({
         new Date(),
       )
       const url =
-        stage === 'awaiting-scan'
+        billingOn && stage === 'awaiting-scan'
           ? visitQrUrl(
               { ...row, locale: (row as { locale?: string | null }).locale },
               locale as Locale,
@@ -751,6 +753,7 @@ async function BookingList({
                       status={row.status as BookingStatus}
                       ended={row.ended}
                       started={row.started}
+                      billing={billingOn}
                       amount={typeof row.amount === 'number' ? row.amount : null}
                       stage={visit.get(row.id)?.stage ?? 'closed'}
                       qr={visit.get(row.id)?.qr ?? null}

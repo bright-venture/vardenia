@@ -5,6 +5,7 @@ import { isLocale } from '@vardenia/i18n'
 import { Link, redirect } from '../../../../../i18n/routing'
 import { VisitConfirmer } from '../../../../../components/VisitConfirmer'
 import { currentCustomer } from '../../../../../lib/session'
+import { afterVisitBillingEnabled } from '../../../../../lib/feature-flags'
 
 /**
  * The page the owner's QR code opens.
@@ -28,7 +29,7 @@ export default async function ConfirmPage({
   params: Promise<{ locale: string; token: string }>
 }) {
   const { locale, token } = await params
-  if (!isLocale(locale)) notFound()
+  if (!isLocale(locale) || !afterVisitBillingEnabled()) notFound()
   setRequestLocale(locale)
 
   const customer = await currentCustomer()

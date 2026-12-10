@@ -194,4 +194,33 @@ describe('completed', () => {
     await mount({ status: 'completed', amount: null, stage: 'closed' })
     expect(container.querySelector('button')).toBeNull()
   })
+  describe('while the bill flow is hidden (billing=false)', () => {
+    it('offers no "Enter the bill" on a started, confirmed booking', async () => {
+      await mount({ stage: 'before-bill', billing: false })
+      expect(container.textContent).not.toContain('Enter the bill')
+    })
+
+    it('shows no QR or waiting text on a booking that has a bill', async () => {
+      await mount({
+        stage: 'awaiting-scan',
+        billing: false,
+        amount: 45.5,
+        qr: 'data:image/png;base64,AAAA',
+        amountEnteredAt: '2026-12-10T10:00:00Z',
+      })
+      expect(container.querySelector('img')).toBeNull()
+      expect(container.textContent).not.toContain('$45.50')
+    })
+
+    it('shows nothing on a completed booking', async () => {
+      await mount({
+        status: 'completed',
+        stage: 'confirmed',
+        billing: false,
+        amount: 45.5,
+        visitConfirmedBy: 'scan',
+      })
+      expect(container.textContent).toBe('')
+    })
+  })
 })

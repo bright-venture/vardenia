@@ -6,6 +6,7 @@ import { isLocale } from '@vardenia/i18n'
 import config from '../../../../../payload.config'
 import { Link } from '../../../../../i18n/routing'
 import { formatWhen } from '../../../../../lib/booking-email'
+import { afterVisitBillingEnabled } from '../../../../../lib/feature-flags'
 import { reportSummary } from '../../../../../lib/visit-confirmation'
 
 /**
@@ -40,7 +41,7 @@ export default async function ReportPage({
   searchParams: Promise<{ done?: string }>
 }) {
   const { locale, token } = await params
-  if (!isLocale(locale)) notFound()
+  if (!isLocale(locale) || !afterVisitBillingEnabled()) notFound()
   setRequestLocale(locale)
 
   const { done } = await searchParams
