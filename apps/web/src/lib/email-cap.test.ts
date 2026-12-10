@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EmailAdapter } from 'payload'
-import { SEND_CAP, __resetSendCap, checkSendBudget, recipientsOf, withSendCap } from './email-cap'
+import {
+  SEND_CAP,
+  __resetSendCap,
+  checkSendBudget,
+  isUndeliverableAddress,
+  realRecipients,
+  recipientsOf,
+  withSendCap,
+} from './email-cap'
 
 vi.mock('./report', () => ({ reportError: vi.fn() }))
 
@@ -163,7 +171,7 @@ describe('the wrapper around the adapter', () => {
     const sent: unknown[] = []
     const send = init(adapterSending(sent))
 
-    await send.sendEmail({ to: 'someone@example.com', subject: 'Hello' })
+    await send.sendEmail({ to: 'someone@mailbox.org', subject: 'Hello' })
     expect(sent).toHaveLength(1)
   })
 
@@ -172,7 +180,7 @@ describe('the wrapper around the adapter', () => {
     const send = init(adapterSending(sent))
 
     for (let i = 0; i < SEND_CAP.PER_RECIPIENT + 3; i += 1) {
-      await send.sendEmail({ to: 'victim@example.com', subject: 'Reset your password' })
+      await send.sendEmail({ to: 'victim@mailbox.org', subject: 'Reset your password' })
     }
 
     expect(sent).toHaveLength(SEND_CAP.PER_RECIPIENT)
@@ -214,9 +222,70 @@ describe('the wrapper around the adapter', () => {
     const send = init(adapterSending([]))
 
     for (let i = 0; i < SEND_CAP.PER_RECIPIENT; i += 1) {
-      await send.sendEmail({ to: 'victim@example.com' })
+      await send.sendEmail({ to: 'victim@mailbox.org' })
     }
 
-    await expect(send.sendEmail({ to: 'victim@example.com' })).resolves.toBeUndefined()
+    await expect(send.sendEmail({ to: 'victim@mailbox.org' })).resolves.toBeUndefined()
+  })
+})
+
+describe('only real inboxes', () => {
+  it('knows the made-up domains', () => {
+    for (const address of [
+      'staff@vardenia.local',
+      'qa@site.test',
+      'closed-1@removed.invalid',
+      'a@example.com',
+      'Team <admin@vardenia.local>',
+    ]) {
+      expect(isUndeliverableAddress(address), address).toBe(true)
+    }
+    for (const address of ['admin@vardenia.com', 'ali@tomatosky.com', 'Rania <r@gmail.com>']) {
+      expect(isUndeliverableAddress(address), address).toBe(false)
+    }
+  })
+
+  it('keeps the shape of the recipient field', () => {
+    expect(realRecipients(['admin@vardenia.com', 'staff@vardenia.local'])).toEqual([
+      'admin@vardenia.com',
+    ])
+    expect(realRecipients('a@vardenia.com, b@vardenia.local')).toBe('a@vardenia.com')
+    expect(realRecipients([{ address: 'x@vardenia.local' }, { address: 'y@gmail.com' }])).toEqual([
+      { address: 'y@gmail.com' },
+    ])
+    expect(realRecipients('staff@vardenia.local')).toBeUndefined()
+  })
+
+  const sentTo = async (to: unknown) => {
+    __resetSendCap()
+    const sent: { to: unknown }[] = []
+    const adapter: EmailAdapter<unknown> = () => ({
+      name: 'test',
+      defaultFromAddress: 'a@vardenia.com',
+      defaultFromName: 'Vardenia',
+      sendEmail: async (message) => {
+        sent.push(message as { to: unknown })
+        return { id: 'sent' }
+      },
+    })
+    await withSendCap(adapter)({ payload: {} as never }).sendEmail({
+      to: to as string,
+      subject: 'Team alert',
+    })
+    return sent
+  }
+
+  it('sends a team alert only to the real addresses', async () => {
+    const sent = await sentTo([
+      'admin@vardenia.com',
+      'staff@vardenia.local',
+      'qa1238-staff2@vardenia.local',
+    ])
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.to).toEqual(['admin@vardenia.com'])
+  })
+
+  it('sends nothing when no address is real', async () => {
+    expect(await sentTo(['staff@vardenia.local', 'admin@vardenia.local'])).toHaveLength(0)
   })
 })

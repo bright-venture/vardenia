@@ -1034,8 +1034,6 @@
     "startTime": "Commence à",
     "hours": "Combien d'heures",
     "venue": "Lieu ou région",
-    "staffWanted": "Combien en faut-il ?",
-    "notSure": "Je ne sais pas, conseillez-moi",
     "notes": "Autre chose",
     "submit": "Envoyer la demande",
     "sending": "Envoi...",
@@ -1065,7 +1063,15 @@
     "statusEmailSubjectConfirmed": "Votre demande de {role} est confirmée",
     "statusEmailSubjectDeclined": "À propos de votre demande de {role}",
     "statusEmailConfirmed": "Bonne nouvelle : l'équipe Vardenia a organisé le personnel de votre événement. Nous vous recontacterons pour les derniers détails.",
-    "statusEmailDeclined": "Nous sommes désolés : l'équipe Vardenia n'a pas pu trouver de personnel pour cet événement. Vous pouvez envoyer une nouvelle demande pour une autre date."
+    "statusEmailDeclined": "Nous sommes désolés : l'équipe Vardenia n'a pas pu trouver de personnel pour cet événement. Vous pouvez envoyer une nouvelle demande pour une autre date.",
+    "nextTitle": "Et ensuite",
+    "next1": "Une fois votre demande envoyée, nous vous contactons et vous rencontrons pour comprendre votre événement.",
+    "next2": "Nous vous envoyons un devis par WhatsApp ou par e-mail.",
+    "next3": "Une fois le devis accepté, un acompte de 50 % confirme la réservation.",
+    "next4": "Le solde est réglé la veille de l'événement.",
+    "signedOutAgain": "Vous avez été déconnecté, la demande n'a donc pas été envoyée.",
+    "signInAgain": "Se reconnecter",
+    "cancelTooLate": "Cette demande ne peut plus être annulée en ligne. Merci de nous contacter."
   },
   "askQuestion": {
     "title": "Posez-nous une question",

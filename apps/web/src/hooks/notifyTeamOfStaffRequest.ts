@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 import { reportError } from '../lib/report'
 import { renderSimpleEmail } from '../lib/magazine-email'
+import { eventTypeLabel } from '../lib/staff-request-event-types'
 
 /**
  * Tells the Vardenia team a guest has asked for event staff (18 November 2026).
@@ -41,10 +42,9 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
       `Email: ${doc.email}`,
       doc.phone ? `Phone: ${doc.phone}` : null,
       '',
-      `Event: ${doc.eventType}, ${doc.guests} guests`,
+      `Event: ${eventTypeLabel(doc.eventType)}, ${doc.guests} guests`,
       `Date: ${doc.eventDate}${doc.startTime ? ` at ${doc.startTime}` : ''}${doc.hours ? `, ${doc.hours} hours` : ''}`,
       `Where: ${doc.venue}`,
-      `Staff wanted: ${doc.staffWanted ?? 'not sure'}`,
       doc.notes ? `Notes: ${doc.notes}` : null,
       '',
       link ? `Open it: ${link}` : 'Open it under Bookings > Staff requests in the admin.',
@@ -62,13 +62,12 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
         ['Name', String(doc.name)],
         ['Email', String(doc.email)],
         ...(doc.phone ? ([['Phone', String(doc.phone)]] as [string, string][]) : []),
-        ['Event', `${doc.eventType}, ${doc.guests} guests`],
+        ['Event', `${eventTypeLabel(doc.eventType)}, ${doc.guests} guests`],
         [
           'Date',
           `${doc.eventDate}${doc.startTime ? ` at ${doc.startTime}` : ''}${doc.hours ? `, ${doc.hours} hours` : ''}`,
         ],
         ['Where', String(doc.venue)],
-        ['Staff wanted', String(doc.staffWanted ?? 'not sure')],
         ...(doc.notes ? ([['Notes', String(doc.notes)]] as [string, string][]) : []),
       ],
       ...(link ? { link: { href: link, label: 'Open it in the admin' } } : {}),

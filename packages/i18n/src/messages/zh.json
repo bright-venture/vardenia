@@ -1034,8 +1034,6 @@
     "startTime": "开始时间",
     "hours": "几个小时",
     "venue": "地区或场地",
-    "staffWanted": "需要几位？",
-    "notSure": "不确定，请建议",
     "notes": "其他说明",
     "submit": "发送请求",
     "sending": "发送中...",
@@ -1065,7 +1063,15 @@
     "statusEmailSubjectConfirmed": "您的{role}请求已确认",
     "statusEmailSubjectDeclined": "关于您的{role}请求",
     "statusEmailConfirmed": "好消息：Vardenia 团队已为您的活动安排好人员。如有最后细节，我们会与您联系。",
-    "statusEmailDeclined": "很抱歉：Vardenia 团队无法为此活动安排人员。欢迎您为其他日期提交新的请求。"
+    "statusEmailDeclined": "很抱歉：Vardenia 团队无法为此活动安排人员。欢迎您为其他日期提交新的请求。",
+    "nextTitle": "接下来会怎样",
+    "next1": "提交申请后，我们会联系您并与您见面，了解您的活动。",
+    "next2": "我们会通过 WhatsApp 或电子邮件向您发送报价。",
+    "next3": "您确认报价后，支付 50% 定金即确认预订。",
+    "next4": "余款在活动前一天结清。",
+    "signedOutAgain": "您已退出登录，申请未发送。",
+    "signInAgain": "重新登录",
+    "cancelTooLate": "此申请已无法在线取消，请联系我们。"
   },
   "askQuestion": {
     "title": "向我们提问",

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
+import { Link } from '../i18n/routing'
 import { HINT, INPUT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON } from './formStyles'
 
 /**
@@ -32,8 +33,8 @@ export function StaffRequestForm({
   const [startTime, setStartTime] = useState('19:00')
   const [hours, setHours] = useState('5')
   const [venue, setVenue] = useState('')
-  const [staffWanted, setStaffWanted] = useState('')
   const [notes, setNotes] = useState('')
+  const [signedOut, setSignedOut] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ reference: string; email: string } | null>(null)
@@ -57,7 +58,6 @@ export function StaffRequestForm({
           startTime,
           hours,
           venue,
-          staffWanted,
           notes,
         }),
       })
@@ -66,9 +66,21 @@ export function StaffRequestForm({
         reference?: string
         email?: string
         message?: string
+        code?: string
       } | null
       if (response.ok && body?.ok && body.reference) {
         setDone({ reference: body.reference, email: body.email ?? account.email })
+        return
+      }
+      // The session ended while the form was open (QA X4, 10 Dec 2026): say so,
+      // with a way back, instead of asking the guest to check the form.
+      if (body?.code === 'signed-out') {
+        setSignedOut(true)
+        setError(t('signedOutAgain'))
+        return
+      }
+      if (body?.code === 'unverified') {
+        setError(t('verifyFirst'))
         return
       }
       setError(body?.message ?? t('error'))
@@ -110,7 +122,10 @@ export function StaffRequestForm({
           className={`${INPUT} mt-1`}
           type="tel"
           dir="ltr"
+          required
+          minLength={7}
           maxLength={40}
+          autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
@@ -193,22 +208,6 @@ export function StaffRequestForm({
       </label>
 
       <label className="block">
-        <span className={LABEL}>{t('staffWanted')}</span>
-        <select
-          className={`${INPUT} mt-1`}
-          value={staffWanted}
-          onChange={(e) => setStaffWanted(e.target.value)}
-        >
-          <option value="">{t('notSure')}</option>
-          {Array.from({ length: 30 }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="block">
         <span className={LABEL}>{t('notes')}</span>
         <textarea
           className={`${INPUT} mt-1`}
@@ -222,12 +221,39 @@ export function StaffRequestForm({
       {error ? (
         <p className={NOTICE_ERROR} role="alert">
           {error}
+          {signedOut ? (
+            <>
+              {' '}
+              <Link
+                href={{ pathname: '/account/login', query: { next: `/event-staff/${role}` } }}
+                className="font-semibold underline underline-offset-4"
+              >
+                {t('signInAgain')}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
 
       <button type="submit" className={PRIMARY_BUTTON} disabled={busy}>
         {busy ? t('sending') : t('submit')}
       </button>
+
+      {/* What happens after sending: the owner's terms (10 Dec 2026). No amounts. */}
+      <aside
+        className="border-gold-500 bg-gold-100 text-ink-900 rounded-md border-s-4 px-4 py-4 text-sm"
+        aria-labelledby="staff-next-title"
+      >
+        <h2 id="staff-next-title" className="font-display text-ink-900 text-lg">
+          {t('nextTitle')}
+        </h2>
+        <ol className="mt-2 list-decimal space-y-1.5 ps-5">
+          <li>{t('next1')}</li>
+          <li>{t('next2')}</li>
+          <li>{t('next3')}</li>
+          <li>{t('next4')}</li>
+        </ol>
+      </aside>
     </form>
   )
 }

@@ -113,3 +113,49 @@ describe('emailWarning', () => {
     }
   })
 })
+
+describe('SMTP instead of Resend (Mailtrap on staging and local dev)', () => {
+  const SMTP = {
+    SMTP_HOST: 'sandbox.smtp.mailtrap.io',
+    SMTP_PORT: '2525',
+    SMTP_USER: 'user1',
+    SMTP_PASS: 'pass1',
+  }
+
+  it('uses SMTP when SMTP_HOST is set, even with a Resend key', () => {
+    const settings = emailSettings({ ...FULL, ...SMTP })
+    expect(settings?.smtp).toEqual({
+      host: 'sandbox.smtp.mailtrap.io',
+      port: 2525,
+      user: 'user1',
+      pass: 'pass1',
+    })
+    expect(settings?.apiKey).toBe('')
+  })
+
+  it('needs no Resend key when SMTP is set', () => {
+    expect(emailSettings({ ...FULL, RESEND_API_KEY: '', ...SMTP })?.smtp?.host).toBe(
+      'sandbox.smtp.mailtrap.io',
+    )
+  })
+
+  it('falls back to port 587 for a blank or nonsense port', () => {
+    expect(emailSettings({ ...FULL, ...SMTP, SMTP_PORT: '' })?.smtp?.port).toBe(587)
+    expect(emailSettings({ ...FULL, ...SMTP, SMTP_PORT: 'abc' })?.smtp?.port).toBe(587)
+  })
+
+  it('sends nothing, rather than spending Resend, when the SMTP login is missing', () => {
+    const env = { ...FULL, SMTP_HOST: 'sandbox.smtp.mailtrap.io' }
+    expect(emailSettings(env)).toBeNull()
+    expect(emailWarning(env)).toContain('SMTP_USER or SMTP_PASS')
+  })
+
+  it('warns on the dashboard while SMTP is in use, so it never stays on in production', () => {
+    expect(emailWarning({ ...FULL, ...SMTP })).toContain('Remove SMTP_HOST')
+  })
+
+  it('leaves Resend alone when SMTP_HOST is not set', () => {
+    expect(emailSettings(FULL)?.smtp).toBeUndefined()
+    expect(emailWarning(FULL)).toBeNull()
+  })
+})

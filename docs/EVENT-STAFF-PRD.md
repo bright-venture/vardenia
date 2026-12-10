@@ -34,32 +34,36 @@ There is no partner or business side.
 3. **Sign in.** Each card opens a request page (`/event-staff/hostesses` or `/event-staff/waiters`).
    - Signed out: the page asks them to create an account or sign in, then brings them back to the form.
    - Email not confirmed yet: the page asks them to confirm it first.
-4. **Fill in the form.** Name and email come from the account. The phone is filled in from the account and can be changed.
+4. **Fill in the form.** Name and email come from the account. The phone is filled in from the account, can be changed, and is required: the team arranges everything by phone.
 
-   | Field                 | Required | Rule                                            |
-   | --------------------- | -------- | ----------------------------------------------- |
-   | Type of event         | Yes      | Wedding, Private dinner, Corporate event, Other |
-   | Guests at the event   | Yes      | 1 to 5,000                                      |
-   | Date                  | Yes      | Today or later (Beirut time)                    |
-   | Starts at             | No       | A time, HH:MM                                   |
-   | How many hours        | No       | 1 to 24                                         |
-   | Area or venue         | Yes      | Free text                                       |
-   | How many do you need? | No       | 1 to 500, or "Not sure, advise me"              |
-   | Phone                 | No       | So the team can call                            |
-   | Anything else         | No       | Up to 1,000 characters                          |
+   | Field               | Required | Rule                                              |
+   | ------------------- | -------- | ------------------------------------------------- |
+   | Type of event       | Yes      | Wedding, Private dinner, Corporate event, Other   |
+   | Guests at the event | Yes      | 1 to 5,000                                        |
+   | Date                | Yes      | Today or later (Beirut time)                      |
+   | Starts at           | No       | A time, HH:MM                                     |
+   | How many hours      | No       | 1 to 24                                           |
+   | Area or venue       | Yes      | Free text                                         |
+   | Phone               | Yes      | So the team can call. 7 to 15 digits, any country |
+   | Anything else       | No       | Up to 1,000 characters                            |
 
-5. **Send.** The page confirms "Your request has been sent" with a **reference** (8 characters, like the booking references).
-6. **Email copy.** The guest gets an email in their own language with the reference, date, guests and venue.
-7. **Follow it.** Their **Account** page lists their Event Staff requests, newest first, with the status:
+5. **Read what happens next.** A highlighted note under the Send button explains the steps before the guest sends:
+   1. Once the request is sent, the team contacts the guest and meets them to understand the event.
+   2. The team sends a quotation by WhatsApp or email.
+   3. Once the guest approves it, a 50% deposit confirms the booking.
+   4. The rest is settled one day before the event.
+6. **Send.** The page confirms "Your request has been sent" with a **reference** (8 characters, like the booking references).
+7. **Email copy.** The guest gets an email in their own language with the reference, date, guests and venue.
+8. **Follow it.** Their **Account** page lists their Event Staff requests, newest first, with the status:
    **Received**, **In contact**, **Confirmed**, **Declined** or **Cancelled**.
-8. **Hear the answer.** When the team sets **Confirmed** or **Declined**, the guest gets an email in their language with the reference, date and venue:
+9. **Hear the answer.** When the team sets **Confirmed** or **Declined**, the guest gets an email in their language with the reference, date and venue:
    - Confirmed: the team has arranged the staff and will be in touch with any last details.
    - Declined: the team could not arrange staff; the guest is invited to send a new request for another date.
-9. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team.
+10. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team. If the team settles the request while the guest's page is still open, the Cancel button answers "This request can no longer be cancelled online. Please contact us." and nothing changes.
 
 ## 4. The team's side
 
-1. **Email alert.** Every admin and staff user gets a plain-text email with all the details and a link to the request in the admin.
+1. **Email alert.** Every admin and staff user gets an email "[Vardenia] Waiters request ABC12345" (or Hostesses) with the reference, name, email, phone, event type and guests, date and hours, venue and notes, and an **Open it in the admin** button. The event type is written as the guest saw it ("Corporate event", not the stored value), in the email and in the admin.
 2. **Admin.** Requests are under **Bookings > Staff requests**. The list shows the reference, hostesses or waiters, date, guests, name and status.
 3. **Work the request.** The team calls or emails the guest, finds the staff and agrees the price.
 4. **Update the status** as it moves on:
@@ -67,7 +71,7 @@ There is no partner or business side.
    - **Contacted:** the team has been in touch ("In contact").
    - **Confirmed:** staff arranged ("Confirmed").
    - **Declined:** cannot be arranged ("Declined").
-   - **Cancelled:** set by the guest from their Account page, never by the team.
+   - **Cancelled:** set by the guest from their Account page, never by the team. The admin status list does not offer it (it only shows on a request the guest cancelled), and the server refuses it from any team member: "Only the guest can cancel a request... Set it to Declined instead."
 5. **Emails that follow the status.** Setting Confirmed or Declined emails the guest. A guest cancelling emails every admin and staff user ("cancelled by the guest") so nobody keeps arranging staff for it. Saving notes, or saving the same status again, sends nothing.
 6. **Admin home alert.** A request still **New** more than **24 hours** after it was sent is listed under Bookings on the admin home, oldest first (up to 5, then "N more"), with how long the guest has waited:
    - Red when the event is within 7 days, or already past (then: set it to Declined).
@@ -77,9 +81,11 @@ There is no partner or business side.
 ## 5. Rules
 
 - Only a signed-in guest with a confirmed email can send a request. Name and email always come from the account, never from the form.
-- A guest can see only their own requests. Only the team can change a request, except that the guest may cancel their own while it is New or Contacted.
+- A guest can see only their own requests. Only the team can change a request, except that the guest may cancel their own while it is New or Contacted. Only the guest can set Cancelled; the team uses Declined.
+- If the guest's session ends while the form is open, Send does not create anything and says "You have been signed out, so the request was not sent." with a **Sign in again** link back to the form.
 - The date cannot be in the past.
 - No prices anywhere on the website. Quotes are given by the team.
+- Payment terms: 50% deposit once the quotation is approved, the rest one day before the event. Paid to the team, offline, never on the website.
 - Sending is rate-limited (20 requests a minute per account) against abuse.
 - If an email fails, the request is still saved. A lost email can be recovered from the admin list; a lost request could not.
 - When a guest deletes their account, their requests are handled with the rest of their data.

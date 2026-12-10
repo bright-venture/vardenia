@@ -1,7 +1,13 @@
-import type { Access, CollectionConfig } from 'payload'
+import {
+  APIError,
+  type Access,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+} from 'payload'
 import { isStaff, isStaffFieldLevel, isStaffUser } from '../access/index'
 import { notifyTeamOfStaffRequest } from '../hooks/notifyTeamOfStaffRequest'
 import { notifyStaffRequestChange } from '../hooks/notifyStaffRequestChange'
+import { EVENT_TYPES, EVENT_TYPE_LABELS } from '../lib/staff-request-event-types'
 
 /**
  * Requests for hostesses or waiters, from the Event Staff section (18 November
@@ -39,7 +45,25 @@ export const STAFF_REQUEST_STATUSES = [
 
 /** The statuses a guest may still cancel from: the team has not settled it yet. */
 export const STAFF_REQUEST_CANCELLABLE: readonly string[] = ['new', 'contacted']
-export const EVENT_TYPES = ['wedding', 'private-dinner', 'corporate', 'other'] as const
+export { EVENT_TYPES, EVENT_TYPE_LABELS, eventTypeLabel } from '../lib/staff-request-event-types'
+
+/**
+ * Cancelled is the guest's own choice, from their Account page (QA T3, 10 Dec
+ * 2026). A signed-in team member setting it would email the team "cancelled by
+ * the guest", which would not be true. The guest's cancel route updates without
+ * a user, so it passes; anyone signed in to the admin or the API is refused.
+ * Keeping an already cancelled request cancelled (saving notes) is fine.
+ */
+export const onlyGuestCancels: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
+  if (data?.status !== 'cancelled' || !req.user) return data
+  if (originalDoc?.status === 'cancelled') return data
+  throw new APIError(
+    'Only the guest can cancel a request, from their Account page. Set it to Declined instead.',
+    400,
+    undefined,
+    true,
+  )
+}
 
 export const StaffRequests: CollectionConfig = {
   slug: 'staff-requests',
@@ -52,7 +76,10 @@ export const StaffRequests: CollectionConfig = {
       'Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.',
   },
   access: { read: ownOrStaff, create: isStaff, update: isStaff, delete: isStaff },
-  hooks: { afterChange: [notifyTeamOfStaffRequest, notifyStaffRequestChange] },
+  hooks: {
+    beforeChange: [onlyGuestCancels],
+    afterChange: [notifyTeamOfStaffRequest, notifyStaffRequestChange],
+  },
   fields: [
     { name: 'reference', type: 'text', index: true, admin: { readOnly: true } },
     {
@@ -75,6 +102,14 @@ export const StaffRequests: CollectionConfig = {
         label: value.charAt(0).toUpperCase() + value.slice(1),
         value,
       })),
+      // The team never offers Cancelled (see onlyGuestCancels); it still shows on
+      // a request the guest has cancelled.
+      filterOptions: ({ options, data }) =>
+        (data as { status?: string } | undefined)?.status === 'cancelled'
+          ? options
+          : options.filter(
+              (option) => (typeof option === 'string' ? option : option.value) !== 'cancelled',
+            ),
       admin: { position: 'sidebar' },
     },
     {
@@ -102,12 +137,7 @@ export const StaffRequests: CollectionConfig = {
           label: 'Type of event',
           type: 'select',
           required: true,
-          options: [
-            { label: 'Wedding', value: 'wedding' },
-            { label: 'Private dinner', value: 'private-dinner' },
-            { label: 'Corporate', value: 'corporate' },
-            { label: 'Other', value: 'other' },
-          ],
+          options: EVENT_TYPES.map((value) => ({ label: EVENT_TYPE_LABELS[value], value })),
         },
         { name: 'guests', label: 'Guests at the event', type: 'number', required: true, min: 1 },
         {
@@ -115,7 +145,9 @@ export const StaffRequests: CollectionConfig = {
           label: 'Staff wanted',
           type: 'number',
           min: 1,
-          admin: { description: 'Empty means the guest is not sure.' },
+          // Removed from the form on 10 Dec 2026 (the team asks by phone). The column
+          // stays for older requests, shown only when one was given.
+          admin: { readOnly: true, condition: (data) => data?.staffWanted != null },
         },
       ],
     },

@@ -1034,8 +1034,6 @@
     "startTime": "Starts at",
     "hours": "How many hours",
     "venue": "Area or venue",
-    "staffWanted": "How many do you need?",
-    "notSure": "Not sure, advise me",
     "notes": "Anything else",
     "submit": "Send request",
     "sending": "Sending...",
@@ -1065,7 +1063,15 @@
     "statusEmailSubjectConfirmed": "Your request for {role} is confirmed",
     "statusEmailSubjectDeclined": "About your request for {role}",
     "statusEmailConfirmed": "Good news: the Vardenia team has arranged your event staff. We will be in touch with any last details.",
-    "statusEmailDeclined": "We are sorry: the Vardenia team could not arrange staff for this event. You are welcome to send a new request for another date."
+    "statusEmailDeclined": "We are sorry: the Vardenia team could not arrange staff for this event. You are welcome to send a new request for another date.",
+    "nextTitle": "What happens next",
+    "next1": "Once your request is sent, we contact you and meet you to understand your event.",
+    "next2": "We send you a quotation by WhatsApp or email.",
+    "next3": "Once you approve it, a 50% deposit confirms the booking.",
+    "next4": "The rest is settled one day before the event.",
+    "signedOutAgain": "You have been signed out, so the request was not sent.",
+    "signInAgain": "Sign in again",
+    "cancelTooLate": "This request can no longer be cancelled online. Please contact us."
   },
   "askQuestion": {
     "title": "Ask us a question",

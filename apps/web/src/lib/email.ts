@@ -23,8 +23,23 @@
  * reason: the failure is silent and nobody would otherwise go looking.
  */
 
+/**
+ * An SMTP server used instead of Resend (10 December 2026): Mailtrap's test
+ * inbox on staging and local dev, so testing has its own allowance and never
+ * spends production's Resend daily limit, and nothing reaches a real person.
+ */
+export interface SmtpSettings {
+  host: string
+  port: number
+  user: string
+  pass: string
+}
+
 export interface EmailSettings {
+  /** The Resend key. Empty when `smtp` is set, which takes its place. */
   apiKey: string
+  /** Set when SMTP_HOST is: every message goes through this server, not Resend. */
+  smtp?: SmtpSettings
   from: string
   fromName: string
   /** When set, every message goes here instead of its real recipient. */
@@ -45,6 +60,10 @@ export interface EmailEnv {
   EMAIL_FROM?: string
   EMAIL_FROM_NAME?: string
   EMAIL_OVERRIDE_TO?: string
+  SMTP_HOST?: string
+  SMTP_PORT?: string
+  SMTP_USER?: string
+  SMTP_PASS?: string
 }
 
 const DEFAULT_FROM_NAME = 'Vardenia'
@@ -65,6 +84,26 @@ function isPlausibleAddress(value: string): boolean {
 
 const clean = (value: string | undefined): string => (value ?? '').trim()
 
+const DEFAULT_SMTP_PORT = 587
+
+/**
+ * The SMTP server, or null when SMTP_HOST is not set or its login is missing.
+ * Mailtrap, the reason this exists, always needs a user and a password.
+ */
+export function smtpSettings(env: EmailEnv = process.env as EmailEnv): SmtpSettings | null {
+  const host = clean(env.SMTP_HOST)
+  const user = clean(env.SMTP_USER)
+  const pass = clean(env.SMTP_PASS)
+  if (!host || !user || !pass) return null
+  const port = Number(clean(env.SMTP_PORT))
+  return {
+    host,
+    port: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_SMTP_PORT,
+    user,
+    pass,
+  }
+}
+
 /**
  * The settings, or null when email is not configured.
  *
@@ -75,14 +114,20 @@ const clean = (value: string | undefined): string => (value ?? '').trim()
 export function emailSettings(env: EmailEnv = process.env as EmailEnv): EmailSettings | null {
   const apiKey = clean(env.RESEND_API_KEY)
   const from = clean(env.EMAIL_FROM)
+  // SMTP wins when SMTP_HOST is set, so staging can keep the Resend key and
+  // still send nothing through it. SMTP_HOST with no login sends nothing at
+  // all rather than quietly falling back to Resend and its daily limit.
+  const smtp = smtpSettings(env)
 
-  if (!apiKey) return null
+  if (clean(env.SMTP_HOST) && !smtp) return null
+  if (!smtp && !apiKey) return null
   if (!from || !isPlausibleAddress(from)) return null
 
   const overrideTo = clean(env.EMAIL_OVERRIDE_TO)
 
   return {
-    apiKey,
+    apiKey: smtp ? '' : apiKey,
+    ...(smtp ? { smtp } : {}),
     from,
     fromName: clean(env.EMAIL_FROM_NAME) || DEFAULT_FROM_NAME,
     ...(overrideTo && isPlausibleAddress(overrideTo) ? { overrideTo } : {}),
@@ -102,6 +147,10 @@ export function emailWarning(env: EmailEnv = process.env as EmailEnv): string | 
     const apiKey = clean(env.RESEND_API_KEY)
     const from = clean(env.EMAIL_FROM)
 
+    if (clean(env.SMTP_HOST) && !smtpSettings(env)) {
+      return 'SMTP_HOST is set but SMTP_USER or SMTP_PASS is missing, so no email can be sent. Add both, or remove SMTP_HOST to use Resend.'
+    }
+
     if (!apiKey && !from) {
       return 'No email is configured, so password resets and booking confirmations are written to the server log instead of being delivered. Set RESEND_API_KEY and EMAIL_FROM.'
     }
@@ -119,6 +168,14 @@ export function emailWarning(env: EmailEnv = process.env as EmailEnv): string | 
    * production, because every booking confirmation then goes to one inbox and
    * every customer gets nothing. Nothing about that fails; the send succeeds.
    */
+  /**
+   * As dangerous as the override if it reaches production: a test inbox such
+   * as Mailtrap accepts every message and delivers none, and nothing fails.
+   */
+  if (settings.smtp) {
+    return `Email is going through the SMTP server ${settings.smtp.host}, not Resend. If that is a test inbox such as Mailtrap, nobody receives anything. Remove SMTP_HOST before going live.`
+  }
+
   if (settings.overrideTo) {
     return `All outgoing email is being redirected to ${settings.overrideTo}. Customers are receiving nothing. Clear EMAIL_OVERRIDE_TO before going live.`
   }
