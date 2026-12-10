@@ -14,10 +14,10 @@ const source = readFileSync(
 const [up = '', down = ''] = source.split('export async function down')
 
 describe('migration 20261210_100000_staff_request_cancelled', () => {
-  it('is registered last, right after visit_confirmation', () => {
+  it('is registered right after visit_confirmation', () => {
     const names = migrations.map((m) => m.name)
-    expect(names.at(-1)).toBe('20261210_100000_staff_request_cancelled')
-    expect(names.at(-2)).toBe('20261209_100000_visit_confirmation')
+    const at = names.indexOf('20261210_100000_staff_request_cancelled')
+    expect(names[at - 1]).toBe('20261209_100000_visit_confirmation')
   })
 
   it('adds cancelled only if it is missing, and uses it nowhere', () => {

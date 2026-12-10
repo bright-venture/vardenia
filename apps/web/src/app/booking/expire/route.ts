@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import config from '../../../payload.config'
 import { expireUnansweredBookings, isSchedulerRequest } from '../../../lib/booking-expiry'
 import { reportError } from '../../../lib/report'
+import { chaseStayRequests } from '../../../lib/stay-requests'
 
 /**
  * Declines the requests nobody answered before their time. Called every hour
@@ -31,7 +32,12 @@ export async function POST(request: Request) {
         extra: { ...result },
       })
     }
-    return json({ ok: true, ...result })
+    // Hotels and guest houses: a reminder at 24 hours, a release at 48 (lib/stay-requests).
+    const stays = await chaseStayRequests(payload).catch(async (error) => {
+      await reportError(error, { source: 'booking.stay-requests', level: 'warning' })
+      return null
+    })
+    return json({ ok: true, ...result, ...(stays ? { stays } : {}) })
   } catch (error) {
     await reportError(error, { source: 'booking.expire', path: '/booking/expire' })
     return json({ ok: false }, 500)

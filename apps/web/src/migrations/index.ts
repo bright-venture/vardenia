@@ -100,6 +100,8 @@ import * as migration_20261208_100000_remove_auto_confirm from './20261208_10000
 import * as migration_20261209_100000_visit_confirmation from './20261209_100000_visit_confirmation'
 import * as migration_20261210_100000_staff_request_cancelled from './20261210_100000_staff_request_cancelled'
 import * as migration_20261210_110000_stay_seasons_cleaning from './20261210_110000_stay_seasons_cleaning'
+import * as migration_20261210_110000_room_blocks from './20261210_110000_room_blocks'
+import * as migration_20261210_120000_pending_reminder from './20261210_120000_pending_reminder'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 export const migrations = [
@@ -617,5 +619,15 @@ export const migrations = [
     up: migration_20261210_110000_stay_seasons_cleaning.up,
     down: migration_20261210_110000_stay_seasons_cleaning.down,
     name: '20261210_110000_stay_seasons_cleaning',
+  },
+  {
+    up: migration_20261210_110000_room_blocks.up,
+    down: migration_20261210_110000_room_blocks.down,
+    name: '20261210_110000_room_blocks',
+  },
+  {
+    up: migration_20261210_120000_pending_reminder.up,
+    down: migration_20261210_120000_pending_reminder.down,
+    name: '20261210_120000_pending_reminder',
   },
 ]

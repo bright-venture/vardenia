@@ -1017,7 +1017,15 @@
     "lastNight": "Last night",
     "roomsToSell": "Rooms to sell",
     "openThese": "Open these dates",
-    "openDatesHint": "Guests can only book the nights you open. Use 0 rooms to close some nights inside an open period."
+    "openDatesHint": "Guests can only book the nights you open. Use 0 rooms to close some nights inside an open period.",
+    "blockedTitle": "Rooms taken outside Vardenia",
+    "blockedHint": "A guest booked by phone or at the desk? Block those rooms so Vardenia stops selling them. Remove the block to give them back.",
+    "roomsBlocked": "Rooms blocked",
+    "blockedNote": "Note (only you see it)",
+    "blockThese": "Block these rooms",
+    "blockedRoomsLine": "{rooms, plural, one {# room blocked} other {# rooms blocked}}",
+    "unblock": "Remove",
+    "blockedOversold": "Over-sold by {count, plural, one {# room} other {# rooms}}: guests already booked these rooms on Vardenia. Please check your bookings."
   },
   "eventStaff": {
     "intro": "Хостес и официанты для вашего мероприятия от команды Vardenia. Расскажите о мероприятии, и мы свяжемся с вами.",

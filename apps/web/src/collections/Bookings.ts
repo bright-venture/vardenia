@@ -563,6 +563,23 @@ export const Bookings: CollectionConfig = {
     },
     {
       /**
+       * When the venue was reminded that a request is still waiting (hotels and
+       * guest houses, 24 hours after the request; lib/stay-requests). Set by the
+       * server only, so the reminder goes once.
+       */
+      name: 'ownerRemindedAt',
+      label: 'Venue reminded at',
+      type: 'date',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+        description: 'When the venue was reminded about this waiting request. Set automatically.',
+      },
+    },
+    {
+      /**
        * The restaurant duration tag the booking was made with (Task 8):
        * '2h' or 'open' (to the session's close). A snapshot of the listing's
        * `booking.durationMode`, written by the booking service only, so the

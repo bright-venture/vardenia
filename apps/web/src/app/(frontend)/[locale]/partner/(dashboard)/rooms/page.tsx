@@ -6,7 +6,9 @@ import { dataLocale, isLocale } from '@vardenia/i18n'
 import config from '../../../../../../payload.config'
 import { currentOwner, ownerListings } from '../../../../../../lib/session'
 import { resolvePhotograph } from '../../../../../../lib/media'
-import { beirutDate } from '../../../../../../lib/beirut'
+import { addDays, beirutDate } from '../../../../../../lib/beirut'
+import { roomBookingsFor, roomTypesFor } from '../../../../../../lib/room-booking'
+import { roomsOversold } from '../../../../../../lib/room-availability'
 import {
   RoomTypesManager,
   type ManagedRoomType,
@@ -98,6 +100,7 @@ export default async function PartnerRoomsPage({ params }: Props) {
       active: d.active !== false,
       order: Number(d.order ?? 0),
       periods: [],
+      blocks: [],
     }
   })
 
@@ -135,6 +138,62 @@ export default async function PartnerRoomsPage({ params }: Props) {
         endsOn: String(d.endsOn ?? ''),
         rooms: Number(d.rooms ?? 0),
       })
+  }
+
+  // Rooms the hotel blocked for bookings made elsewhere, from today on, and
+  // whether Vardenia had already sold them (the rooms the hotel is over-sold by).
+  const blocks =
+    roomTypes.length === 0
+      ? { docs: [] }
+      : await payload.find({
+          collection: 'room-blocks',
+          depth: 0,
+          limit: 1000,
+          pagination: false,
+          overrideAccess: true,
+          sort: 'startsOn',
+          where: {
+            and: [
+              { roomType: { in: roomTypes.map((room) => room.id) } },
+              { endsOn: { greater_than_equal: today } },
+            ],
+          },
+        })
+  if (blocks.docs.length > 0) {
+    const hotelIds = hotels.map((hotel) => hotel.id)
+    const horizon = addDays(today, 366)
+    const [inventories, booked] = await Promise.all([
+      roomTypesFor(payload, hotelIds),
+      roomBookingsFor(payload, hotelIds, new Date(), new Date(`${horizon}T00:00:00Z`)),
+    ])
+    for (const doc of blocks.docs) {
+      const d = doc as unknown as Record<string, unknown>
+      const roomTypeId = Number(
+        typeof d.roomType === 'object' && d.roomType !== null
+          ? (d.roomType as { id: unknown }).id
+          : d.roomType,
+      )
+      const room = roomTypes.find((candidate) => candidate.id === roomTypeId)
+      if (!room) continue
+      const inventory = inventories.get(room.business)?.find((type) => type.id === roomTypeId)
+      const startsOn = String(d.startsOn ?? '')
+      const endsOn = String(d.endsOn ?? '')
+      room.blocks.push({
+        id: Number(d.id),
+        startsOn,
+        endsOn,
+        rooms: Number(d.rooms ?? 0),
+        note: typeof d.note === 'string' ? d.note : '',
+        oversold: inventory
+          ? roomsOversold(
+              inventory,
+              booked.get(room.business) ?? [],
+              startsOn < today ? today : startsOn,
+              endsOn,
+            )
+          : 0,
+      })
+    }
   }
 
   // Each hotel's check-in and check-out times.

@@ -1783,3 +1783,87 @@ export async function notifyVenueOfBooking({
     return 0
   }
 }
+
+/**
+ * The reminder a venue gets when a hotel or guest-house request has waited
+ * 24 hours (lib/stay-requests). Same two languages and layout as the request
+ * email; says when the request will be released if nobody answers.
+ */
+export interface VenueReminderArgs {
+  businessName: string
+  guestName: string
+  reference: string
+  start: Date
+  end: Date
+  partySize: number
+  roomType?: string
+  /** When the request is declined for lack of an answer. */
+  releaseAt: Date
+}
+
+export function venueReminderContent({
+  businessName,
+  guestName,
+  reference,
+  start,
+  end,
+  partySize,
+  roomType,
+  releaseAt,
+}: VenueReminderArgs): BookingEmailContent {
+  const releaseEn = formatWhen(releaseAt, 'en')
+  const releaseAr = formatWhen(releaseAt, 'ar')
+  return venueEmail({
+    subject: `Still waiting for your answer - ${reference}`,
+    heading: 'A booking request is waiting for you',
+    leadEn: `A guest asked to stay at ${businessName} and has not had an answer yet. The rooms are held for them. Accept or decline from your bookings; if nobody answers, the request is declined on ${releaseEn} and the rooms go back on sale.`,
+    leadAr: `طلب ضيف الإقامة في ${businessName} وما زال بانتظار ردّك. الغرف محجوزة له. اقبل الطلب أو ارفضه من صفحة حجوزاتك؛ وإن لم يتم الرد، يُرفض الطلب في ${releaseAr} وتعود الغرف للبيع.`,
+    rows: [
+      ['Guest', guestName || 'Guest'],
+      ['Arrival', formatWhen(start, 'en')],
+      ['Departure', formatWhen(end, 'en')],
+      ['People', String(partySize)],
+      ...(roomType ? ([['Room', roomType]] as [string, string][]) : []),
+      ['Reference', reference],
+    ],
+    detailAr: [`${formatWhen(start, 'ar')} - ${partySize}`, reference],
+    link: `${siteOrigin()}/partner?status=pending&window=all`,
+  })
+}
+
+/** Emails every partner of the listing the reminder. Never throws; returns how many went out. */
+export async function remindVenueOfRequest({
+  payload,
+  businessId,
+  ...rest
+}: VenueReminderArgs & { payload: Payload; businessId: number | string }): Promise<number> {
+  try {
+    const recipients = await venueOwnerEmails(payload, businessId)
+    if (recipients.length === 0) return 0
+    const content = venueReminderContent(rest)
+    let sent = 0
+    for (const to of recipients) {
+      try {
+        await payload.sendEmail({
+          to,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        })
+        sent += 1
+      } catch (error) {
+        await reportError(error, {
+          source: 'booking.venue-reminder',
+          extra: { reference: rest.reference },
+        })
+      }
+    }
+    return sent
+  } catch (error) {
+    await reportError(error, {
+      source: 'booking.venue-reminder',
+      extra: { reference: rest.reference },
+    })
+    return 0
+  }
+}

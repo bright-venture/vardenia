@@ -69,38 +69,39 @@ export interface Config {
   }
   blocks: {}
   collections: {
-    businesses: Business
-    brands: Brand
-    'qr-codes': QrCode
-    reviews: Review
-    bookings: Booking
-    receipts: Receipt
-    statements: Statement
-    closures: Closure
-    'room-types': RoomType
-    'room-availability': RoomAvailability
-    'staff-requests': StaffRequest
-    'guest-questions': GuestQuestion
-    articles: Article
-    issues: Issue
-    templates: Template
-    'listing-ranges': ListingRange
-    'magazine-places': MagazinePlace
-    editions: Edition
-    media: Media
-    'business-users': BusinessUser
-    customers: Customer
-    users: User
-    'scan-events': ScanEvent
-    'error-events': ErrorEvent
-    'saved-listings': SavedListing
-    'rate-limits': RateLimit
-    'place-upload-sessions': PlaceUploadSession
-    'payload-kv': PayloadKv
-    'payload-locked-documents': PayloadLockedDocument
-    'payload-preferences': PayloadPreference
-    'payload-migrations': PayloadMigration
-  }
+    businesses: Business;
+    brands: Brand;
+    'qr-codes': QrCode;
+    reviews: Review;
+    bookings: Booking;
+    receipts: Receipt;
+    statements: Statement;
+    closures: Closure;
+    'room-types': RoomType;
+    'room-availability': RoomAvailability;
+    'room-blocks': RoomBlock;
+    'staff-requests': StaffRequest;
+    'guest-questions': GuestQuestion;
+    articles: Article;
+    issues: Issue;
+    templates: Template;
+    'listing-ranges': ListingRange;
+    'magazine-places': MagazinePlace;
+    editions: Edition;
+    media: Media;
+    'business-users': BusinessUser;
+    customers: Customer;
+    users: User;
+    'scan-events': ScanEvent;
+    'error-events': ErrorEvent;
+    'saved-listings': SavedListing;
+    'rate-limits': RateLimit;
+    'place-upload-sessions': PlaceUploadSession;
+    'payload-kv': PayloadKv;
+    'payload-locked-documents': PayloadLockedDocument;
+    'payload-preferences': PayloadPreference;
+    'payload-migrations': PayloadMigration;
+  };
   collectionsJoins: {
     businesses: {
       roomTypeList: 'room-types'
@@ -112,39 +113,39 @@ export interface Config {
     }
   }
   collectionsSelect: {
-    businesses: BusinessesSelect<false> | BusinessesSelect<true>
-    brands: BrandsSelect<false> | BrandsSelect<true>
-    'qr-codes': QrCodesSelect<false> | QrCodesSelect<true>
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>
-    bookings: BookingsSelect<false> | BookingsSelect<true>
-    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>
-    statements: StatementsSelect<false> | StatementsSelect<true>
-    closures: ClosuresSelect<false> | ClosuresSelect<true>
-    'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>
-    'room-availability': RoomAvailabilitySelect<false> | RoomAvailabilitySelect<true>
-    'staff-requests': StaffRequestsSelect<false> | StaffRequestsSelect<true>
-    'guest-questions': GuestQuestionsSelect<false> | GuestQuestionsSelect<true>
-    articles: ArticlesSelect<false> | ArticlesSelect<true>
-    issues: IssuesSelect<false> | IssuesSelect<true>
-    templates: TemplatesSelect<false> | TemplatesSelect<true>
-    'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>
-    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>
-    editions: EditionsSelect<false> | EditionsSelect<true>
-    media: MediaSelect<false> | MediaSelect<true>
-    'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>
-    customers: CustomersSelect<false> | CustomersSelect<true>
-    users: UsersSelect<false> | UsersSelect<true>
-    'scan-events': ScanEventsSelect<false> | ScanEventsSelect<true>
-    'error-events': ErrorEventsSelect<false> | ErrorEventsSelect<true>
-    'saved-listings': SavedListingsSelect<false> | SavedListingsSelect<true>
-    'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>
-    'place-upload-sessions': PlaceUploadSessionsSelect<false> | PlaceUploadSessionsSelect<true>
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>
-    'payload-locked-documents':
-      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>
-  }
+    businesses: BusinessesSelect<false> | BusinessesSelect<true>;
+    brands: BrandsSelect<false> | BrandsSelect<true>;
+    'qr-codes': QrCodesSelect<false> | QrCodesSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    bookings: BookingsSelect<false> | BookingsSelect<true>;
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
+    statements: StatementsSelect<false> | StatementsSelect<true>;
+    closures: ClosuresSelect<false> | ClosuresSelect<true>;
+    'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>;
+    'room-availability': RoomAvailabilitySelect<false> | RoomAvailabilitySelect<true>;
+    'room-blocks': RoomBlocksSelect<false> | RoomBlocksSelect<true>;
+    'staff-requests': StaffRequestsSelect<false> | StaffRequestsSelect<true>;
+    'guest-questions': GuestQuestionsSelect<false> | GuestQuestionsSelect<true>;
+    articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    issues: IssuesSelect<false> | IssuesSelect<true>;
+    templates: TemplatesSelect<false> | TemplatesSelect<true>;
+    'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>;
+    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>;
+    editions: EditionsSelect<false> | EditionsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>;
+    customers: CustomersSelect<false> | CustomersSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    'scan-events': ScanEventsSelect<false> | ScanEventsSelect<true>;
+    'error-events': ErrorEventsSelect<false> | ErrorEventsSelect<true>;
+    'saved-listings': SavedListingsSelect<false> | SavedListingsSelect<true>;
+    'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>;
+    'place-upload-sessions': PlaceUploadSessionsSelect<false> | PlaceUploadSessionsSelect<true>;
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+  };
   db: {
     defaultIDType: number
   }
@@ -1679,6 +1680,10 @@ export interface Booking {
    */
   answeredAt?: string | null
   /**
+   * When the venue was reminded about this waiting request. Set automatically.
+   */
+  ownerRemindedAt?: string | null;
+  /**
    * Set automatically when a restaurant booking is made.
    */
   durationMode?: ('2h' | 'open') | null
@@ -1864,6 +1869,29 @@ export interface Closure {
   note?: string | null
   updatedAt: string
   createdAt: string
+}
+/**
+ * Rooms the hotel took off sale for bookings made outside Vardenia (a phone call, a walk-in).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "room-blocks".
+ */
+export interface RoomBlock {
+  id: number;
+  roomType: number | RoomType;
+  business?: (number | null) | Business;
+  startsOn: string;
+  /**
+   * Inclusive. The guest leaves the next morning.
+   */
+  endsOn: string;
+  rooms: number;
+  /**
+   * For the hotel only, for example "phone booking, Mr Haddad".
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.
@@ -2176,8 +2204,12 @@ export interface PayloadLockedDocument {
         value: number | RoomAvailability
       } | null)
     | ({
-        relationTo: 'staff-requests'
-        value: number | StaffRequest
+        relationTo: 'room-blocks';
+        value: number | RoomBlock;
+      } | null)
+    | ({
+        relationTo: 'staff-requests';
+        value: number | StaffRequest;
       } | null)
     | ({
         relationTo: 'guest-questions'
@@ -2640,36 +2672,37 @@ export interface BookingsSelect<T extends boolean = true> {
         lines?:
           | T
           | {
-              label?: T
-              amount?: T
-              id?: T
-            }
-        quotedAt?: T
-      }
-  status?: T
-  notes?: T
-  locale?: T
-  answeredAt?: T
-  durationMode?: T
-  declineReason?: T
-  availabilityToday?: T
-  internalNotes?: T
-  requestId?: T
-  visitConfirmedAt?: T
-  visitConfirmedBy?: T
-  problemReportedAt?: T
-  guestAnswer?: T
-  guestAnsweredAt?: T
-  attendanceAskedAt?: T
-  attendanceDisputed?: T
-  attendanceVerdict?: T
-  amount?: T
-  amountEnteredAt?: T
-  receipt?: T
-  receiptAmount?: T
-  guestAmount?: T
-  updatedAt?: T
-  createdAt?: T
+              label?: T;
+              amount?: T;
+              id?: T;
+            };
+        quotedAt?: T;
+      };
+  status?: T;
+  notes?: T;
+  locale?: T;
+  answeredAt?: T;
+  ownerRemindedAt?: T;
+  durationMode?: T;
+  declineReason?: T;
+  availabilityToday?: T;
+  internalNotes?: T;
+  requestId?: T;
+  visitConfirmedAt?: T;
+  visitConfirmedBy?: T;
+  problemReportedAt?: T;
+  guestAnswer?: T;
+  guestAnsweredAt?: T;
+  attendanceAskedAt?: T;
+  attendanceDisputed?: T;
+  attendanceVerdict?: T;
+  amount?: T;
+  amountEnteredAt?: T;
+  receipt?: T;
+  receiptAmount?: T;
+  guestAmount?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2799,6 +2832,20 @@ export interface RoomAvailabilitySelect<T extends boolean = true> {
   rooms?: T
   updatedAt?: T
   createdAt?: T
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "room-blocks_select".
+ */
+export interface RoomBlocksSelect<T extends boolean = true> {
+  roomType?: T;
+  business?: T;
+  startsOn?: T;
+  endsOn?: T;
+  rooms?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
