@@ -35,6 +35,8 @@
     "moreInfo": "Подробнее",
     "language": "Язык",
     "magazinePlacesNote": "Забронируйте место в печатном журнале",
+    "listOnWebsite": "Разместиться на сайте",
+    "listOnWebsiteNote": "Создайте страницу вашей компании",
     "applyMagazine": "Подать заявку в журнал"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "Выберите размер и свободную страницу, чтобы увидеть здесь своё объявление."
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "Размещение на сайте",
+      "intro": "Срок размещения — один год с даты публикации на сайте Vardenia.",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "Забронировать место в журнале",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "Фото",
+      "tagline": "Слоган",
+      "taglineHint": "Под названием вашей компании. Например, «Свежие морепродукты в порту Библа».",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

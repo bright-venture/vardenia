@@ -35,6 +35,8 @@
     "moreInfo": "مزید معلومات",
     "language": "زبان",
     "magazinePlacesNote": "چھپے ہوئے میگزین میں جگہ بک کریں",
+    "listOnWebsite": "ویب سائٹ پر اپنا کاروبار درج کریں",
+    "listOnWebsiteNote": "اپنے کاروبار کا آن لائن تعارف بنائیں",
     "applyMagazine": "میگزین کے لیے درخواست دیں"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "یہاں اپنی لسٹنگ دیکھنے کے لیے سائز اور دستیاب صفحہ چنیں۔"
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "ویب سائٹ پر کاروباری اندراج",
+      "intro": "ایک سال کی مدت واردینیا پر آپ کے کاروبار کی تفصیلات شائع ہونے کے دن سے شروع ہوگی۔",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "میگزین میں جگہ بک کریں",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "تصاویر",
+      "tagline": "تعارفی جملہ",
+      "taglineHint": "آپ کے کاروبار کے نام کے نیچے دکھایا جائے گا۔ مثلاً، «جبیل کی بندرگاہ پر تازہ سمندری کھانے»۔",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

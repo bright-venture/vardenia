@@ -1,0 +1,65 @@
+.vd-menu-underline {
+  display: none;
+}
+
+@media (min-width: 701px) {
+  .vd-menu-underline {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1px;
+    background: var(--vd-gold, theme('colors.gold.700'));
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .vd-menu-underline[data-visible] {
+    opacity: 1;
+  }
+
+  html
+    .vd-header
+    .vd-desktop-nav:has(> .vd-menu-underline[data-visible])
+    > details
+    > summary::after {
+    visibility: hidden;
+  }
+}
+
+.vd-postcard[data-selected] .vd-postcard-photo {
+  outline: 2px solid var(--vd-gold);
+  outline-offset: -2px;
+}
+
+@keyframes vd-feedback-pop {
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes vd-sheet-enter {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(.vd-footer-motion[aria-pressed='false'])) {
+    [data-save-pulse] > svg {
+      animation: vd-feedback-pop 250ms ease-out;
+    }
+    .vd-menu-underline[data-visible] {
+      transition:
+        transform 150ms ease-out,
+        width 150ms ease-out;
+    }
+  }
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  body:not(:has(.vd-footer-motion[aria-pressed='false'])) .vd-filter-dialog[open] {
+    animation: vd-sheet-enter 200ms ease-out;
+  }
+}

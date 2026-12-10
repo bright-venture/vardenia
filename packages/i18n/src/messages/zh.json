@@ -35,6 +35,8 @@
     "moreInfo": "了解更多",
     "language": "语言",
     "magazinePlacesNote": "在印刷版杂志中预订位置",
+    "listOnWebsite": "在网站上登记商家",
+    "listOnWebsiteNote": "创建您的线上商家资料",
     "applyMagazine": "申请登上杂志"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "选择尺寸和可用页面，即可在此查看您的信息。"
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "网站商家名录",
+      "intro": "商家信息在 Vardenia 网站发布后，展示期为一年。",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "预订杂志版位",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "照片",
+      "tagline": "宣传语",
+      "taglineHint": "显示在商家名称下方。例如：“比布鲁斯港的新鲜海鲜”。",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

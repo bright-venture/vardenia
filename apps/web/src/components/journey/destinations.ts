@@ -214,7 +214,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'batroun',
     lat: 34.256,
     lon: 35.658,
-    image: 'batroun-harbour.webp',
+    image: 'featured-places/batroun-harbour.webp',
     themes: ['coast', 'harbours', 'heritage', 'sunsets'],
   },
   {
@@ -222,7 +222,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'aley',
     lat: 33.81,
     lon: 35.7,
-    image: 'sawfar.webp',
+    image: 'featured-places/sawfar.webp',
     themes: ['mountain', 'nature', 'villages'],
   },
   {
@@ -230,7 +230,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'western-beqaa',
     lat: 33.55,
     lon: 35.69,
-    image: 'bekaa-lake.webp',
+    image: 'featured-places/bekaa.webp',
     themes: ['nature', 'sunsets'],
   },
   {
@@ -246,7 +246,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'barouk',
     lat: 33.7,
     lon: 35.68,
-    image: 'barouk-map.webp',
+    image: 'featured-places/barouk-reservoir.webp',
     themes: ['mountain', 'nature'],
   },
   {
@@ -254,7 +254,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'jezzine',
     lat: 33.546,
     lon: 35.584,
-    image: 'jezzine-waterfall.webp',
+    image: 'featured-places/jezzine.webp',
     themes: ['mountain', 'nature', 'villages'],
   },
   {
@@ -262,7 +262,7 @@ export const FEATURED_DESTINATIONS = [
     where: 'faqra-faraya',
     lat: 33.998,
     lon: 35.807,
-    image: 'faqra-ruins.webp',
+    image: 'featured-places/faqra-ruins.webp',
     themes: ['mountain', 'heritage'],
   },
 ] as const satisfies readonly {

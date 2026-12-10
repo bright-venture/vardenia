@@ -1,8 +1,12 @@
 import type { Metadata } from 'next'
+import { getPayload } from 'payload'
+import config from '../../../../payload.config'
+import { getPlaceSettings } from '../../../../lib/place-settings'
+import { formatMoney, DEFAULT_HOLD_MINUTES } from '../../../../components/places/flow-client'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
-import styles from '../magazine-places/magazine-places.module.css'
+import styles from './website-listing.module.css'
 import { WebsiteListingForm } from '../../../../components/places/WebsiteListingForm'
 import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
@@ -14,6 +18,8 @@ import { Link } from '../../../../i18n/routing'
  * Settings' Website listings price), then the team reviews it. Not in the
  * sitemap and not indexed, like /magazine-places.
  */
+
+export const dynamic = 'force-dynamic'
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -31,21 +37,31 @@ export default async function WebsiteListingPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
+  const settings = await getPayload({ config })
+    .then((payload) => getPlaceSettings(payload))
+    .catch(() => null)
+  const annualPrice =
+    settings?.websitePrice != null
+      ? t('flow.price', { amount: formatMoney(settings.websitePrice, settings.currency, locale) })
+      : null
 
   return (
-    <main className={styles.sales}>
-      <header className={styles.salesTitle}>
-        <h1>{t('website.title')}</h1>
-        <p>{t('website.intro')}</p>
-        <p data-magazine-link>
-          {t('website.magazineLead')}{' '}
-          <Link href="/magazine-places" className="vd-text-link whitespace-nowrap">
-            {t('website.magazineLink')} <LinkArrow />
-          </Link>
-        </p>
+    <main className={styles.page}>
+      <header className={styles.opening}>
+        <div className={styles.intro}>
+          <h1>{t('website.title')}</h1>
+          <p>{t('website.intro')}</p>
+        </div>
+        <Link href="/magazine-places" className={styles.magazineLink}>
+          {t('website.magazineLink')} <LinkArrow />
+        </Link>
       </header>
-      <div className={styles.websiteForm}>
-        <WebsiteListingForm locale={locale as Locale} />
+      <div className={styles.workspace}>
+        <WebsiteListingForm
+          locale={locale as Locale}
+          annualPrice={annualPrice}
+          holdMinutes={settings?.holdMinutes ?? DEFAULT_HOLD_MINUTES}
+        />
       </div>
     </main>
   )

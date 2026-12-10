@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { LISTING_GOVERNORATES } from '@vardenia/core/listing-numbers'
 import { GOVERNORATES } from '@vardenia/core/regions'
@@ -20,7 +20,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../formStyles'
-import { DEFAULT_HOLD_MINUTES, fetchTerms, postFinish, type FinishResult } from './flow-client'
+import { postFinish, type FinishResult } from './flow-client'
 import { errorKind, normaliseErrors } from './form-model'
 import { PhoneStep } from './PhoneStep'
 import { PhoneWithCountry } from './PhoneWithCountry'
@@ -67,7 +67,15 @@ interface Session {
 const CHECK = 'accent-cedar-900 size-4 shrink-0'
 const LAST = WEBSITE_PARTS.length - 1
 
-export function WebsiteListingForm({ locale }: { locale: Locale }) {
+export function WebsiteListingForm({
+  locale,
+  annualPrice,
+  holdMinutes,
+}: {
+  locale: Locale
+  annualPrice: string | null
+  holdMinutes: number
+}) {
   const t = useTranslations('magazinePlaces')
   const ids = useId()
   const fid = (key: string) => `${ids}-${key}`
@@ -127,16 +135,6 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
 
   // The server forgets an untouched session after the Settings' hold, so the
   // form does too while one is open (the photo and terms steps).
-  const [holdMinutes, setHoldMinutes] = useState(DEFAULT_HOLD_MINUTES)
-  useEffect(() => {
-    let live = true
-    void fetchTerms().then((terms) => {
-      if (live && terms) setHoldMinutes(terms.holdMinutes)
-    })
-    return () => {
-      live = false
-    }
-  }, [])
   const idle = useKioskIdle({
     active: step === 2 || step === 3,
     onExpire: reset,
@@ -366,6 +364,7 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
     t('form.locationLegend'),
     t('form.detailsLegend'),
     t('form.ownerLegend'),
+    t('website.photos'),
     t('flow.termsTitle'),
   ]
   if (step !== 1) {
@@ -379,7 +378,12 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
       >
         {warning}
         {step === 2 || step === 3 ? (
-          <Stepper titles={titles} current={LAST + 1} canGoBack={false} onGo={goToPart} />
+          <Stepper
+            titles={titles}
+            current={step === 2 ? LAST + 1 : LAST + 2}
+            canGoBack={false}
+            onGo={goToPart}
+          />
         ) : null}
         {step === 2 && session ? (
           <PhoneStep
@@ -499,7 +503,7 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
 
             <div>
               <label className={LABEL} htmlFor={fid('tagline')}>
-                {t('form.tagline')}
+                {t('website.tagline')}
               </label>
               <input
                 {...control('tagline', true)}
@@ -510,7 +514,7 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
                 onChange={(e) => set({ tagline: e.target.value })}
               />
               <p id={`${fid('tagline')}-hint`} className={HINT}>
-                {t('form.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
+                {t('website.taglineHint')} {counter(state.tagline, TAGLINE_MAX)}
               </p>
               {errorLine('tagline')}
             </div>
@@ -652,6 +656,7 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
               aria-describedby={message('payVardenia') ? `${fid('payVardenia')}-error` : undefined}
             >
               <legend className={LABEL}>{t('website.payLegend')}</legend>
+              {annualPrice === null ? <p className={HINT}>{t('flow.termsError')}</p> : null}
               <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(['whish', 'cash'] as const).map((method) => (
                   <label
@@ -670,6 +675,7 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
                       <span className="text-ink-900 text-sm font-semibold">
                         {t(method === 'whish' ? 'form.payWhish' : 'form.payCash')}
                       </span>
+                      {annualPrice && <span className="text-ink-900 text-sm">{annualPrice}</span>}
                       <span className="text-ink-500 text-xs">
                         {t(method === 'whish' ? 'form.payWhishHint' : 'form.payCashHint')}
                       </span>
@@ -817,18 +823,20 @@ export function WebsiteListingForm({ locale }: { locale: Locale }) {
                 {problem}
               </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-3">
+            <div data-form-actions className="flex flex-wrap items-center gap-3">
               {part > 0 ? (
                 <button
                   type="button"
                   className={SECONDARY_BUTTON}
                   onClick={() => goToPart(part - 1)}
                 >
+                  <ArrowLeft aria-hidden size={16} className="rtl:rotate-180" />
                   {t('form.back')}
                 </button>
               ) : null}
               <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
-                {part < LAST ? t('flow.next') : busy ? t('form.sending') : t('form.submitRequest')}
+                {busy ? t('form.sending') : t('flow.next')}
+                <ArrowRight aria-hidden size={16} className="rtl:rotate-180" />
               </button>
             </div>
           </div>
@@ -853,25 +861,26 @@ function Stepper({
   const t = useTranslations('magazinePlaces')
   const label = t('flow.progress', { n: current + 1, total: titles.length })
   return (
-    <nav className="vd-place-stepper" aria-label={label}>
+    <nav className="vd-place-stepper" data-listing-progress aria-label={label}>
+      <p aria-hidden="true">{label}</p>
       <ol>
         {titles.map((title, i) => (
           <li key={title} data-state={i < current ? 'done' : i === current ? 'current' : 'todo'}>
             <button
               type="button"
               disabled={i > current || !canGoBack}
+              aria-label={title}
               aria-current={i === current ? 'step' : undefined}
               onClick={() => onGo(i)}
             >
-              <span className="vd-place-stepper-mark" aria-hidden>
+              <span className="vd-place-stepper-mark" data-step-mark aria-hidden>
                 {i < current ? <Check size={16} strokeWidth={2.5} /> : i + 1}
               </span>
-              <span className="vd-place-stepper-label">{title}</span>
+              <span className="vd-place-stepper-label" data-step-title>{title}</span>
             </button>
           </li>
         ))}
       </ol>
-      <p data-step={1}>{label}</p>
     </nav>
   )
 }

@@ -35,6 +35,8 @@
     "moreInfo": "How it works",
     "language": "Language",
     "magazinePlacesNote": "Book a place in the printed magazine",
+    "listOnWebsite": "List on the website",
+    "listOnWebsiteNote": "Create your online listing",
     "applyMagazine": "Apply to be in the magazine"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "Choose a size and an available page to see your listing here."
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "Website listing",
+      "intro": "Your listing runs for one year from the day it goes live.",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "Book a magazine listing",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "Photos",
+      "tagline": "Tagline",
+      "taglineHint": "Shown under your business name. For example, “Fresh seafood on Byblos harbour.”",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",

@@ -35,6 +35,8 @@
     "moreInfo": "আরও তথ্য",
     "language": "ভাষা",
     "magazinePlacesNote": "ছাপা ম্যাগাজিনে জায়গা বুক করুন",
+    "listOnWebsite": "ওয়েবসাইটে ব্যবসা যুক্ত করুন",
+    "listOnWebsiteNote": "আপনার অনলাইন তালিকা তৈরি করুন",
     "applyMagazine": "ম্যাগাজিনের জন্য আবেদন করুন"
   },
   "home": {
@@ -1311,13 +1313,15 @@
       "coverHint": "এখানে আপনার তালিকা দেখতে একটি আকার ও খালি পাতা বেছে নিন।"
     },
     "website": {
-      "title": "List your place on the website",
-      "intro": "Tell us about your business, add your photos, then read the price and terms. Your listing appears on the Vardenia website only, with no page in the printed magazine.",
+      "title": "ওয়েবসাইটে ব্যবসার তালিকাভুক্তি",
+      "intro": "Vardenia-তে আপনার ব্যবসার তথ্য প্রকাশের দিন থেকে এক বছরের মেয়াদ শুরু হবে।",
       "linkLead": "Only want to be on the website?",
       "link": "Apply for a website listing",
-      "magazineLead": "Want a page in the magazine too?",
-      "magazineLink": "Book a magazine place",
+      "magazineLink": "ম্যাগাজিনে জায়গা বুক করুন",
       "notOpen": "Website listings are not open yet. Please contact the Vardenia team.",
+      "photos": "ছবি",
+      "tagline": "ট্যাগলাইন",
+      "taglineHint": "আপনার ব্যবসার নামের নিচে দেখানো হয়। যেমন, “বিবলোস বন্দরে তাজা সামুদ্রিক খাবার।”",
       "payLegend": "How you will pay",
       "publicPhone": "Phone number on your listing",
       "publicPhoneHint": "Shown on your listing so guests can call or book. Usually your business line.",
