@@ -1699,7 +1699,13 @@
     "checking": "कीमत निकाली जा रही है...",
     "note": "आप सीधे जगह को भुगतान करते हैं। बुकिंग के समय कीमत की पुष्टि होती है।",
     "optionPrice": "प्रति रात {price}",
-    "roomsTotal": "{nights} के लिए अनुमानित कुल"
+    "roomsTotal": "{nights} के लिए अनुमानित कुल",
+    "lineNormal": "सामान्य कीमत",
+    "lineWeekend": "सप्ताहांत की कीमत",
+    "lineSeason": "सीज़न की कीमत",
+    "lineExtra": "{guests} अतिरिक्त मेहमान × {nights} रात × {fee}",
+    "lineCleaning": "सफ़ाई शुल्क",
+    "lineTotal": "कुल"
   },
   "brandPage": {
     "eyebrow": "रेस्तराँ समूह",

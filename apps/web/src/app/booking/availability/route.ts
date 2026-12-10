@@ -10,7 +10,13 @@ import {
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import config from '../../../payload.config'
 import { checkAvailability, unavailableMessage } from '../../../lib/availability'
-import { parseRoomsParam, quoteJson, roomQuote, stayQuote } from '../../../lib/booking-price'
+import {
+  parseRoomsParam,
+  quoteJson,
+  roomQuote,
+  stayBreakdownFor,
+  stayQuote,
+} from '../../../lib/booking-price'
 import { beirutDate } from '../../../lib/beirut'
 import { checkRoomRequest, roomStayInterval, stayNights } from '../../../lib/room-availability'
 import { roomBookingsFor, roomTypesFor } from '../../../lib/room-booking'
@@ -285,18 +291,19 @@ export const GET = withRateLimit(async (request: Request) => {
   // A guest house without a stay interval (no nights, or a stored check-in or
   // check-out time that is not a time) is refused by the booking service, so
   // it gets no price on the raw dates.
+  // A guest house's price line by line, for the guest's booking box.
+  let breakdown: ReturnType<typeof stayBreakdownFor> = null
   if (wholeProperty && stayHasInterval) {
-    quote = quoteJson(
-      stayQuote({
-        stay: stayConfigOf(business),
-        nights: stayNights(start, end).length,
-        partySize,
-        children: parsed.data.children,
-        packageId: parsed.data.packageId,
-        checkIn: beirutDate(start),
-      }),
-      locale,
-    )
+    const stayArgs = {
+      stay: stayConfigOf(business),
+      nights: stayNights(start, end).length,
+      partySize,
+      children: parsed.data.children,
+      packageId: parsed.data.packageId,
+      checkIn: beirutDate(start),
+    }
+    quote = quoteJson(stayQuote(stayArgs), locale)
+    breakdown = stayBreakdownFor(stayArgs)
   } else if (
     !wholeProperty &&
     canHaveRoomTypes(subcategories) &&
@@ -323,7 +330,7 @@ export const GET = withRateLimit(async (request: Request) => {
       )
     }
   }
-  const priced = quote ? { quote } : {}
+  const priced = quote ? { quote, ...(breakdown ? { breakdown } : {}) } : {}
 
   if (verdict.ok) return json({ ok: true, ...priced, ...perArea })
 

@@ -1699,7 +1699,13 @@
     "checking": "قیمت کا حساب لگایا جا رہا ہے...",
     "note": "آپ براہِ راست جگہ کو ادائیگی کرتے ہیں۔ بکنگ کے وقت قیمت کی تصدیق ہوتی ہے۔",
     "optionPrice": "فی رات {price}",
-    "roomsTotal": "{nights} کا تخمینی کل"
+    "roomsTotal": "{nights} کا تخمینی کل",
+    "lineNormal": "عام قیمت",
+    "lineWeekend": "ہفتے کے آخر کی قیمت",
+    "lineSeason": "سیزن کی قیمت",
+    "lineExtra": "{guests} اضافی مہمان × {nights} راتیں × {fee}",
+    "lineCleaning": "صفائی کی فیس",
+    "lineTotal": "کل"
   },
   "brandPage": {
     "eyebrow": "ریستوران گروپ",

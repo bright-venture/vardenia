@@ -1699,7 +1699,13 @@
     "checking": "Считаем цену...",
     "note": "Вы платите напрямую заведению. Цена подтверждается при бронировании.",
     "optionPrice": "{price} за ночь",
-    "roomsTotal": "Ориентировочный итог за {nights}"
+    "roomsTotal": "Ориентировочный итог за {nights}",
+    "lineNormal": "Обычная цена",
+    "lineWeekend": "Цена выходного дня",
+    "lineSeason": "Сезонная цена",
+    "lineExtra": "Дополнительные гости: {guests} × ночей: {nights} × {fee}",
+    "lineCleaning": "Плата за уборку",
+    "lineTotal": "Итого"
   },
   "brandPage": {
     "eyebrow": "Группа ресторанов",

@@ -1699,7 +1699,13 @@
     "checking": "Calculando o preço...",
     "note": "Você paga diretamente ao local. O preço é confirmado na reserva.",
     "optionPrice": "{price} por noite",
-    "roomsTotal": "Total estimado para {nights}"
+    "roomsTotal": "Total estimado para {nights}",
+    "lineNormal": "Preço normal",
+    "lineWeekend": "Preço de fim de semana",
+    "lineSeason": "Preço de temporada",
+    "lineExtra": "{guests, plural, one {# hóspede extra} other {# hóspedes extras}} × {nights, plural, one {# noite} other {# noites}} × {fee}",
+    "lineCleaning": "Taxa de limpeza",
+    "lineTotal": "Total"
   },
   "brandPage": {
     "eyebrow": "Grupo de restaurantes",

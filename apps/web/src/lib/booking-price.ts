@@ -11,6 +11,7 @@ import {
 import type { Locale } from '@vardenia/i18n'
 import { unavailableMessage, type UnavailableReason } from './availability'
 import { optionLabel, type RoomLine, type RoomTypeInventory } from './room-availability'
+import { stayBreakdown, type StayBreakdown } from './stay-breakdown'
 
 /**
  * The price of a booking at a hotel or a guest house, from what the server
@@ -78,6 +79,38 @@ export function stayQuote({
     }),
     stay,
   )
+}
+
+/**
+ * A guest house quote line by line for the guest's booking box (10 December
+ * 2026): each night with its rate, the package, extra guests and cleaning.
+ * Null when the stay cannot be priced (the quote then says why).
+ */
+export function stayBreakdownFor({
+  stay,
+  nights,
+  partySize,
+  children,
+  packageId,
+  checkIn,
+}: {
+  stay: StayConfig | null | undefined
+  nights: number
+  partySize: number
+  children?: number | null
+  packageId?: string | null
+  checkIn: string
+}): StayBreakdown | null {
+  const party = splitParty(partySize, children)
+  const quote = quoteStay({
+    nights,
+    adults: party.adults,
+    children: party.children,
+    stay,
+    packageId: packageId ?? undefined,
+    checkIn,
+  })
+  return quote.ok ? stayBreakdown(stay, quote, checkIn) : null
 }
 
 /** The `price` group of a booking: a plain copy of the quote, and when. */

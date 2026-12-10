@@ -1699,7 +1699,13 @@
     "checking": "দাম হিসাব করা হচ্ছে...",
     "note": "আপনি সরাসরি প্রতিষ্ঠানকে টাকা দেবেন। বুকিংয়ের সময় দাম নিশ্চিত হবে।",
     "optionPrice": "প্রতি রাতে {price}",
-    "roomsTotal": "{nights}-এর আনুমানিক মোট"
+    "roomsTotal": "{nights}-এর আনুমানিক মোট",
+    "lineNormal": "সাধারণ মূল্য",
+    "lineWeekend": "সপ্তাহান্তের মূল্য",
+    "lineSeason": "মৌসুমি মূল্য",
+    "lineExtra": "{guests} জন অতিরিক্ত অতিথি × {nights} রাত × {fee}",
+    "lineCleaning": "পরিষ্কারের ফি",
+    "lineTotal": "মোট"
   },
   "brandPage": {
     "eyebrow": "রেস্তোরাঁ গ্রুপ",

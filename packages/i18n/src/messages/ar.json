@@ -1699,7 +1699,13 @@
     "checking": "جارٍ حساب السعر...",
     "note": "تدفع للمكان مباشرة. يُؤكَّد السعر عند الحجز.",
     "optionPrice": "{price} لليلة",
-    "roomsTotal": "الإجمالي التقريبي لـ {nights}"
+    "roomsTotal": "الإجمالي التقريبي لـ {nights}",
+    "lineNormal": "السعر العادي",
+    "lineWeekend": "سعر نهاية الأسبوع",
+    "lineSeason": "سعر الموسم",
+    "lineExtra": "{guests, plural, one {ضيف إضافي واحد} two {ضيفان إضافيان} few {# ضيوف إضافيين} many {# ضيفًا إضافيًا} other {# ضيف إضافي}} × {nights, plural, one {ليلة واحدة} two {ليلتان} few {# ليالٍ} many {# ليلة} other {# ليلة}} × {fee}",
+    "lineCleaning": "رسم التنظيف",
+    "lineTotal": "المجموع"
   },
   "brandPage": {
     "eyebrow": "مجموعة مطاعم",

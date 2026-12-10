@@ -1699,7 +1699,13 @@
     "checking": "正在计算价格...",
     "note": "您直接向商家付款。预订时确认价格。",
     "optionPrice": "每晚 {price}",
-    "roomsTotal": "{nights}预计总价"
+    "roomsTotal": "{nights}预计总价",
+    "lineNormal": "普通价格",
+    "lineWeekend": "周末价格",
+    "lineSeason": "季节价格",
+    "lineExtra": "{guests} 位额外客人 × {nights} 晚 × {fee}",
+    "lineCleaning": "清洁费",
+    "lineTotal": "总计"
   },
   "brandPage": {
     "eyebrow": "餐厅集团",

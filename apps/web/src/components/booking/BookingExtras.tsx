@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl'
 import { formatUsd } from '@vardenia/core/price-quote'
 import type { SeatingAreaKey } from '@vardenia/core/seating'
 import type { Locale } from '@vardenia/i18n'
+import { dateLocale } from '../../lib/beirut'
 import type { BookingExtrasConfig } from '../../lib/listing-public'
+import type { StayBreakdown } from '../../lib/stay-breakdown'
 import { HINT, INPUT, LABEL } from '../formStyles'
 import { PackageRules } from '../listing/PackageRules'
 
@@ -32,6 +34,8 @@ interface Answer {
   question: string
   total: number | null
   nights: number | null
+  /** A guest house's price line by line (10 December 2026), when priced. */
+  breakdown: StayBreakdown | null
   message: string | null
   full: Set<string>
 }
@@ -105,6 +109,7 @@ export function BookingExtras({
             quote?:
               | { ok: true; total: number; nights: number }
               | { ok: false; reason: string; message: string }
+            breakdown?: StayBreakdown
             areas?: { area: string; ok: boolean; reason?: string }[]
           }) =>
             setAnswer({
@@ -114,6 +119,8 @@ export function BookingExtras({
               // the refusal, in the guest's language, instead.
               total: body.ok !== false && body.quote?.ok ? body.quote.total : null,
               nights: body.ok !== false && body.quote?.ok ? body.quote.nights : null,
+              breakdown:
+                body.ok !== false && body.quote?.ok && body.breakdown ? body.breakdown : null,
               // 'no-price' is not a refusal worth saying: the place sets no price.
               message:
                 body.ok === false
@@ -132,7 +139,14 @@ export function BookingExtras({
           // Aborted: a newer question took over. Anything else (offline, a
           // proxy's HTML error page) shows nothing rather than "checking" forever.
           if ((error as { name?: string })?.name === 'AbortError') return
-          setAnswer({ question, total: null, nights: null, message: null, full: new Set() })
+          setAnswer({
+            question,
+            total: null,
+            nights: null,
+            breakdown: null,
+            message: null,
+            full: new Set(),
+          })
         })
     }, 350)
     return () => {
@@ -140,6 +154,19 @@ export function BookingExtras({
       controller.abort()
     }
   }, [question])
+
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(dateLocale(locale), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T00:00:00Z`))
+  const usd = (amount: number) => isolate(formatUsd(amount))
+  const breakdown = current?.breakdown ?? null
+  const chosenPackage = breakdown?.package
+    ? config.packages.find((pack) => pack.id === breakdown.package?.id)
+    : undefined
 
   const areaName = (area: BookingExtrasConfig['areas'][number]) =>
     area.label ? `${area.label} (${t(AREA_KEY[area.kind])})` : t(AREA_KEY[area.kind])
@@ -220,6 +247,58 @@ export function BookingExtras({
             <p className="text-ink-900 mt-1 text-2xl font-semibold tabular-nums">
               <bdi dir="ltr">{formatUsd(current.total)}</bdi>
             </p>
+            {breakdown ? (
+              <ul className="border-ink-100 divide-ink-100 mt-3 divide-y border-t text-sm">
+                {breakdown.nights.map((night) => (
+                  <li key={night.day} className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">
+                      {day(night.day)}
+                      <span dir="auto" className="text-ink-500">
+                        {' · '}
+                        {night.rate === 'weekend'
+                          ? te('lineWeekend')
+                          : night.rate === 'season'
+                            ? night.seasonLabel || te('lineSeason')
+                            : te('lineNormal')}
+                      </span>
+                    </span>
+                    <span className="text-ink-900 tabular-nums">{usd(night.price)}</span>
+                  </li>
+                ))}
+                {breakdown.package ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span dir="auto" className="text-ink-900">
+                      {chosenPackage?.label ?? te('package')}
+                    </span>
+                    <span className="text-ink-900 tabular-nums">
+                      {usd(breakdown.package.amount)}
+                    </span>
+                  </li>
+                ) : null}
+                {breakdown.extra ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">
+                      {te('lineExtra', {
+                        guests: breakdown.extra.guests,
+                        nights: breakdown.extra.nights,
+                        fee: usd(breakdown.extra.fee),
+                      })}
+                    </span>
+                    <span className="text-ink-900 tabular-nums">{usd(breakdown.extra.amount)}</span>
+                  </li>
+                ) : null}
+                {breakdown.cleaningFee !== null ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">{te('lineCleaning')}</span>
+                    <span className="text-ink-900 tabular-nums">{usd(breakdown.cleaningFee)}</span>
+                  </li>
+                ) : null}
+                <li className="flex items-baseline justify-between gap-4 py-2 font-semibold">
+                  <span className="text-ink-900">{te('lineTotal')}</span>
+                  <span className="text-ink-900 tabular-nums">{usd(breakdown.total)}</span>
+                </li>
+              </ul>
+            ) : null}
             <p className={HINT}>{te('note')}</p>
           </div>
         ) : current?.message ? (

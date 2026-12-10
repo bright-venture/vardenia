@@ -1,11 +1,13 @@
 import {
-  nightRate,
   quoteStay,
   stayCleaningNights,
   type StayConfig,
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import type { StayDraft } from './partner-listing-edit'
+import { plusDays, stayBreakdown, type BreakdownNight } from './stay-breakdown'
+
+export { plusDays }
 
 /**
  * "Check your prices" on the owner's Stay prices form (10 December 2026).
@@ -17,12 +19,6 @@ import type { StayDraft } from './partner-listing-edit'
  * booking itself uses, so the preview and the real price cannot disagree.
  * Client-safe: core by file only.
  */
-
-const DAY_MS = 86_400_000
-
-/** YYYY-MM-DD plus `days`. */
-export const plusDays = (day: string, days: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 
 /** A form value as a number, or null when blank or not a number. */
 const amount = (value: string): number | null => {
@@ -65,13 +61,7 @@ export function stayConfigFromDraft(draft: StayDraft): StayConfig {
   }
 }
 
-export interface PreviewNight {
-  /** YYYY-MM-DD. */
-  day: string
-  price: number
-  rate: 'standard' | 'weekend' | 'season'
-  seasonLabel?: string
-}
+export type PreviewNight = BreakdownNight
 
 export type StayPreview =
   | {
@@ -136,22 +126,8 @@ export function stayPreview(
       reason: PREVIEW_REFUSALS.includes(reason) ? (reason as PreviewRefusal) : 'no-price',
     }
   }
-  const packageLine = quote.lines.find((line) => line.kind === 'package')
-  const extraLine = quote.lines.find((line) => line.kind === 'extra-guests')
-  const cleaningLine = quote.lines.find((line) => line.kind === 'cleaning')
+  const lines = stayBreakdown(stay, quote, checkIn)
   const chosen = packageKey ? draft.packages.find((row) => row.key === packageKey) : undefined
-  const perNight: PreviewNight[] = packageLine
-    ? []
-    : Array.from({ length: nights }, (_, i) => {
-        const day = plusDays(checkIn, i)
-        const rate = nightRate(stay, day)!
-        return {
-          day,
-          price: rate.price,
-          rate: rate.rate,
-          ...(rate.seasonLabel !== undefined ? { seasonLabel: rate.seasonLabel } : {}),
-        }
-      })
   const cleaning = stayCleaningNights(stay)
   const emptyNights = [
     ...Array.from({ length: cleaning }, (_, k) => plusDays(checkIn, -(cleaning - k))),
@@ -159,26 +135,19 @@ export function stayPreview(
   ]
   return {
     ok: true,
-    nights: perNight,
+    nights: lines.nights,
     package:
-      packageLine && chosen
+      lines.package && chosen
         ? {
             label: chosen.label,
-            unit: packageLine.unit ?? 'per-stay',
-            unitPrice: packageLine.unitPrice,
-            amount: packageLine.amount,
+            unit: lines.package.unit,
+            unitPrice: lines.package.unitPrice,
+            amount: lines.package.amount,
           }
         : null,
-    extra: extraLine
-      ? {
-          guests: quote.extraGuests,
-          nights: quote.nights,
-          fee: extraLine.unitPrice,
-          amount: extraLine.amount,
-        }
-      : null,
-    cleaningFee: cleaningLine ? cleaningLine.amount : null,
-    total: quote.total,
+    extra: lines.extra,
+    cleaningFee: lines.cleaningFee,
+    total: lines.total,
     emptyNights,
   }
 }
