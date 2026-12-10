@@ -1,4 +1,9 @@
-import { canHaveRoomTypes, isTerminalStatus, type BookingStatus } from '@vardenia/core'
+import {
+  canHaveRoomTypes,
+  isTerminalStatus,
+  isWholePropertyStay,
+  type BookingStatus,
+} from '@vardenia/core'
 import { cache } from 'react'
 import { headers as nextHeaders } from 'next/headers'
 import { getPayload, type TypedUser } from 'payload'
@@ -309,6 +314,8 @@ export interface OwnerListing {
   brandId: number | null
   /** A restaurant with no rooms and no whole-property stay (lib/partner-tabs restaurantOnly). */
   restaurant: boolean
+  /** A guest house booked whole, for which dashboard tabs show (lib/partner-tabs). */
+  guestHouse: boolean
   /** `booking.enabled`, for which dashboard tabs show (lib/partner-tabs). */
   bookingEnabled: boolean
 }
@@ -384,6 +391,9 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       hasRooms: canHaveRoomTypes((doc as { subcategories?: string[] | null }).subcategories ?? []),
       brandId: brandIdOf((doc as { brand?: unknown }).brand),
       restaurant: restaurantOnly((doc as { subcategories?: string[] | null }).subcategories ?? []),
+      guestHouse: isWholePropertyStay(
+        (doc as { subcategories?: string[] | null }).subcategories ?? [],
+      ),
       bookingEnabled: (doc as { booking?: { enabled?: unknown } | null }).booking?.enabled === true,
     }
   })

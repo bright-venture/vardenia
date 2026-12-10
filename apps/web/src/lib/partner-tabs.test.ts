@@ -3,6 +3,11 @@ import { bookingTabs, restaurantOnly } from './partner-tabs'
 
 const restaurant = (bookingEnabled: boolean) => ({ restaurant: true, bookingEnabled })
 const hotel = (bookingEnabled: boolean) => ({ restaurant: false, bookingEnabled })
+const guestHouse = (bookingEnabled: boolean) => ({
+  restaurant: false,
+  guestHouse: true,
+  bookingEnabled,
+})
 const both = { bookings: true, statements: true }
 
 describe('bookingTabs (9 December 2026)', () => {
@@ -15,9 +20,24 @@ describe('bookingTabs (9 December 2026)', () => {
     expect(bookingTabs([restaurant(true)])).toEqual(both)
     expect(bookingTabs([restaurant(false), restaurant(true)])).toEqual(both)
   })
-  it('leaves hotels and guest houses exactly as before', () => {
+  it('leaves hotels exactly as before', () => {
     expect(bookingTabs([hotel(false)])).toEqual(both)
     expect(bookingTabs([hotel(true)])).toEqual(both)
+  })
+  // 10 December 2026: guest houses follow the restaurant rule.
+  it('hides both for a guest house owner with booking off, shows them when on', () => {
+    expect(bookingTabs([guestHouse(false)])).toEqual({ bookings: false, statements: false })
+    expect(bookingTabs([guestHouse(true)])).toEqual(both)
+  })
+  it('hides both for restaurants and guest houses all with booking off', () => {
+    expect(bookingTabs([restaurant(false), guestHouse(false)])).toEqual({
+      bookings: false,
+      statements: false,
+    })
+    expect(bookingTabs([restaurant(false), guestHouse(true)])).toEqual(both)
+  })
+  it('keeps both when a hotel is among the listings', () => {
+    expect(bookingTabs([guestHouse(false), hotel(false)])).toEqual(both)
   })
   it('shows both to an owner who mixes kinds', () => {
     expect(bookingTabs([restaurant(false), hotel(false)])).toEqual(both)
