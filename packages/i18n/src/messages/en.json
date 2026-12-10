@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} accepts online cancellations up to {hours, plural, one {1 hour} other {# hours}} before check-in.",
     "cancelClosedAction": "To cancel or change it, please call the restaurant.",
     "cancelClosedActionStay": "To cancel or change it, please contact the property.",
-    "callPlace": "Call {place}"
+    "callPlace": "Call {place}",
+    "calendarTitle": "Availability",
+    "calendarTaken": "Taken",
+    "calendarYourStay": "Your stay",
+    "calendarPrevious": "Previous month",
+    "calendarNext": "Next month",
+    "calendarClash": "One or more of these nights is taken. Please choose other dates."
   },
   "account": {
     "title": "Your account",

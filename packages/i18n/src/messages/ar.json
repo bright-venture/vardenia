@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "يقبل {place} الإلغاء عبر الإنترنت حتى {hours, plural, one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}} قبل تسجيل الوصول.",
     "cancelClosedAction": "للإلغاء أو التعديل، يرجى الاتصال بالمطعم.",
     "cancelClosedActionStay": "للإلغاء أو التعديل، يرجى التواصل مع مكان الإقامة.",
-    "callPlace": "اتصل بـ {place}"
+    "callPlace": "اتصل بـ {place}",
+    "calendarTitle": "التوفر",
+    "calendarTaken": "محجوز",
+    "calendarYourStay": "إقامتك",
+    "calendarPrevious": "الشهر السابق",
+    "calendarNext": "الشهر التالي",
+    "calendarClash": "ليلة أو أكثر من هذه الليالي محجوزة. يرجى اختيار تواريخ أخرى."
   },
   "account": {
     "title": "حسابك",

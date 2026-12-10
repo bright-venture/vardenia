@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} चेक-इन से {hours, plural, one {1 घंटा} other {# घंटे}} पहले तक ऑनलाइन रद्दीकरण स्वीकार करता है।",
     "cancelClosedAction": "रद्द करने या बदलने के लिए, कृपया रेस्टोरेंट को कॉल करें।",
     "cancelClosedActionStay": "रद्द करने या बदलने के लिए, कृपया प्रॉपर्टी से संपर्क करें।",
-    "callPlace": "{place} को कॉल करें"
+    "callPlace": "{place} को कॉल करें",
+    "calendarTitle": "उपलब्धता",
+    "calendarTaken": "बुक है",
+    "calendarYourStay": "आपका ठहराव",
+    "calendarPrevious": "पिछला महीना",
+    "calendarNext": "अगला महीना",
+    "calendarClash": "इनमें से एक या अधिक रातें बुक हैं। कृपया दूसरी तारीखें चुनें।"
   },
   "account": {
     "title": "आपका खाता",

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import { Link, usePathname } from '../i18n/routing'
 import { BookingExtras, type BookingExtrasValue } from './booking/BookingExtras'
+import { StayCalendar } from './booking/StayCalendar'
 import type { BookingExtrasConfig } from '../lib/listing-public'
 import { trackEvent } from '../lib/analytics'
 import { sessionAudience } from '../lib/session-hint'
@@ -91,6 +92,8 @@ export interface BookingFormProps {
   locale: Locale
   /** Seating areas or packages, when the listing has them (Task 12). */
   extras?: BookingExtrasConfig | null
+  /** A guest house booked whole: shows the calendar of taken nights (10 December 2026). */
+  wholeProperty?: boolean
 }
 
 type FieldErrors = Record<string, string>
@@ -146,6 +149,7 @@ function BookingFormFields({
   model,
   locale,
   extras = null,
+  wholeProperty = false,
   initial,
 }: BookingFormProps & { initial: ReturnType<typeof prefillFromTrip> }) {
   const t = useTranslations('booking')
@@ -454,6 +458,18 @@ function BookingFormFields({
           </div>
         )}
       </div>
+
+      {model.mode === 'nights' && wholeProperty ? (
+        <StayCalendar
+          businessId={businessId}
+          locale={locale}
+          earliestDate={model.earliestDate}
+          latestDate={model.latestDate}
+          checkIn={date}
+          nights={nights}
+          onPick={setDate}
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Not at a restaurant: its table is held by the listing's own rule. */}

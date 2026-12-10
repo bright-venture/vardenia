@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} accepte les annulations en ligne jusqu'à {hours, plural, one {1 heure} other {# heures}} avant l'arrivée.",
     "cancelClosedAction": "Pour l'annuler ou la modifier, appelez le restaurant.",
     "cancelClosedActionStay": "Pour l'annuler ou la modifier, contactez l'établissement.",
-    "callPlace": "Appeler {place}"
+    "callPlace": "Appeler {place}",
+    "calendarTitle": "Disponibilités",
+    "calendarTaken": "Pris",
+    "calendarYourStay": "Votre séjour",
+    "calendarPrevious": "Mois précédent",
+    "calendarNext": "Mois suivant",
+    "calendarClash": "Une ou plusieurs de ces nuits sont déjà prises. Merci de choisir d'autres dates."
   },
   "account": {
     "title": "Votre compte",

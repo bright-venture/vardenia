@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import { resolveRules, type BookingRules } from '../lib/availability'
-import { cancelNoticeFor } from '@vardenia/core'
+import { cancelNoticeFor, isWholePropertyStay } from '@vardenia/core'
 import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
 import type { BookingExtrasConfig } from '../lib/listing-public'
@@ -179,7 +179,13 @@ export async function BookingPanel({
         </div>
 
         <div className="mt-6">
-          <BookingForm businessId={businessId} model={model} locale={locale} extras={extras} />
+          <BookingForm
+            businessId={businessId}
+            model={model}
+            locale={locale}
+            extras={extras}
+            wholeProperty={isWholePropertyStay(subcategories)}
+          />
         </div>
       </section>
 

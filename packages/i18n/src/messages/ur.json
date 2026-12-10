@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} چیک اِن سے {hours, plural, one {1 گھنٹہ} other {# گھنٹے}} پہلے تک آن لائن منسوخی قبول کرتا ہے۔",
     "cancelClosedAction": "منسوخ کرنے یا تبدیل کرنے کے لیے، براہ کرم ریسٹورنٹ کو کال کریں۔",
     "cancelClosedActionStay": "منسوخ کرنے یا تبدیل کرنے کے لیے، براہ کرم پراپرٹی سے رابطہ کریں۔",
-    "callPlace": "{place} کو کال کریں"
+    "callPlace": "{place} کو کال کریں",
+    "calendarTitle": "دستیابی",
+    "calendarTaken": "بُک ہے",
+    "calendarYourStay": "آپ کا قیام",
+    "calendarPrevious": "پچھلا مہینہ",
+    "calendarNext": "اگلا مہینہ",
+    "calendarClash": "ان میں سے ایک یا زیادہ راتیں بُک ہیں۔ براہ کرم دوسری تاریخیں چنیں۔"
   },
   "account": {
     "title": "آپ کا اکاؤنٹ",

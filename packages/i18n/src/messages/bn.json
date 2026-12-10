@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} চেক-ইনের {hours} ঘণ্টা আগে পর্যন্ত অনলাইনে বাতিল গ্রহণ করে।",
     "cancelClosedAction": "বাতিল বা পরিবর্তন করতে, অনুগ্রহ করে রেস্তোরাঁয় কল করুন।",
     "cancelClosedActionStay": "বাতিল বা পরিবর্তন করতে, অনুগ্রহ করে প্রপার্টির সাথে যোগাযোগ করুন।",
-    "callPlace": "{place}-কে কল করুন"
+    "callPlace": "{place}-কে কল করুন",
+    "calendarTitle": "প্রাপ্যতা",
+    "calendarTaken": "বুক করা",
+    "calendarYourStay": "আপনার থাকা",
+    "calendarPrevious": "আগের মাস",
+    "calendarNext": "পরের মাস",
+    "calendarClash": "এই রাতগুলোর এক বা একাধিক বুক করা আছে। অনুগ্রহ করে অন্য তারিখ বেছে নিন।"
   },
   "account": {
     "title": "আপনার অ্যাকাউন্ট",

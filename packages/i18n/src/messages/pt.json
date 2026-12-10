@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} aceita cancelamentos online até {hours, plural, one {1 hora} other {# horas}} antes do check-in.",
     "cancelClosedAction": "Para cancelar ou alterar, ligue para o restaurante.",
     "cancelClosedActionStay": "Para cancelar ou alterar, contacte a propriedade.",
-    "callPlace": "Ligar para {place}"
+    "callPlace": "Ligar para {place}",
+    "calendarTitle": "Disponibilidade",
+    "calendarTaken": "Ocupado",
+    "calendarYourStay": "A sua estadia",
+    "calendarPrevious": "Mês anterior",
+    "calendarNext": "Mês seguinte",
+    "calendarClash": "Uma ou mais destas noites estão ocupadas. Escolha outras datas."
   },
   "account": {
     "title": "Sua conta",

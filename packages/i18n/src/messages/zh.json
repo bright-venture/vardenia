@@ -220,7 +220,13 @@
     "cancelClosedRuleStay": "{place} 接受最晚在入住前 {hours} 小时在线取消。",
     "cancelClosedAction": "如需取消或更改，请致电餐厅。",
     "cancelClosedActionStay": "如需取消或更改，请联系住宿方。",
-    "callPlace": "致电 {place}"
+    "callPlace": "致电 {place}",
+    "calendarTitle": "可订日期",
+    "calendarTaken": "已订",
+    "calendarYourStay": "您的入住",
+    "calendarPrevious": "上个月",
+    "calendarNext": "下个月",
+    "calendarClash": "所选日期中有已被预订的晚上，请选择其他日期。"
   },
   "account": {
     "title": "您的账户",
