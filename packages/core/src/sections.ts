@@ -191,11 +191,13 @@ export const EVENT_STAFF_SECTION = {
 } as const
 
 /**
- * Event Staff is coming soon (25 November 2026, the owner's decision): its page
- * shows a Coming soon notice instead of the two request forms. Set to false to
- * open it.
+ * Whether Event Staff is still coming soon. It was (25 November 2026, the
+ * owner's decision), with a Coming soon notice instead of the two request
+ * forms; opened on 10 December 2026 (docs/EVENT-STAFF-PRD.md). Set back to
+ * true to close it again: the badge, the page, the forms and the sitemap all
+ * follow this one switch.
  */
-export const EVENT_STAFF_COMING_SOON = true
+export const EVENT_STAFF_COMING_SOON = false
 
 export function staffRoleForSlug(slug: string | null | undefined): StaffRole | null {
   return EVENT_STAFF_ROLES.find((role) => role.slug === slug) ?? null
