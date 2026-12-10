@@ -272,6 +272,10 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
       cancelUntil,
       cancelWording,
       heldFor,
+      // Declined after the guest house answer window, not at check-in.
+      ...(expired && typeof context?.answerWindowHours === 'number'
+        ? { expiredWindowHours: context.answerWindowHours }
+        : {}),
     })
   } catch (error) {
     await reportError(error, {

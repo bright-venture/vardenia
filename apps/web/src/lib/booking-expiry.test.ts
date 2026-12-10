@@ -93,3 +93,74 @@ describe('isSchedulerRequest', () => {
     expect(isSchedulerRequest('Bearer    ', '   ')).toBe(false)
   })
 })
+
+// 10 December 2026: a guest house request is declined after 24 hours unanswered.
+describe('expireUnansweredBookings: guest house answer window', () => {
+  function windowHarness(old: { id: number; business: number }[], subs: Record<number, string[]>) {
+    const finds: Record<string, unknown>[] = []
+    const updates: Record<string, unknown>[] = []
+    const payload = {
+      find: vi.fn(async (args: Record<string, unknown>) => {
+        finds.push(args)
+        if (args.collection === 'businesses') {
+          return {
+            docs: Object.entries(subs).map(([id, subcategories]) => ({
+              id: Number(id),
+              subcategories,
+            })),
+          }
+        }
+        // First query (by start) finds nothing; second (old requests) finds `old`.
+        return { docs: finds.filter((f) => f.collection === 'bookings').length === 1 ? [] : old }
+      }),
+      update: vi.fn(async (args: { where: unknown }) => {
+        updates.push(args as Record<string, unknown>)
+        const id = Number(/"id":\{"equals":(\d+)\}/.exec(JSON.stringify(args.where))?.[1])
+        return { docs: [{ id }], errors: [] }
+      }),
+    } as unknown as Payload
+    return { payload, finds, updates }
+  }
+
+  it('asks for pending requests made 24 hours ago or more whose check-in is still ahead', async () => {
+    const h = windowHarness([], {})
+    await expireUnansweredBookings(h.payload, NOW)
+    expect(h.finds[1]).toMatchObject({
+      collection: 'bookings',
+      where: {
+        and: [
+          { status: { equals: 'pending' } },
+          { createdAt: { less_than_equal: '2026-10-19T18:00:00.000Z' } },
+          { start: { greater_than: NOW.toISOString() } },
+        ],
+      },
+    })
+  })
+
+  it('declines only the guest house ones, with the 24-hour wording', async () => {
+    const h = windowHarness(
+      [
+        { id: 7, business: 1 },
+        { id: 8, business: 2 },
+      ],
+      { 1: ['getaways'], 2: ['restaurants'] },
+    )
+    await expect(expireUnansweredBookings(h.payload, NOW)).resolves.toEqual({
+      declined: 1,
+      failed: 0,
+    })
+    expect(h.updates).toHaveLength(1)
+    expect(h.updates[0]).toMatchObject({
+      where: { and: [{ id: { equals: 7 } }, { status: { equals: 'pending' } }] },
+      data: { status: 'cancelled' },
+      context: { autoDeclined: true, answerWindowHours: 24 },
+    })
+  })
+
+  it('does not look for old requests when the start pass filled the batch', async () => {
+    const full = Array.from({ length: EXPIRY_BATCH }, (_, i) => ({ id: i + 1 }))
+    const h = harness(full)
+    await expireUnansweredBookings(h.payload, NOW)
+    expect(h.finds).toHaveLength(1)
+  })
+})

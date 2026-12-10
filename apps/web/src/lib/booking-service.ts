@@ -22,6 +22,7 @@ import {
   resolveSeatingArea,
   seatingAreasOf,
   splitParty,
+  STAY_ANSWER_HOURS,
   type BookingStatus,
   type CancelNoticeWording,
   type DurationMode,
@@ -95,6 +96,8 @@ export type BookingOutcome =
        * no end (PRD §7). Absent for every other kind of booking.
        */
       durationMode?: DurationMode
+      /** A pending guest house request: hours the owner has to answer (core STAY_ANSWER_HOURS). */
+      answerWithinHours?: number
     }
   | {
       ok: false
@@ -1113,6 +1116,9 @@ async function createStayBooking({
       end: interval.end.toISOString(),
       ...(price ? { total: price.total } : {}),
       ...stayNoticeFields(business as { subcategories?: unknown }, rules, false),
+      ...((booking as { status: BookingStatus }).status === 'pending'
+        ? { answerWithinHours: STAY_ANSWER_HOURS }
+        : {}),
     }
   } catch (error) {
     if (request.requestId) {

@@ -40,6 +40,14 @@ export type StayPackageUnit = (typeof STAY_PACKAGE_UNITS)[number]
 
 export const MAX_STAY_PACKAGES = 10
 
+/**
+ * Hours a guest house owner has to answer a request (10 December 2026). A
+ * pending request holds the whole property, so without a window an unanswered
+ * request blocked the dates until check-in. Airbnb and Vrbo give hosts 24
+ * hours, then decline automatically; so do we (lib/booking-expiry).
+ */
+export const STAY_ANSWER_HOURS = 24
+
 /** The optional features of a guest house, each a checkbox on the listing. */
 export const STAY_FEATURES = [
   'musicAllowed',

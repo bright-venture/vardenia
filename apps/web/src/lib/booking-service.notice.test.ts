@@ -105,6 +105,14 @@ describe('the cancellation notice on the outcome', () => {
     expect(outcome).toMatchObject({ ok: true, cancelNoticeHours: 48, cancelWording: 'stay' })
   })
 
+  // 10 December 2026: the owner has 24 hours to answer a guest house request.
+  it('gives a guest house request the 24-hour answer window, and a hotel none', async () => {
+    const stayOutcome = await book(listing(['getaways'], 48, stay))
+    expect(stayOutcome).toMatchObject({ ok: true, status: 'pending', answerWithinHours: 24 })
+    const hotelOutcome = await book(listing(['hotels'], 24))
+    expect(hotelOutcome).not.toHaveProperty('answerWithinHours')
+  })
+
   it.each([[0], [null], [undefined]])('carries none for notice %j, as before', async (notice) => {
     for (const outcome of [
       await book(listing(['hotels'], notice), [roomType], rooms),

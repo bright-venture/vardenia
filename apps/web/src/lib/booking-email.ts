@@ -58,6 +58,8 @@ export interface BookingConfirmationArgs {
    * Stated on a confirmed booking only; absent for every other kind of place.
    */
   heldFor?: DurationMode
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
   /** The clock the cut-off is compared with; now unless a test fixes it. */
   now?: Date
 }
@@ -549,6 +551,7 @@ export function bookingConfirmationContent({
   cancelUntil,
   cancelWording,
   heldFor,
+  answerWithinHours,
   now,
 }: Omit<BookingConfirmationArgs, 'payload' | 'to'>): BookingEmailContent | null {
   const copy = copyFor(status, locale)
@@ -568,6 +571,7 @@ export function bookingConfirmationContent({
     cancelUntil: status === 'confirmed' ? cancelUntil : undefined,
     cancelWording,
     heldFor: status === 'confirmed' ? heldFor : undefined,
+    answerWithinHours: status === 'pending' ? answerWithinHours : undefined,
     now,
   })
 }
@@ -595,6 +599,7 @@ function renderBookingEmail({
   cancelUntil,
   cancelWording,
   heldFor,
+  answerWithinHours,
   now = new Date(),
 }: {
   copy: Copy
@@ -616,6 +621,8 @@ function renderBookingEmail({
   cancelWording?: CancelNoticeWording
   /** A restaurant table's duration tag. See `HELD_FOR`. */
   heldFor?: DurationMode
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
   /** Compared with the cut-off: a passed one is worded as closed (`CANCEL_CLOSED`). */
   now?: Date
 }): BookingEmailContent {
@@ -632,7 +639,10 @@ function renderBookingEmail({
           )
       : null
   const held = heldFor ? (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null) : null
-  const after = [held, notice].filter((line): line is string => Boolean(line))
+  const answer = answerWithinHours
+    ? (ANSWER_WITHIN[locale] ?? ANSWER_WITHIN.en).replace('{hours}', String(answerWithinHours))
+    : null
+  const after = [answer, held, notice].filter((line): line is string => Boolean(line))
   const until = formatTime(end, locale)
   const said = (reason ?? '').trim()
   const offer = (availability ?? '').trim()
@@ -1109,6 +1119,37 @@ const OUTCOME_COPY: Record<Locale, Record<CopiedKind, Copy>> = {
  * the venue did not refuse, it did not reply, and the guest should not read
  * that as a verdict on their evening.
  */
+/**
+ * A guest house request the owner did not answer in time (10 December 2026):
+ * declined after the answer window, like Airbnb and Vrbo, so the dates do not
+ * stay held until check-in. Every language but English needs a native review.
+ */
+const ANSWER_WITHIN: Record<Locale, string> = {
+  en: 'The owner has {hours} hours to answer. If they do not, the request is declined automatically and the dates are free again.',
+  ar: 'لدى المالك {hours} ساعة للرد. إذا لم يرد، يُرفض الطلب تلقائيًا وتصبح التواريخ متاحة مجددًا.',
+  fr: 'Le propriétaire a {hours} heures pour répondre. Sans réponse, la demande est refusée automatiquement et les dates sont de nouveau libres.',
+  es: 'El propietario tiene {hours} horas para responder. Si no lo hace, la solicitud se rechaza automáticamente y las fechas quedan libres.',
+  pt: 'O proprietário tem {hours} horas para responder. Se não responder, o pedido é recusado automaticamente e as datas ficam livres.',
+  ru: 'У владельца есть {hours} часа, чтобы ответить. Если ответа не будет, запрос отклоняется автоматически и даты снова свободны.',
+  zh: '房东有 {hours} 小时回复。如未回复，请求将被自动拒绝，日期重新开放。',
+  hi: 'मालिक के पास जवाब देने के लिए {hours} घंटे हैं। जवाब न मिलने पर अनुरोध अपने-आप अस्वीकार हो जाएगा और तारीखें फिर से खाली होंगी।',
+  bn: 'মালিকের উত্তর দেওয়ার জন্য {hours} ঘণ্টা আছে। উত্তর না দিলে অনুরোধটি স্বয়ংক্রিয়ভাবে বাতিল হবে এবং তারিখগুলো আবার খালি হবে।',
+  ur: 'مالک کے پاس جواب دینے کے لیے {hours} گھنٹے ہیں۔ جواب نہ ملنے پر درخواست خود بخود مسترد ہو جائے گی اور تاریخیں دوبارہ خالی ہوں گی۔',
+}
+
+const EXPIRED_WINDOW_INTRO: Record<Locale, string> = {
+  en: 'The owner did not answer your request within {hours} hours, so it was declined automatically and nothing has been reserved. The dates are free again; you can ask once more or choose another place on Vardenia.',
+  ar: 'لم يرد المالك على طلبك خلال {hours} ساعة، لذلك رُفض تلقائيًا ولم يتم حجز أي شيء. التواريخ متاحة مجددًا؛ يمكنك الطلب مرة أخرى أو اختيار مكان آخر على فاردينيا.',
+  fr: "Le propriétaire n'a pas répondu à votre demande dans les {hours} heures, elle a donc été refusée automatiquement et rien n'a été réservé. Les dates sont de nouveau libres ; vous pouvez redemander ou choisir un autre lieu sur Vardenia.",
+  es: 'El propietario no respondió a tu solicitud en {hours} horas, así que se rechazó automáticamente y no se ha reservado nada. Las fechas vuelven a estar libres; puedes volver a pedirlo o elegir otro lugar en Vardenia.',
+  pt: 'O proprietário não respondeu ao seu pedido em {hours} horas, por isso foi recusado automaticamente e nada foi reservado. As datas estão livres de novo; pode pedir outra vez ou escolher outro lugar na Vardenia.',
+  ru: 'Владелец не ответил на ваш запрос в течение {hours} часов, поэтому он отклонён автоматически и ничего не забронировано. Даты снова свободны; можно отправить запрос ещё раз или выбрать другое место на Vardenia.',
+  zh: '房东未在 {hours} 小时内回复您的请求，因此已被自动拒绝，未预订任何内容。日期已重新开放；您可以再次申请，或在 Vardenia 上选择其他地方。',
+  hi: 'मालिक ने {hours} घंटे में आपके अनुरोध का जवाब नहीं दिया, इसलिए वह अपने-आप अस्वीकार हो गया और कुछ भी बुक नहीं हुआ। तारीखें फिर से खाली हैं; आप दोबारा अनुरोध कर सकते हैं या Vardenia पर कोई और जगह चुन सकते हैं।',
+  bn: 'মালিক {hours} ঘণ্টার মধ্যে আপনার অনুরোধের উত্তর দেননি, তাই এটি স্বয়ংক্রিয়ভাবে বাতিল হয়েছে এবং কিছুই বুক হয়নি। তারিখগুলো আবার খালি; আপনি আবার অনুরোধ করতে পারেন বা Vardenia-তে অন্য জায়গা বেছে নিতে পারেন।',
+  ur: 'مالک نے {hours} گھنٹوں میں آپ کی درخواست کا جواب نہیں دیا، اس لیے وہ خود بخود مسترد ہو گئی اور کچھ بھی بُک نہیں ہوا۔ تاریخیں دوبارہ خالی ہیں؛ آپ دوبارہ درخواست کر سکتے ہیں یا Vardenia پر کوئی اور جگہ چن سکتے ہیں۔',
+}
+
 const EXPIRED_COPY: Record<Locale, Pick<Copy, 'subject' | 'heading' | 'intro'>> = {
   en: {
     subject: 'Your booking request was not answered',
@@ -1324,6 +1365,8 @@ export interface BookingOutcomeArgs {
   cancelWording?: CancelNoticeWording
   /** A restaurant table's duration tag; stated on `confirmed` only (PRD B3). */
   heldFor?: DurationMode
+  /** `expired` because the owner did not answer within the window, not at the start. */
+  expiredWindowHours?: number
   /** The clock the cut-off is compared with; now unless a test fixes it. */
   now?: Date
 }
@@ -1359,14 +1402,24 @@ export function bookingOutcomeContent({
   cancelUntil,
   cancelWording,
   heldFor,
+  expiredWindowHours,
   now,
 }: Omit<BookingOutcomeArgs, 'payload' | 'to'>): BookingEmailContent {
   const copy =
-    outcome === 'expired'
-      ? { ...OUTCOME_COPY[locale].declined, ...EXPIRED_COPY[locale] }
-      : outcome === 'completed'
-        ? completedCopy(locale, businessName)
-        : OUTCOME_COPY[locale][outcome]
+    outcome === 'expired' && expiredWindowHours
+      ? {
+          ...OUTCOME_COPY[locale].declined,
+          ...EXPIRED_COPY[locale],
+          intro: (EXPIRED_WINDOW_INTRO[locale] ?? EXPIRED_WINDOW_INTRO.en).replace(
+            '{hours}',
+            String(expiredWindowHours),
+          ),
+        }
+      : outcome === 'expired'
+        ? { ...OUTCOME_COPY[locale].declined, ...EXPIRED_COPY[locale] }
+        : outcome === 'completed'
+          ? completedCopy(locale, businessName)
+          : OUTCOME_COPY[locale][outcome]
   return renderBookingEmail({
     copy,
     name,
@@ -1621,6 +1674,8 @@ export interface VenueRequestArgs {
    * end, even for an 'open' table that runs past midnight.
    */
   restaurant?: boolean
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
 }
 
 const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
@@ -1636,16 +1691,26 @@ export function venueRequestContent({
   total,
   confirmed,
   restaurant = false,
+  answerWithinHours,
 }: VenueRequestArgs): BookingEmailContent {
   const whenAr = formatWhen(start, 'ar')
 
   // A request needs an answer; an automatic confirmation is only news.
+  // A guest house request has an answer window (10 December 2026).
+  const windowEn =
+    !confirmed && answerWithinHours
+      ? ` Please answer within ${answerWithinHours} hours: after that it is declined automatically and the dates are free again.`
+      : ''
+  const windowAr =
+    !confirmed && answerWithinHours
+      ? ` يرجى الرد خلال ${answerWithinHours} ساعة: بعد ذلك يُرفض الطلب تلقائيًا وتصبح التواريخ متاحة مجددًا.`
+      : ''
   const leadEn = confirmed
     ? `New booking at ${businessName}. It was confirmed automatically, so the guest already has their confirmation.`
-    : `New booking request at ${businessName}. The guest is waiting for your answer: accept or decline it from your bookings.`
+    : `New booking request at ${businessName}. The guest is waiting for your answer: accept or decline it from your bookings.${windowEn}`
   const leadAr = confirmed
     ? `حجز جديد في ${businessName}. تم تأكيده تلقائيًا وقد استلم الضيف التأكيد.`
-    : `طلب حجز جديد في ${businessName}. الضيف بانتظار ردّك: اقبله أو ارفضه من صفحة حجوزاتك.`
+    : `طلب حجز جديد في ${businessName}. الضيف بانتظار ردّك: اقبله أو ارفضه من صفحة حجوزاتك.${windowAr}`
 
   const rows: [string, string][] = [
     ['Guest', guestName || 'Guest'],

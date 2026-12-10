@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { Payload } from 'payload'
+import { STAY_ANSWER_HOURS, isWholePropertyStay } from '@vardenia/core'
 
 /**
  * Requests nobody answered, declined when their time arrives.
@@ -24,6 +25,14 @@ import type { Payload } from 'payload'
  * guest the expired email and to leave the venue alone: the request was
  * theirs to answer. No `answeredAt` is stamped, because nobody answered, so
  * the venue's answer-time figures are not flattered by it.
+ *
+ * # Guest houses: 24 hours to answer (10 December 2026)
+ *
+ * A pending request holds a guest house whole, so waiting for check-in let one
+ * unanswered request block the dates for weeks. A guest house request is also
+ * declined once it has waited core STAY_ANSWER_HOURS (24) unanswered, as
+ * Airbnb and Vrbo do; `context.answerWindowHours` gives the guest the "not
+ * answered within 24 hours" wording. Restaurants and hotels keep the start rule.
  */
 
 /**
@@ -42,7 +51,7 @@ export async function expireUnansweredBookings(
   payload: Payload,
   now: Date = new Date(),
 ): Promise<ExpiryResult> {
-  const due = await payload.find({
+  const byStart = await payload.find({
     collection: 'bookings',
     where: {
       and: [{ status: { equals: 'pending' } }, { start: { less_than_equal: now.toISOString() } }],
@@ -52,10 +61,21 @@ export async function expireUnansweredBookings(
     depth: 0,
     overrideAccess: true,
   })
+  const windowed = await guestHouseRequestsPastWindow(
+    payload,
+    now,
+    EXPIRY_BATCH - byStart.docs.length,
+  )
+  const due = {
+    docs: [
+      ...byStart.docs.map((doc) => ({ doc, window: false })),
+      ...windowed.map((doc) => ({ doc, window: true })),
+    ],
+  }
 
   const result: ExpiryResult = { declined: 0, failed: 0 }
 
-  for (const booking of due.docs) {
+  for (const { doc: booking, window } of due.docs) {
     /**
      * Written as "this booking, if it is STILL pending" rather than by id.
      *
@@ -72,7 +92,10 @@ export async function expireUnansweredBookings(
         data: { status: 'cancelled' },
         depth: 0,
         overrideAccess: true,
-        context: { autoDeclined: true },
+        context: {
+          autoDeclined: true,
+          ...(window ? { answerWindowHours: STAY_ANSWER_HOURS } : {}),
+        },
       })
       result.declined += outcome.docs.length
       result.failed += outcome.errors.length
@@ -82,6 +105,52 @@ export async function expireUnansweredBookings(
   }
 
   return result
+}
+
+/**
+ * Guest house requests still pending after the answer window, whose check-in
+ * has not come yet (those are the start rule's). Read in two steps: the old
+ * pending requests, then which of their listings are guest houses.
+ */
+async function guestHouseRequestsPastWindow(payload: Payload, now: Date, room: number) {
+  if (room <= 0) return []
+  const cutoff = new Date(now.getTime() - STAY_ANSWER_HOURS * 3_600_000)
+  const old = await payload.find({
+    collection: 'bookings',
+    where: {
+      and: [
+        { status: { equals: 'pending' } },
+        { createdAt: { less_than_equal: cutoff.toISOString() } },
+        { start: { greater_than: now.toISOString() } },
+      ],
+    },
+    sort: 'createdAt',
+    limit: 100,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (old.docs.length === 0) return []
+  const businessOf = (doc: { business?: unknown }) => {
+    const value = doc.business
+    return Number(typeof value === 'object' && value ? (value as { id?: unknown }).id : value)
+  }
+  const ids = [...new Set(old.docs.map(businessOf).filter(Number.isFinite))]
+  const listings = await payload.find({
+    collection: 'businesses',
+    where: { id: { in: ids } },
+    limit: ids.length,
+    depth: 0,
+    overrideAccess: true,
+    select: { subcategories: true },
+  })
+  const guestHouses = new Set(
+    listings.docs
+      .filter((doc) =>
+        isWholePropertyStay(((doc as { subcategories?: unknown }).subcategories as string[]) ?? []),
+      )
+      .map((doc) => Number(doc.id)),
+  )
+  return old.docs.filter((doc) => guestHouses.has(businessOf(doc))).slice(0, room)
 }
 
 /**

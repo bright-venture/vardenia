@@ -988,3 +988,61 @@ describe('the total, when a price was quoted', () => {
     expect(venueRequestContent(base).text).not.toContain('Total')
   })
 })
+
+// 10 December 2026: a guest house owner has 24 hours to answer.
+describe('the guest house answer window', () => {
+  const VENUE = {
+    businessName: 'Aiden Chalets Faraya',
+    guestName: 'Sami',
+    reference: '7VTXR24B',
+    start: BASE.start,
+    end: new Date('2027-03-03T09:00:00.000Z'),
+    partySize: 4,
+    confirmed: false,
+  }
+
+  it('tells the guest the owner has 24 hours, on a request only', () => {
+    const pending = bookingConfirmationContent({
+      ...BASE,
+      status: 'pending',
+      answerWithinHours: 24,
+    })!
+    expect(pending.text).toContain('The owner has 24 hours to answer')
+    expect(pending.html).toContain('The owner has 24 hours to answer')
+    const confirmed = bookingConfirmationContent({
+      ...BASE,
+      status: 'confirmed',
+      answerWithinHours: 24,
+    })!
+    expect(confirmed.text).not.toContain('24 hours to answer')
+  })
+
+  it('says it in Arabic too', () => {
+    const ar = bookingConfirmationContent({
+      ...BASE,
+      locale: 'ar',
+      status: 'pending',
+      answerWithinHours: 24,
+    })!
+    expect(ar.text).toContain('لدى المالك 24 ساعة للرد')
+  })
+
+  it('leaves restaurant and hotel requests without it', () => {
+    const plain = bookingConfirmationContent({ ...BASE, status: 'pending' })!
+    expect(plain.text).not.toContain('hours to answer')
+  })
+
+  it('asks the owner to answer within 24 hours', () => {
+    const owner = venueRequestContent({ ...VENUE, answerWithinHours: 24 })
+    expect(owner.text).toContain('Please answer within 24 hours')
+    expect(venueRequestContent(VENUE).text).not.toContain('Please answer within')
+  })
+
+  it('words the expired email as no answer within 24 hours', () => {
+    const late = bookingOutcomeContent({ ...BASE, outcome: 'expired', expiredWindowHours: 24 })
+    expect(late.text).toContain('did not answer your request within 24 hours')
+    expect(late.text).toContain('The dates are free again')
+    const atStart = bookingOutcomeContent({ ...BASE, outcome: 'expired' })
+    expect(atStart.text).toContain('before the time you asked for')
+  })
+})
