@@ -1,6 +1,6 @@
 # Event Staff: QA test plan
 
-10 December 2026. Tests for the Event Staff section as it works today (see the Event Staff PRD). Run them on staging (dev database) unless a test says otherwise.
+10 December 2026, updated after the first QA run and its fixes (X4, T3, C10, S4, new T9). Tests for the Event Staff section as it works today (see the Event Staff PRD). Run them on staging (dev database) unless a test says otherwise.
 
 ## Before you start
 
@@ -23,13 +23,13 @@
 
 ## 2. Signing in
 
-| ID  | Test                           | Steps                                                                                | Expected                                                                         | Result |
-| --- | ------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------ |
-| S1  | Signed out                     | Sign out. Open `/event-staff/waiters`.                                               | No form. A message asks you to create an account or sign in, with both buttons.  |        |
-| S2  | Sign in brings you back        | From S1, click Sign in and sign in with the test guest.                              | You land back on the waiters form, not on the home page or Account.              |        |
-| S3  | Create account brings you back | Sign out. Open `/event-staff/hostesses`, click Create account, register a new guest. | After confirming the email, you can get back to the hostesses form.              |        |
-| S4  | Email not confirmed            | With the new guest from S3, before clicking the confirmation link, open the form.    | No form. A message asks you to confirm your email first.                         |        |
-| S5  | Partner account                | Sign in as a business owner (partner) only, open the form.                           | No form: the page asks you to sign in or create a guest account. Nothing breaks. |        |
+| ID  | Test                           | Steps                                                                                                  | Expected                                                                                                  | Result |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------ |
+| S1  | Signed out                     | Sign out. Open `/event-staff/waiters`.                                                                 | No form. A message asks you to create an account or sign in, with both buttons.                           |        |
+| S2  | Sign in brings you back        | From S1, click Sign in and sign in with the test guest.                                                | You land back on the waiters form, not on the home page or Account.                                       |        |
+| S3  | Create account brings you back | Sign out. Open `/event-staff/hostesses`, click Create account, register a new guest.                   | After confirming the email, you can get back to the hostesses form.                                       |        |
+| S4  | Email not confirmed            | With the new guest from S3, before clicking the confirmation link, try to sign in, then open the form. | Sign-in is refused until the email is confirmed, so the form asks you to sign in. No request can be sent. |        |
+| S5  | Partner account                | Sign in as a business owner (partner) only, open the form.                                             | No form: the page asks you to sign in or create a guest account. Nothing breaks.                          |        |
 
 ## 3. The form
 
@@ -79,31 +79,32 @@ Signed in as the test guest, on `/event-staff/waiters`.
 
 ## 6. Cancelling
 
-| ID  | Test                            | Steps                                                                                                                   | Expected                                                                     | Result |
-| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------ |
-| C1  | Button shown                    | On Account, look at a "Received" request.                                                                               | A "Cancel request" button.                                                   |        |
-| C2  | Keep it                         | Click Cancel request, then Keep it.                                                                                     | Nothing changes, still Received.                                             |        |
-| C3  | Cancel                          | Click Cancel request, then Yes, cancel.                                                                                 | Status becomes Cancelled, the button disappears.                             |        |
-| C4  | Team told                       | Check an admin inbox.                                                                                                   | "[Vardenia] Waiters request ... cancelled by the guest".                     |        |
-| C5  | Admin shows it                  | Open the request in the admin.                                                                                          | Status Cancelled.                                                            |        |
-| C6  | In contact can cancel           | Admin sets another request to Contacted. Guest refreshes Account and cancels it.                                        | Works the same as C3.                                                        |        |
-| C7  | Confirmed cannot cancel         | Admin sets a request to Confirmed. Guest refreshes Account.                                                             | No Cancel button.                                                            |        |
-| C8  | Declined cannot cancel          | Admin sets a request to Declined.                                                                                       | No Cancel button.                                                            |        |
-| C9  | Cancel twice                    | Open Account in two tabs, cancel in the first, then click Yes, cancel in the second.                                    | No error. It stays Cancelled, and the team gets only one cancellation email. |        |
-| C10 | Cancel after the team confirmed | Open Account (request is In contact). In admin set it to Confirmed. Back in the old tab, click Cancel then Yes, cancel. | Refused with a message; the request stays Confirmed.                         |        |
+| ID  | Test                            | Steps                                                                                                                   | Expected                                                                                          | Result |
+| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------ |
+| C1  | Button shown                    | On Account, look at a "Received" request.                                                                               | A "Cancel request" button.                                                                        |        |
+| C2  | Keep it                         | Click Cancel request, then Keep it.                                                                                     | Nothing changes, still Received.                                                                  |        |
+| C3  | Cancel                          | Click Cancel request, then Yes, cancel.                                                                                 | Status becomes Cancelled, the button disappears.                                                  |        |
+| C4  | Team told                       | Check an admin inbox.                                                                                                   | "[Vardenia] Waiters request ... cancelled by the guest".                                          |        |
+| C5  | Admin shows it                  | Open the request in the admin.                                                                                          | Status Cancelled.                                                                                 |        |
+| C6  | In contact can cancel           | Admin sets another request to Contacted. Guest refreshes Account and cancels it.                                        | Works the same as C3.                                                                             |        |
+| C7  | Confirmed cannot cancel         | Admin sets a request to Confirmed. Guest refreshes Account.                                                             | No Cancel button.                                                                                 |        |
+| C8  | Declined cannot cancel          | Admin sets a request to Declined.                                                                                       | No Cancel button.                                                                                 |        |
+| C9  | Cancel twice                    | Open Account in two tabs, cancel in the first, then click Yes, cancel in the second.                                    | No error. It stays Cancelled, and the team gets only one cancellation email.                      |        |
+| C10 | Cancel after the team confirmed | Open Account (request is In contact). In admin set it to Confirmed. Back in the old tab, click Cancel then Yes, cancel. | "This request can no longer be cancelled online. Please contact us." The request stays Confirmed. |        |
 
 ## 7. The team's side (admin)
 
-| ID  | Test                   | Steps                                                             | Expected                                                                                                        | Result |
-| --- | ---------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------ |
-| T1  | List                   | Admin > Bookings > Staff requests.                                | Reference, role, date, guests, name, status for each request.                                                   |        |
-| T2  | Open one               | Open a request.                                                   | All the guest's details. Phone filled in. No "Staff wanted" field (it only shows on old requests that had one). |        |
-| T3  | Contacted              | Set status to Contacted, save.                                    | Saved. Guest's Account shows "In contact". No email to the guest.                                               |        |
-| T4  | Confirmed email        | Set to Confirmed, save.                                           | Guest gets a "Confirmed" email in their language with reference, date and venue. Account shows Confirmed.       |        |
-| T5  | Declined email         | On another request set Declined, save.                            | Guest gets a "Declined" email inviting a new request for another date. Account shows Declined.                  |        |
-| T6  | Save again             | Open the Confirmed request, change only the internal notes, save. | No new email to the guest.                                                                                      |        |
-| T7  | Internal notes private | Write internal notes. Check the guest's Account and emails.       | The guest never sees the notes.                                                                                 |        |
-| T8  | Guest cannot edit      | As the guest, try opening `/admin`.                               | No access to staff requests.                                                                                    |        |
+| ID  | Test                   | Steps                                                                                                                                                        | Expected                                                                                                                                  | Result |
+| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| T1  | List                   | Admin > Bookings > Staff requests.                                                                                                                           | Reference, role, date, guests, name, status for each request.                                                                             |        |
+| T2  | Open one               | Open a request.                                                                                                                                              | All the guest's details. Phone filled in. No "Staff wanted" field (it only shows on old requests that had one).                           |        |
+| T3  | Contacted              | Set status to Contacted, save. Open the status list.                                                                                                         | Saved. Guest's Account shows "In contact". No email to the guest. The list offers New, Contacted, Confirmed, Declined, never Cancelled.   |        |
+| T4  | Confirmed email        | Set to Confirmed, save.                                                                                                                                      | Guest gets a "Confirmed" email in their language with reference, date and venue. Account shows Confirmed.                                 |        |
+| T5  | Declined email         | On another request set Declined, save.                                                                                                                       | Guest gets a "Declined" email inviting a new request for another date. Account shows Declined.                                            |        |
+| T6  | Save again             | Open the Confirmed request, change only the internal notes, save.                                                                                            | No new email to the guest.                                                                                                                |        |
+| T7  | Internal notes private | Write internal notes. Check the guest's Account and emails.                                                                                                  | The guest never sees the notes.                                                                                                           |        |
+| T8  | Guest cannot edit      | As the guest, try opening `/admin`.                                                                                                                          | No access to staff requests.                                                                                                              |        |
+| T9  | Team cannot cancel     | As admin, open a Contacted request and look for Cancelled in the status list. Ask the developer to try setting Cancelled through the API as a staff account. | Cancelled is not offered. The API refuses it: "Only the guest can cancel a request, from their Account page. Set it to Declined instead." |        |
 
 ## 8. Admin home alert (waiting more than 24 hours)
 
@@ -132,13 +133,13 @@ This needs a request still on New that was sent more than 24 hours ago. Send one
 
 ## 10. Rules and safety
 
-| ID  | Test              | Steps                                                                   | Expected                                                                              | Result |
-| --- | ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------ |
-| X1  | No prices         | Read every Event Staff page and email.                                  | No price or amount anywhere (the 50% rule is fine).                                   |        |
-| X2  | Search engines    | Open `/sitemap.xml`.                                                    | The Event Staff pages are listed.                                                     |        |
-| X3  | Too many requests | Send more than 20 requests within one minute (developer can script it). | After 20, the site asks you to wait.                                                  |        |
-| X4  | Session expired   | Open the form, sign out in another tab, then send.                      | Not sent; you are asked to sign in again. Nothing is created.                         |        |
-| X5  | Deleted account   | Delete the new guest account from S3 (Account > delete).                | The account goes, and their requests are handled with it. No error in the admin list. |        |
+| ID  | Test              | Steps                                                                   | Expected                                                                                                                             | Result |
+| --- | ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| X1  | No prices         | Read every Event Staff page and email.                                  | No price or amount anywhere (the 50% rule is fine).                                                                                  |        |
+| X2  | Search engines    | Open `/sitemap.xml`.                                                    | The Event Staff pages are listed.                                                                                                    |        |
+| X3  | Too many requests | Send more than 20 requests within one minute (developer can script it). | After 20, the site asks you to wait.                                                                                                 |        |
+| X4  | Session expired   | Open the form, sign out in another tab, then send.                      | Not sent. "You have been signed out, so the request was not sent." with a "Sign in again" link back to the form. Nothing is created. |        |
+| X5  | Deleted account   | Delete the new guest account from S3 (Account > delete).                | The account goes, and their requests are handled with it. No error in the admin list.                                                |        |
 
 ## Clean-up after testing
 

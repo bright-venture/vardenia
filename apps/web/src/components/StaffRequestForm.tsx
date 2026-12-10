@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
+import { Link } from '../i18n/routing'
 import { HINT, INPUT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON } from './formStyles'
 
 /**
@@ -33,6 +34,7 @@ export function StaffRequestForm({
   const [hours, setHours] = useState('5')
   const [venue, setVenue] = useState('')
   const [notes, setNotes] = useState('')
+  const [signedOut, setSignedOut] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ reference: string; email: string } | null>(null)
@@ -64,9 +66,21 @@ export function StaffRequestForm({
         reference?: string
         email?: string
         message?: string
+        code?: string
       } | null
       if (response.ok && body?.ok && body.reference) {
         setDone({ reference: body.reference, email: body.email ?? account.email })
+        return
+      }
+      // The session ended while the form was open (QA X4, 10 Dec 2026): say so,
+      // with a way back, instead of asking the guest to check the form.
+      if (body?.code === 'signed-out') {
+        setSignedOut(true)
+        setError(t('signedOutAgain'))
+        return
+      }
+      if (body?.code === 'unverified') {
+        setError(t('verifyFirst'))
         return
       }
       setError(body?.message ?? t('error'))
@@ -207,6 +221,17 @@ export function StaffRequestForm({
       {error ? (
         <p className={NOTICE_ERROR} role="alert">
           {error}
+          {signedOut ? (
+            <>
+              {' '}
+              <Link
+                href={{ pathname: '/account/login', query: { next: `/event-staff/${role}` } }}
+                className="font-semibold underline underline-offset-4"
+              >
+                {t('signInAgain')}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
 

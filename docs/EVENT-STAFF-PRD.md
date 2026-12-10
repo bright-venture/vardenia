@@ -59,7 +59,7 @@ There is no partner or business side.
 9. **Hear the answer.** When the team sets **Confirmed** or **Declined**, the guest gets an email in their language with the reference, date and venue:
    - Confirmed: the team has arranged the staff and will be in touch with any last details.
    - Declined: the team could not arrange staff; the guest is invited to send a new request for another date.
-10. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team.
+10. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team. If the team settles the request while the guest's page is still open, the Cancel button answers "This request can no longer be cancelled online. Please contact us." and nothing changes.
 
 ## 4. The team's side
 
@@ -71,7 +71,7 @@ There is no partner or business side.
    - **Contacted:** the team has been in touch ("In contact").
    - **Confirmed:** staff arranged ("Confirmed").
    - **Declined:** cannot be arranged ("Declined").
-   - **Cancelled:** set by the guest from their Account page, never by the team.
+   - **Cancelled:** set by the guest from their Account page, never by the team. The admin status list does not offer it (it only shows on a request the guest cancelled), and the server refuses it from any team member: "Only the guest can cancel a request... Set it to Declined instead."
 5. **Emails that follow the status.** Setting Confirmed or Declined emails the guest. A guest cancelling emails every admin and staff user ("cancelled by the guest") so nobody keeps arranging staff for it. Saving notes, or saving the same status again, sends nothing.
 6. **Admin home alert.** A request still **New** more than **24 hours** after it was sent is listed under Bookings on the admin home, oldest first (up to 5, then "N more"), with how long the guest has waited:
    - Red when the event is within 7 days, or already past (then: set it to Declined).
@@ -81,7 +81,8 @@ There is no partner or business side.
 ## 5. Rules
 
 - Only a signed-in guest with a confirmed email can send a request. Name and email always come from the account, never from the form.
-- A guest can see only their own requests. Only the team can change a request, except that the guest may cancel their own while it is New or Contacted.
+- A guest can see only their own requests. Only the team can change a request, except that the guest may cancel their own while it is New or Contacted. Only the guest can set Cancelled; the team uses Declined.
+- If the guest's session ends while the form is open, Send does not create anything and says "You have been signed out, so the request was not sent." with a **Sign in again** link back to the form.
 - The date cannot be in the past.
 - No prices anywhere on the website. Quotes are given by the team.
 - Payment terms: 50% deposit once the quotation is approved, the rest one day before the event. Paid to the team, offline, never on the website.

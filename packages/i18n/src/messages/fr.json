@@ -1068,7 +1068,10 @@
     "next1": "Une fois votre demande envoyée, nous vous contactons et vous rencontrons pour comprendre votre événement.",
     "next2": "Nous vous envoyons un devis par WhatsApp ou par e-mail.",
     "next3": "Une fois le devis accepté, un acompte de 50 % confirme la réservation.",
-    "next4": "Le solde est réglé la veille de l'événement."
+    "next4": "Le solde est réglé la veille de l'événement.",
+    "signedOutAgain": "Vous avez été déconnecté, la demande n'a donc pas été envoyée.",
+    "signInAgain": "Se reconnecter",
+    "cancelTooLate": "Cette demande ne peut plus être annulée en ligne. Merci de nous contacter."
   },
   "askQuestion": {
     "title": "Posez-nous une question",

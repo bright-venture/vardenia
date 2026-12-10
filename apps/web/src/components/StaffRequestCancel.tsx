@@ -17,6 +17,8 @@ export function StaffRequestCancel({ reference }: { reference: string }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  // The team settled it while this page was open (QA C10): trying again cannot work.
+  const [tooLate, setTooLate] = useState(false)
 
   async function cancel() {
     setBusy(true)
@@ -28,6 +30,11 @@ export function StaffRequestCancel({ reference }: { reference: string }) {
         credentials: 'same-origin',
         body: JSON.stringify({ reference }),
       })
+      if (response.status === 409) {
+        setAsking(false)
+        setTooLate(true)
+        return
+      }
       if (!response.ok) {
         setFailed(true)
         return
@@ -43,6 +50,16 @@ export function StaffRequestCancel({ reference }: { reference: string }) {
 
   const link =
     'text-ink-700 hover:text-ink-900 min-h-[44px] text-sm underline underline-offset-4 disabled:opacity-50'
+
+  if (tooLate) {
+    return (
+      <div className="w-full" data-staff-cancel={reference}>
+        <p className={ERROR_TEXT} role="alert">
+          {t('cancelTooLate')}
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="w-full" data-staff-cancel={reference}>

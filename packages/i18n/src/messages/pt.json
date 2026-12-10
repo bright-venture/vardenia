@@ -1068,7 +1068,10 @@
     "next1": "Depois de enviar o seu pedido, entramos em contacto e reunimo-nos consigo para conhecer o seu evento.",
     "next2": "Enviamos-lhe um orçamento por WhatsApp ou email.",
     "next3": "Depois de o aprovar, um sinal de 50% confirma a reserva.",
-    "next4": "O restante é pago um dia antes do evento."
+    "next4": "O restante é pago um dia antes do evento.",
+    "signedOutAgain": "A sua sessão terminou, por isso o pedido não foi enviado.",
+    "signInAgain": "Iniciar sessão novamente",
+    "cancelTooLate": "Este pedido já não pode ser cancelado online. Contacte-nos, por favor."
   },
   "askQuestion": {
     "title": "Faça-nos uma pergunta",

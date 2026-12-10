@@ -1068,7 +1068,10 @@
     "next1": "Una vez enviada tu solicitud, te contactamos y nos reunimos contigo para entender tu evento.",
     "next2": "Te enviamos un presupuesto por WhatsApp o correo electrónico.",
     "next3": "Cuando lo apruebes, un anticipo del 50 % confirma la reserva.",
-    "next4": "El resto se paga un día antes del evento."
+    "next4": "El resto se paga un día antes del evento.",
+    "signedOutAgain": "Se ha cerrado tu sesión, así que la solicitud no se ha enviado.",
+    "signInAgain": "Vuelve a iniciar sesión",
+    "cancelTooLate": "Esta solicitud ya no se puede cancelar en línea. Contáctanos, por favor."
   },
   "askQuestion": {
     "title": "Haznos una pregunta",

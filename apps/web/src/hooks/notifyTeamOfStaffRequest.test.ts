@@ -11,7 +11,7 @@ const doc = {
   role: 'hostesses',
   name: 'Rana',
   email: 'rana@example.com',
-  eventType: 'Wedding',
+  eventType: 'corporate',
   guests: 120,
   eventDate: '2026-12-12',
   venue: 'Jounieh',
@@ -53,5 +53,14 @@ describe('the team email for a new Event Staff request', () => {
     const { sendEmail, run } = setup()
     await run('update')
     expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('names the event type the way the guest saw it, not the stored value', async () => {
+    const { sendEmail, run } = setup()
+    await run()
+    const sent = (sendEmail.mock.calls[0] as unknown as [{ text: string; html: string }])[0]
+    expect(sent.text).toContain('Event: Corporate event, 120 guests')
+    expect(sent.html).toContain('Corporate event, 120 guests')
+    expect(sent.text).not.toMatch(/Event: corporate/)
   })
 })
