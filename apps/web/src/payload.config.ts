@@ -39,6 +39,7 @@ import { PlaceUploadSessions } from './collections/PlaceUploadSessions'
 import { Settings } from './globals/Settings'
 import { EDITION_MAX_BYTES, Editions } from './collections/Editions'
 import { editionsBucket, editionsPublicBase, mediaPublicBase } from './lib/storage-base'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { importListingsEndpoint } from './import/endpoint'
 import { rejectSubmissionEndpoint } from './submissions/reject-endpoint'
@@ -337,6 +338,21 @@ export default buildConfig({
      * verification and password-reset messages itself and those are the ones
      * worth flooding. See lib/email-cap.
      */
+    // Staging and local dev: Mailtrap's test inbox over SMTP (SMTP_HOST set),
+    // with its own allowance, so testing never spends production's Resend limit.
+    // The same send cap and real-inbox filter wrap it. skipVerify: no login to
+    // the server on every cold start; a wrong login shows on the first send.
+    if (settings.smtp) {
+      const { host, port, user, pass } = settings.smtp
+      return nodemailerAdapter({
+        defaultFromAddress: settings.from,
+        defaultFromName: settings.fromName,
+        skipVerify: true,
+        transportOptions: { host, port, secure: port === 465, auth: { user, pass } },
+        ...(settings.overrideTo ? { overrideRecipientAddress: settings.overrideTo } : {}),
+      }).then((adapter) => withSendCap(adapter))
+    }
+
     return withSendCap(
       resendAdapter({
         apiKey: settings.apiKey,
