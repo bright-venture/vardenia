@@ -1046,3 +1046,49 @@ describe('the guest house answer window', () => {
     expect(atStart.text).toContain('before the time you asked for')
   })
 })
+
+describe('a guest house stay in the guest email (10 December 2026)', () => {
+  const stay = {
+    name: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    // Monday 21 December 15:00 to Wednesday 23 December 11:00, Beirut (UTC+2).
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+    locale: 'en' as const,
+    total: 440,
+    businessName: 'Aiden Chalets Faraya',
+  }
+
+  it('names the place in the request and as a row', () => {
+    const content = bookingConfirmationContent({ ...stay, status: 'pending' })!
+    expect(content.text).toContain('We have passed your request to Aiden Chalets Faraya')
+    expect(content.text).not.toContain('to the business')
+    expect(content.text).toContain('Place: Aiden Chalets Faraya')
+  })
+
+  it('shows check-in and check-out days with their times, and the nights', () => {
+    const content = bookingConfirmationContent({ ...stay, status: 'pending' })!
+    expect(content.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(content.text).toContain('Check-out: Wednesday 23 December, by 11:00')
+    expect(content.text).toContain('Nights: 2')
+    expect(content.text).not.toContain('Until:')
+  })
+
+  it('keeps When and Until for a restaurant table, even past midnight', () => {
+    const content = bookingConfirmationContent({
+      ...stay,
+      status: 'pending',
+      start: new Date('2026-12-21T20:00:00Z'),
+      end: new Date('2026-12-22T00:30:00Z'),
+    })!
+    expect(content.text).toContain('Until:')
+    expect(content.text).not.toContain('Check-in')
+  })
+
+  it('falls back to the old sentence without a name', () => {
+    const content = bookingConfirmationContent({ ...stay, businessName: '', status: 'pending' })!
+    expect(content.text).toContain('to the business')
+    expect(content.text).not.toContain('Place:')
+  })
+})

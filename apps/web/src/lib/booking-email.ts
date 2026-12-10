@@ -60,6 +60,8 @@ export interface BookingConfirmationArgs {
   heldFor?: DurationMode
   /** A guest house request (10 December 2026): hours the owner has to answer. */
   answerWithinHours?: number
+  /** The listing's name, shown as the place and in a request's first sentence. */
+  businessName?: string
   /** The clock the cut-off is compared with; now unless a test fixes it. */
   now?: Date
 }
@@ -199,6 +201,9 @@ const HELD_FOR: Record<DurationMode, Record<Locale, string>> = {
 
 const BEIRUT = 'Asia/Beirut'
 
+/** The Beirut calendar date, YYYY-MM-DD. */
+const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
+
 /**
  * Formatted in Beirut, always.
  *
@@ -227,6 +232,82 @@ function formatTime(date: Date, locale: Locale): string {
     minute: '2-digit',
     hour12: false,
   }).format(date)
+}
+
+/** A day without a time, in Beirut: "Monday 21 December". */
+function formatDay(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: BEIRUT,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(date)
+}
+
+/**
+ * A stay rather than a sitting (10 December 2026): it ends on a later Beirut
+ * day and lasts at least 18 hours. A hotel or guest house stay runs from 15:00
+ * to 11:00 the next morning at the shortest; a restaurant table, even an open
+ * one past midnight, never lasts that long.
+ */
+const STAY_MIN_MS = 18 * 60 * 60 * 1000
+function stayNightsOf(start: Date, end: Date): number | null {
+  if (end.getTime() - start.getTime() < STAY_MIN_MS) return null
+  const nights = Math.round(
+    (Date.parse(`${beirutDay(end)}T00:00:00Z`) - Date.parse(`${beirutDay(start)}T00:00:00Z`)) /
+      86_400_000,
+  )
+  return nights >= 1 ? nights : null
+}
+
+/** The rows a stay shows instead of "When" and "Until" (10 December 2026). */
+const STAY_LABELS: Record<
+  Locale,
+  { place: string; checkIn: string; checkOut: string; nights: string }
+> = {
+  en: { place: 'Place', checkIn: 'Check-in', checkOut: 'Check-out', nights: 'Nights' },
+  ar: {
+    place: 'المكان',
+    checkIn: 'تسجيل الوصول',
+    checkOut: 'تسجيل المغادرة',
+    nights: 'عدد الليالي',
+  },
+  fr: { place: 'Lieu', checkIn: 'Arrivée', checkOut: 'Départ', nights: 'Nuits' },
+  es: { place: 'Lugar', checkIn: 'Entrada', checkOut: 'Salida', nights: 'Noches' },
+  pt: { place: 'Local', checkIn: 'Check-in', checkOut: 'Check-out', nights: 'Noites' },
+  ru: { place: 'Место', checkIn: 'Заезд', checkOut: 'Выезд', nights: 'Ночей' },
+  zh: { place: '地点', checkIn: '入住', checkOut: '退房', nights: '晚数' },
+  hi: { place: 'जगह', checkIn: 'चेक-इन', checkOut: 'चेक-आउट', nights: 'रातें' },
+  bn: { place: 'স্থান', checkIn: 'চেক-ইন', checkOut: 'চেক-আউট', nights: 'রাত' },
+  ur: { place: 'جگہ', checkIn: 'چیک اِن', checkOut: 'چیک آؤٹ', nights: 'راتیں' },
+}
+
+/** "from 15:00" and "by 11:00", after the day. */
+const STAY_TIMES: Record<Locale, { from: string; by: string }> = {
+  en: { from: 'from {time}', by: 'by {time}' },
+  ar: { from: 'من الساعة {time}', by: 'حتى الساعة {time}' },
+  fr: { from: 'à partir de {time}', by: 'avant {time}' },
+  es: { from: 'desde las {time}', by: 'hasta las {time}' },
+  pt: { from: 'a partir das {time}', by: 'até às {time}' },
+  ru: { from: 'с {time}', by: 'до {time}' },
+  zh: { from: '{time} 起', by: '{time} 前' },
+  hi: { from: '{time} से', by: '{time} तक' },
+  bn: { from: '{time} থেকে', by: '{time} এর মধ্যে' },
+  ur: { from: '{time} سے', by: '{time} تک' },
+}
+
+/** A request's first sentence naming the place (10 December 2026). */
+const PENDING_INTRO_NAMED: Record<Locale, string> = {
+  en: 'We have passed your request to {business} and will write again as soon as they confirm. Nothing is reserved yet.',
+  ar: 'أرسلنا طلبك إلى {business} وسنعاود الكتابة إليك فور تأكيده. لم يتم حجز أي شيء بعد.',
+  fr: "Nous avons transmis votre demande à {business} et vous écrirons dès la confirmation. Rien n'est encore réservé.",
+  es: 'Hemos enviado tu solicitud a {business} y te escribiremos en cuanto la confirme. Todavía no hay nada reservado.',
+  pt: 'Enviámos o seu pedido a {business} e voltaremos a escrever assim que for confirmado. Ainda nada está reservado.',
+  ru: 'Мы передали ваш запрос в {business} и напишем, как только его подтвердят. Пока ничего не забронировано.',
+  zh: '我们已将您的请求转给 {business}，对方确认后会再次写信给您。目前尚未为您预留任何内容。',
+  hi: 'हमने आपका अनुरोध {business} को भेज दिया है और पुष्टि होते ही फिर लिखेंगे। अभी कुछ भी आरक्षित नहीं है।',
+  bn: 'আমরা আপনার অনুরোধ {business}-এ পাঠিয়েছি এবং নিশ্চিত হলেই আবার লিখব। এখনও কিছু সংরক্ষিত হয়নি।',
+  ur: 'ہم نے آپ کی درخواست {business} کو بھیج دی ہے اور تصدیق ہوتے ہی دوبارہ لکھیں گے۔ ابھی کچھ بھی محفوظ نہیں ہوا۔',
 }
 
 interface Copy {
@@ -552,13 +633,21 @@ export function bookingConfirmationContent({
   cancelWording,
   heldFor,
   answerWithinHours,
+  businessName,
   now,
 }: Omit<BookingConfirmationArgs, 'payload' | 'to'>): BookingEmailContent | null {
-  const copy = copyFor(status, locale)
-  if (!copy) return null
+  const base = copyFor(status, locale)
+  if (!base) return null
+  const place = businessName?.trim()
+  // A request names the place it went to (10 December 2026), not "the business".
+  const copy =
+    status === 'pending' && place
+      ? { ...base, intro: PENDING_INTRO_NAMED[locale].replaceAll('{business}', () => place) }
+      : base
 
   return renderBookingEmail({
     copy,
+    ...(place ? { placeName: place } : {}),
     name,
     reference,
     start,
@@ -600,9 +689,12 @@ function renderBookingEmail({
   cancelWording,
   heldFor,
   answerWithinHours,
+  placeName,
   now = new Date(),
 }: {
   copy: Copy
+  /** The listing's name, the first row (10 December 2026). */
+  placeName?: string
   name: string
   reference: string
   start: Date
@@ -651,9 +743,31 @@ function renderBookingEmail({
     ...(offer ? [`${AVAILABILITY_LABEL[locale]} ${offer}`] : []),
   ]
 
+  const labels = STAY_LABELS[locale] ?? STAY_LABELS.en
+  const times = STAY_TIMES[locale] ?? STAY_TIMES.en
+  const nights = stayNightsOf(start, end)
+  // A stay reads as check-in and check-out days with their times (10 December
+  // 2026); a table keeps "When" and "Until".
+  const timeRows: [string, string][] =
+    nights !== null
+      ? [
+          [
+            labels.checkIn,
+            `${formatDay(start, locale)}, ${times.from.replace('{time}', () => formatTime(start, locale))}`,
+          ],
+          [
+            labels.checkOut,
+            `${formatDay(end, locale)}, ${times.by.replace('{time}', () => until)}`,
+          ],
+          [labels.nights, String(nights)],
+        ]
+      : [
+          [copy.whenLabel, when],
+          [copy.untilLabel, until],
+        ]
   const rows: [string, string][] = [
-    [copy.whenLabel, when],
-    [copy.untilLabel, until],
+    ...(placeName ? ([[labels.place, placeName]] as [string, string][]) : []),
+    ...timeRows,
     [copy.partyLabel, String(partySize)],
     ...(roomType
       ? ([[ROOMS_LABEL[locale] ?? ROOMS_LABEL.en, roomType]] as [string, string][])
@@ -1420,6 +1534,7 @@ export function bookingOutcomeContent({
         : outcome === 'completed'
           ? completedCopy(locale, businessName)
           : OUTCOME_COPY[locale][outcome]
+  const place = businessName?.trim()
   return renderBookingEmail({
     copy,
     name,
@@ -1428,6 +1543,7 @@ export function bookingOutcomeContent({
     end,
     partySize,
     locale,
+    ...(place ? { placeName: place } : {}),
     /**
      * Only on the bad news. `confirmed` carries no reason today, and if a venue
      * ever leaves one on a booking they then accept, "the business said: we are
@@ -1677,8 +1793,6 @@ export interface VenueRequestArgs {
   /** A guest house request (10 December 2026): hours the owner has to answer. */
   answerWithinHours?: number
 }
-
-const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
 
 export function venueRequestContent({
   businessName,
