@@ -63,6 +63,7 @@ export function BookingExtras({
   partySize,
   value,
   onChange,
+  packageAbove = false,
 }: {
   businessId: number
   config: BookingExtrasConfig
@@ -72,6 +73,8 @@ export function BookingExtras({
   partySize: number
   value: BookingExtrasValue
   onChange: (next: BookingExtrasValue) => void
+  /** The form shows the package choice itself, above the dates (guest houses). */
+  packageAbove?: boolean
 }) {
   const t = useTranslations('listingExtras')
   const te = useTranslations('bookingExtras')
@@ -195,44 +198,8 @@ export function BookingExtras({
         </div>
       ) : null}
 
-      {config.packages.length > 0 ? (
-        <div>
-          <label className={LABEL} htmlFor={`${ids}-package`}>
-            {te('package')}
-          </label>
-          <select
-            id={`${ids}-package`}
-            value={value.packageId}
-            onChange={(event) => onChange({ ...value, packageId: event.target.value })}
-            className={`mt-1.5 ${INPUT}`}
-            aria-describedby={value.packageId ? `${ids}-package-hint` : undefined}
-          >
-            <option value="">{te('packageNone')}</option>
-            {config.packages.map((pack) => (
-              <option key={pack.id} value={pack.id}>
-                {pack.label}
-                {' · '}
-                {t('packagePrice', {
-                  price: isolate(formatUsd(pack.price)),
-                  unit: t(UNIT_KEY[pack.unit]),
-                })}
-              </option>
-            ))}
-          </select>
-          {(() => {
-            const chosen = config.packages.find((pack) => pack.id === value.packageId)
-            return chosen ? (
-              <div id={`${ids}-package-hint`}>
-                <PackageRules rules={chosen} className="text-ink-700 mt-1.5 text-xs font-medium" />
-                {chosen.description ? (
-                  <p dir="auto" className={HINT}>
-                    {chosen.description}
-                  </p>
-                ) : null}
-              </div>
-            ) : null
-          })()}
-        </div>
+      {config.packages.length > 0 && !packageAbove ? (
+        <PackagePicker config={config} value={value} onChange={onChange} />
       ) : null}
 
       {/* The total only where a price can exist: a guest house (packages or
@@ -306,5 +273,63 @@ export function BookingExtras({
         ) : null}
       </div>
     </>
+  )
+}
+
+/**
+ * The package choice with its conditions and description (10 December 2026:
+ * a guest house shows it above the dates, so the dates and nights it allows
+ * can follow it).
+ */
+export function PackagePicker({
+  config,
+  value,
+  onChange,
+}: {
+  config: BookingExtrasConfig
+  value: BookingExtrasValue
+  onChange: (next: BookingExtrasValue) => void
+}) {
+  const t = useTranslations('listingExtras')
+  const te = useTranslations('bookingExtras')
+  const ids = useId()
+  return (
+    <div>
+      <label className={LABEL} htmlFor={`${ids}-package`}>
+        {te('package')}
+      </label>
+      <select
+        id={`${ids}-package`}
+        value={value.packageId}
+        onChange={(event) => onChange({ ...value, packageId: event.target.value })}
+        className={`mt-1.5 ${INPUT}`}
+        aria-describedby={value.packageId ? `${ids}-package-hint` : undefined}
+      >
+        <option value="">{te('packageNone')}</option>
+        {config.packages.map((pack) => (
+          <option key={pack.id} value={pack.id}>
+            {pack.label}
+            {' · '}
+            {t('packagePrice', {
+              price: isolate(formatUsd(pack.price)),
+              unit: t(UNIT_KEY[pack.unit]),
+            })}
+          </option>
+        ))}
+      </select>
+      {(() => {
+        const chosen = config.packages.find((pack) => pack.id === value.packageId)
+        return chosen ? (
+          <div id={`${ids}-package-hint`}>
+            <PackageRules rules={chosen} className="text-ink-700 mt-1.5 text-xs font-medium" />
+            {chosen.description ? (
+              <p dir="auto" className={HINT}>
+                {chosen.description}
+              </p>
+            ) : null}
+          </div>
+        ) : null
+      })()}
+    </div>
   )
 }

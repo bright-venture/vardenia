@@ -189,7 +189,16 @@ describe('seating areas and booking extras', () => {
       })?.packages,
     ).toHaveLength(1)
     // A guest house with no packages still gets the total.
-    expect(bookingExtrasOf({ subcategories: ['getaways'] })).toEqual({ areas: [], packages: [] })
+    expect(bookingExtrasOf({ subcategories: ['getaways'] })).toEqual({
+      areas: [],
+      packages: [],
+      limits: { minNights: null, maxGuests: null },
+    })
+    // The owner's minimum stay and most guests, for the form (10 December 2026).
+    expect(
+      bookingExtrasOf({ subcategories: ['getaways'], stay: { minNights: 2, maxGuests: 8 } })
+        ?.limits,
+    ).toEqual({ minNights: 2, maxGuests: 8 })
     expect(bookingExtrasOf({ subcategories: ['hotels'] })).toBeNull()
   })
 })

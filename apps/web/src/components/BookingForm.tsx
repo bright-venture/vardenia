@@ -4,7 +4,7 @@ import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import { Link, usePathname } from '../i18n/routing'
-import { BookingExtras, type BookingExtrasValue } from './booking/BookingExtras'
+import { BookingExtras, PackagePicker, type BookingExtrasValue } from './booking/BookingExtras'
 import { StayCalendar } from './booking/StayCalendar'
 import type { BookingExtrasConfig } from '../lib/listing-public'
 import { trackEvent } from '../lib/analytics'
@@ -18,6 +18,12 @@ import {
   type BookingFormModel,
 } from '../lib/booking-form'
 import { parseTrip, prefillFromTrip } from '../lib/trip'
+import {
+  firstPackageArrival,
+  packageAllowsArrival,
+  stayNightOptions,
+  stayPartyOptions,
+} from '../lib/stay-choices'
 import { reportClientError } from '../lib/report-client'
 import {
   ERROR_TEXT,
@@ -166,6 +172,45 @@ function BookingFormFields({
     area: extras?.areas[0]?.key ?? '',
     packageId: '',
   })
+  /*
+   * A guest house offers only what can be booked (10 December 2026): nights
+   * from the owner's minimum stay (exactly a package's nights), people up to
+   * the owner's maximum, and the arrival days a chosen package allows. The
+   * values used are always one of the offered ones.
+   */
+  const limits = wholeProperty ? (extras?.limits ?? null) : null
+  const chosenPackage = wholeProperty
+    ? (extras?.packages.find((pack) => pack.id === extra.packageId) ?? null)
+    : null
+  const nightOptions =
+    model.mode === 'nights'
+      ? stayNightOptions(model.nightOptions, limits, chosenPackage)
+      : model.nightOptions
+  const stayNights = nightOptions.includes(nights) ? nights : (nightOptions[0] ?? nights)
+  const partyOptions = wholeProperty
+    ? stayPartyOptions(model.minPartySize, model.maxPartySize, limits)
+    : null
+  const party = partyOptions
+    ? Math.min(Math.max(partySize, partyOptions[0]!), partyOptions[partyOptions.length - 1]!)
+    : partySize
+  const packageAbove = wholeProperty && (extras?.packages.length ?? 0) > 0
+  const allowArrival = chosenPackage
+    ? (day: string) => packageAllowsArrival(chosenPackage, day, stayNights)
+    : undefined
+
+  /** A package picked: its nights, and the first arrival day it allows when the date does not fit. */
+  function pickExtra(next: BookingExtrasValue) {
+    setExtra(next)
+    const pack = extras?.packages.find((row) => row.id === next.packageId)
+    if (!wholeProperty || !pack) return
+    const packNights = pack.nights ?? stayNights
+    if (pack.nights) setNights(pack.nights)
+    if (!packageAllowsArrival(pack, date, packNights)) {
+      const first = firstPackageArrival(pack, packNights, model.earliestDate, model.latestDate)
+      if (first) setDate(first)
+    }
+  }
+
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
   // Never ticked for the guest: see notesConsent in @vardenia/core.
@@ -215,7 +260,7 @@ function BookingFormFields({
       date,
       time,
       durationMinutes: duration,
-      nights,
+      nights: stayNights,
     })
 
     /**
@@ -245,7 +290,7 @@ function BookingFormFields({
       business: businessId,
       start: interval.start,
       ...(interval.end ? { end: interval.end } : {}),
-      partySize,
+      partySize: party,
       // Only a stay sends one, and only when the listing offers a choice.
       ...(model.mode === 'nights' && roomType ? { roomType } : {}),
       ...(extra.area ? { area: extra.area } : {}),
@@ -388,6 +433,10 @@ function BookingFormFields({
         </p>
       ) : null}
 
+      {packageAbove && extras ? (
+        <PackagePicker config={extras} value={extra} onChange={pickExtra} />
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={LABEL} htmlFor={`${ids}-date`}>
@@ -411,7 +460,11 @@ function BookingFormFields({
              * is a picker that lets you choose a day it should have greyed out,
              * and a clear refusal one click later.
              */
-            min={model.earliestDate}
+            min={
+              chosenPackage?.availableFrom && chosenPackage.availableFrom > model.earliestDate
+                ? chosenPackage.availableFrom
+                : model.earliestDate
+            }
             max={model.latestDate}
             onChange={(e) => setDate(e.target.value)}
             className={`mt-1.5 ${field('date')}`}
@@ -445,11 +498,11 @@ function BookingFormFields({
             </label>
             <select
               id={`${ids}-nights`}
-              value={nights}
+              value={stayNights}
               onChange={(e) => setNights(Number(e.target.value))}
               className={`mt-1.5 ${INPUT}`}
             >
-              {model.nightOptions.map((n) => (
+              {nightOptions.map((n) => (
                 <option key={n} value={n}>
                   {t('nightCount', { count: n })}
                 </option>
@@ -466,8 +519,11 @@ function BookingFormFields({
           earliestDate={model.earliestDate}
           latestDate={model.latestDate}
           checkIn={date}
-          nights={nights}
+          nights={stayNights}
           onPick={setDate}
+          allowArrival={allowArrival}
+          // A package can move the date to another month: start the calendar there.
+          key={extra.packageId}
         />
       ) : null}
 
@@ -520,18 +576,34 @@ function BookingFormFields({
           <label className={LABEL} htmlFor={`${ids}-party`}>
             {t('partySize')}
           </label>
-          <input
-            id={`${ids}-party`}
-            type="number"
-            required
-            inputMode="numeric"
-            value={partySize}
-            min={model.minPartySize}
-            max={model.maxPartySize}
-            onChange={(e) => setPartySize(Number(e.target.value))}
-            className={`mt-1.5 ${field('partySize')}`}
-            aria-describedby={describedBy('partySize')}
-          />
+          {partyOptions ? (
+            <select
+              id={`${ids}-party`}
+              value={party}
+              onChange={(e) => setPartySize(Number(e.target.value))}
+              className={`mt-1.5 ${field('partySize')}`}
+              aria-describedby={describedBy('partySize')}
+            >
+              {partyOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id={`${ids}-party`}
+              type="number"
+              required
+              inputMode="numeric"
+              value={partySize}
+              min={model.minPartySize}
+              max={model.maxPartySize}
+              onChange={(e) => setPartySize(Number(e.target.value))}
+              className={`mt-1.5 ${field('partySize')}`}
+              aria-describedby={describedBy('partySize')}
+            />
+          )}
           {errors.partySize ? (
             <p id={`${ids}-partySize-error`} className={ERROR_TEXT}>
               {errors.partySize}
@@ -560,11 +632,12 @@ function BookingFormFields({
             // A restaurant offers no duration: the areas are asked about its
             // default two hours.
             durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
-            nights,
+            nights: stayNights,
           })}
-          partySize={partySize}
+          partySize={party}
           value={extra}
-          onChange={setExtra}
+          onChange={pickExtra}
+          packageAbove={packageAbove}
         />
       ) : null}
 

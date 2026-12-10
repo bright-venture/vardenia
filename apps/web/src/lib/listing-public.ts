@@ -1,3 +1,4 @@
+import type { StayLimits } from './stay-choices'
 import {
   CONTACT_FIELDS,
   HOTEL_FACILITIES,
@@ -300,6 +301,8 @@ export function seatingAreaViews(listing: {
 export interface BookingExtrasConfig {
   areas: SeatingAreaView[]
   packages: StayPackageView[]
+  /** A guest house's minimum stay and most guests, so the form offers only those (10 December 2026). */
+  limits?: StayLimits
 }
 
 export function bookingExtrasOf(listing: {
@@ -312,5 +315,12 @@ export function bookingExtrasOf(listing: {
   const packages = wholeProperty ? stayPackagesOf(listing.stay) : []
   // A guest house always gets the panel's total (the quote says when there is
   // no price); a restaurant only when it has areas to choose from.
-  return areas.length > 0 || wholeProperty ? { areas, packages } : null
+  if (!wholeProperty) return areas.length > 0 ? { areas, packages } : null
+  const stay = isRecord(listing.stay) ? listing.stay : {}
+  const whole = (value: number | null) => (value !== null && value >= 1 ? Math.floor(value) : null)
+  return {
+    areas,
+    packages,
+    limits: { minNights: whole(num(stay.minNights)), maxGuests: whole(num(stay.maxGuests)) },
+  }
 }

@@ -30,6 +30,7 @@ export function StayCalendar({
   checkIn,
   nights,
   onPick,
+  allowArrival,
 }: {
   businessId: number | string
   locale: Locale
@@ -38,6 +39,8 @@ export function StayCalendar({
   checkIn: string
   nights: number
   onPick: (date: string) => void
+  /** A package's arrival rule: other days cannot be picked (10 December 2026). */
+  allowArrival?: (day: string) => boolean
 }) {
   const t = useTranslations('booking')
   const [taken, setTaken] = useState<Set<string> | null>(null)
@@ -136,7 +139,8 @@ export function StayCalendar({
         {monthGrid(month).map((day, i) => {
           if (!day) return <div key={`blank-${i}`} aria-hidden="true" />
           const isTaken = taken.has(day)
-          const outside = day < earliestDate || day > latestDate
+          const outside =
+            day < earliestDate || day > latestDate || (allowArrival ? !allowArrival(day) : false)
           const inStay = stay.has(day)
           const isCheckOut = day === checkOut
           const label = `${dayLabel(day)}${isTaken ? `, ${t('calendarTaken')}` : ''}`
