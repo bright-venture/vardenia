@@ -335,6 +335,10 @@ async function notifyVenue(booking: BookingDoc, from: BookingStatus, req: Payloa
       guestName: String((customer as { name?: unknown } | null)?.name ?? ''),
       reference: String(booking.reference ?? ''),
       start,
+      // A stay shows its check-in, check-out and nights (10 December 2026).
+      ...(Number.isNaN(new Date(String(booking.end)).getTime())
+        ? {}
+        : { end: new Date(String(booking.end)) }),
       partySize: Number(booking.partySize ?? 1),
       // A confirmed booking freed a table. A pending one was only a request.
       wasConfirmed: from === 'confirmed',

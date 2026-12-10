@@ -1708,6 +1708,41 @@ export async function sendBookingOutcome({
  * person who runs the restaurant. We have never asked a partner what they read,
  * so both go in one message rather than one being guessed.
  */
+/**
+ * A stay's facts for the owner's emails (10 December 2026): check-in and
+ * check-out days with their times and the nights, in English rows and labelled
+ * Arabic lines. Null when the booking is not a stay (see stayNightsOf).
+ */
+function venueStayFacts(
+  start: Date,
+  end: Date | undefined,
+): { rows: [string, string][]; ar: string[] } | null {
+  if (!end) return null
+  const nights = stayNightsOf(start, end)
+  if (nights === null) return null
+  const en = STAY_TIMES.en
+  const ar = STAY_TIMES.ar
+  const labelsAr = STAY_LABELS.ar
+  return {
+    rows: [
+      [
+        'Check-in',
+        `${formatDay(start, 'en')}, ${en.from.replace('{time}', () => formatTime(start, 'en'))}`,
+      ],
+      [
+        'Check-out',
+        `${formatDay(end, 'en')}, ${en.by.replace('{time}', () => formatTime(end, 'en'))}`,
+      ],
+      ['Nights', String(nights)],
+    ],
+    ar: [
+      `${labelsAr.checkIn}: ${formatDay(start, 'ar')}، ${ar.from.replace('{time}', () => formatTime(start, 'ar'))}`,
+      `${labelsAr.checkOut}: ${formatDay(end, 'ar')}، ${ar.by.replace('{time}', () => formatTime(end, 'ar'))}`,
+      `${labelsAr.nights}: ${nights}`,
+    ],
+  }
+}
+
 export interface VenueCancellationArgs {
   payload: Payload
   to: string
@@ -1715,6 +1750,8 @@ export interface VenueCancellationArgs {
   guestName: string
   reference: string
   start: Date
+  /** The booking's end: a stay shows check-in, check-out and nights (10 December 2026). */
+  end?: Date
   partySize: number
   /** True when the booking had been confirmed, so the table was genuinely held. */
   wasConfirmed: boolean
@@ -1725,24 +1762,35 @@ export function venueCancellationContent({
   guestName,
   reference,
   start,
+  end,
   partySize,
   wasConfirmed,
 }: Omit<VenueCancellationArgs, 'payload' | 'to'>): BookingEmailContent {
   const whenEn = formatWhen(start, 'en')
   const whenAr = formatWhen(start, 'ar')
+  const stay = venueStayFacts(start, end)
 
   /**
    * A confirmed booking freed a table; a pending one was only ever a request.
    * Saying "a table is now free" about something the venue never accepted would
    * be telling them about a table they did not know they had lost.
    */
+  // A stay frees its dates, a restaurant its table (10 December 2026).
   const leadEn = wasConfirmed
-    ? `A confirmed booking at ${businessName} has been cancelled, so that table is free again.`
-    : `A booking request at ${businessName} has been withdrawn. There is nothing to answer.`
+    ? stay
+      ? `A confirmed booking at ${businessName} has been cancelled by the guest, so those dates are free again.`
+      : `A confirmed booking at ${businessName} has been cancelled, so that table is free again.`
+    : stay
+      ? `A booking request at ${businessName} has been withdrawn by the guest. There is nothing to answer, and the dates are free again.`
+      : `A booking request at ${businessName} has been withdrawn. There is nothing to answer.`
 
   const leadAr = wasConfirmed
-    ? `تم إلغاء حجز مؤكّد في ${businessName}، والطاولة متاحة الآن.`
-    : `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه.`
+    ? stay
+      ? `ألغى الضيف حجزًا مؤكّدًا في ${businessName}، وأصبحت هذه التواريخ متاحة مجددًا.`
+      : `تم إلغاء حجز مؤكّد في ${businessName}، والطاولة متاحة الآن.`
+    : stay
+      ? `سحب الضيف طلب حجز في ${businessName}. لا حاجة للرد عليه، وأصبحت التواريخ متاحة مجددًا.`
+      : `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه.`
 
   const subject = wasConfirmed
     ? `Booking cancelled - ${reference}`
@@ -1755,11 +1803,13 @@ export function venueCancellationContent({
     leadAr,
     rows: [
       ['Guest', guestName || 'Guest'],
-      ['When', whenEn],
+      ...(stay ? stay.rows : ([['When', whenEn]] as [string, string][])),
       ['People', String(partySize)],
       ['Reference', reference],
     ],
-    detailAr: [`${whenAr} - ${partySize}`, reference],
+    detailAr: stay
+      ? [...stay.ar, `عدد الأشخاص: ${partySize}`, `رقم الحجز: ${reference}`]
+      : [`${whenAr} - ${partySize}`, reference],
     link: `${siteOrigin()}/partner`,
   })
 }
@@ -1923,14 +1973,20 @@ export function venueRequestContent({
     ? `حجز جديد في ${businessName}. تم تأكيده تلقائيًا وقد استلم الضيف التأكيد.`
     : `طلب حجز جديد في ${businessName}. الضيف بانتظار ردّك: اقبله أو ارفضه من صفحة حجوزاتك.${windowAr}`
 
+  // A hotel or guest house stay: check-in, check-out and nights (10 December 2026).
+  const stay = restaurant ? null : venueStayFacts(start, end)
   const rows: [string, string][] = [
     ['Guest', guestName || 'Guest'],
-    ['When', formatWhen(start, 'en')],
-    // A stay or a rental runs over several days; a table never shows "until"
-    // (PRD §7), not even an 'open' one past midnight.
-    ...(!restaurant && beirutDay(end) !== beirutDay(start)
-      ? ([['Until', formatWhen(end, 'en')]] as [string, string][])
-      : []),
+    ...(stay
+      ? stay.rows
+      : ([
+          ['When', formatWhen(start, 'en')],
+          // A rental over several days; a table never shows "until" (PRD §7),
+          // not even an 'open' one past midnight.
+          ...(!restaurant && beirutDay(end) !== beirutDay(start)
+            ? ([['Until', formatWhen(end, 'en')]] as [string, string][])
+            : []),
+        ] as [string, string][])),
     ['People', String(partySize)],
     ...(roomType ? ([['Room', roomType]] as [string, string][]) : []),
     ...(hasTotal(total) ? ([['Total', formatUsd(total)]] as [string, string][]) : []),
@@ -1943,7 +1999,9 @@ export function venueRequestContent({
     leadEn,
     leadAr,
     rows,
-    detailAr: [`${whenAr} - ${partySize}`, reference],
+    detailAr: stay
+      ? [...stay.ar, `عدد الأشخاص: ${partySize}`, `رقم الحجز: ${reference}`]
+      : [`${whenAr} - ${partySize}`, reference],
     // Straight to the requests waiting for an answer.
     link: confirmed
       ? `${siteOrigin()}/partner`

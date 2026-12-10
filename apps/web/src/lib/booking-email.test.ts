@@ -857,7 +857,10 @@ describe('venueRequestContent', () => {
       roomType: 'Sea-view suite',
       confirmed: false,
     })
-    expect(stay.text).toContain('Until:')
+    // A stay shows check-in, check-out and nights (10 December 2026).
+    expect(stay.text).toContain('Check-out:')
+    expect(stay.text).toContain('Nights: 3')
+    expect(stay.text).not.toContain('Until:')
     expect(stay.text).toContain('Room: Sea-view suite')
   })
 
@@ -1125,5 +1128,43 @@ describe('the answer to a guest house stay (10 December 2026)', () => {
   it('keeps the old sentence without a name', () => {
     const content = bookingOutcomeContent({ ...answer, businessName: '', outcome: 'confirmed' })
     expect(content.text).toContain('the business has confirmed')
+  })
+})
+
+describe('the owner hears a guest cancelled a stay (10 December 2026)', () => {
+  const base = {
+    businessName: 'Aiden Chalets Faraya',
+    guestName: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+  }
+
+  it('frees the dates, not a table, with check-in, check-out and nights', () => {
+    const mail = venueCancellationContent({ ...base, wasConfirmed: true })
+    expect(mail.text).toContain('cancelled by the guest, so those dates are free again')
+    expect(mail.text).not.toContain('table')
+    expect(mail.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(mail.text).toContain('Check-out: Wednesday 23 December, by 11:00')
+    expect(mail.text).toContain('Nights: 2')
+    expect(mail.text).not.toContain('الطاولة')
+    expect(mail.text).toContain('رقم الحجز: DBBJTG6N')
+  })
+
+  it('says a withdrawn request needs no answer', () => {
+    const mail = venueCancellationContent({ ...base, wasConfirmed: false })
+    expect(mail.text).toContain('withdrawn by the guest. There is nothing to answer')
+  })
+
+  it('keeps the table wording for a restaurant sitting', () => {
+    const mail = venueCancellationContent({
+      ...base,
+      start: new Date('2026-12-21T18:00:00Z'),
+      end: new Date('2026-12-21T20:00:00Z'),
+      wasConfirmed: true,
+    })
+    expect(mail.text).toContain('that table is free again')
+    expect(mail.text).toContain('When:')
   })
 })
