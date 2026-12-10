@@ -213,6 +213,22 @@ export function StaffRequestForm({
       <button type="submit" className={PRIMARY_BUTTON} disabled={busy}>
         {busy ? t('sending') : t('submit')}
       </button>
+
+      {/* What happens after sending: the owner's terms (10 Dec 2026). No amounts. */}
+      <aside
+        className="border-gold-500 bg-gold-100 text-ink-900 rounded-md border-s-4 px-4 py-4 text-sm"
+        aria-labelledby="staff-next-title"
+      >
+        <h2 id="staff-next-title" className="font-display text-ink-900 text-lg">
+          {t('nextTitle')}
+        </h2>
+        <ol className="mt-2 list-decimal space-y-1.5 ps-5">
+          <li>{t('next1')}</li>
+          <li>{t('next2')}</li>
+          <li>{t('next3')}</li>
+          <li>{t('next4')}</li>
+        </ol>
+      </aside>
     </form>
   )
 }

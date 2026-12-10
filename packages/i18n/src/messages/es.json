@@ -1063,7 +1063,12 @@
     "statusEmailSubjectConfirmed": "Tu solicitud de {role} está confirmada",
     "statusEmailSubjectDeclined": "Sobre tu solicitud de {role}",
     "statusEmailConfirmed": "Buenas noticias: el equipo de Vardenia ha organizado el personal de tu evento. Te contactaremos para los últimos detalles.",
-    "statusEmailDeclined": "Lo sentimos: el equipo de Vardenia no pudo organizar personal para este evento. Puedes enviar una nueva solicitud para otra fecha."
+    "statusEmailDeclined": "Lo sentimos: el equipo de Vardenia no pudo organizar personal para este evento. Puedes enviar una nueva solicitud para otra fecha.",
+    "nextTitle": "Qué pasa después",
+    "next1": "Una vez enviada tu solicitud, te contactamos y nos reunimos contigo para entender tu evento.",
+    "next2": "Te enviamos un presupuesto por WhatsApp o correo electrónico.",
+    "next3": "Cuando lo apruebes, un anticipo del 50 % confirma la reserva.",
+    "next4": "El resto se paga un día antes del evento."
   },
   "askQuestion": {
     "title": "Haznos una pregunta",

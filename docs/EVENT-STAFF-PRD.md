@@ -47,14 +47,19 @@ There is no partner or business side.
    | Phone               | Yes      | So the team can call. 7 to 15 digits, any country |
    | Anything else       | No       | Up to 1,000 characters                            |
 
-5. **Send.** The page confirms "Your request has been sent" with a **reference** (8 characters, like the booking references).
-6. **Email copy.** The guest gets an email in their own language with the reference, date, guests and venue.
-7. **Follow it.** Their **Account** page lists their Event Staff requests, newest first, with the status:
+5. **Read what happens next.** A highlighted note under the Send button explains the steps before the guest sends:
+   1. Once the request is sent, the team contacts the guest and meets them to understand the event.
+   2. The team sends a quotation by WhatsApp or email.
+   3. Once the guest approves it, a 50% deposit confirms the booking.
+   4. The rest is settled one day before the event.
+6. **Send.** The page confirms "Your request has been sent" with a **reference** (8 characters, like the booking references).
+7. **Email copy.** The guest gets an email in their own language with the reference, date, guests and venue.
+8. **Follow it.** Their **Account** page lists their Event Staff requests, newest first, with the status:
    **Received**, **In contact**, **Confirmed**, **Declined** or **Cancelled**.
-8. **Hear the answer.** When the team sets **Confirmed** or **Declined**, the guest gets an email in their language with the reference, date and venue:
+9. **Hear the answer.** When the team sets **Confirmed** or **Declined**, the guest gets an email in their language with the reference, date and venue:
    - Confirmed: the team has arranged the staff and will be in touch with any last details.
    - Declined: the team could not arrange staff; the guest is invited to send a new request for another date.
-9. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team.
+10. **Cancel if plans change.** While the request is still **Received** or **In contact**, the Account page shows **Cancel request**. The guest is asked once ("Cancel this request?", Yes, cancel / Keep it). The status becomes **Cancelled** and the team is emailed. A **Confirmed** request cannot be cancelled online, because staff may already be booked: the guest contacts the team.
 
 ## 4. The team's side
 
@@ -79,6 +84,7 @@ There is no partner or business side.
 - A guest can see only their own requests. Only the team can change a request, except that the guest may cancel their own while it is New or Contacted.
 - The date cannot be in the past.
 - No prices anywhere on the website. Quotes are given by the team.
+- Payment terms: 50% deposit once the quotation is approved, the rest one day before the event. Paid to the team, offline, never on the website.
 - Sending is rate-limited (20 requests a minute per account) against abuse.
 - If an email fails, the request is still saved. A lost email can be recovered from the admin list; a lost request could not.
 - When a guest deletes their account, their requests are handled with the rest of their data.
