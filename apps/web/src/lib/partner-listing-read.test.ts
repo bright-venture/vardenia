@@ -143,6 +143,7 @@ describe('toEditable: restaurant hours and booking (Task 6)', () => {
       maxAdvanceDays: 365,
       checkInTime: '',
       checkOutTime: '',
+      maxNights: '',
     })
   })
 
@@ -166,6 +167,7 @@ describe('toEditable: restaurant hours and booking (Task 6)', () => {
       maxAdvanceDays: 365,
       checkInTime: '',
       checkOutTime: '',
+      maxNights: '',
     })
   })
 })

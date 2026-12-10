@@ -1603,7 +1603,10 @@
     "packageTo": "提供至",
     "previewPackageNights": "该套餐限定其他晚数。请更改上面的晚数，或修改其条件。",
     "previewPackageArrival": "该套餐在一周中的另一天开始。请更改上面的到达日，或修改其条件。",
-    "previewPackageDates": "该套餐在这些日期不提供。请更改上面的到达日，或修改其条件。"
+    "previewPackageDates": "该套餐在这些日期不提供。请更改上面的到达日，或修改其条件。",
+    "maxNights": "最长入住（晚，可选）",
+    "maxNightsHint": "一位客人最多可预订的晚数。留空则最多 30 晚。",
+    "maxNightsInvalid": "请输入 1 到 365 之间的整数晚数，且不少于最少入住晚数。"
   },
   "partnerBranches": {
     "title": "Branches",

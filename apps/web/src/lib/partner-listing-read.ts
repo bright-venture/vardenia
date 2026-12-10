@@ -225,6 +225,13 @@ export function toEditable(
         maxAdvanceDays: positiveOr(booking.maxAdvanceDays, 365),
         checkInTime: typeof booking.checkInTime === 'string' ? booking.checkInTime : '',
         checkOutTime: typeof booking.checkOutTime === 'string' ? booking.checkOutTime : '',
+        // Whole nights only; anything else reads as not set (10 December 2026).
+        maxNights:
+          typeof booking.maxDurationMinutes === 'number' &&
+          booking.maxDurationMinutes >= 1440 &&
+          booking.maxDurationMinutes % 1440 === 0
+            ? String(booking.maxDurationMinutes / 1440)
+            : '',
       },
       menu: menuDraft(doc.menu),
       priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))

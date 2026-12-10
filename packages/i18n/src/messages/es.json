@@ -1603,7 +1603,10 @@
     "packageTo": "Se ofrece hasta",
     "previewPackageNights": "Este paquete es para otro número de noches. Cambia las noches de arriba o sus condiciones.",
     "previewPackageArrival": "Este paquete empieza otro día de la semana. Cambia el día de llegada de arriba o sus condiciones.",
-    "previewPackageDates": "Este paquete no se ofrece en estas fechas. Cambia el día de llegada de arriba o sus condiciones."
+    "previewPackageDates": "Este paquete no se ofrece en estas fechas. Cambia el día de llegada de arriba o sus condiciones.",
+    "maxNights": "Estancia más larga (noches, opcional)",
+    "maxNightsHint": "El máximo de noches que un huésped puede reservar. Déjelo vacío para hasta 30 noches.",
+    "maxNightsInvalid": "Introduzca noches enteras de 1 a 365, no menos que el mínimo de noches."
   },
   "partnerBranches": {
     "title": "Branches",

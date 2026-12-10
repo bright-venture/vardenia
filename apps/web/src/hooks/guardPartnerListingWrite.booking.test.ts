@@ -54,7 +54,21 @@ describe('an owner changing their booking settings', () => {
       'maxAdvanceDays',
       'checkInTime',
       'checkOutTime',
+      'maxDurationMinutes',
     ])
+  })
+
+  // The longest stay (10 December 2026): whole nights, 1 to 365, or empty.
+  it('lets a guest-house owner set the longest stay in whole nights', async () => {
+    const saved = { id: 10, subcategories: ['getaways'] }
+    for (const value of [1440 * 14, null]) {
+      const ok = run({ user: owner, saved, data: { booking: { maxDurationMinutes: value } } })
+      await expect(ok.promise, String(value)).resolves.toBe(ok.args)
+    }
+    for (const value of [240, 1440 * 366, 0]) {
+      const bad = run({ user: owner, saved, data: { booking: { maxDurationMinutes: value } } })
+      await expect(bad.promise, String(value)).rejects.toThrow(/whole nights/)
+    }
   })
 
   // Check-in and check-out (10 December 2026).
@@ -389,7 +403,6 @@ describe('the booking fields in the config', () => {
       'enabled',
       'capacity',
       'minDurationMinutes',
-      'maxDurationMinutes',
       'roomTypes',
       'cancellationPolicy',
     ]) {
@@ -401,7 +414,7 @@ describe('the booking fields in the config', () => {
   // 10 December 2026: the owner sets check-in and check-out (the guard keeps
   // them to hotels and guest houses).
   it('lets the owner and staff update check-in and check-out', () => {
-    for (const name of ['checkInTime', 'checkOutTime']) {
+    for (const name of ['checkInTime', 'checkOutTime', 'maxDurationMinutes']) {
       expect(canUpdate(name, owner), name).toBe(true)
       expect(canUpdate(name, staff), name).toBe(true)
     }

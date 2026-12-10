@@ -305,11 +305,13 @@ export function ListingDetailsForm({
                   ? t('partyInvalid')
                   : p === 'booking.maxAdvanceDays'
                     ? t('advanceInvalid')
-                    : problems[p] === 'order'
-                      ? t('checkTimesOrder')
-                      : problems[p] === 'time'
-                        ? t('checkTimeInvalid')
-                        : t('invalidNumber'),
+                    : p === 'booking.maxNights'
+                      ? t('maxNightsInvalid')
+                      : problems[p] === 'order'
+                        ? t('checkTimesOrder')
+                        : problems[p] === 'time'
+                          ? t('checkTimeInvalid')
+                          : t('invalidNumber'),
           ]),
         ),
       )
@@ -670,6 +672,28 @@ export function ListingDetailsForm({
                       )}
                     </Field>
                   ))}
+                </div>
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <Field
+                    fieldId={id('stay-maxNights')}
+                    error={fieldErrors['booking.maxNights']}
+                    title={t('maxNights')}
+                    hint={t('maxNightsHint')}
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        dir="ltr"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        value={draft.booking.maxNights}
+                        onChange={(e) =>
+                          update({ booking: { ...draft.booking, maxNights: e.target.value } })
+                        }
+                      />
+                    )}
+                  </Field>
                 </div>
                 <label className={`${CHECK} mt-3`}>
                   <input

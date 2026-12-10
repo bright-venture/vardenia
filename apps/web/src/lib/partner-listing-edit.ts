@@ -92,6 +92,11 @@ export interface BookingDraft {
   /** Hotels and guest houses: 24-hour "HH:MM"; empty means 15:00 / 11:00. */
   checkInTime: string
   checkOutTime: string
+  /**
+   * A guest house's longest stay in nights, 1 to 365 (10 December 2026),
+   * stored as booking.maxDurationMinutes; empty for the default (30 nights).
+   */
+  maxNights: string
 }
 
 /**
@@ -195,6 +200,7 @@ export function emptyDraft(): ListingDraft {
       maxAdvanceDays: 365,
       checkInTime: '',
       checkOutTime: '',
+      maxNights: '',
     },
     menu: null,
     priceRange: '',
@@ -319,6 +325,27 @@ function wholeAt(
     return null
   }
   return value
+}
+
+/**
+ * The longest stay in minutes (10 December 2026): null when empty, else whole
+ * nights from 1 to 365 and not fewer than the minimum nights.
+ */
+function longestStayAt(d: ListingDraft, problems: Record<string, DraftProblem>): number | null {
+  const raw = d.booking.maxNights.trim()
+  if (raw === '') return null
+  const nights = Number(raw)
+  const min = Number(d.stay.minNights.trim() || '1')
+  if (
+    !Number.isInteger(nights) ||
+    nights < 1 ||
+    nights > 365 ||
+    (Number.isFinite(min) && nights < min)
+  ) {
+    problems['booking.maxNights'] = 'number'
+    return null
+  }
+  return nights * 1440
 }
 
 /** The two group sizes, the smallest never above the largest. */
@@ -499,6 +526,8 @@ function builders(
     out.booking = (d) => ({
       value: {
         ...checkTimesAt(d.booking, problems),
+        // Guest houses only: hotels sell rooms, with no longest stay to set here.
+        ...(kinds.getaway ? { maxDurationMinutes: longestStayAt(d, problems) } : {}),
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
         maxAdvanceDays: wholeAt(

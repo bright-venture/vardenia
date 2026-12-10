@@ -1603,7 +1603,10 @@
     "packageTo": "Proposée jusqu'au",
     "previewPackageNights": "Cette formule est pour un autre nombre de nuits. Changez les nuits ci-dessus ou ses conditions.",
     "previewPackageArrival": "Cette formule commence un autre jour de la semaine. Changez le jour d'arrivée ci-dessus ou ses conditions.",
-    "previewPackageDates": "Cette formule n'est pas proposée à ces dates. Changez le jour d'arrivée ci-dessus ou ses conditions."
+    "previewPackageDates": "Cette formule n'est pas proposée à ces dates. Changez le jour d'arrivée ci-dessus ou ses conditions.",
+    "maxNights": "Séjour le plus long (nuits, facultatif)",
+    "maxNightsHint": "Le nombre maximal de nuits qu'un client peut réserver. Laissez vide pour 30 nuits au plus.",
+    "maxNightsInvalid": "Saisissez un nombre entier de nuits de 1 à 365, pas moins que le minimum de nuits."
   },
   "partnerBranches": {
     "title": "Branches",

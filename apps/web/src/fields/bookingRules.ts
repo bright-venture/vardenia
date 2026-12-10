@@ -208,7 +208,9 @@ export const bookingRulesField: Field = {
         {
           name: 'maxDurationMinutes',
           type: 'number',
-          access: staffOnly,
+          // A guest house owner sets it as "Longest stay" since 10 December
+          // 2026 (core STAY_ONLY_BOOKING_KEYS); checked in the partner guard.
+          access: staffOrOwner,
           min: 1,
           defaultValue: 240,
           admin: {

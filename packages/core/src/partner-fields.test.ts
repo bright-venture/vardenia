@@ -57,23 +57,25 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
    */
   it('allows booking only through PARTNER_EDITABLE_BOOKING_KEYS', () => {
     expect(PARTNER_EDITABLE_FIELDS).toContain('booking')
+    // Group sizes and calendar reach (9 December 2026), check-in and
+    // check-out and a guest house's longest stay (10 December 2026).
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
       'cancellationNoticeHours',
       'durationMode',
       'leadTimeMinutes',
+      'minPartySize',
+      'maxPartySize',
+      'maxAdvanceDays',
+      'checkInTime',
+      'checkOutTime',
+      'maxDurationMinutes',
     ])
     for (const staffOnly of [
       'enabled',
       'autoConfirm',
       'capacity',
-      'minPartySize',
-      'maxPartySize',
-      'maxAdvanceDays',
       'minDurationMinutes',
-      'maxDurationMinutes',
       'roomTypes',
-      'checkInTime',
-      'checkOutTime',
       'cancellationPolicy',
     ]) {
       expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[], staffOnly).not.toContain(staffOnly)
@@ -84,7 +86,11 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
   // Task 12b: the notice is every service's; the table duration stays with
   // restaurants. Switching booking on or off is the admin's (7 December 2026).
   it('keeps durationMode for restaurants only, never the notice', () => {
-    expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual(['durationMode'])
+    expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual([
+      'durationMode',
+      'minPartySize',
+      'maxPartySize',
+    ])
     expect(RESTAURANT_ONLY_BOOKING_KEYS as readonly string[]).not.toContain(
       'cancellationNoticeHours',
     )

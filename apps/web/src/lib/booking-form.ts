@@ -87,6 +87,7 @@ const MINUTES_PER_DAY = 1440
 
 /** How many choices a dropdown may offer before it stops being a choice. */
 const MAX_OPTIONS = 12
+const MAX_NIGHT_OPTIONS = 365
 
 /**
  * Durations from the minimum upwards, in steps that read like a booking.
@@ -126,8 +127,10 @@ export function nightChoices(minMinutes: number, maxMinutes: number): number[] {
   const min = Math.max(1, Math.round(minMinutes / MINUTES_PER_DAY))
   const max = Math.max(min, Math.floor(maxMinutes / MINUTES_PER_DAY))
 
+  // Every night up to the longest stay (10 December 2026): a cut-off list
+  // hid stays the place takes (2 to 13 on a 14-night limit). A year at most.
   const out: number[] = []
-  for (let n = min; n <= max && out.length < MAX_OPTIONS; n++) out.push(n)
+  for (let n = min; n <= max && n <= MAX_NIGHT_OPTIONS; n++) out.push(n)
   return out
 }
 

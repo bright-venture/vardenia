@@ -499,6 +499,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('sends exactly the owner booking keys, never enabled (the admin switch)', () => {
     const draft = emptyDraft()
     draft.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -538,6 +539,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('an empty notice is sent as null', () => {
     const initial = emptyDraft()
     initial.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -557,6 +559,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it.each([-1, 73, 1.5])('refuses a notice of %s hours locally', (hours) => {
     const draft = emptyDraft()
     draft.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -582,6 +585,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }]
     draft.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -603,6 +607,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
           cancellationNoticeHours: 1,
           leadTimeMinutes: 60,
           maxAdvanceDays: 365,
+          // A guest house's longest stay (10 December 2026); empty is null.
+          ...(kinds.getaway ? { maxDurationMinutes: null } : {}),
         },
       })
     }
@@ -628,6 +634,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('a hotel+restaurant sends the restaurant keys, as a restaurant', () => {
     const draft = emptyDraft()
     draft.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -680,6 +687,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.openingHours = [{ day: 'sun', opens: '10:00', closes: '02:00', closed: false }]
     draft.booking = {
+      maxNights: '',
       checkInTime: '',
       checkOutTime: '',
       enabled: true,
@@ -907,5 +915,29 @@ describe('weekend, season and cleaning fields', () => {
     expect(
       adoptRowIds(draft, { stay: { seasons: [{ id: 'season-1' }] } }).stay.seasons[0]!.id,
     ).toBe('season-1')
+  })
+})
+
+describe('longest stay (10 December 2026)', () => {
+  const GETAWAY: ListingKinds = { hotel: false, getaway: true, seating: false }
+  const options = { descriptionEditable: true, dir: 'ltr' as const }
+
+  it('sends whole nights as minutes', () => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, maxNights: '14' }
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, GETAWAY, options)
+    expect(problems).toEqual({})
+    expect((body.booking as { maxDurationMinutes: number }).maxDurationMinutes).toBe(1440 * 14)
+  })
+
+  it('refuses a longest stay below the minimum nights or out of range', () => {
+    for (const maxNights of ['1', '0', '400', '2.5', 'abc']) {
+      const draft = emptyDraft()
+      draft.stay = { ...draft.stay, minNights: '2' }
+      draft.booking = { ...draft.booking, maxNights }
+      expect(buildListingPatch(emptyDraft(), draft, GETAWAY, options).problems, maxNights).toEqual(
+        expect.objectContaining({ 'booking.maxNights': 'number' }),
+      )
+    }
   })
 })

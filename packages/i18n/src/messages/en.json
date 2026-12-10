@@ -1603,7 +1603,10 @@
     "packageTo": "Offered until",
     "previewPackageNights": "This package is for a different number of nights. Change the nights above, or its conditions.",
     "previewPackageArrival": "This package starts on a different day of the week. Change the arrival day above, or its conditions.",
-    "previewPackageDates": "This package is not offered on these dates. Change the arrival day above, or its conditions."
+    "previewPackageDates": "This package is not offered on these dates. Change the arrival day above, or its conditions.",
+    "maxNights": "Longest stay (nights, optional)",
+    "maxNightsHint": "The most nights one guest can book. Leave empty for up to 30 nights.",
+    "maxNightsInvalid": "Enter whole nights from 1 to 365, not fewer than the minimum nights."
   },
   "partnerBranches": {
     "title": "Branches",

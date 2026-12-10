@@ -209,7 +209,7 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
      * value for whichever is not sent: otherwise one guest's last morning
      * overlaps the next guest's arrival and back-to-back stays are refused.
      */
-    for (const key of STAY_ONLY_BOOKING_KEYS) {
+    for (const key of ['checkInTime', 'checkOutTime'] as const) {
       if (Object.hasOwn(booking, key) && !isClockOrEmpty(booking[key])) {
         throw new APIError(
           `"booking.${key}" must be a 24-hour time like 15:00, or empty.`,
@@ -229,6 +229,19 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
       if (pick('checkOutTime', '11:00') > pick('checkInTime', '15:00')) {
         throw new APIError(
           '"booking.checkOutTime" cannot be later than "booking.checkInTime".',
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    // The longest stay (10 December 2026): whole nights, 1 to 365, or empty
+    // for the default.
+    if (Object.hasOwn(booking, 'maxDurationMinutes')) {
+      const value = booking.maxDurationMinutes
+      if (value !== null && !(whole(value, 1440, 1440 * 365) && (value as number) % 1440 === 0)) {
+        throw new APIError(
+          '"booking.maxDurationMinutes" must be whole nights (1440 minutes each), 1 to 365 nights, or empty.',
           400,
           null,
           true,
