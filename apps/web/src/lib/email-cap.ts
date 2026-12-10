@@ -122,6 +122,54 @@ export function recipientsOf(to: unknown): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Addresses no mailbox can ever have (10 December 2026). The dev database has
+ * team accounts on made-up domains such as `staff@vardenia.local`; each team
+ * alert was sent to them too, and Resend counts every recipient against the
+ * daily allowance and records the bounce against the domain. Reserved names
+ * (RFC 2606 and 6761, plus `.local`) and the example domains, nothing else:
+ * a real but mistyped address is still sent and bounces as it should.
+ */
+const UNDELIVERABLE_TLDS = new Set(['local', 'test', 'invalid', 'example', 'localhost'])
+const UNDELIVERABLE_DOMAINS = new Set(['example.com', 'example.net', 'example.org'])
+
+export function isUndeliverableAddress(address: string): boolean {
+  const bare = (address.match(/<([^>]*)>/)?.[1] ?? address).trim().toLowerCase()
+  const domain = bare.slice(bare.lastIndexOf('@') + 1)
+  if (!bare.includes('@') || !domain) return false
+  const tld = domain.slice(domain.lastIndexOf('.') + 1)
+  return UNDELIVERABLE_TLDS.has(tld) || UNDELIVERABLE_DOMAINS.has(domain)
+}
+
+/**
+ * The same recipient field without undeliverable addresses, in its own shape
+ * (a string, a comma list, `{ address }` objects or an array of those).
+ * Undefined when nothing real is left.
+ */
+export function realRecipients<T>(field: T): T | undefined {
+  const keep = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+      const parts = value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
+      const real = parts.filter((part) => !isUndeliverableAddress(part))
+      return real.length ? real.join(', ') : undefined
+    }
+    if (Array.isArray(value)) {
+      const real = value.map(keep).filter((item) => item !== undefined)
+      return real.length ? real : undefined
+    }
+    if (value && typeof value === 'object' && 'address' in value) {
+      return isUndeliverableAddress(String((value as { address: unknown }).address))
+        ? undefined
+        : value
+    }
+    return value
+  }
+  return keep(field) as T | undefined
+}
+
 export type CapVerdict =
   { allowed: true } | { allowed: false; reason: 'recipient' | 'global'; detail: string }
 
@@ -235,16 +283,31 @@ export function withSendCap<T extends EmailAdapter<unknown>>(adapter: T): T {
 
     return {
       ...initialised,
-      sendEmail: async (message) => {
+      sendEmail: async (original) => {
+        let message = original
         let verdict: CapVerdict
 
         try {
+          // Only real inboxes: made-up domains are dropped before anything is
+          // counted or sent (see isUndeliverableAddress). Nothing real left,
+          // nothing sent.
+          const to = realRecipients(original.to)
+          const cc = realRecipients(original.cc)
+          const bcc = realRecipients(original.bcc)
+          if (to === undefined && cc === undefined && bcc === undefined) return undefined
+          message = {
+            ...original,
+            to,
+            ...(original.cc !== undefined ? { cc } : {}),
+            ...(original.bcc !== undefined ? { bcc } : {}),
+          }
+
           const recipients = recipientsOf(message.to)
           verdict =
             (await checkSharedSendBudget(args.payload, recipients)) ?? checkSendBudget(recipients)
         } catch (error) {
           void reportError(error, { source: 'email.cap', extra: { stage: 'accounting' } })
-          return send(message)
+          return send(original)
         }
 
         if (verdict.allowed) return send(message)
