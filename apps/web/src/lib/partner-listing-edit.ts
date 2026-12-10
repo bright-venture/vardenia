@@ -43,6 +43,19 @@ export interface PackageRow {
   active: boolean
 }
 
+/** A season as the form holds it (10 December 2026). */
+export interface SeasonRow {
+  /** React's key only. Never sent. */
+  key: string
+  id: string | null
+  label: string
+  /** YYYY-MM-DD, from a date input. */
+  startsOn: string
+  endsOn: string
+  nightlyPrice: string
+  weekendPrice: string
+}
+
 export interface SeatingRow {
   /** React's key only. Never sent. */
   key: string
@@ -93,6 +106,12 @@ export interface StayDraft {
   extraGuestFee: string
   childrenCountAsGuests: boolean
   minNights: string
+  /** Weekend price, cleaning fee, cleaning nights, seasons (10 December 2026). */
+  weekendPrice: string
+  cleaningFee: string
+  /** '0', '1' or '2'. */
+  cleaningNights: string
+  seasons: SeasonRow[]
   packages: PackageRow[]
 }
 
@@ -148,6 +167,10 @@ export function emptyDraft(): ListingDraft {
       extraGuestFee: '',
       childrenCountAsGuests: true,
       minNights: '',
+      weekendPrice: '',
+      cleaningFee: '',
+      cleaningNights: '0',
+      seasons: [],
       packages: [],
     },
     features: Object.fromEntries(STAY_FEATURES.map((feature) => [feature, false])) as Record<
@@ -394,6 +417,17 @@ function builders(
         extraGuestFee: numberAt(d.stay.extraGuestFee, 'stay.extraGuestFee', problems),
         childrenCountAsGuests: d.stay.childrenCountAsGuests,
         minNights: numberAt(d.stay.minNights, 'stay.minNights', problems),
+        weekendPrice: numberAt(d.stay.weekendPrice, 'stay.weekendPrice', problems),
+        cleaningFee: numberAt(d.stay.cleaningFee, 'stay.cleaningFee', problems),
+        cleaningNights: numberAt(d.stay.cleaningNights, 'stay.cleaningNights', problems) ?? 0,
+        seasons: d.stay.seasons.map((row, index) => ({
+          ...(row.id ? { id: row.id } : {}),
+          label: text(row.label),
+          startsOn: row.startsOn.trim(),
+          endsOn: row.endsOn.trim(),
+          nightlyPrice: numberAt(row.nightlyPrice, `stay.seasons.${index}.nightlyPrice`, problems),
+          weekendPrice: numberAt(row.weekendPrice, `stay.seasons.${index}.weekendPrice`, problems),
+        })),
         packages: d.stay.packages.map((row, index) => ({
           ...(row.id ? { id: row.id } : {}),
           label: row.label.trim(),
@@ -588,12 +622,14 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
       : []
   const saved = isRecord(doc) ? doc : {}
   const packageIds = ids(isRecord(saved.stay) ? saved.stay.packages : undefined)
+  const seasonIds = ids(isRecord(saved.stay) ? saved.stay.seasons : undefined)
   const areaIds = ids(saved.seatingAreas)
   return {
     ...draft,
     stay: {
       ...draft.stay,
       packages: draft.stay.packages.map((row, i) => ({ ...row, id: packageIds[i] ?? row.id })),
+      seasons: draft.stay.seasons.map((row, i) => ({ ...row, id: seasonIds[i] ?? row.id })),
     },
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
   }
@@ -618,8 +654,9 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)
   if (kinds.getaway) {
     out.push(
-      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages))?$/,
+      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages|weekendPrice|cleaningFee|cleaningNights|seasons))?$/,
       /^stay\.packages\.\d+\.(label|description|price|unit|active)$/,
+      /^stay\.seasons\.\d+(\.(label|startsOn|endsOn|nightlyPrice|weekendPrice))?$/,
       /^features(\.\w+)?$/,
     )
   }

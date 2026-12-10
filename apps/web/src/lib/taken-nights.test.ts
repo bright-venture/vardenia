@@ -73,3 +73,14 @@ describe('takenNights', () => {
     expect(finds[1]).toMatchObject({ collection: 'closures' })
   })
 })
+
+describe('takenNightsOf with cleaning nights', () => {
+  it('takes the nights before check-in and from check-out day', () => {
+    expect(
+      takenNightsOf([stay('2026-12-14', '2026-12-16')], [], '2026-12-10', '2026-12-31', 1),
+    ).toEqual(['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'])
+    expect(
+      takenNightsOf([stay('2026-12-14', '2026-12-15')], [], '2026-12-10', '2026-12-31', 2),
+    ).toEqual(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16'])
+  })
+})

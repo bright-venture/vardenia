@@ -10,6 +10,7 @@ import {
   splitParty,
   stayLimitProblem,
   stayProblem,
+  stayCleaningNights,
   type StayConfig,
 } from './stay'
 
@@ -448,5 +449,129 @@ describe('featuresProblem', () => {
     expect(
       featuresProblem({ subcategories: ['restaurants'], features: { musicAllowed: true } }),
     ).not.toBeNull()
+  })
+})
+
+// 10 December 2026: weekend and season prices, cleaning fee.
+describe('quoteStay: weekend, seasons, cleaning fee', () => {
+  // 31 December 2026 is a Thursday: nights Thu, Fri, Sat.
+  const base = { nightlyPrice: 200, weekendPrice: 260 }
+
+  it('prices Friday and Saturday nights at the weekend price', () => {
+    const quote = quoteStay({ nights: 3, adults: 2, stay: base, checkIn: '2026-12-31' })
+    expect(quote).toMatchObject({ ok: true, total: 720 })
+    if (!quote.ok) return
+    expect(quote.lines).toEqual([
+      { kind: 'nightly', rate: 'standard', unitPrice: 200, quantity: 1, amount: 200 },
+      { kind: 'nightly', rate: 'weekend', unitPrice: 260, quantity: 2, amount: 520 },
+    ])
+  })
+
+  it('prices every night at the plain price without a check-in, as before', () => {
+    expect(quoteStay({ nights: 3, adults: 2, stay: base })).toMatchObject({ ok: true, total: 600 })
+  })
+
+  it('lets a season win over the weekend price, with its own weekend price', () => {
+    const stay = {
+      ...base,
+      seasons: [
+        {
+          label: 'Ski',
+          startsOn: '2027-01-01',
+          endsOn: '2027-03-15',
+          nightlyPrice: 300,
+          weekendPrice: 350,
+        },
+      ],
+    }
+    const quote = quoteStay({ nights: 3, adults: 2, stay, checkIn: '2026-12-31' })
+    expect(quote).toMatchObject({ ok: true, total: 200 + 350 + 350 })
+    if (!quote.ok) return
+    expect(quote.lines[1]).toMatchObject({ rate: 'season', seasonLabel: 'Ski', quantity: 2 })
+  })
+
+  it('uses the season nightly price on a weekend when the season has no weekend price', () => {
+    const stay = {
+      ...base,
+      seasons: [{ startsOn: '2027-01-01', endsOn: '2027-01-31', nightlyPrice: 300 }],
+    }
+    expect(quoteStay({ nights: 2, adults: 2, stay, checkIn: '2027-01-01' })).toMatchObject({
+      ok: true,
+      total: 600,
+    })
+  })
+
+  it('takes the first season listed when two cover a night', () => {
+    const stay = {
+      nightlyPrice: 100,
+      seasons: [
+        { startsOn: '2027-07-01', endsOn: '2027-07-31', nightlyPrice: 150 },
+        { startsOn: '2027-07-10', endsOn: '2027-07-20', nightlyPrice: 999 },
+      ],
+    }
+    expect(quoteStay({ nights: 1, adults: 1, stay, checkIn: '2027-07-12' })).toMatchObject({
+      total: 150,
+    })
+  })
+
+  it('prices a season night even with no plain nightly price', () => {
+    const stay = { seasons: [{ startsOn: '2027-07-01', endsOn: '2027-07-31', nightlyPrice: 150 }] }
+    expect(quoteStay({ nights: 1, adults: 1, stay, checkIn: '2027-07-12' })).toMatchObject({
+      ok: true,
+    })
+    expect(quoteStay({ nights: 1, adults: 1, stay, checkIn: '2027-08-12' })).toEqual({
+      ok: false,
+      reason: 'no-price',
+    })
+  })
+
+  it('adds the cleaning fee once, to the nightly price and to a package', () => {
+    const stay = {
+      nightlyPrice: 200,
+      cleaningFee: 40,
+      packages: [{ id: 'p', label: 'Weekend', price: 500, unit: 'per-stay' as const }],
+    }
+    const nightly = quoteStay({ nights: 2, adults: 2, stay })
+    expect(nightly).toMatchObject({ ok: true, total: 440 })
+    if (nightly.ok) {
+      expect(nightly.lines.at(-1)).toEqual({
+        kind: 'cleaning',
+        unitPrice: 40,
+        quantity: 1,
+        amount: 40,
+      })
+    }
+    expect(quoteStay({ nights: 2, adults: 2, stay, packageId: 'p' })).toMatchObject({ total: 540 })
+  })
+})
+
+describe('stayCleaningNights and stayProblem for the new fields', () => {
+  it('reads cleaning nights as 0 to 2', () => {
+    expect(stayCleaningNights(null)).toBe(0)
+    expect(stayCleaningNights({ cleaningNights: 1 })).toBe(1)
+    expect(stayCleaningNights({ cleaningNights: 5 })).toBe(2)
+  })
+  it('refuses a season without dates or price, or ending before it starts', () => {
+    const subcategories = ['getaways']
+    expect(
+      stayProblem({
+        subcategories,
+        stay: { seasons: [{ startsOn: '2027-01-01', nightlyPrice: 1 }] },
+      }),
+    ).toMatch(/first night, a last night and a nightly price/)
+    expect(
+      stayProblem({
+        subcategories,
+        stay: { seasons: [{ startsOn: '2027-02-01', endsOn: '2027-01-01', nightlyPrice: 1 }] },
+      }),
+    ).toBe('A season cannot end before it starts.')
+    expect(stayProblem({ subcategories, stay: { cleaningNights: 3 } })).toBe(
+      'Cleaning nights are 0, 1 or 2.',
+    )
+  })
+  it('keeps the new fields to guest houses', () => {
+    expect(stayProblem({ subcategories: ['hotels'], stay: { cleaningFee: 30 } })).toMatch(
+      /only for guest houses/,
+    )
   })
 })

@@ -59,210 +59,211 @@ export type SupportedTimezones =
   | 'Pacific/Guam'
   | 'Pacific/Noumea'
   | 'Pacific/Auckland'
-  | 'Pacific/Fiji';
+  | 'Pacific/Fiji'
 
 export interface Config {
   auth: {
-    'business-users': BusinessUserAuthOperations;
-    customers: CustomerAuthOperations;
-    users: UserAuthOperations;
-  };
-  blocks: {};
+    'business-users': BusinessUserAuthOperations
+    customers: CustomerAuthOperations
+    users: UserAuthOperations
+  }
+  blocks: {}
   collections: {
-    businesses: Business;
-    brands: Brand;
-    'qr-codes': QrCode;
-    reviews: Review;
-    bookings: Booking;
-    receipts: Receipt;
-    statements: Statement;
-    closures: Closure;
-    'room-types': RoomType;
-    'room-availability': RoomAvailability;
-    'staff-requests': StaffRequest;
-    'guest-questions': GuestQuestion;
-    articles: Article;
-    issues: Issue;
-    templates: Template;
-    'listing-ranges': ListingRange;
-    'magazine-places': MagazinePlace;
-    editions: Edition;
-    media: Media;
-    'business-users': BusinessUser;
-    customers: Customer;
-    users: User;
-    'scan-events': ScanEvent;
-    'error-events': ErrorEvent;
-    'saved-listings': SavedListing;
-    'rate-limits': RateLimit;
-    'place-upload-sessions': PlaceUploadSession;
-    'payload-kv': PayloadKv;
-    'payload-locked-documents': PayloadLockedDocument;
-    'payload-preferences': PayloadPreference;
-    'payload-migrations': PayloadMigration;
-  };
+    businesses: Business
+    brands: Brand
+    'qr-codes': QrCode
+    reviews: Review
+    bookings: Booking
+    receipts: Receipt
+    statements: Statement
+    closures: Closure
+    'room-types': RoomType
+    'room-availability': RoomAvailability
+    'staff-requests': StaffRequest
+    'guest-questions': GuestQuestion
+    articles: Article
+    issues: Issue
+    templates: Template
+    'listing-ranges': ListingRange
+    'magazine-places': MagazinePlace
+    editions: Edition
+    media: Media
+    'business-users': BusinessUser
+    customers: Customer
+    users: User
+    'scan-events': ScanEvent
+    'error-events': ErrorEvent
+    'saved-listings': SavedListing
+    'rate-limits': RateLimit
+    'place-upload-sessions': PlaceUploadSession
+    'payload-kv': PayloadKv
+    'payload-locked-documents': PayloadLockedDocument
+    'payload-preferences': PayloadPreference
+    'payload-migrations': PayloadMigration
+  }
   collectionsJoins: {
     businesses: {
-      roomTypeList: 'room-types';
-      roomDateList: 'room-availability';
-      magazinePlaces: 'magazine-places';
-    };
+      roomTypeList: 'room-types'
+      roomDateList: 'room-availability'
+      magazinePlaces: 'magazine-places'
+    }
     'room-types': {
-      openDates: 'room-availability';
-    };
-  };
+      openDates: 'room-availability'
+    }
+  }
   collectionsSelect: {
-    businesses: BusinessesSelect<false> | BusinessesSelect<true>;
-    brands: BrandsSelect<false> | BrandsSelect<true>;
-    'qr-codes': QrCodesSelect<false> | QrCodesSelect<true>;
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
-    bookings: BookingsSelect<false> | BookingsSelect<true>;
-    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
-    statements: StatementsSelect<false> | StatementsSelect<true>;
-    closures: ClosuresSelect<false> | ClosuresSelect<true>;
-    'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>;
-    'room-availability': RoomAvailabilitySelect<false> | RoomAvailabilitySelect<true>;
-    'staff-requests': StaffRequestsSelect<false> | StaffRequestsSelect<true>;
-    'guest-questions': GuestQuestionsSelect<false> | GuestQuestionsSelect<true>;
-    articles: ArticlesSelect<false> | ArticlesSelect<true>;
-    issues: IssuesSelect<false> | IssuesSelect<true>;
-    templates: TemplatesSelect<false> | TemplatesSelect<true>;
-    'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>;
-    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>;
-    editions: EditionsSelect<false> | EditionsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>;
-    customers: CustomersSelect<false> | CustomersSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
-    'scan-events': ScanEventsSelect<false> | ScanEventsSelect<true>;
-    'error-events': ErrorEventsSelect<false> | ErrorEventsSelect<true>;
-    'saved-listings': SavedListingsSelect<false> | SavedListingsSelect<true>;
-    'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>;
-    'place-upload-sessions': PlaceUploadSessionsSelect<false> | PlaceUploadSessionsSelect<true>;
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
-  };
+    businesses: BusinessesSelect<false> | BusinessesSelect<true>
+    brands: BrandsSelect<false> | BrandsSelect<true>
+    'qr-codes': QrCodesSelect<false> | QrCodesSelect<true>
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>
+    bookings: BookingsSelect<false> | BookingsSelect<true>
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>
+    statements: StatementsSelect<false> | StatementsSelect<true>
+    closures: ClosuresSelect<false> | ClosuresSelect<true>
+    'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>
+    'room-availability': RoomAvailabilitySelect<false> | RoomAvailabilitySelect<true>
+    'staff-requests': StaffRequestsSelect<false> | StaffRequestsSelect<true>
+    'guest-questions': GuestQuestionsSelect<false> | GuestQuestionsSelect<true>
+    articles: ArticlesSelect<false> | ArticlesSelect<true>
+    issues: IssuesSelect<false> | IssuesSelect<true>
+    templates: TemplatesSelect<false> | TemplatesSelect<true>
+    'listing-ranges': ListingRangesSelect<false> | ListingRangesSelect<true>
+    'magazine-places': MagazinePlacesSelect<false> | MagazinePlacesSelect<true>
+    editions: EditionsSelect<false> | EditionsSelect<true>
+    media: MediaSelect<false> | MediaSelect<true>
+    'business-users': BusinessUsersSelect<false> | BusinessUsersSelect<true>
+    customers: CustomersSelect<false> | CustomersSelect<true>
+    users: UsersSelect<false> | UsersSelect<true>
+    'scan-events': ScanEventsSelect<false> | ScanEventsSelect<true>
+    'error-events': ErrorEventsSelect<false> | ErrorEventsSelect<true>
+    'saved-listings': SavedListingsSelect<false> | SavedListingsSelect<true>
+    'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>
+    'place-upload-sessions': PlaceUploadSessionsSelect<false> | PlaceUploadSessionsSelect<true>
+    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>
+    'payload-locked-documents':
+      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>
+  }
   db: {
-    defaultIDType: number;
-  };
+    defaultIDType: number
+  }
   fallbackLocale:
     | ('false' | 'none' | 'null')
     | false
     | null
     | ('en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur')
-    | ('en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur')[];
+    | ('en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur')[]
   globals: {
-    settings: Setting;
-  };
+    settings: Setting
+  }
   globalsSelect: {
-    settings: SettingsSelect<false> | SettingsSelect<true>;
-  };
-  locale: 'en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur';
+    settings: SettingsSelect<false> | SettingsSelect<true>
+  }
+  locale: 'en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur'
   widgets: {
-    collections: CollectionsWidget;
-  };
-  user: BusinessUser | Customer | User;
+    collections: CollectionsWidget
+  }
+  user: BusinessUser | Customer | User
   jobs: {
-    tasks: unknown;
-    workflows: unknown;
-  };
+    tasks: unknown
+    workflows: unknown
+  }
 }
 export interface BusinessUserAuthOperations {
   forgotPassword: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   login: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   registerFirstUser: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   unlock: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
 }
 export interface CustomerAuthOperations {
   forgotPassword: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   login: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   registerFirstUser: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   unlock: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
 }
 export interface UserAuthOperations {
   forgotPassword: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   login: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   registerFirstUser: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
   unlock: {
-    email: string;
-    password: string;
-  };
+    email: string
+    password: string
+  }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "businesses".
  */
 export interface Business {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * The web address. Printed QR codes keep working if it changes, but links people have shared and search results break, so change it only before launch or when it is wrong.
    */
-  slug: string;
-  tagline?: string | null;
+  slug: string
+  tagline?: string | null
   description?: {
     root: {
-      type: string;
+      type: string
       children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
+        type: any
+        version: number
+        [k: string]: unknown
+      }[]
+      direction: ('ltr' | 'rtl') | null
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | ''
+      indent: number
+      version: number
+    }
+    [k: string]: unknown
+  } | null
   /**
    * Required for every listing except a magazine form that is not published yet (its photos may come later) or was given up, and a website-only listing (the owner is asked for it at every sign-in). A magazine form cannot be published without it.
    */
-  heroImage?: (number | null) | Media;
+  heroImage?: (number | null) | Media
   /**
    * Gallery size is capped by listing tier - extra images are hidden, not deleted.
    */
-  gallery?: (number | Media)[] | null;
-  logo?: (number | null) | Media;
+  gallery?: (number | Media)[] | null
+  logo?: (number | null) | Media
   /**
    * A PDF or photo of the menu. Shown as a "View menu" link on the listing.
    */
-  menu?: (number | null) | Media;
+  menu?: (number | null) | Media
   amenities?:
     | (
         | 'sea-view'
@@ -282,17 +283,17 @@ export interface Business {
         | 'wifi'
         | 'air-conditioning'
       )[]
-    | null;
-  priceRange?: ('1' | '2' | '3' | '4') | null;
+    | null
+  priceRange?: ('1' | '2' | '3' | '4') | null
   /**
    * Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.
    */
   payments?: {
-    cash?: boolean | null;
-    card?: boolean | null;
-    whish?: boolean | null;
-    omt?: boolean | null;
-  };
+    cash?: boolean | null
+    card?: boolean | null
+    whish?: boolean | null
+    omt?: boolean | null
+  }
   category:
     | 'hospitality'
     | 'food-and-beverage'
@@ -301,7 +302,7 @@ export interface Business {
     | 'lifestyle'
     | 'transportation'
     | 'services'
-    | 'other';
+    | 'other'
   /**
    * Only the subcategories of the category above are offered.
    */
@@ -326,16 +327,17 @@ export interface Business {
         | 'services'
         | 'other'
       )[]
-    | null;
+    | null
   /**
    * The restaurant brand this listing is a branch of. Restaurants only.
    */
-  brand?: (number | null) | Brand;
+  brand?: (number | null) | Brand
   /**
    * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
    */
-  tags?: string[] | null;
-  governorate: 'beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon';
+  tags?: string[] | null
+  governorate:
+    'beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon'
   /**
    * The city or place guests filter by (Jounieh, Faqra / Faraya). Only the cities of the governorate above are offered.
    */
@@ -381,35 +383,35 @@ export interface Business {
         | 'tyre'
         | 'jezzine'
       )
-    | null;
-  address?: string | null;
+    | null
+  address?: string | null
   /**
    * The listing on Google Maps. Shown as "View on map" and "Get directions". When the link carries coordinates the location below is filled from it; a short link (maps.app.goo.gl) is kept as it is.
    */
-  mapUrl?: string | null;
+  mapUrl?: string | null
   /**
    * Filled by the link above. Drives "near me" search and Google Maps directions.
    *
    * @minItems 2
    * @maxItems 2
    */
-  location?: [number, number] | null;
+  location?: [number, number] | null
   /**
    * Leave empty if hours vary. Powers the "Open now" filter.
    */
   openingHours?:
     | {
-        day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
-        opens?: string | null;
+        day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
+        opens?: string | null
         /**
          * Can be after midnight, like 02:00.
          */
-        closes?: string | null;
-        closed?: boolean | null;
-        id?: string | null;
+        closes?: string | null
+        closed?: boolean | null
+        id?: string | null
       }[]
-    | null;
-  seasonality?: ('year-round' | 'summer' | 'winter')[] | null;
+    | null
+  seasonality?: ('year-round' | 'summer' | 'winter')[] | null
   /**
    * Only fill this in once the business has agreed to take bookings through us.
    */
@@ -417,61 +419,61 @@ export interface Business {
     /**
      * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
      */
-    enabled?: boolean | null;
+    enabled?: boolean | null
     /**
      * How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.
      */
-    capacity?: number | null;
-    minPartySize?: number | null;
-    maxPartySize?: number | null;
+    capacity?: number | null
+    minPartySize?: number | null
+    maxPartySize?: number | null
     /**
      * Minimum notice. 0 means walk-ins welcome.
      */
-    leadTimeMinutes?: number | null;
+    leadTimeMinutes?: number | null
     /**
      * How far ahead the calendar is open.
      */
-    maxAdvanceDays?: number | null;
+    maxAdvanceDays?: number | null
     /**
      * A dinner sitting, or one night for a hotel (1440).
      */
-    minDurationMinutes?: number | null;
+    minDurationMinutes?: number | null
     /**
      * Longest single booking. A hotel needs this in the thousands.
      */
-    maxDurationMinutes?: number | null;
+    maxDurationMinutes?: number | null
     /**
      * Old: names only, with no photos, rooms or availability. Use the Rooms tab instead. These show on the page only while the listing has no room types.
      */
     roomTypes?:
       | {
-          label: string;
+          label: string
           /**
            * Nightly price "from", in USD. Optional; shown as "from $X".
            */
-          price?: number | null;
+          price?: number | null
           /**
            * Optional, e.g. "Sleeps 2, sea view".
            */
-          note?: string | null;
-          id?: string | null;
+          note?: string | null
+          id?: string | null
         }[]
-      | null;
-    checkInTime?: string | null;
-    checkOutTime?: string | null;
+      | null
+    checkInTime?: string | null
+    checkOutTime?: string | null
     /**
      * Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.
      */
-    cancellationPolicy?: string | null;
+    cancellationPolicy?: string | null
     /**
      * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
      */
-    cancellationNoticeHours?: number | null;
+    cancellationNoticeHours?: number | null
     /**
      * How long a table is kept for one booking. Restaurants only.
      */
-    durationMode?: ('2h' | 'open') | null;
-  };
+    durationMode?: ('2h' | 'open') | null
+  }
   facilities?:
     | (
         | 'free-wifi'
@@ -508,7 +510,7 @@ export interface Business {
         | 'heating'
         | 'air-conditioning-public'
       )[]
-    | null;
+    | null
   /**
    * Up to 8, chosen from the facilities above.
    */
@@ -548,7 +550,7 @@ export interface Business {
         | 'heating'
         | 'air-conditioning-public'
       )[]
-    | null;
+    | null
   /**
    * Up to 6 headline strengths.
    */
@@ -567,17 +569,17 @@ export interface Business {
         | 'pet-friendly'
         | 'quiet-location'
       )[]
-    | null;
+    | null
   roomTypeList?: {
-    docs?: (number | RoomType)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
+    docs?: (number | RoomType)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   roomDateList?: {
-    docs?: (number | RoomAvailability)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
+    docs?: (number | RoomAvailability)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   /**
    * A guest house is booked as a whole property: one stay at a time (the listing capacity is 1), for nights. Prices in USD. Only for Getaways.
    */
@@ -585,71 +587,99 @@ export interface Business {
     /**
      * For the whole property.
      */
-    nightlyPrice?: number | null;
+    nightlyPrice?: number | null
     /**
      * Per guest above the included number, per night.
      */
-    extraGuestFee?: number | null;
+    extraGuestFee?: number | null
     /**
      * How many guests the nightly price covers.
      */
-    includedGuests?: number | null;
+    includedGuests?: number | null
     /**
      * The hard limit. Leave empty for none.
      */
-    maxGuests?: number | null;
-    minNights?: number | null;
+    maxGuests?: number | null
+    minNights?: number | null
+    /**
+     * Friday and Saturday nights. Empty: the price per night.
+     */
+    weekendPrice?: number | null
+    /**
+     * Once per stay, on top.
+     */
+    cleaningFee?: number | null
+    /**
+     * Nights kept free before and after each stay.
+     */
+    cleaningNights?: number | null
     /**
      * On: children count toward the guests included and the most guests. Off: only adults count.
      */
-    childrenCountAsGuests?: boolean | null;
+    childrenCountAsGuests?: boolean | null
+    /**
+     * Dated prices that replace the price per night, e.g. ski season. The first season that covers a night wins. Up to 10.
+     */
+    seasons?:
+      | {
+          label?: string | null
+          startsOn: string
+          endsOn: string
+          nightlyPrice: number
+          /**
+           * Optional.
+           */
+          weekendPrice?: number | null
+          id?: string | null
+        }[]
+      | null
     /**
      * Optional offers that replace the nightly price, e.g. "Weekend with breakfast". The extra guest fee still applies. Up to 10.
      */
     packages?:
       | {
-          label: string;
-          description?: string | null;
-          price: number;
-          unit: 'per-night' | 'per-stay' | 'per-person-per-night';
+          label: string
+          description?: string | null
+          price: number
+          unit: 'per-night' | 'per-stay' | 'per-person-per-night'
           /**
            * Off hides it from guests.
            */
-          active?: boolean | null;
-          id?: string | null;
+          active?: boolean | null
+          id?: string | null
         }[]
-      | null;
-  };
+      | null
+  }
   /**
    * Optional. Tick what the property offers. Only for Getaways.
    */
   features?: {
-    musicAllowed?: boolean | null;
-    eventsHosted?: boolean | null;
-    partiesAllowed?: boolean | null;
-    gardenAccess?: boolean | null;
-    barbecue?: boolean | null;
-    pool?: boolean | null;
-  };
+    musicAllowed?: boolean | null
+    eventsHosted?: boolean | null
+    partiesAllowed?: boolean | null
+    gardenAccess?: boolean | null
+    barbecue?: boolean | null
+    pool?: boolean | null
+  }
   /**
    * Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).
    */
   seatingAreas?:
     | {
-        setting: 'indoor' | 'outdoor';
-        smoking?: boolean | null;
-        tables?: number | null;
+        setting: 'indoor' | 'outdoor'
+        smoking?: boolean | null
+        tables?: number | null
         /**
          * Optional name shown to guests, e.g. "Garden terrace".
          */
-        label?: string | null;
-        id?: string | null;
+        label?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Bronze: the website only, with no QR code. Silver: a magazine page and its QR code, with the website included. Gold: silver, plus first place in its category, limited per category in Settings, Tiers. Platinum: gold, plus a place on the home page, limited overall in Settings, Tiers. Every silver listing comes before every bronze one.
    */
-  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum'
   /**
    * A percentage of what each guest who came spent, as entered by the venue. Leave the rate empty to use the rate in Settings, Commission and tiers. No-shows and cancellations are never charged.
    */
@@ -657,71 +687,71 @@ export interface Business {
     /**
      * Only if this venue agreed a different rate. 0 bills nothing.
      */
-    rate?: number | null;
+    rate?: number | null
     /**
      * Launch offer: bookings on or before this day are not billed. Empty when there is none.
      */
-    waivedUntil?: string | null;
-  };
+    waivedUntil?: string | null
+  }
   /**
    * Vardenia has physically visited and vetted this business.
    */
-  verified?: boolean | null;
-  contractStartsAt?: string | null;
+  verified?: boolean | null
+  contractStartsAt?: string | null
   /**
    * The day after this date the listing is hidden from the website automatically (Status goes back to Draft). The business still sees it in its partner area. To renew, move this date forward and set Status to Published. Required to publish a listing that came through the business form; otherwise leave it empty for no end.
    */
-  contractEndsAt?: string | null;
-  salesOwner?: (number | null) | User;
+  contractEndsAt?: string | null
+  salesOwner?: (number | null) | User
   /**
    * Never shown publicly. Enforced by field access above.
    */
-  internalNotes?: string | null;
+  internalNotes?: string | null
   /**
    * Set by a bulk import. A listing carrying this can be removed by scripts/remove-import, including its QR code. Blank means a person created it.
    */
-  importBatch?: string | null;
+  importBatch?: string | null
   /**
    * Only published listings appear on the website.
    */
-  _status: 'draft' | 'published';
+  _status: 'draft' | 'published'
   /**
    * Generated automatically on first save, for Silver listings only: Basic has no magazine page, so no code. Immutable once printed.
    */
-  qrCode?: (number | null) | QrCode;
-  issue?: (number | null) | Issue;
+  qrCode?: (number | null) | QrCode
+  issue?: (number | null) | Issue
   /**
    * The number in the printed magazine, from the range of this governorate in the chosen issue. Sample listings hold no number.
    */
-  listingNumber?: number | null;
+  listingNumber?: number | null
   /**
    * Set when the form is started. It cannot be changed afterwards.
    */
-  pageLayout?: ('full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page') | null;
+  pageLayout?: ('full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page') | null
   /**
    * Mock listing shown to visitors but not a real business. Holds no magazine number. Admin only.
    */
-  isSample?: boolean | null;
+  isSample?: boolean | null
   contact?: {
-    phone?: string | null;
-    whatsapp?: string | null;
-    email?: string | null;
-    instagram?: string | null;
-    facebook?: string | null;
-    tiktok?: string | null;
-    snapchat?: string | null;
-    youtube?: string | null;
-    x?: string | null;
-    linkedin?: string | null;
-  };
+    phone?: string | null
+    whatsapp?: string | null
+    email?: string | null
+    instagram?: string | null
+    facebook?: string | null
+    tiktok?: string | null
+    snapchat?: string | null
+    youtube?: string | null
+    x?: string | null
+    linkedin?: string | null
+  }
   /**
    * The places reserved in the magazine with this form, all paid on its one reference. Open a place to change its printed text or photo.
    */
   magazinePlaces?: {
-    docs?: (number | MagazinePlace)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
+    docs?: (number | MagazinePlace)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   submission?: {
     /**
      * Changed only by the actions on this page (payments, accept, reject).
@@ -739,29 +769,29 @@ export interface Business {
           | 'rejected'
           | 'expired'
         )
-      | null;
+      | null
     /**
      * Set by the public form that sent it. Never changed by hand.
      */
-    plan?: ('magazine' | 'website') | null;
-    ownerName?: string | null;
-    ownerEmail?: string | null;
-    ownerPhone?: string | null;
-    ownerPhoneSearch?: string | null;
-    submittedAt?: string | null;
-    reference?: string | null;
-    acceptedAt?: string | null;
+    plan?: ('magazine' | 'website') | null
+    ownerName?: string | null
+    ownerEmail?: string | null
+    ownerPhone?: string | null
+    ownerPhoneSearch?: string | null
+    submittedAt?: string | null
+    reference?: string | null
+    acceptedAt?: string | null
     /**
      * Why it was rejected. Set by Reject submission.
      */
-    rejectionReason?: string | null;
-    rejectionKind?: ('not_accepted' | 'unpaid') | null;
+    rejectionReason?: string | null
+    rejectionKind?: ('not_accepted' | 'unpaid') | null
     /**
      * Whether the reason was sent to the owner.
      */
-    rejectionReasonShared?: boolean | null;
-    rejectedAt?: string | null;
-    rejectedBy?: (number | null) | User;
+    rejectionReasonShared?: boolean | null
+    rejectedAt?: string | null
+    rejectedBy?: (number | null) | User
     /**
      * Each step of this submission, with who and when. Cannot be edited.
      */
@@ -788,208 +818,218 @@ export interface Business {
             | 'place_removed'
             | 'places_changed'
             | 'photo_link_sent'
-            | 'photos_added';
-          at: string;
-          by?: (number | null) | User;
-          note?: string | null;
-          id?: string | null;
+            | 'photos_added'
+          at: string
+          by?: (number | null) | User
+          note?: string | null
+          id?: string | null
         }[]
-      | null;
+      | null
     /**
      * Money received and refunded. Recorded with the buttons on this page; cannot be edited.
      */
     payments?:
       | {
-          type: 'downpayment' | 'balance' | 'refund';
-          amount: number;
-          currency?: string | null;
-          senderNumber?: string | null;
-          whishAt?: string | null;
-          method?: ('whish' | 'desk' | 'cash') | null;
-          note?: string | null;
-          recordedBy?: (number | null) | User;
-          recordedAt?: string | null;
-          voided?: boolean | null;
-          voidedBy?: (number | null) | User;
-          voidedAt?: string | null;
-          voidReason?: string | null;
-          forfeited?: boolean | null;
-          id?: string | null;
+          type: 'downpayment' | 'balance' | 'refund'
+          amount: number
+          currency?: string | null
+          senderNumber?: string | null
+          whishAt?: string | null
+          method?: ('whish' | 'desk' | 'cash') | null
+          note?: string | null
+          recordedBy?: (number | null) | User
+          recordedAt?: string | null
+          voided?: boolean | null
+          voidedBy?: (number | null) | User
+          voidedAt?: string | null
+          voidReason?: string | null
+          forfeited?: boolean | null
+          id?: string | null
         }[]
-      | null;
+      | null
     payment?: {
-      stage?: ('none' | 'downpayment_paid' | 'waived' | 'fully_paid' | 'refund_due' | 'refunded' | 'kept') | null;
-      method?: ('whish' | 'cash') | null;
+      stage?:
+        | (
+            | 'none'
+            | 'downpayment_paid'
+            | 'waived'
+            | 'fully_paid'
+            | 'refund_due'
+            | 'refunded'
+            | 'kept'
+          )
+        | null
+      method?: ('whish' | 'cash') | null
       /**
        * The full price, as it was when the form was sent.
        */
-      price?: number | null;
+      price?: number | null
       /**
        * What is paid first.
        */
-      downpaymentAmount?: number | null;
-      currency?: string | null;
+      downpaymentAmount?: number | null
+      currency?: string | null
       /**
        * Downpayment and rest received (undone lines not counted).
        */
-      received?: number | null;
-      refunded?: number | null;
-      stillToPay?: number | null;
-      downpaymentDueAt?: string | null;
-      balanceDeadlineDays?: number | null;
-      balanceDueAt?: string | null;
-      downpaymentReminderSentAt?: string | null;
-      balanceReminderSentAt?: string | null;
-      submittedEmailSentAt?: string | null;
-      downpaymentEmailSentAt?: string | null;
-      acceptedEmailSentAt?: string | null;
-      notAcceptedEmailSentAt?: string | null;
-      unpaidEmailSentAt?: string | null;
-      lapsedEmailSentAt?: string | null;
-      publishedEmailSentAt?: string | null;
-      lapsedListingNumber?: number | null;
-    };
+      received?: number | null
+      refunded?: number | null
+      stillToPay?: number | null
+      downpaymentDueAt?: string | null
+      balanceDeadlineDays?: number | null
+      balanceDueAt?: string | null
+      downpaymentReminderSentAt?: string | null
+      balanceReminderSentAt?: string | null
+      submittedEmailSentAt?: string | null
+      downpaymentEmailSentAt?: string | null
+      acceptedEmailSentAt?: string | null
+      notAcceptedEmailSentAt?: string | null
+      unpaidEmailSentAt?: string | null
+      lapsedEmailSentAt?: string | null
+      publishedEmailSentAt?: string | null
+      lapsedListingNumber?: number | null
+    }
     terms?: {
-      version?: string | null;
-      layout?: string | null;
-      issue?: string | null;
-      page?: string | null;
-      priceAtAcceptance?: number | null;
-      currency?: string | null;
-      termMonths?: number | null;
-      acceptedAt?: string | null;
-    };
-  };
-  state?: ('draft' | 'published' | 'rejected' | 'expired' | 'incomplete' | 'abandoned') | null;
+      version?: string | null
+      layout?: string | null
+      issue?: string | null
+      page?: string | null
+      priceAtAcceptance?: number | null
+      currency?: string | null
+      termMonths?: number | null
+      acceptedAt?: string | null
+    }
+  }
+  state?: ('draft' | 'published' | 'rejected' | 'expired' | 'incomplete' | 'abandoned') | null
   seo?: {
     /**
      * Falls back to the document title when empty.
      */
-    title?: string | null;
-    description?: string | null;
+    title?: string | null
+    description?: string | null
     /**
      * Open Graph image. Falls back to the hero image.
      */
-    image?: (number | null) | Media;
+    image?: (number | null) | Media
     /**
      * Google and the others are asked not to list this page. Anyone with the link can still open it.
      */
-    noIndex?: boolean | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
+    noIndex?: boolean | null
+  }
+  updatedAt: string
+  createdAt: string
+  deletedAt?: string | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
-  id: number;
+  id: number
   /**
    * Describe the image for screen readers and search engines. Optional for now, but fill it in before the picture is used on a listing.
    */
-  alt?: string | null;
-  caption?: string | null;
+  alt?: string | null
+  caption?: string | null
   /**
    * Photographer or rights holder. Required for licensed imagery.
    */
-  credit?: string | null;
+  credit?: string | null
   /**
    * Track this. Reusing a supplied photo in a paid ad without rights is a real liability.
    */
-  usageRights?: ('owned' | 'licensed' | 'supplied') | null;
-  uploadedBy?: (number | null) | BusinessUser;
+  usageRights?: ('owned' | 'licensed' | 'supplied') | null
+  uploadedBy?: (number | null) | BusinessUser
   /**
    * Set automatically when a page uses this file. Tick it by hand only for a partner's file used inside article text.
    */
-  attached?: boolean | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+  attached?: boolean | null
+  _objectKey?: string | null
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  focalX?: number | null
+  focalY?: number | null
   sizes?: {
     thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+    }
     card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+    }
     portrait?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+    }
     hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+    }
     og?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
+      url?: string | null
+      width?: number | null
+      height?: number | null
+      mimeType?: string | null
+      filesize?: number | null
+      filename?: string | null
+    }
+  }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "business-users".
  */
 export interface BusinessUser {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * Which listings this account manages. A group may hold several. Only staff can change this.
    */
-  businesses: (number | Business)[];
-  phone?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
+  businesses: (number | Business)[]
+  phone?: string | null
+  updatedAt: string
+  createdAt: string
+  email: string
+  resetPasswordToken?: string | null
+  resetPasswordExpiration?: string | null
+  salt?: string | null
+  hash?: string | null
+  resetPasswordRequestedAt?: string | null
+  loginAttempts?: number | null
+  lockUntil?: string | null
   sessions?:
     | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
+        id: string
+        createdAt?: string | null
+        expiresAt: string
       }[]
-    | null;
-  password?: string | null;
-  collection: 'business-users';
+    | null
+  password?: string | null
+  collection: 'business-users'
 }
 /**
  * Restaurant brands. Each branch is a listing with its Brand set. A brand is public while one of its branches is published.
@@ -998,20 +1038,20 @@ export interface BusinessUser {
  * via the `definition` "brands".
  */
 export interface Brand {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * The brand page address, /brands/<slug>. Set once and never changed.
    */
-  slug: string;
-  logo?: (number | null) | Media;
-  description?: string | null;
+  slug: string
+  logo?: (number | null) | Media
+  description?: string | null
   /**
    * Set automatically: on while one of its branches is published.
    */
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  published?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * The rooms a hotel sells. Identical rooms are one room type with a number of rooms. Partners manage their own from the partner area.
@@ -1020,27 +1060,27 @@ export interface Brand {
  * via the `definition` "room-types".
  */
 export interface RoomType {
-  id: number;
-  business: number | Business;
-  name: string;
+  id: number
+  business: number | Business
+  name: string
   /**
    * Guests can filter a hotel by rooms or suites.
    */
-  kind: 'room' | 'suite';
-  description?: string | null;
-  photos?: (number | Media)[] | null;
+  kind: 'room' | 'suite'
+  description?: string | null
+  photos?: (number | Media)[] | null
   /**
    * How many identical rooms of this type in all. Guests can only book the nights opened in Room dates (closed until opened).
    */
-  rooms: number;
-  sleepsAdults: number;
-  sleepsChildren?: number | null;
-  sizeM2?: number | null;
+  rooms: number
+  sleepsAdults: number
+  sleepsChildren?: number | null
+  sizeM2?: number | null
   /**
    * For example "1 large double bed" or "2 single beds".
    */
-  beds?: string | null;
-  views?: ('sea' | 'mountain' | 'city' | 'garden' | 'pool' | 'landmark-view')[] | null;
+  beds?: string | null
+  views?: ('sea' | 'mountain' | 'city' | 'garden' | 'pool' | 'landmark-view')[] | null
   amenities?:
     | (
         | 'private-bathroom'
@@ -1075,44 +1115,44 @@ export interface RoomType {
         | 'extra-bed-available'
         | 'crib-available'
       )[]
-    | null;
+    | null
   /**
    * How this room is sold: with or without breakfast, free cancellation or not, pay at the property or in advance. At least one.
    */
   options?:
     | {
-        breakfast?: boolean | null;
-        cancellation: 'free' | 'non-refundable';
+        breakfast?: boolean | null
+        cancellation: 'free' | 'non-refundable'
         /**
          * 0 means until the day of arrival.
          */
-        freeCancellationDays?: number | null;
-        payment: 'at-property' | 'in-advance';
+        freeCancellationDays?: number | null
+        payment: 'at-property' | 'in-advance'
         /**
          * USD, shown on the website. Optional; up to two decimals.
          */
-        price?: number | null;
-        id?: string | null;
+        price?: number | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * Guests can only book the nights opened here. 0 rooms closes nights inside an open period.
    */
   openDates?: {
-    docs?: (number | RoomAvailability)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
+    docs?: (number | RoomAvailability)[]
+    hasNextPage?: boolean
+    totalDocs?: number
+  }
   /**
    * Off hides it from guests. Existing bookings are kept.
    */
-  active?: boolean | null;
+  active?: boolean | null
   /**
    * Lower first.
    */
-  order?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  order?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * The nights each room type is open and how many rooms are sold. A room type is closed on nights no entry covers.
@@ -1121,72 +1161,73 @@ export interface RoomType {
  * via the `definition` "room-availability".
  */
 export interface RoomAvailability {
-  id: number;
-  roomType: number | RoomType;
-  business?: (number | null) | Business;
-  startsOn: string;
+  id: number
+  roomType: number | RoomType
+  business?: (number | null) | Business
+  startsOn: string
   /**
    * Inclusive. The guest leaves the next morning.
    */
-  endsOn: string;
+  endsOn: string
   /**
    * 0 closes these nights.
    */
-  rooms: number;
-  updatedAt: string;
-  createdAt: string;
+  rooms: number
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * Staff create and edit all content, make and edit QR codes, and run bookings and billing. Admin additionally manages the team, changes the sign-in of partner and customer accounts, sets tier, verified and booking fees, deletes what cannot be undone, and switches printed QR codes off. Venue owners sign in with a partner account, not here.
    */
-  roles: ('admin' | 'staff')[];
-  phone?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
+  roles: ('admin' | 'staff')[]
+  phone?: string | null
+  updatedAt: string
+  createdAt: string
+  email: string
+  resetPasswordToken?: string | null
+  resetPasswordExpiration?: string | null
+  salt?: string | null
+  hash?: string | null
+  resetPasswordRequestedAt?: string | null
+  loginAttempts?: number | null
+  lockUntil?: string | null
   sessions?:
     | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
+        id: string
+        createdAt?: string | null
+        expiresAt: string
       }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
+    | null
+  password?: string | null
+  collection: 'users'
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "qr-codes".
  */
 export interface QrCode {
-  id: number;
+  id: number
   /**
    * Immutable. This is what gets printed.
    */
-  code: string;
+  code: string
   /**
    * What the code opens. Pick "The Vardenia home page" for a code on a cover, a card or a window sticker. Everything else needs the matching field below. Fixed once the code is printed (given an issue, or scanned): to stop a printed code, an admin unticks Active.
    */
-  targetType: 'business' | 'article' | 'issue' | 'category' | 'external' | 'home' | 'magazine-places';
+  targetType:
+    'business' | 'article' | 'issue' | 'category' | 'external' | 'home' | 'magazine-places'
   /**
    * Every listing gets its code automatically when it is saved. Make one here only for a listing that has none.
    */
-  business?: (number | null) | Business;
-  article?: (number | null) | Article;
+  business?: (number | null) | Business
+  article?: (number | null) | Article
   /**
    * Opens the directory filtered to this category.
    */
@@ -1201,75 +1242,75 @@ export interface QrCode {
         | 'services'
         | 'other'
       )
-    | null;
+    | null
   /**
    * Full web address. A bare domain like leroyal.com.lb is fine.
    */
-  externalUrl?: string | null;
+  externalUrl?: string | null
   /**
    * Where the code is printed. Magazine page for every code in the magazine. T-shirt for a code printed on a shirt, which also asks where the shirt is.
    */
-  placement: 'magazine-page' | 't-shirt';
+  placement: 'magazine-page' | 't-shirt'
   /**
    * Where this shirt is worn or handed out, for example "Byblos old souk" or "Shirt 07, Beirut Marina". Shown on the print sheet and in the scan report.
    */
-  location?: string | null;
+  location?: string | null
   /**
    * Which printed issue carries this code. Set it before the issue goes to press: it is what the print sheet filters on, and what marks the code as permanent.
    */
-  issue?: (number | null) | Issue;
+  issue?: (number | null) | Issue
   /**
    * Other printed issues that carry this same code, for example the regional edition of a listing also in All Lebanon. Its listing shows under each of them on the issue page.
    */
-  alsoPrintedIn?: (number | Issue)[] | null;
+  alsoPrintedIn?: (number | Issue)[] | null
   /**
    * Inactive codes land on a "this listing has moved" page rather than 404 - never delete a printed code. Once a code is printed (given an issue, or scanned), only an admin can switch it off or on.
    */
-  active?: boolean | null;
+  active?: boolean | null
   /**
    * Scans so far. Each one is listed under Reports, QR scans.
    */
-  scanCount?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  scanCount?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles".
  */
 export interface Article {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * The web address. Printed QR codes keep working if it changes, but links people have shared and search results break, so change it only before launch or when it is wrong.
    */
-  slug: string;
-  excerpt?: string | null;
-  kind: 'feature' | 'guide' | 'interview' | 'itinerary' | 'news' | 'sponsored';
+  slug: string
+  excerpt?: string | null
+  kind: 'feature' | 'guide' | 'interview' | 'itinerary' | 'news' | 'sponsored'
   /**
    * Shown with a "Paid partnership" label. Required for a sponsored article.
    */
-  sponsoredBy?: (number | null) | Business;
-  heroImage: number | Media;
+  sponsoredBy?: (number | null) | Business
+  heroImage: number | Media
   body?: {
     root: {
-      type: string;
+      type: string
       children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
+        type: any
+        version: number
+        [k: string]: unknown
+      }[]
+      direction: ('ltr' | 'rtl') | null
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | ''
+      indent: number
+      version: number
+    }
+    [k: string]: unknown
+  } | null
   /**
    * Renders as linked cards, and drives "as seen in" on the listing.
    */
-  featuredBusinesses?: (number | Business)[] | null;
+  featuredBusinesses?: (number | Business)[] | null
   category?:
     | (
         | 'hospitality'
@@ -1281,100 +1322,102 @@ export interface Article {
         | 'services'
         | 'other'
       )
-    | null;
-  governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
-  author?: (number | null) | User;
+    | null
+  governorate?:
+    ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null
+  author?: (number | null) | User
   /**
    * Set when it is first published, if left empty.
    */
-  publishedAt?: string | null;
+  publishedAt?: string | null
   print?: {
-    issue?: (number | null) | Issue;
-    pageFrom?: number | null;
-    pageTo?: number | null;
-  };
+    issue?: (number | null) | Issue
+    pageFrom?: number | null
+    pageTo?: number | null
+  }
   seo?: {
     /**
      * Falls back to the document title when empty.
      */
-    title?: string | null;
-    description?: string | null;
+    title?: string | null
+    description?: string | null
     /**
      * Open Graph image. Falls back to the hero image.
      */
-    image?: (number | null) | Media;
+    image?: (number | null) | Media
     /**
      * Google and the others are asked not to list this page. Anyone with the link can still open it.
      */
-    noIndex?: boolean | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
+    noIndex?: boolean | null
+  }
+  updatedAt: string
+  createdAt: string
+  _status?: ('draft' | 'published') | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "issues".
  */
 export interface Issue {
-  id: number;
-  title: string;
+  id: number
+  title: string
   /**
    * The web address. Printed QR codes keep working if it changes, but links people have shared and search results break, so change it only before launch or when it is wrong.
    */
-  slug: string;
-  issueNumber: number;
-  season?: string | null;
-  cover: number | Media;
-  publishedAt: string;
+  slug: string
+  issueNumber: number
+  season?: string | null
+  cover: number | Media
+  publishedAt: string
   /**
    * All Lebanon: one listing number range per governorate. One governorate: each range is a city of that governorate, and a business is offered only its own city. Cannot change once the issue has a range.
    */
-  coverage?: ('all-lebanon' | 'governorate') | null;
+  coverage?: ('all-lebanon' | 'governorate') | null
   /**
    * The one governorate this issue is for. Its ranges are its cities.
    */
-  governorate?: ('keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn') | null;
-  pageCount?: number | null;
+  governorate?:
+    ('keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn') | null
+  pageCount?: number | null
   /**
    * Copies printed. Used to compute scan rate per thousand copies.
    */
-  printRun?: number | null;
-  listingTotal?: number | null;
+  printRun?: number | null
+  listingTotal?: number | null
   /**
    * Sets the slots, the listing total and the pages. Cannot change once a business holds a number in this issue.
    */
-  template?: (number | null) | Template;
+  template?: (number | null) | Template
   slots?:
     | {
-        [k: string]: unknown;
+        [k: string]: unknown
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null;
+    | null
   /**
    * Copied from the template when it is assigned. Never edited by hand.
    */
-  slotList?: string | null;
+  slotList?: string | null
   /**
    * Each layout once, with a price of at least 1. A layout with slots held under it cannot be switched off or removed.
    */
   layouts?:
     | {
-        layout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page';
-        offered?: boolean | null;
-        price?: number | null;
-        id?: string | null;
+        layout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page'
+        offered?: boolean | null
+        price?: number | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * The full issue as a PDF, read on the issue page like a book. Upload it here or pick one from Magazine PDFs (up to 200 MB).
    */
-  digitalEdition?: (number | null) | Edition;
-  updatedAt: string;
-  createdAt: string;
+  digitalEdition?: (number | null) | Edition
+  updatedAt: string
+  createdAt: string
 }
 /**
  * The pages of an issue, one layout each. Once an issue uses a template it is locked: duplicate it to make a changed copy.
@@ -1383,23 +1426,24 @@ export interface Issue {
  * via the `definition` "templates".
  */
 export interface Template {
-  id: number;
-  name: string;
+  id: number
+  name: string
   /**
    * In print order. A full spread is one entry that takes two pages. "No listings" is a page that sells nothing (cover, contents, a separator): it counts as a page but makes no slot. Cannot change once an issue uses the template (notes can).
    */
   pages: {
-    layout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page' | 'no-listings';
-    note?: string | null;
-    id?: string | null;
-  }[];
-  locked?: boolean | null;
+    layout:
+      'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page' | 'no-listings'
+    note?: string | null
+    id?: string | null
+  }[]
+  locked?: boolean | null
   /**
    * Calculated from the pages when the template is saved.
    */
-  summary?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  summary?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * The PDF of each issue, read on the site like a book. PDF only, up to 200 MB. Attach it to the issue in its Digital edition field.
@@ -1408,23 +1452,23 @@ export interface Template {
  * via the `definition` "editions".
  */
 export interface Edition {
-  id: number;
+  id: number
   /**
    * Which edition this is, for example "Keserwan 2026".
    */
-  title: string;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+  title: string
+  _objectKey?: string | null
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  focalX?: number | null
+  focalY?: number | null
 }
 /**
  * Every place a business reserved in the printed magazine through the form. A business can hold several places, in one issue or in several, all paid on its one reference. Staff can change the printed text and photo of a place here; everything else is set by the form and the payment buttons on the listing.
@@ -1433,11 +1477,12 @@ export interface Edition {
  * via the `definition` "magazine-places".
  */
 export interface MagazinePlace {
-  id: number;
-  label?: string | null;
-  business: number | Business;
-  issue: number | Issue;
-  governorate: 'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn';
+  id: number
+  label?: string | null
+  business: number | Business
+  issue: number | Issue
+  governorate:
+    'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn'
   city?:
     | (
         | 'beirut'
@@ -1480,215 +1525,215 @@ export interface MagazinePlace {
         | 'tyre'
         | 'jezzine'
       )
-    | null;
+    | null
   /**
    * The number in the printed magazine. Empty once given back (the form was rejected, abandoned or lapsed).
    */
-  listingNumber?: number | null;
-  releasedNumber?: number | null;
-  pageLayout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page';
-  page?: string | null;
-  price?: number | null;
-  downpaymentAmount?: number | null;
-  position?: number | null;
-  description?: string | null;
+  listingNumber?: number | null
+  releasedNumber?: number | null
+  pageLayout: 'full-spread' | 'full-page' | 'half-page' | 'three-third' | 'quarter-page'
+  page?: string | null
+  price?: number | null
+  downpaymentAmount?: number | null
+  position?: number | null
+  description?: string | null
   /**
    * The business asked for the description to be written for it.
    */
-  writeDescription?: boolean | null;
+  writeDescription?: boolean | null
   /**
    * Leave empty to print the listing's main photo.
    */
-  photo?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
+  photo?: (number | null) | Media
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
  */
 export interface Review {
-  id: number;
-  business: number | Business;
-  rating: number;
-  title?: string | null;
+  id: number
+  business: number | Business
+  rating: number
+  title?: string | null
   /**
    * Change only to remove personal details, like a phone number. If the review is not acceptable, reject it instead.
    */
-  body: string;
-  authorName: string;
+  body: string
+  authorName: string
   /**
    * Set with Publish or Reject on the review, then Save.
    */
-  status: 'pending' | 'published' | 'rejected';
+  status: 'pending' | 'published' | 'rejected'
   /**
    * The guest who wrote it, filled in automatically. Empty only for a review added by hand, such as test data.
    */
-  customer?: (number | null) | Customer;
+  customer?: (number | null) | Customer
   /**
    * The completed booking that allowed the review, filled in automatically. Empty for a review of a walk-in listing (no booking needed) and for one added by hand.
    */
-  booking?: (number | null) | Booking;
-  updatedAt: string;
-  createdAt: string;
+  booking?: (number | null) | Booking
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers".
  */
 export interface Customer {
-  id: number;
-  name: string;
-  phone?: string | null;
+  id: number
+  name: string
+  phone?: string | null
   /**
    * Set when the customer closed their account. Nothing personal remains.
    */
-  deletedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
+  deletedAt?: string | null
+  updatedAt: string
+  createdAt: string
+  email: string
+  resetPasswordToken?: string | null
+  resetPasswordExpiration?: string | null
+  salt?: string | null
+  hash?: string | null
+  resetPasswordRequestedAt?: string | null
+  _verified?: boolean | null
+  _verificationToken?: string | null
+  loginAttempts?: number | null
+  lockUntil?: string | null
   sessions?:
     | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
+        id: string
+        createdAt?: string | null
+        expiresAt: string
       }[]
-    | null;
-  password?: string | null;
-  collection: 'customers';
+    | null
+  password?: string | null
+  collection: 'customers'
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bookings".
  */
 export interface Booking {
-  id: number;
+  id: number
   /**
    * What the customer quotes. Generated, never edited.
    */
-  reference?: string | null;
-  business: number | Business;
-  customer: number | Customer;
-  start: string;
-  end: string;
-  partySize: number;
-  children?: number | null;
-  area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null;
+  reference?: string | null
+  business: number | Business
+  customer: number | Customer
+  start: string
+  end: string
+  partySize: number
+  children?: number | null
+  area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null
   /**
    * The room or unit type requested, for a stay. Empty for a table booking.
    */
-  roomType?: string | null;
+  roomType?: string | null
   /**
    * The rooms this hotel booking holds.
    */
   rooms?:
     | {
-        roomType: number | RoomType;
-        count: number;
-        roomName?: string | null;
-        optionId?: string | null;
-        optionLabel?: string | null;
-        id?: string | null;
+        roomType: number | RoomType
+        count: number
+        roomName?: string | null
+        optionId?: string | null
+        optionLabel?: string | null
+        id?: string | null
       }[]
-    | null;
-  roomCount?: number | null;
+    | null
+  roomCount?: number | null
   /**
    * The price quoted when the booking was made. Set automatically, never edited.
    */
   price?: {
-    total?: number | null;
-    currency?: string | null;
-    nights?: number | null;
+    total?: number | null
+    currency?: string | null
+    nights?: number | null
     lines?:
       | {
-          label?: string | null;
-          amount?: number | null;
-          id?: string | null;
+          label?: string | null
+          amount?: number | null
+          id?: string | null
         }[]
-      | null;
-    quotedAt?: string | null;
-  };
+      | null
+    quotedAt?: string | null
+  }
   /**
    * Change it with the buttons on the booking, then Save.
    */
-  status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show'
   /**
    * What the customer told us - a dietary requirement, an anniversary.
    */
-  notes?: string | null;
+  notes?: string | null
   /**
    * The language this customer is written to in.
    */
-  locale?: ('en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur') | null;
+  locale?: ('en' | 'ar' | 'fr' | 'es' | 'pt' | 'ru' | 'zh' | 'hi' | 'bn' | 'ur') | null
   /**
    * When the venue first confirmed or declined it. Set automatically.
    */
-  answeredAt?: string | null;
+  answeredAt?: string | null
   /**
    * Set automatically when a restaurant booking is made.
    */
-  durationMode?: ('2h' | 'open') | null;
+  durationMode?: ('2h' | 'open') | null
   /**
    * Optional. Sent to the guest when a booking is declined or called off.
    */
-  declineReason?: string | null;
+  declineReason?: string | null
   /**
    * Optional. What the restaurant can offer the guest today, sent with a decline.
    */
-  availabilityToday?: string | null;
+  availabilityToday?: string | null
   /**
    * Not visible to the customer.
    */
-  internalNotes?: string | null;
-  requestId?: string | null;
-  visitConfirmedAt?: string | null;
-  visitConfirmedBy?: ('scan' | 'auto') | null;
+  internalNotes?: string | null
+  requestId?: string | null
+  visitConfirmedAt?: string | null
+  visitConfirmedBy?: ('scan' | 'auto') | null
   /**
    * The guest reported a problem with this visit. Billing waits for staff.
    */
-  problemReportedAt?: string | null;
+  problemReportedAt?: string | null
   /**
    * Their answer to "Did you go?". Empty until they answer.
    */
-  guestAnswer?: ('came' | 'did-not-come') | null;
-  guestAnsweredAt?: string | null;
-  attendanceAskedAt?: string | null;
+  guestAnswer?: ('came' | 'did-not-come') | null
+  guestAnsweredAt?: string | null
+  attendanceAskedAt?: string | null
   /**
    * The guest and the venue disagree. Settle it with "Team decision" below.
    */
-  attendanceDisputed?: boolean | null;
+  attendanceDisputed?: boolean | null
   /**
    * Only when the guest and the venue disagree, on the visit or on what was spent. "The guest is right" bills the visit on the amount on the booking; the stamp follows the guest's answer if they gave one.
    */
-  attendanceVerdict?: ('guest' | 'venue') | null;
+  attendanceVerdict?: ('guest' | 'venue') | null
   /**
    * The bill or the stay, entered by the venue when it marks the visit as done. The commission is taken of this.
    */
-  amount?: number | null;
-  amountEnteredAt?: string | null;
+  amount?: number | null
+  amountEnteredAt?: string | null
   /**
    * The receipt the guest sent, if any. Private to the guest and the team.
    */
-  receipt?: (number | null) | Receipt;
+  receipt?: (number | null) | Receipt
   /**
    * From the receipt the guest sent, converted from LBP at the pounds rate in Settings. Billed first. Correct it on the receipt itself.
    */
-  receiptAmount?: number | null;
+  receiptAmount?: number | null
   /**
    * Roughly, from the answer the guest gave to "Did you go?". Used when the venue gave none, or when the team sides with the guest.
    */
-  guestAmount?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  guestAmount?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * What guests paid, as photographed. Private: only the guest and the team can open one.
@@ -1697,41 +1742,41 @@ export interface Booking {
  * via the `definition` "receipts".
  */
 export interface Receipt {
-  id: number;
-  booking: number | Booking;
+  id: number
+  booking: number | Booking
   /**
    * The guest the booking belongs to.
    */
-  customer?: (number | null) | Customer;
-  amount?: number | null;
-  currency?: ('USD' | 'LBP') | null;
+  customer?: (number | null) | Customer
+  amount?: number | null
+  currency?: ('USD' | 'LBP') | null
   /**
    * What Vardenia read from the photo before the guest confirmed the total. Empty when it was not read. Never billed on: the total above is.
    */
   reading?: {
-    total?: number | null;
-    currency?: ('USD' | 'LBP') | null;
-    date?: string | null;
-    place?: ('yes' | 'no' | 'unclear') | null;
-    number?: string | null;
-    concerns?: ('amount' | 'date' | 'place' | 'unreadable' | 'number')[] | null;
-  };
+    total?: number | null
+    currency?: ('USD' | 'LBP') | null
+    date?: string | null
+    place?: ('yes' | 'no' | 'unclear') | null
+    number?: string | null
+    concerns?: ('amount' | 'date' | 'place' | 'unreadable' | 'number')[] | null
+  }
   /**
    * For the team. Never shown to the guest.
    */
-  note?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+  note?: string | null
+  _objectKey?: string | null
+  updatedAt: string
+  createdAt: string
+  url?: string | null
+  thumbnailURL?: string | null
+  filename?: string | null
+  mimeType?: string | null
+  filesize?: number | null
+  width?: number | null
+  height?: number | null
+  focalX?: number | null
+  focalY?: number | null
 }
 /**
  * Monthly commission statements. Draw them up and send them from Commissions in the menu; settle disputes and record payments here.
@@ -1740,85 +1785,85 @@ export interface Receipt {
  * via the `definition` "statements".
  */
 export interface Statement {
-  id: number;
+  id: number
   /**
    * Given automatically.
    */
-  number?: string | null;
-  business: number | Business;
+  number?: string | null
+  business: number | Business
   /**
    * The month billed.
    */
-  period: string;
+  period: string
   /**
    * Change it with the buttons at the top, then Save.
    */
-  status: 'draft' | 'sent' | 'paid' | 'void';
+  status: 'draft' | 'sent' | 'paid' | 'void'
   /**
    * Today if left empty.
    */
-  paidAt?: string | null;
-  paymentMethod?: ('whish' | 'bank' | 'card' | 'cash') | null;
+  paidAt?: string | null
+  paymentMethod?: ('whish' | 'bank' | 'card' | 'cash') | null
   /**
    * The transfer or receipt number.
    */
-  paymentReference?: string | null;
+  paymentReference?: string | null
   lines?:
     | {
-        booking?: (number | null) | Booking;
-        reference?: string | null;
+        booking?: (number | null) | Booking
+        reference?: string | null
         /**
          * YYYY-MM-DD
          */
-        day?: string | null;
-        base?: number | null;
-        rate?: number | null;
-        amount?: number | null;
-        baseFrom?: ('receipt' | 'venue' | 'guest') | null;
-        disputeOutcome?: ('none' | 'open' | 'upheld' | 'rejected') | null;
-        disputeReason?: string | null;
-        disputedAt?: string | null;
-        id?: string | null;
+        day?: string | null
+        base?: number | null
+        rate?: number | null
+        amount?: number | null
+        baseFrom?: ('receipt' | 'venue' | 'guest') | null
+        disputeOutcome?: ('none' | 'open' | 'upheld' | 'rejected') | null
+        disputeReason?: string | null
+        disputedAt?: string | null
+        id?: string | null
       }[]
-    | null;
+    | null
   /**
    * 0 until VAT registration. Can change only while a draft.
    */
-  vatRate?: number | null;
-  subtotal?: number | null;
-  vat?: number | null;
-  total?: number | null;
-  sentAt?: string | null;
-  disputeUntil?: string | null;
-  dueAt?: string | null;
+  vatRate?: number | null
+  subtotal?: number | null
+  vat?: number | null
+  total?: number | null
+  sentAt?: string | null
+  disputeUntil?: string | null
+  dueAt?: string | null
   /**
    * Not visible to the venue.
    */
-  internalNotes?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  internalNotes?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "closures".
  */
 export interface Closure {
-  id: number;
-  business: number | Business;
+  id: number
+  business: number | Business
   /**
    * First day closed, in Beirut.
    */
-  startsOn: string;
+  startsOn: string
   /**
    * Last day closed, inclusive. The same date for a single day.
    */
-  endsOn: string;
+  endsOn: string
   /**
    * Why. Not shown to guests.
    */
-  note?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  note?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.
@@ -1827,29 +1872,29 @@ export interface Closure {
  * via the `definition` "staff-requests".
  */
 export interface StaffRequest {
-  id: number;
-  reference?: string | null;
-  role: 'hostesses' | 'waiters';
-  status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled';
-  customer: number | Customer;
-  name: string;
-  email: string;
-  phone?: string | null;
-  eventType: 'wedding' | 'private-dinner' | 'corporate' | 'other';
-  guests: number;
-  staffWanted?: number | null;
-  eventDate: string;
-  startTime?: string | null;
-  hours?: number | null;
-  venue: string;
-  notes?: string | null;
-  locale?: string | null;
+  id: number
+  reference?: string | null
+  role: 'hostesses' | 'waiters'
+  status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled'
+  customer: number | Customer
+  name: string
+  email: string
+  phone?: string | null
+  eventType: 'wedding' | 'private-dinner' | 'corporate' | 'other'
+  guests: number
+  staffWanted?: number | null
+  eventDate: string
+  startTime?: string | null
+  hours?: number | null
+  venue: string
+  notes?: string | null
+  locale?: string | null
   /**
    * For the team only. Never shown to the guest.
    */
-  internalNotes?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  internalNotes?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Asked from the Questions page. Write the Answer, set the status to Answered and save: the guest gets the answer by email.
@@ -1858,23 +1903,23 @@ export interface StaffRequest {
  * via the `definition` "guest-questions".
  */
 export interface GuestQuestion {
-  id: number;
-  status: 'new' | 'answered';
-  name: string;
-  email: string;
-  question: string;
+  id: number
+  status: 'new' | 'answered'
+  name: string
+  email: string
+  question: string
   /**
    * Sent to the guest by email when the status is Answered and you save. Sent once.
    */
-  answer?: string | null;
-  answeredAt?: string | null;
-  locale?: string | null;
+  answer?: string | null
+  answeredAt?: string | null
+  locale?: string | null
   /**
    * For the team only.
    */
-  internalNotes?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  internalNotes?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Each governorate owns one block of the issue's listing numbers; on an issue for one governorate, each of its cities does. Blocks cannot overlap or run past the issue total.
@@ -1883,9 +1928,10 @@ export interface GuestQuestion {
  * via the `definition` "listing-ranges".
  */
 export interface ListingRange {
-  id: number;
-  issue: number | Issue;
-  governorate: 'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn';
+  id: number
+  issue: number | Issue
+  governorate:
+    'keserwan' | 'north-lebanon' | 'beirut' | 'beqaa' | 'south-lebanon' | 'chouf' | 'matn'
   /**
    * For an issue that covers one governorate: the city this block is for, one of that governorate's cities (each city once). Businesses of that city are offered only this block. Leave empty on an All Lebanon issue.
    */
@@ -1931,20 +1977,20 @@ export interface ListingRange {
         | 'tyre'
         | 'jezzine'
       )
-    | null;
+    | null
   /**
    * For an issue built from a template: the governorate's first and last page. The numbers are then filled from the slots on those pages.
    */
-  firstPage?: number | null;
-  lastPage?: number | null;
-  from: number;
-  to: number;
+  firstPage?: number | null
+  lastPage?: number | null
+  from: number
+  to: number
   /**
    * Filled from the pages when you save.
    */
-  slotSummary?: string | null;
-  updatedAt: string;
-  createdAt: string;
+  slotSummary?: string | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * Every scan of a printed code, one by one, newest first. To see one listing only, use Filters, then Listing. For totals per listing: the Scans column in QR codes, the QR scans count on each listing (Activity tab), or the Scan report on the admin home page.
@@ -1953,22 +1999,22 @@ export interface ListingRange {
  * via the `definition` "scan-events".
  */
 export interface ScanEvent {
-  id: number;
-  code: string;
-  qrCode?: (number | null) | QrCode;
+  id: number
+  code: string
+  qrCode?: (number | null) | QrCode
   /**
    * Denormalised so advertiser analytics need no join.
    */
-  business?: (number | null) | Business;
-  scannedAt: string;
-  placement?: ('magazine-page' | 't-shirt') | null;
-  city?: string | null;
-  country?: string | null;
-  platform?: ('ios' | 'android' | 'web' | 'unknown') | null;
+  business?: (number | null) | Business
+  scannedAt: string
+  placement?: ('magazine-page' | 't-shirt') | null
+  city?: string | null
+  country?: string | null
+  platform?: ('ios' | 'android' | 'web' | 'unknown') | null
   /**
    * False when the link was shared onward rather than scanned off a printed surface.
    */
-  isDirectScan?: boolean | null;
+  isDirectScan?: boolean | null
 }
 /**
  * Written by the server when something fails. Read-only.
@@ -1977,1223 +2023,1236 @@ export interface ScanEvent {
  * via the `definition` "error-events".
  */
 export interface ErrorEvent {
-  id: number;
+  id: number
   /**
    * Identity of the bug. Occurrences with the same one are counted together.
    */
-  fingerprint: string;
-  message: string;
-  name?: string | null;
+  fingerprint: string
+  message: string
+  name?: string | null
   /**
    * What was happening: booking.confirmation-email, auth.reset, request.
    */
-  source?: string | null;
-  path?: string | null;
-  level?: ('error' | 'warning') | null;
+  source?: string | null
+  path?: string | null
+  level?: ('error' | 'warning') | null
   /**
    * How many times this has happened.
    */
-  count?: number | null;
-  firstSeen?: string | null;
-  lastSeen?: string | null;
+  count?: number | null
+  firstSeen?: string | null
+  lastSeen?: string | null
   /**
    * Truncated, and scrubbed of secrets and addresses.
    */
-  stack?: string | null;
+  stack?: string | null
   /**
    * Context the caller attached, scrubbed the same way.
    */
-  extra?: string | null;
+  extra?: string | null
   /**
    * Tick when it is fixed. A later occurrence unticks it automatically, so a bug that comes back does not stay hidden.
    */
-  resolved?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
+  resolved?: boolean | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "saved-listings".
  */
 export interface SavedListing {
-  id: number;
-  customer: number | Customer;
-  listing: number | Business;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  customer: number | Customer
+  listing: number | Business
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "rate-limits".
  */
 export interface RateLimit {
-  id: number;
+  id: number
   /**
    * Budget and caller, hashed. Never an address in the clear.
    */
-  key: string;
-  count: number;
+  key: string
+  count: number
   /**
    * When this window ends and the count starts again.
    */
-  resetAt: string;
+  resetAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "place-upload-sessions".
  */
 export interface PlaceUploadSession {
-  id: number;
-  tokenHash: string;
-  purpose?: ('form' | 'later') | null;
-  business?: (number | null) | Business;
-  logo?: (number | null) | Media;
-  hero?: (number | null) | Media;
-  expiresAt: string;
-  logoReceived?: boolean | null;
-  heroReceived?: boolean | null;
-  closedAt?: string | null;
+  id: number
+  tokenHash: string
+  purpose?: ('form' | 'later') | null
+  business?: (number | null) | Business
+  logo?: (number | null) | Media
+  hero?: (number | null) | Media
+  expiresAt: string
+  logoReceived?: boolean | null
+  heroReceived?: boolean | null
+  closedAt?: string | null
   mediaIds?:
     | {
-        [k: string]: unknown;
+        [k: string]: unknown
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: number;
-  key: string;
+  id: number
+  key: string
   data:
     | {
-        [k: string]: unknown;
+        [k: string]: unknown
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null;
+    | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number;
+  id: number
   document?:
     | ({
-        relationTo: 'businesses';
-        value: number | Business;
+        relationTo: 'businesses'
+        value: number | Business
       } | null)
     | ({
-        relationTo: 'brands';
-        value: number | Brand;
+        relationTo: 'brands'
+        value: number | Brand
       } | null)
     | ({
-        relationTo: 'qr-codes';
-        value: number | QrCode;
+        relationTo: 'qr-codes'
+        value: number | QrCode
       } | null)
     | ({
-        relationTo: 'reviews';
-        value: number | Review;
+        relationTo: 'reviews'
+        value: number | Review
       } | null)
     | ({
-        relationTo: 'bookings';
-        value: number | Booking;
+        relationTo: 'bookings'
+        value: number | Booking
       } | null)
     | ({
-        relationTo: 'receipts';
-        value: number | Receipt;
+        relationTo: 'receipts'
+        value: number | Receipt
       } | null)
     | ({
-        relationTo: 'statements';
-        value: number | Statement;
+        relationTo: 'statements'
+        value: number | Statement
       } | null)
     | ({
-        relationTo: 'closures';
-        value: number | Closure;
+        relationTo: 'closures'
+        value: number | Closure
       } | null)
     | ({
-        relationTo: 'room-types';
-        value: number | RoomType;
+        relationTo: 'room-types'
+        value: number | RoomType
       } | null)
     | ({
-        relationTo: 'room-availability';
-        value: number | RoomAvailability;
+        relationTo: 'room-availability'
+        value: number | RoomAvailability
       } | null)
     | ({
-        relationTo: 'staff-requests';
-        value: number | StaffRequest;
+        relationTo: 'staff-requests'
+        value: number | StaffRequest
       } | null)
     | ({
-        relationTo: 'guest-questions';
-        value: number | GuestQuestion;
+        relationTo: 'guest-questions'
+        value: number | GuestQuestion
       } | null)
     | ({
-        relationTo: 'articles';
-        value: number | Article;
+        relationTo: 'articles'
+        value: number | Article
       } | null)
     | ({
-        relationTo: 'issues';
-        value: number | Issue;
+        relationTo: 'issues'
+        value: number | Issue
       } | null)
     | ({
-        relationTo: 'templates';
-        value: number | Template;
+        relationTo: 'templates'
+        value: number | Template
       } | null)
     | ({
-        relationTo: 'listing-ranges';
-        value: number | ListingRange;
+        relationTo: 'listing-ranges'
+        value: number | ListingRange
       } | null)
     | ({
-        relationTo: 'magazine-places';
-        value: number | MagazinePlace;
+        relationTo: 'magazine-places'
+        value: number | MagazinePlace
       } | null)
     | ({
-        relationTo: 'editions';
-        value: number | Edition;
+        relationTo: 'editions'
+        value: number | Edition
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
+        relationTo: 'media'
+        value: number | Media
       } | null)
     | ({
-        relationTo: 'business-users';
-        value: number | BusinessUser;
+        relationTo: 'business-users'
+        value: number | BusinessUser
       } | null)
     | ({
-        relationTo: 'customers';
-        value: number | Customer;
+        relationTo: 'customers'
+        value: number | Customer
       } | null)
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'users'
+        value: number | User
       } | null)
     | ({
-        relationTo: 'scan-events';
-        value: number | ScanEvent;
+        relationTo: 'scan-events'
+        value: number | ScanEvent
       } | null)
     | ({
-        relationTo: 'error-events';
-        value: number | ErrorEvent;
+        relationTo: 'error-events'
+        value: number | ErrorEvent
       } | null)
     | ({
-        relationTo: 'saved-listings';
-        value: number | SavedListing;
+        relationTo: 'saved-listings'
+        value: number | SavedListing
       } | null)
     | ({
-        relationTo: 'rate-limits';
-        value: number | RateLimit;
+        relationTo: 'rate-limits'
+        value: number | RateLimit
       } | null)
     | ({
-        relationTo: 'place-upload-sessions';
-        value: number | PlaceUploadSession;
-      } | null);
-  globalSlug?: string | null;
+        relationTo: 'place-upload-sessions'
+        value: number | PlaceUploadSession
+      } | null)
+  globalSlug?: string | null
   user:
     | {
-        relationTo: 'business-users';
-        value: number | BusinessUser;
+        relationTo: 'business-users'
+        value: number | BusinessUser
       }
     | {
-        relationTo: 'customers';
-        value: number | Customer;
+        relationTo: 'customers'
+        value: number | Customer
       }
     | {
-        relationTo: 'users';
-        value: number | User;
-      };
-  updatedAt: string;
-  createdAt: string;
+        relationTo: 'users'
+        value: number | User
+      }
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number;
+  id: number
   user:
     | {
-        relationTo: 'business-users';
-        value: number | BusinessUser;
+        relationTo: 'business-users'
+        value: number | BusinessUser
       }
     | {
-        relationTo: 'customers';
-        value: number | Customer;
+        relationTo: 'customers'
+        value: number | Customer
       }
     | {
-        relationTo: 'users';
-        value: number | User;
-      };
-  key?: string | null;
+        relationTo: 'users'
+        value: number | User
+      }
+  key?: string | null
   value?:
     | {
-        [k: string]: unknown;
+        [k: string]: unknown
       }
     | unknown[]
     | string
     | number
     | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
+    | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number;
-  name?: string | null;
-  batch?: number | null;
-  updatedAt: string;
-  createdAt: string;
+  id: number
+  name?: string | null
+  batch?: number | null
+  updatedAt: string
+  createdAt: string
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "businesses_select".
  */
 export interface BusinessesSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  tagline?: T;
-  description?: T;
-  heroImage?: T;
-  gallery?: T;
-  logo?: T;
-  menu?: T;
-  amenities?: T;
-  priceRange?: T;
+  name?: T
+  slug?: T
+  tagline?: T
+  description?: T
+  heroImage?: T
+  gallery?: T
+  logo?: T
+  menu?: T
+  amenities?: T
+  priceRange?: T
   payments?:
     | T
     | {
-        cash?: T;
-        card?: T;
-        whish?: T;
-        omt?: T;
-      };
-  category?: T;
-  subcategories?: T;
-  brand?: T;
-  tags?: T;
-  governorate?: T;
-  city?: T;
-  address?: T;
-  mapUrl?: T;
-  location?: T;
+        cash?: T
+        card?: T
+        whish?: T
+        omt?: T
+      }
+  category?: T
+  subcategories?: T
+  brand?: T
+  tags?: T
+  governorate?: T
+  city?: T
+  address?: T
+  mapUrl?: T
+  location?: T
   openingHours?:
     | T
     | {
-        day?: T;
-        opens?: T;
-        closes?: T;
-        closed?: T;
-        id?: T;
-      };
-  seasonality?: T;
+        day?: T
+        opens?: T
+        closes?: T
+        closed?: T
+        id?: T
+      }
+  seasonality?: T
   booking?:
     | T
     | {
-        enabled?: T;
-        capacity?: T;
-        minPartySize?: T;
-        maxPartySize?: T;
-        leadTimeMinutes?: T;
-        maxAdvanceDays?: T;
-        minDurationMinutes?: T;
-        maxDurationMinutes?: T;
+        enabled?: T
+        capacity?: T
+        minPartySize?: T
+        maxPartySize?: T
+        leadTimeMinutes?: T
+        maxAdvanceDays?: T
+        minDurationMinutes?: T
+        maxDurationMinutes?: T
         roomTypes?:
           | T
           | {
-              label?: T;
-              price?: T;
-              note?: T;
-              id?: T;
-            };
-        checkInTime?: T;
-        checkOutTime?: T;
-        cancellationPolicy?: T;
-        cancellationNoticeHours?: T;
-        durationMode?: T;
-      };
-  facilities?: T;
-  popularFacilities?: T;
-  propertyHighlights?: T;
-  roomTypeList?: T;
-  roomDateList?: T;
+              label?: T
+              price?: T
+              note?: T
+              id?: T
+            }
+        checkInTime?: T
+        checkOutTime?: T
+        cancellationPolicy?: T
+        cancellationNoticeHours?: T
+        durationMode?: T
+      }
+  facilities?: T
+  popularFacilities?: T
+  propertyHighlights?: T
+  roomTypeList?: T
+  roomDateList?: T
   stay?:
     | T
     | {
-        nightlyPrice?: T;
-        extraGuestFee?: T;
-        includedGuests?: T;
-        maxGuests?: T;
-        minNights?: T;
-        childrenCountAsGuests?: T;
+        nightlyPrice?: T
+        extraGuestFee?: T
+        includedGuests?: T
+        maxGuests?: T
+        minNights?: T
+        weekendPrice?: T
+        cleaningFee?: T
+        cleaningNights?: T
+        childrenCountAsGuests?: T
+        seasons?:
+          | T
+          | {
+              label?: T
+              startsOn?: T
+              endsOn?: T
+              nightlyPrice?: T
+              weekendPrice?: T
+              id?: T
+            }
         packages?:
           | T
           | {
-              label?: T;
-              description?: T;
-              price?: T;
-              unit?: T;
-              active?: T;
-              id?: T;
-            };
-      };
+              label?: T
+              description?: T
+              price?: T
+              unit?: T
+              active?: T
+              id?: T
+            }
+      }
   features?:
     | T
     | {
-        musicAllowed?: T;
-        eventsHosted?: T;
-        partiesAllowed?: T;
-        gardenAccess?: T;
-        barbecue?: T;
-        pool?: T;
-      };
+        musicAllowed?: T
+        eventsHosted?: T
+        partiesAllowed?: T
+        gardenAccess?: T
+        barbecue?: T
+        pool?: T
+      }
   seatingAreas?:
     | T
     | {
-        setting?: T;
-        smoking?: T;
-        tables?: T;
-        label?: T;
-        id?: T;
-      };
-  tier?: T;
+        setting?: T
+        smoking?: T
+        tables?: T
+        label?: T
+        id?: T
+      }
+  tier?: T
   commission?:
     | T
     | {
-        rate?: T;
-        waivedUntil?: T;
-      };
-  verified?: T;
-  contractStartsAt?: T;
-  contractEndsAt?: T;
-  salesOwner?: T;
-  internalNotes?: T;
-  importBatch?: T;
-  _status?: T;
-  qrCode?: T;
-  issue?: T;
-  listingNumber?: T;
-  pageLayout?: T;
-  isSample?: T;
+        rate?: T
+        waivedUntil?: T
+      }
+  verified?: T
+  contractStartsAt?: T
+  contractEndsAt?: T
+  salesOwner?: T
+  internalNotes?: T
+  importBatch?: T
+  _status?: T
+  qrCode?: T
+  issue?: T
+  listingNumber?: T
+  pageLayout?: T
+  isSample?: T
   contact?:
     | T
     | {
-        phone?: T;
-        whatsapp?: T;
-        email?: T;
-        instagram?: T;
-        facebook?: T;
-        tiktok?: T;
-        snapchat?: T;
-        youtube?: T;
-        x?: T;
-        linkedin?: T;
-      };
-  magazinePlaces?: T;
+        phone?: T
+        whatsapp?: T
+        email?: T
+        instagram?: T
+        facebook?: T
+        tiktok?: T
+        snapchat?: T
+        youtube?: T
+        x?: T
+        linkedin?: T
+      }
+  magazinePlaces?: T
   submission?:
     | T
     | {
-        status?: T;
-        plan?: T;
-        ownerName?: T;
-        ownerEmail?: T;
-        ownerPhone?: T;
-        ownerPhoneSearch?: T;
-        submittedAt?: T;
-        reference?: T;
-        acceptedAt?: T;
-        rejectionReason?: T;
-        rejectionKind?: T;
-        rejectionReasonShared?: T;
-        rejectedAt?: T;
-        rejectedBy?: T;
+        status?: T
+        plan?: T
+        ownerName?: T
+        ownerEmail?: T
+        ownerPhone?: T
+        ownerPhoneSearch?: T
+        submittedAt?: T
+        reference?: T
+        acceptedAt?: T
+        rejectionReason?: T
+        rejectionKind?: T
+        rejectionReasonShared?: T
+        rejectedAt?: T
+        rejectedBy?: T
         history?:
           | T
           | {
-              step?: T;
-              at?: T;
-              by?: T;
-              note?: T;
-              id?: T;
-            };
+              step?: T
+              at?: T
+              by?: T
+              note?: T
+              id?: T
+            }
         payments?:
           | T
           | {
-              type?: T;
-              amount?: T;
-              currency?: T;
-              senderNumber?: T;
-              whishAt?: T;
-              method?: T;
-              note?: T;
-              recordedBy?: T;
-              recordedAt?: T;
-              voided?: T;
-              voidedBy?: T;
-              voidedAt?: T;
-              voidReason?: T;
-              forfeited?: T;
-              id?: T;
-            };
+              type?: T
+              amount?: T
+              currency?: T
+              senderNumber?: T
+              whishAt?: T
+              method?: T
+              note?: T
+              recordedBy?: T
+              recordedAt?: T
+              voided?: T
+              voidedBy?: T
+              voidedAt?: T
+              voidReason?: T
+              forfeited?: T
+              id?: T
+            }
         payment?:
           | T
           | {
-              stage?: T;
-              method?: T;
-              price?: T;
-              downpaymentAmount?: T;
-              currency?: T;
-              received?: T;
-              refunded?: T;
-              stillToPay?: T;
-              downpaymentDueAt?: T;
-              balanceDeadlineDays?: T;
-              balanceDueAt?: T;
-              downpaymentReminderSentAt?: T;
-              balanceReminderSentAt?: T;
-              submittedEmailSentAt?: T;
-              downpaymentEmailSentAt?: T;
-              acceptedEmailSentAt?: T;
-              notAcceptedEmailSentAt?: T;
-              unpaidEmailSentAt?: T;
-              lapsedEmailSentAt?: T;
-              publishedEmailSentAt?: T;
-              lapsedListingNumber?: T;
-            };
+              stage?: T
+              method?: T
+              price?: T
+              downpaymentAmount?: T
+              currency?: T
+              received?: T
+              refunded?: T
+              stillToPay?: T
+              downpaymentDueAt?: T
+              balanceDeadlineDays?: T
+              balanceDueAt?: T
+              downpaymentReminderSentAt?: T
+              balanceReminderSentAt?: T
+              submittedEmailSentAt?: T
+              downpaymentEmailSentAt?: T
+              acceptedEmailSentAt?: T
+              notAcceptedEmailSentAt?: T
+              unpaidEmailSentAt?: T
+              lapsedEmailSentAt?: T
+              publishedEmailSentAt?: T
+              lapsedListingNumber?: T
+            }
         terms?:
           | T
           | {
-              version?: T;
-              layout?: T;
-              issue?: T;
-              page?: T;
-              priceAtAcceptance?: T;
-              currency?: T;
-              termMonths?: T;
-              acceptedAt?: T;
-            };
-      };
-  state?: T;
+              version?: T
+              layout?: T
+              issue?: T
+              page?: T
+              priceAtAcceptance?: T
+              currency?: T
+              termMonths?: T
+              acceptedAt?: T
+            }
+      }
+  state?: T
   seo?:
     | T
     | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noIndex?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
+        title?: T
+        description?: T
+        image?: T
+        noIndex?: T
+      }
+  updatedAt?: T
+  createdAt?: T
+  deletedAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "brands_select".
  */
 export interface BrandsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  logo?: T;
-  description?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  slug?: T
+  logo?: T
+  description?: T
+  published?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "qr-codes_select".
  */
 export interface QrCodesSelect<T extends boolean = true> {
-  code?: T;
-  targetType?: T;
-  business?: T;
-  article?: T;
-  category?: T;
-  externalUrl?: T;
-  placement?: T;
-  location?: T;
-  issue?: T;
-  alsoPrintedIn?: T;
-  active?: T;
-  scanCount?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  code?: T
+  targetType?: T
+  business?: T
+  article?: T
+  category?: T
+  externalUrl?: T
+  placement?: T
+  location?: T
+  issue?: T
+  alsoPrintedIn?: T
+  active?: T
+  scanCount?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews_select".
  */
 export interface ReviewsSelect<T extends boolean = true> {
-  business?: T;
-  rating?: T;
-  title?: T;
-  body?: T;
-  authorName?: T;
-  status?: T;
-  customer?: T;
-  booking?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  business?: T
+  rating?: T
+  title?: T
+  body?: T
+  authorName?: T
+  status?: T
+  customer?: T
+  booking?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "bookings_select".
  */
 export interface BookingsSelect<T extends boolean = true> {
-  reference?: T;
-  business?: T;
-  customer?: T;
-  start?: T;
-  end?: T;
-  partySize?: T;
-  children?: T;
-  area?: T;
-  roomType?: T;
+  reference?: T
+  business?: T
+  customer?: T
+  start?: T
+  end?: T
+  partySize?: T
+  children?: T
+  area?: T
+  roomType?: T
   rooms?:
     | T
     | {
-        roomType?: T;
-        count?: T;
-        roomName?: T;
-        optionId?: T;
-        optionLabel?: T;
-        id?: T;
-      };
-  roomCount?: T;
+        roomType?: T
+        count?: T
+        roomName?: T
+        optionId?: T
+        optionLabel?: T
+        id?: T
+      }
+  roomCount?: T
   price?:
     | T
     | {
-        total?: T;
-        currency?: T;
-        nights?: T;
+        total?: T
+        currency?: T
+        nights?: T
         lines?:
           | T
           | {
-              label?: T;
-              amount?: T;
-              id?: T;
-            };
-        quotedAt?: T;
-      };
-  status?: T;
-  notes?: T;
-  locale?: T;
-  answeredAt?: T;
-  durationMode?: T;
-  declineReason?: T;
-  availabilityToday?: T;
-  internalNotes?: T;
-  requestId?: T;
-  visitConfirmedAt?: T;
-  visitConfirmedBy?: T;
-  problemReportedAt?: T;
-  guestAnswer?: T;
-  guestAnsweredAt?: T;
-  attendanceAskedAt?: T;
-  attendanceDisputed?: T;
-  attendanceVerdict?: T;
-  amount?: T;
-  amountEnteredAt?: T;
-  receipt?: T;
-  receiptAmount?: T;
-  guestAmount?: T;
-  updatedAt?: T;
-  createdAt?: T;
+              label?: T
+              amount?: T
+              id?: T
+            }
+        quotedAt?: T
+      }
+  status?: T
+  notes?: T
+  locale?: T
+  answeredAt?: T
+  durationMode?: T
+  declineReason?: T
+  availabilityToday?: T
+  internalNotes?: T
+  requestId?: T
+  visitConfirmedAt?: T
+  visitConfirmedBy?: T
+  problemReportedAt?: T
+  guestAnswer?: T
+  guestAnsweredAt?: T
+  attendanceAskedAt?: T
+  attendanceDisputed?: T
+  attendanceVerdict?: T
+  amount?: T
+  amountEnteredAt?: T
+  receipt?: T
+  receiptAmount?: T
+  guestAmount?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "receipts_select".
  */
 export interface ReceiptsSelect<T extends boolean = true> {
-  booking?: T;
-  customer?: T;
-  amount?: T;
-  currency?: T;
+  booking?: T
+  customer?: T
+  amount?: T
+  currency?: T
   reading?:
     | T
     | {
-        total?: T;
-        currency?: T;
-        date?: T;
-        place?: T;
-        number?: T;
-        concerns?: T;
-      };
-  note?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+        total?: T
+        currency?: T
+        date?: T
+        place?: T
+        number?: T
+        concerns?: T
+      }
+  note?: T
+  _objectKey?: T
+  updatedAt?: T
+  createdAt?: T
+  url?: T
+  thumbnailURL?: T
+  filename?: T
+  mimeType?: T
+  filesize?: T
+  width?: T
+  height?: T
+  focalX?: T
+  focalY?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "statements_select".
  */
 export interface StatementsSelect<T extends boolean = true> {
-  number?: T;
-  business?: T;
-  period?: T;
-  status?: T;
-  paidAt?: T;
-  paymentMethod?: T;
-  paymentReference?: T;
+  number?: T
+  business?: T
+  period?: T
+  status?: T
+  paidAt?: T
+  paymentMethod?: T
+  paymentReference?: T
   lines?:
     | T
     | {
-        booking?: T;
-        reference?: T;
-        day?: T;
-        base?: T;
-        rate?: T;
-        amount?: T;
-        baseFrom?: T;
-        disputeOutcome?: T;
-        disputeReason?: T;
-        disputedAt?: T;
-        id?: T;
-      };
-  vatRate?: T;
-  subtotal?: T;
-  vat?: T;
-  total?: T;
-  sentAt?: T;
-  disputeUntil?: T;
-  dueAt?: T;
-  internalNotes?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        booking?: T
+        reference?: T
+        day?: T
+        base?: T
+        rate?: T
+        amount?: T
+        baseFrom?: T
+        disputeOutcome?: T
+        disputeReason?: T
+        disputedAt?: T
+        id?: T
+      }
+  vatRate?: T
+  subtotal?: T
+  vat?: T
+  total?: T
+  sentAt?: T
+  disputeUntil?: T
+  dueAt?: T
+  internalNotes?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "closures_select".
  */
 export interface ClosuresSelect<T extends boolean = true> {
-  business?: T;
-  startsOn?: T;
-  endsOn?: T;
-  note?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  business?: T
+  startsOn?: T
+  endsOn?: T
+  note?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "room-types_select".
  */
 export interface RoomTypesSelect<T extends boolean = true> {
-  business?: T;
-  name?: T;
-  kind?: T;
-  description?: T;
-  photos?: T;
-  rooms?: T;
-  sleepsAdults?: T;
-  sleepsChildren?: T;
-  sizeM2?: T;
-  beds?: T;
-  views?: T;
-  amenities?: T;
+  business?: T
+  name?: T
+  kind?: T
+  description?: T
+  photos?: T
+  rooms?: T
+  sleepsAdults?: T
+  sleepsChildren?: T
+  sizeM2?: T
+  beds?: T
+  views?: T
+  amenities?: T
   options?:
     | T
     | {
-        breakfast?: T;
-        cancellation?: T;
-        freeCancellationDays?: T;
-        payment?: T;
-        price?: T;
-        id?: T;
-      };
-  openDates?: T;
-  active?: T;
-  order?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        breakfast?: T
+        cancellation?: T
+        freeCancellationDays?: T
+        payment?: T
+        price?: T
+        id?: T
+      }
+  openDates?: T
+  active?: T
+  order?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "room-availability_select".
  */
 export interface RoomAvailabilitySelect<T extends boolean = true> {
-  roomType?: T;
-  business?: T;
-  startsOn?: T;
-  endsOn?: T;
-  rooms?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  roomType?: T
+  business?: T
+  startsOn?: T
+  endsOn?: T
+  rooms?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff-requests_select".
  */
 export interface StaffRequestsSelect<T extends boolean = true> {
-  reference?: T;
-  role?: T;
-  status?: T;
-  customer?: T;
-  name?: T;
-  email?: T;
-  phone?: T;
-  eventType?: T;
-  guests?: T;
-  staffWanted?: T;
-  eventDate?: T;
-  startTime?: T;
-  hours?: T;
-  venue?: T;
-  notes?: T;
-  locale?: T;
-  internalNotes?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  reference?: T
+  role?: T
+  status?: T
+  customer?: T
+  name?: T
+  email?: T
+  phone?: T
+  eventType?: T
+  guests?: T
+  staffWanted?: T
+  eventDate?: T
+  startTime?: T
+  hours?: T
+  venue?: T
+  notes?: T
+  locale?: T
+  internalNotes?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "guest-questions_select".
  */
 export interface GuestQuestionsSelect<T extends boolean = true> {
-  status?: T;
-  name?: T;
-  email?: T;
-  question?: T;
-  answer?: T;
-  answeredAt?: T;
-  locale?: T;
-  internalNotes?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  status?: T
+  name?: T
+  email?: T
+  question?: T
+  answer?: T
+  answeredAt?: T
+  locale?: T
+  internalNotes?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  excerpt?: T;
-  kind?: T;
-  sponsoredBy?: T;
-  heroImage?: T;
-  body?: T;
-  featuredBusinesses?: T;
-  category?: T;
-  governorate?: T;
-  author?: T;
-  publishedAt?: T;
+  title?: T
+  slug?: T
+  excerpt?: T
+  kind?: T
+  sponsoredBy?: T
+  heroImage?: T
+  body?: T
+  featuredBusinesses?: T
+  category?: T
+  governorate?: T
+  author?: T
+  publishedAt?: T
   print?:
     | T
     | {
-        issue?: T;
-        pageFrom?: T;
-        pageTo?: T;
-      };
+        issue?: T
+        pageFrom?: T
+        pageTo?: T
+      }
   seo?:
     | T
     | {
-        title?: T;
-        description?: T;
-        image?: T;
-        noIndex?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
+        title?: T
+        description?: T
+        image?: T
+        noIndex?: T
+      }
+  updatedAt?: T
+  createdAt?: T
+  _status?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "issues_select".
  */
 export interface IssuesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  issueNumber?: T;
-  season?: T;
-  cover?: T;
-  publishedAt?: T;
-  coverage?: T;
-  governorate?: T;
-  pageCount?: T;
-  printRun?: T;
-  listingTotal?: T;
-  template?: T;
-  slots?: T;
-  slotList?: T;
+  title?: T
+  slug?: T
+  issueNumber?: T
+  season?: T
+  cover?: T
+  publishedAt?: T
+  coverage?: T
+  governorate?: T
+  pageCount?: T
+  printRun?: T
+  listingTotal?: T
+  template?: T
+  slots?: T
+  slotList?: T
   layouts?:
     | T
     | {
-        layout?: T;
-        offered?: T;
-        price?: T;
-        id?: T;
-      };
-  digitalEdition?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        layout?: T
+        offered?: T
+        price?: T
+        id?: T
+      }
+  digitalEdition?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "templates_select".
  */
 export interface TemplatesSelect<T extends boolean = true> {
-  name?: T;
+  name?: T
   pages?:
     | T
     | {
-        layout?: T;
-        note?: T;
-        id?: T;
-      };
-  locked?: T;
-  summary?: T;
-  updatedAt?: T;
-  createdAt?: T;
+        layout?: T
+        note?: T
+        id?: T
+      }
+  locked?: T
+  summary?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "listing-ranges_select".
  */
 export interface ListingRangesSelect<T extends boolean = true> {
-  issue?: T;
-  governorate?: T;
-  city?: T;
-  firstPage?: T;
-  lastPage?: T;
-  from?: T;
-  to?: T;
-  slotSummary?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  issue?: T
+  governorate?: T
+  city?: T
+  firstPage?: T
+  lastPage?: T
+  from?: T
+  to?: T
+  slotSummary?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "magazine-places_select".
  */
 export interface MagazinePlacesSelect<T extends boolean = true> {
-  label?: T;
-  business?: T;
-  issue?: T;
-  governorate?: T;
-  city?: T;
-  listingNumber?: T;
-  releasedNumber?: T;
-  pageLayout?: T;
-  page?: T;
-  price?: T;
-  downpaymentAmount?: T;
-  position?: T;
-  description?: T;
-  writeDescription?: T;
-  photo?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  label?: T
+  business?: T
+  issue?: T
+  governorate?: T
+  city?: T
+  listingNumber?: T
+  releasedNumber?: T
+  pageLayout?: T
+  page?: T
+  price?: T
+  downpaymentAmount?: T
+  position?: T
+  description?: T
+  writeDescription?: T
+  photo?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "editions_select".
  */
 export interface EditionsSelect<T extends boolean = true> {
-  title?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+  title?: T
+  _objectKey?: T
+  updatedAt?: T
+  createdAt?: T
+  url?: T
+  thumbnailURL?: T
+  filename?: T
+  mimeType?: T
+  filesize?: T
+  width?: T
+  height?: T
+  focalX?: T
+  focalY?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  caption?: T;
-  credit?: T;
-  usageRights?: T;
-  uploadedBy?: T;
-  attached?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+  alt?: T
+  caption?: T
+  credit?: T
+  usageRights?: T
+  uploadedBy?: T
+  attached?: T
+  _objectKey?: T
+  updatedAt?: T
+  createdAt?: T
+  url?: T
+  thumbnailURL?: T
+  filename?: T
+  mimeType?: T
+  filesize?: T
+  width?: T
+  height?: T
+  focalX?: T
+  focalY?: T
   sizes?:
     | T
     | {
         thumbnail?:
           | T
           | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
+              url?: T
+              width?: T
+              height?: T
+              mimeType?: T
+              filesize?: T
+              filename?: T
+            }
         card?:
           | T
           | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
+              url?: T
+              width?: T
+              height?: T
+              mimeType?: T
+              filesize?: T
+              filename?: T
+            }
         portrait?:
           | T
           | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
+              url?: T
+              width?: T
+              height?: T
+              mimeType?: T
+              filesize?: T
+              filename?: T
+            }
         hero?:
           | T
           | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
+              url?: T
+              width?: T
+              height?: T
+              mimeType?: T
+              filesize?: T
+              filename?: T
+            }
         og?:
           | T
           | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
+              url?: T
+              width?: T
+              height?: T
+              mimeType?: T
+              filesize?: T
+              filename?: T
+            }
+      }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "business-users_select".
  */
 export interface BusinessUsersSelect<T extends boolean = true> {
-  name?: T;
-  businesses?: T;
-  phone?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
+  name?: T
+  businesses?: T
+  phone?: T
+  updatedAt?: T
+  createdAt?: T
+  email?: T
+  resetPasswordToken?: T
+  resetPasswordExpiration?: T
+  salt?: T
+  hash?: T
+  resetPasswordRequestedAt?: T
+  loginAttempts?: T
+  lockUntil?: T
   sessions?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+        id?: T
+        createdAt?: T
+        expiresAt?: T
+      }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers_select".
  */
 export interface CustomersSelect<T extends boolean = true> {
-  name?: T;
-  phone?: T;
-  deletedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  _verified?: T;
-  _verificationToken?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
+  name?: T
+  phone?: T
+  deletedAt?: T
+  updatedAt?: T
+  createdAt?: T
+  email?: T
+  resetPasswordToken?: T
+  resetPasswordExpiration?: T
+  salt?: T
+  hash?: T
+  resetPasswordRequestedAt?: T
+  _verified?: T
+  _verificationToken?: T
+  loginAttempts?: T
+  lockUntil?: T
   sessions?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+        id?: T
+        createdAt?: T
+        expiresAt?: T
+      }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  roles?: T;
-  phone?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
+  name?: T
+  roles?: T
+  phone?: T
+  updatedAt?: T
+  createdAt?: T
+  email?: T
+  resetPasswordToken?: T
+  resetPasswordExpiration?: T
+  salt?: T
+  hash?: T
+  resetPasswordRequestedAt?: T
+  loginAttempts?: T
+  lockUntil?: T
   sessions?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
+        id?: T
+        createdAt?: T
+        expiresAt?: T
+      }
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "scan-events_select".
  */
 export interface ScanEventsSelect<T extends boolean = true> {
-  code?: T;
-  qrCode?: T;
-  business?: T;
-  scannedAt?: T;
-  placement?: T;
-  city?: T;
-  country?: T;
-  platform?: T;
-  isDirectScan?: T;
+  code?: T
+  qrCode?: T
+  business?: T
+  scannedAt?: T
+  placement?: T
+  city?: T
+  country?: T
+  platform?: T
+  isDirectScan?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "error-events_select".
  */
 export interface ErrorEventsSelect<T extends boolean = true> {
-  fingerprint?: T;
-  message?: T;
-  name?: T;
-  source?: T;
-  path?: T;
-  level?: T;
-  count?: T;
-  firstSeen?: T;
-  lastSeen?: T;
-  stack?: T;
-  extra?: T;
-  resolved?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  fingerprint?: T
+  message?: T
+  name?: T
+  source?: T
+  path?: T
+  level?: T
+  count?: T
+  firstSeen?: T
+  lastSeen?: T
+  stack?: T
+  extra?: T
+  resolved?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "saved-listings_select".
  */
 export interface SavedListingsSelect<T extends boolean = true> {
-  customer?: T;
-  listing?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  customer?: T
+  listing?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "rate-limits_select".
  */
 export interface RateLimitsSelect<T extends boolean = true> {
-  key?: T;
-  count?: T;
-  resetAt?: T;
+  key?: T
+  count?: T
+  resetAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "place-upload-sessions_select".
  */
 export interface PlaceUploadSessionsSelect<T extends boolean = true> {
-  tokenHash?: T;
-  purpose?: T;
-  business?: T;
-  logo?: T;
-  hero?: T;
-  expiresAt?: T;
-  logoReceived?: T;
-  heroReceived?: T;
-  closedAt?: T;
-  mediaIds?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  tokenHash?: T
+  purpose?: T
+  business?: T
+  logo?: T
+  hero?: T
+  expiresAt?: T
+  logoReceived?: T
+  heroReceived?: T
+  closedAt?: T
+  mediaIds?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
-  key?: T;
-  data?: T;
+  key?: T
+  data?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents_select".
  */
 export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T;
-  globalSlug?: T;
-  user?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  document?: T
+  globalSlug?: T
+  user?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences_select".
  */
 export interface PayloadPreferencesSelect<T extends boolean = true> {
-  user?: T;
-  key?: T;
-  value?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  user?: T
+  key?: T
+  value?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-migrations_select".
  */
 export interface PayloadMigrationsSelect<T extends boolean = true> {
-  name?: T;
-  batch?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  name?: T
+  batch?: T
+  updatedAt?: T
+  createdAt?: T
 }
 /**
  * The numbers the business runs on, which pages are shown, and whether new accounts are open. Only an admin can change them; the team can read them.
@@ -3202,23 +3261,23 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  * via the `definition` "settings".
  */
 export interface Setting {
-  id: number;
+  id: number
   /**
    * What every venue that takes bookings pays, unless its listing has a rate of its own (Commercial tab of the listing). Empty: nobody is billed.
    */
-  defaultRate?: number | null;
+  defaultRate?: number | null
   /**
    * Today's rate, to read a guest's receipt in LBP as dollars. A receipt is converted on the day it arrives, so changing this later does not change visits already received. Empty: receipts in LBP are not used, and the venue's amount is billed instead.
    */
-  poundsPerDollar?: number | null;
+  poundsPerDollar?: number | null
   /**
    * How many gold listings each category can hold at the top, and so how many can be sold per category. A listing cannot be moved to gold once its category is full, and the number cannot go below the gold listings in the fullest category. Platinum listings do not count. Empty: 6.
    */
-  maxGoldPerCategory?: number | null;
+  maxGoldPerCategory?: number | null
   /**
    * How many platinum listings the home page shows, and so how many can be sold in all. A listing cannot be moved to platinum once they are all taken, and the number cannot go below the platinum listings there are. Empty: 6.
    */
-  maxPlatinum?: number | null;
+  maxPlatinum?: number | null
   /**
    * Pick the pages to hide. Remove one from the list to show it again. Takes effect on the next view.
    */
@@ -3246,100 +3305,100 @@ export interface Setting {
         | 'terms'
         | 'credits'
       )[]
-    | null;
+    | null
   magazinePlaces?: {
     /**
      * The full price of one year in the magazine. At least 1.
      */
-    pricePerYear?: number | null;
+    pricePerYear?: number | null
     /**
      * The currency of the price, as a three-letter code. USD is shown as $ in the emails.
      */
-    currency?: string | null;
+    currency?: string | null
     /**
      * How long a published place stays listed. The contract starts the day it is published.
      */
-    termMonths?: number | null;
+    termMonths?: number | null
     /**
      * Percent of the price paid first, before the team reviews the place. 50 = half.
      */
-    downpaymentPercent?: number | null;
+    downpaymentPercent?: number | null
     /**
      * Hours after the form is sent to pay the downpayment. After that the number is released. 168 = 7 days, 48 = 2 days, 24 = 1 day, 12 = half a day.
      */
-    downpaymentDeadlineHours?: number | null;
+    downpaymentDeadlineHours?: number | null
     /**
      * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
      */
-    downpaymentReminderMinutes?: number | null;
+    downpaymentReminderMinutes?: number | null
     /**
      * Days after the place is accepted to pay the rest. After that it is rejected for not paying.
      */
-    balanceDeadlineDays?: number | null;
+    balanceDeadlineDays?: number | null
     /**
      * How many days before the deadline for the rest the reminder goes out. 0: no reminder.
      */
-    balanceReminderDaysBefore?: number | null;
+    balanceReminderDaysBefore?: number | null
     /**
      * How long an unfinished form keeps its page number while nobody touches it. After that the number is released.
      */
-    holdMinutes?: number | null;
+    holdMinutes?: number | null
     /**
      * A label for the terms owners agree to, copied onto each form when it is sent. Change it whenever the terms text changes, for example to the date of the change.
      */
-    termsVersion?: string | null;
-  };
+    termsVersion?: string | null
+  }
   websiteListing?: {
     /**
      * The full price of one year on the website, paid in one payment. Leave empty to close the website-only form (it then says it is not open yet).
      */
-    price?: number | null;
+    price?: number | null
     /**
      * Hours after the website-only form is sent to pay the full price. After that the form lapses. 72 = 3 days, 48 = 2 days, 24 = 1 day.
      */
-    paymentHours?: number | null;
-  };
+    paymentHours?: number | null
+  }
   /**
    * Ticked: nobody can create an account, and the sign-up page says so. A booking needs an account, so new readers cannot book until this is unticked. Takes effect at once.
    */
-  signupsPaused?: boolean | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
+  signupsPaused?: boolean | null
+  updatedAt?: string | null
+  createdAt?: string | null
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
-  defaultRate?: T;
-  poundsPerDollar?: T;
-  maxGoldPerCategory?: T;
-  maxPlatinum?: T;
-  hiddenPages?: T;
+  defaultRate?: T
+  poundsPerDollar?: T
+  maxGoldPerCategory?: T
+  maxPlatinum?: T
+  hiddenPages?: T
   magazinePlaces?:
     | T
     | {
-        pricePerYear?: T;
-        currency?: T;
-        termMonths?: T;
-        downpaymentPercent?: T;
-        downpaymentDeadlineHours?: T;
-        downpaymentReminderMinutes?: T;
-        balanceDeadlineDays?: T;
-        balanceReminderDaysBefore?: T;
-        holdMinutes?: T;
-        termsVersion?: T;
-      };
+        pricePerYear?: T
+        currency?: T
+        termMonths?: T
+        downpaymentPercent?: T
+        downpaymentDeadlineHours?: T
+        downpaymentReminderMinutes?: T
+        balanceDeadlineDays?: T
+        balanceReminderDaysBefore?: T
+        holdMinutes?: T
+        termsVersion?: T
+      }
   websiteListing?:
     | T
     | {
-        price?: T;
-        paymentHours?: T;
-      };
-  signupsPaused?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+        price?: T
+        paymentHours?: T
+      }
+  signupsPaused?: T
+  updatedAt?: T
+  createdAt?: T
+  globalType?: T
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3347,18 +3406,17 @@ export interface SettingsSelect<T extends boolean = true> {
  */
 export interface CollectionsWidget {
   data?: {
-    [k: string]: unknown;
-  };
-  width: 'full';
+    [k: string]: unknown
+  }
+  width: 'full'
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
-  [k: string]: unknown;
+  [k: string]: unknown
 }
-
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}

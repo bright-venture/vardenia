@@ -1532,7 +1532,25 @@
     "checkInTime": "Заезд с",
     "checkOutTime": "Выезд до",
     "checkTimeInvalid": "Укажите время, например 15:00.",
-    "checkTimesOrder": "Выезд не может быть позже заезда, иначе выезд одного гостя совпадёт с заездом следующего."
+    "checkTimesOrder": "Выезд не может быть позже заезда, иначе выезд одного гостя совпадёт с заездом следующего.",
+    "weekendPrice": "Цена за ночь в выходные (USD)",
+    "weekendPriceHint": "Ночи с пятницы и субботы. Оставьте пустым, чтобы использовать цену за ночь.",
+    "cleaningFee": "Плата за уборку (USD)",
+    "cleaningFeeHint": "Берётся один раз за проживание, сверх цены.",
+    "cleaningNights": "Ночи на уборку",
+    "cleaningNightsHint": "Ночи, свободные до и после каждого проживания, для уборки.",
+    "cleaningNights0": "Нет",
+    "cleaningNights1": "1 ночь",
+    "cleaningNights2": "2 ночи",
+    "seasons": "Сезоны",
+    "seasonsHint": "Цены по датам вместо цены за ночь, например лыжный сезон или лето. Если ночь входит в два сезона, считается первый. До {max}.",
+    "seasonLabel": "Название сезона",
+    "seasonStartsOn": "Первая ночь",
+    "seasonEndsOn": "Последняя ночь",
+    "seasonNightlyPrice": "Цена за ночь (USD)",
+    "seasonWeekendPrice": "Цена за ночь в выходные (USD, необязательно)",
+    "addSeason": "Добавить сезон",
+    "removeSeason": "Удалить сезон"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "В помещении",
     "areaIndoorSmoking": "В помещении, для курящих",
     "areaOutdoor": "На улице",
-    "areaOutdoorSmoking": "На улице, для курящих"
+    "areaOutdoorSmoking": "На улице, для курящих",
+    "weekendPricePerNight": "{price} за ночь в пятницу и субботу",
+    "cleaningFee": "Уборка: {price} за проживание",
+    "cleaningNights": "{count, plural, =1 {Ночь до и после каждого проживания остаётся свободной для уборки} other {# ночи до и после каждого проживания остаются свободными для уборки}}",
+    "seasonsTitle": "Сезонные цены",
+    "seasonDates": "С {from} по {to}"
   },
   "bookingExtras": {
     "area": "Зона посадки",

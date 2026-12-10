@@ -1532,7 +1532,25 @@
     "checkInTime": "چیک اِن سے",
     "checkOutTime": "چیک آؤٹ تک",
     "checkTimeInvalid": "15:00 جیسا وقت لکھیں۔",
-    "checkTimesOrder": "چیک آؤٹ چیک اِن کے بعد نہیں ہو سکتا، ورنہ ایک مہمان کی روانگی اگلے مہمان کی آمد سے ٹکرائے گی۔"
+    "checkTimesOrder": "چیک آؤٹ چیک اِن کے بعد نہیں ہو سکتا، ورنہ ایک مہمان کی روانگی اگلے مہمان کی آمد سے ٹکرائے گی۔",
+    "weekendPrice": "ویک اینڈ پر فی رات قیمت (USD)",
+    "weekendPriceHint": "جمعہ اور ہفتہ کی راتیں۔ فی رات قیمت استعمال کرنے کے لیے خالی چھوڑیں۔",
+    "cleaningFee": "صفائی کی فیس (USD)",
+    "cleaningFeeHint": "ہر قیام پر ایک بار، قیمت کے اوپر۔",
+    "cleaningNights": "صفائی کی راتیں",
+    "cleaningNightsHint": "ہر قیام سے پہلے اور بعد صفائی کے لیے خالی رکھی گئی راتیں۔",
+    "cleaningNights0": "کوئی نہیں",
+    "cleaningNights1": "1 رات",
+    "cleaningNights2": "2 راتیں",
+    "seasons": "سیزن",
+    "seasonsHint": "تاریخ والی قیمتیں جو فی رات قیمت کی جگہ لیتی ہیں، جیسے اسکی سیزن یا گرمیاں۔ اگر دو سیزن ایک رات کو شامل کریں تو پہلا گنا جاتا ہے۔ زیادہ سے زیادہ {max}۔",
+    "seasonLabel": "سیزن کا نام",
+    "seasonStartsOn": "پہلی رات",
+    "seasonEndsOn": "آخری رات",
+    "seasonNightlyPrice": "فی رات قیمت (USD)",
+    "seasonWeekendPrice": "ویک اینڈ پر فی رات قیمت (USD، اختیاری)",
+    "addSeason": "سیزن شامل کریں",
+    "removeSeason": "سیزن ہٹائیں"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "اندر",
     "areaIndoorSmoking": "اندر، سگریٹ نوشی",
     "areaOutdoor": "باہر",
-    "areaOutdoorSmoking": "باہر، سگریٹ نوشی"
+    "areaOutdoorSmoking": "باہر، سگریٹ نوشی",
+    "weekendPricePerNight": "جمعہ اور ہفتہ کی رات {price} فی رات",
+    "cleaningFee": "صفائی کی فیس: {price} فی قیام",
+    "cleaningNights": "{count, plural, =1 {ہر قیام سے پہلے اور بعد کی رات صفائی کے لیے خالی رکھی جاتی ہے} other {ہر قیام سے پہلے اور بعد # راتیں صفائی کے لیے خالی رکھی جاتی ہیں}}",
+    "seasonsTitle": "موسمی قیمتیں",
+    "seasonDates": "{from} سے {to}"
   },
   "bookingExtras": {
     "area": "بیٹھنے کی جگہ",

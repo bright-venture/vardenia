@@ -1,6 +1,8 @@
 import type { Payload, PayloadRequest } from 'payload'
 import {
   isWholePropertyStay,
+  STAY_MAX_CLEANING_NIGHTS,
+  stayCleaningNights,
   stayLimitProblem,
   stayMaxGuests,
   stayMinNights,
@@ -157,15 +159,41 @@ export function checkStayRequest({
     }
   }
 
-  // The property itself: capacity 1, the half-open overlap of checkAvailability.
+  // The property itself: capacity 1, the half-open overlap of checkAvailability,
+  // each other stay widened by the owner's cleaning nights on both sides.
   return checkAvailability({
     rules: config,
     hours: null,
     closures,
-    existing,
+    existing: withCleaningNights(existing, stayCleaningNights(stay)),
     request: availabilityRequest,
     now,
   })
+}
+
+const DAY_MS = 86_400_000
+
+/**
+ * How far to widen a booking query around a guest house stay, so the stays
+ * whose cleaning nights reach it are read too (10 December 2026). The most
+ * any listing can set, so callers need not read the listing first; the check
+ * itself uses the listing's own number.
+ */
+export const CLEANING_QUERY_MARGIN_MS = STAY_MAX_CLEANING_NIGHTS * DAY_MS
+
+/**
+ * Other stays widened by `nights` days each side: with 1 cleaning night, a
+ * stay from the 14th to the 16th blocks the nights of the 13th and the 16th
+ * too (10 December 2026). Like Airbnb's preparation time.
+ */
+export function withCleaningNights(existing: ExistingBooking[], nights: number): ExistingBooking[] {
+  if (nights <= 0) return existing
+  const margin = nights * DAY_MS
+  return existing.map((booking) => ({
+    ...booking,
+    start: new Date(booking.start.getTime() - margin),
+    end: new Date(booking.end.getTime() + margin),
+  }))
 }
 
 /** Whether a listing document is booked as a whole property. */

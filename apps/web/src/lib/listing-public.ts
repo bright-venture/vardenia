@@ -10,6 +10,7 @@ import {
   isWholePropertyStay,
   seatingAreasOf,
   stayHasContent,
+  stayCleaningNights,
   stayMinNights,
   type ContactField,
   type SeatingAreaKey,
@@ -17,6 +18,7 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
+import { beirutDate } from './beirut'
 
 /**
  * What the public listing page shows of the fields Tasks 2 to 8 added: contact
@@ -159,8 +161,23 @@ export interface StayFactsView {
   maxGuests: number | null
   minNights: number | null
   childrenCountAsGuests: boolean
+  /** Weekend price, cleaning fee and nights, seasons (10 December 2026). */
+  weekendPrice: number | null
+  cleaningFee: number | null
+  cleaningNights: number
+  /** Seasons that have not ended, in the owner's order. */
+  seasons: StaySeasonView[]
   packages: StayPackageView[]
   features: StayFeature[]
+}
+
+export interface StaySeasonView {
+  id: string
+  label: string
+  startsOn: string
+  endsOn: string
+  nightlyPrice: number
+  weekendPrice: number | null
 }
 
 /**
@@ -168,11 +185,14 @@ export interface StayFactsView {
  * nothing to say. Only for Getaways: the `stay` group is only valid there, so
  * anything on another kind of listing is stale and is not shown.
  */
-export function stayFactsView(listing: {
-  subcategories?: unknown
-  stay?: unknown
-  features?: unknown
-}): StayFactsView | null {
+export function stayFactsView(
+  listing: {
+    subcategories?: unknown
+    stay?: unknown
+    features?: unknown
+  },
+  today: string = beirutDate(new Date()),
+): StayFactsView | null {
   if (!isWholePropertyStay(strings(listing.subcategories))) return null
   const stay = isRecord(listing.stay) ? listing.stay : null
   const features = isRecord(listing.features) ? listing.features : null
@@ -188,6 +208,29 @@ export function stayFactsView(listing: {
     maxGuests: num(stay?.maxGuests),
     minNights: minNights > 1 ? minNights : null,
     childrenCountAsGuests: stay?.childrenCountAsGuests !== false,
+    weekendPrice: num(stay?.weekendPrice),
+    cleaningFee: (() => {
+      const cleaning = num(stay?.cleaningFee)
+      return cleaning !== null && cleaning > 0 ? cleaning : null
+    })(),
+    cleaningNights: stayCleaningNights(stay as never),
+    seasons: (Array.isArray(stay?.seasons) ? stay.seasons : []).flatMap((raw, index) => {
+      if (!isRecord(raw)) return []
+      const startsOn = String(raw.startsOn ?? '').slice(0, 10)
+      const endsOn = String(raw.endsOn ?? '').slice(0, 10)
+      const nightly = num(raw.nightlyPrice)
+      if (!startsOn || !endsOn || nightly === null || endsOn < today) return []
+      return [
+        {
+          id: typeof raw.id === 'string' && raw.id ? raw.id : `season-${index}`,
+          label: String(raw.label ?? '').trim(),
+          startsOn,
+          endsOn,
+          nightlyPrice: nightly,
+          weekendPrice: num(raw.weekendPrice),
+        },
+      ]
+    }),
     packages: stayPackagesOf(stay),
     features: ticked,
   }

@@ -56,12 +56,15 @@ export function stayQuote({
   partySize,
   children,
   packageId,
+  checkIn,
 }: {
   stay: StayConfig | null | undefined
   nights: number
   partySize: number
   children?: number | null
   packageId?: string | null
+  /** The first night, YYYY-MM-DD, for weekend and season prices (10 December 2026). */
+  checkIn?: string | null
 }): PriceQuote {
   const party = splitParty(partySize, children)
   return stayPriceQuote(
@@ -71,6 +74,7 @@ export function stayQuote({
       children: party.children,
       stay,
       packageId: packageId ?? undefined,
+      checkIn: checkIn ?? undefined,
     }),
     stay,
   )

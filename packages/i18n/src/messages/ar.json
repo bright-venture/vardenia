@@ -1532,7 +1532,25 @@
     "checkInTime": "تسجيل الوصول من",
     "checkOutTime": "تسجيل المغادرة قبل",
     "checkTimeInvalid": "استخدم وقتاً مثل 15:00.",
-    "checkTimesOrder": "لا يمكن أن يكون وقت المغادرة بعد وقت الوصول، وإلا تداخلت مغادرة ضيف مع وصول الضيف التالي."
+    "checkTimesOrder": "لا يمكن أن يكون وقت المغادرة بعد وقت الوصول، وإلا تداخلت مغادرة ضيف مع وصول الضيف التالي.",
+    "weekendPrice": "سعر الليلة في عطلة نهاية الأسبوع (دولار)",
+    "weekendPriceHint": "ليلتا الجمعة والسبت. اتركه فارغًا لاستخدام سعر الليلة.",
+    "cleaningFee": "رسوم التنظيف (دولار)",
+    "cleaningFeeHint": "تُدفع مرة واحدة لكل إقامة، فوق السعر.",
+    "cleaningNights": "ليالي التنظيف",
+    "cleaningNightsHint": "ليالٍ تبقى فارغة قبل كل إقامة وبعدها للتنظيف.",
+    "cleaningNights0": "لا شيء",
+    "cleaningNights1": "ليلة واحدة",
+    "cleaningNights2": "ليلتان",
+    "seasons": "المواسم",
+    "seasonsHint": "أسعار بتواريخ تحل محل سعر الليلة، مثل موسم التزلج أو الصيف. إذا غطّى موسمان ليلة واحدة، يُعتمد الأول. حتى {max}.",
+    "seasonLabel": "اسم الموسم",
+    "seasonStartsOn": "الليلة الأولى",
+    "seasonEndsOn": "الليلة الأخيرة",
+    "seasonNightlyPrice": "سعر الليلة (دولار)",
+    "seasonWeekendPrice": "سعر ليلة عطلة نهاية الأسبوع (دولار، اختياري)",
+    "addSeason": "إضافة موسم",
+    "removeSeason": "إزالة الموسم"
   },
   "partnerBranches": {
     "title": "الفروع",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "داخلي",
     "areaIndoorSmoking": "داخلي، للمدخنين",
     "areaOutdoor": "خارجي",
-    "areaOutdoorSmoking": "خارجي، للمدخنين"
+    "areaOutdoorSmoking": "خارجي، للمدخنين",
+    "weekendPricePerNight": "{price} لليلة في ليلتي الجمعة والسبت",
+    "cleaningFee": "رسوم التنظيف: {price} لكل إقامة",
+    "cleaningNights": "{count, plural, =1 {تبقى الليلة السابقة لكل إقامة والتالية لها فارغة للتنظيف} =2 {تبقى ليلتان قبل كل إقامة وبعدها فارغتين للتنظيف} other {تبقى # ليالٍ قبل كل إقامة وبعدها فارغة للتنظيف}}",
+    "seasonsTitle": "الأسعار الموسمية",
+    "seasonDates": "من {from} إلى {to}"
   },
   "bookingExtras": {
     "area": "منطقة الجلوس",

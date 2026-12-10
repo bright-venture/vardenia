@@ -1532,7 +1532,25 @@
     "checkInTime": "Arrivée à partir de",
     "checkOutTime": "Départ avant",
     "checkTimeInvalid": "Indiquez une heure comme 15:00.",
-    "checkTimesOrder": "Le départ ne peut pas être plus tard que l'arrivée, sinon le départ d'un client chevaucherait l'arrivée du suivant."
+    "checkTimesOrder": "Le départ ne peut pas être plus tard que l'arrivée, sinon le départ d'un client chevaucherait l'arrivée du suivant.",
+    "weekendPrice": "Prix par nuit le week-end (USD)",
+    "weekendPriceHint": "Nuits du vendredi et du samedi. Laissez vide pour utiliser le prix par nuit.",
+    "cleaningFee": "Frais de ménage (USD)",
+    "cleaningFeeHint": "Facturés une fois par séjour, en plus du prix.",
+    "cleaningNights": "Nuits de ménage",
+    "cleaningNightsHint": "Nuits laissées libres avant et après chaque séjour, pour le ménage.",
+    "cleaningNights0": "Aucune",
+    "cleaningNights1": "1 nuit",
+    "cleaningNights2": "2 nuits",
+    "seasons": "Saisons",
+    "seasonsHint": "Des prix datés qui remplacent le prix par nuit, par exemple la saison de ski ou l'été. Si deux saisons couvrent une nuit, la première compte. Jusqu'à {max}.",
+    "seasonLabel": "Nom de la saison",
+    "seasonStartsOn": "Première nuit",
+    "seasonEndsOn": "Dernière nuit",
+    "seasonNightlyPrice": "Prix par nuit (USD)",
+    "seasonWeekendPrice": "Prix par nuit le week-end (USD, facultatif)",
+    "addSeason": "Ajouter une saison",
+    "removeSeason": "Retirer la saison"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "Intérieur",
     "areaIndoorSmoking": "Intérieur, fumeurs",
     "areaOutdoor": "Extérieur",
-    "areaOutdoorSmoking": "Extérieur, fumeurs"
+    "areaOutdoorSmoking": "Extérieur, fumeurs",
+    "weekendPricePerNight": "{price} par nuit les vendredis et samedis soir",
+    "cleaningFee": "Frais de ménage : {price} par séjour",
+    "cleaningNights": "{count, plural, =1 {La nuit avant et après chaque séjour est laissée libre pour le ménage} other {# nuits avant et après chaque séjour sont laissées libres pour le ménage}}",
+    "seasonsTitle": "Prix de saison",
+    "seasonDates": "Du {from} au {to}"
   },
   "bookingExtras": {
     "area": "Espace",

@@ -1532,7 +1532,25 @@
     "checkInTime": "Check-in from",
     "checkOutTime": "Check-out by",
     "checkTimeInvalid": "Use a time like 15:00.",
-    "checkTimesOrder": "Check-out cannot be later than check-in, or one guest's departure would overlap the next guest's arrival."
+    "checkTimesOrder": "Check-out cannot be later than check-in, or one guest's departure would overlap the next guest's arrival.",
+    "weekendPrice": "Weekend price per night (USD)",
+    "weekendPriceHint": "Friday and Saturday nights. Leave empty to use the price per night.",
+    "cleaningFee": "Cleaning fee (USD)",
+    "cleaningFeeHint": "Charged once per stay, on top of the price.",
+    "cleaningNights": "Cleaning nights",
+    "cleaningNightsHint": "Nights kept free before and after each stay, for cleaning.",
+    "cleaningNights0": "None",
+    "cleaningNights1": "1 night",
+    "cleaningNights2": "2 nights",
+    "seasons": "Seasons",
+    "seasonsHint": "Dated prices that replace the price per night, for example ski season or summer. If two seasons cover a night, the first one counts. Up to {max}.",
+    "seasonLabel": "Season name",
+    "seasonStartsOn": "First night",
+    "seasonEndsOn": "Last night",
+    "seasonNightlyPrice": "Price per night (USD)",
+    "seasonWeekendPrice": "Weekend price per night (USD, optional)",
+    "addSeason": "Add a season",
+    "removeSeason": "Remove season"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "Indoor",
     "areaIndoorSmoking": "Indoor, smoking",
     "areaOutdoor": "Outdoor",
-    "areaOutdoorSmoking": "Outdoor, smoking"
+    "areaOutdoorSmoking": "Outdoor, smoking",
+    "weekendPricePerNight": "{price} per night on Friday and Saturday nights",
+    "cleaningFee": "Cleaning fee: {price} per stay",
+    "cleaningNights": "{count, plural, =1 {The night before and after each stay is kept free for cleaning} other {# nights before and after each stay are kept free for cleaning}}",
+    "seasonsTitle": "Seasonal prices",
+    "seasonDates": "{from} to {to}"
   },
   "bookingExtras": {
     "area": "Seating area",

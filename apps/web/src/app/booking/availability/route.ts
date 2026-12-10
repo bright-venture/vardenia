@@ -16,6 +16,7 @@ import { checkRoomRequest, roomStayInterval, stayNights } from '../../../lib/roo
 import { roomBookingsFor, roomTypesFor } from '../../../lib/room-booking'
 import { closedPeriods, overlappingBookings } from '../../../lib/booking-service'
 import {
+  CLEANING_QUERY_MARGIN_MS,
   checkStayRequest,
   isWholeProperty,
   stayConfigOf,
@@ -121,7 +122,17 @@ export const GET = withRateLimit(async (request: Request) => {
   const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
   const atRestaurant = !wholeProperty && isRestaurantListing(subcategoriesOf)
   const [existing, closures] = await Promise.all([
-    atRestaurant ? Promise.resolve([]) : overlappingBookings(payload, business.id, start, end),
+    atRestaurant
+      ? Promise.resolve([])
+      : wholeProperty
+        ? // Wider, for the owner's cleaning nights (lib/stay-booking).
+          overlappingBookings(
+            payload,
+            business.id,
+            new Date(start.getTime() - CLEANING_QUERY_MARGIN_MS),
+            new Date(end.getTime() + CLEANING_QUERY_MARGIN_MS),
+          )
+        : overlappingBookings(payload, business.id, start, end),
     closedPeriods(payload, business.id, start, end),
   ])
 
@@ -281,6 +292,7 @@ export const GET = withRateLimit(async (request: Request) => {
         partySize,
         children: parsed.data.children,
         packageId: parsed.data.packageId,
+        checkIn: beirutDate(start),
       }),
       locale,
     )

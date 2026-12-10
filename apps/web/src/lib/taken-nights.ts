@@ -14,7 +14,9 @@ import { stayNights } from './room-availability'
  * closed that day. Only dates leave: no reference, guest or status, so the
  * calendar says what Airbnb's says and nothing more. Check-out day is not a
  * taken night: a guest leaving at 11:00 and the next arriving at 15:00 is the
- * normal turnover, and the booking service allows it.
+ * normal turnover, and the booking service allows it. The owner's cleaning
+ * nights (core stayCleaningNights) are taken too: that many before each
+ * stay's first night and after its check-out.
  *
  * Shown as a guide only. The booking service still decides, so a night taken
  * between loading the calendar and sending the request is refused as before.
@@ -39,6 +41,7 @@ export function takenNightsOf(
   closures: readonly ClosedSpan[],
   from: string,
   to: string,
+  cleaningNights = 0,
 ): string[] {
   const taken = new Set<string>()
   const keep = (day: string) => {
@@ -48,7 +51,12 @@ export function takenNightsOf(
     const start = new Date(stay.start)
     const end = new Date(stay.end)
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) continue
-    stayNights(start, end).forEach(keep)
+    const nights = stayNights(start, end)
+    nights.forEach(keep)
+    for (let k = 1; k <= cleaningNights; k++) {
+      keep(addDays(nights[0]!, -k))
+      keep(addDays(nights[nights.length - 1]!, k))
+    }
   }
   for (const span of closures) {
     const first = span.startsOn.slice(0, 10) < from ? from : span.startsOn.slice(0, 10)
@@ -69,6 +77,7 @@ export async function takenNights(
   payload: Payload,
   businessId: number | string,
   now: Date = new Date(),
+  cleaningNights = 0,
 ): Promise<{ from: string; to: string; nights: string[] }> {
   const from = beirutDate(now)
   const to = addDays(from, TAKEN_NIGHTS_DAYS)
@@ -83,7 +92,8 @@ export async function takenNights(
         and: [
           { business: { equals: businessId } },
           { status: { in: [...OCCUPYING_STATUSES] } },
-          { end: { greater_than: now.toISOString() } },
+          // Earlier stays too, whose cleaning nights reach today.
+          { end: { greater_than: new Date(now.getTime() - 3 * 86_400_000).toISOString() } },
           {
             start: {
               less_than: new Date(
@@ -122,6 +132,7 @@ export async function takenNights(
     })),
     from,
     to,
+    cleaningNights,
   )
   return { from, to, nights }
 }

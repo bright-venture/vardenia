@@ -24,7 +24,12 @@ import { checkAvailability, unavailableMessage, type ExistingBooking } from '../
 import { closedPeriods } from '../lib/booking-service'
 import { checkRoomRequest } from '../lib/room-availability'
 import { roomBookingsFor, roomTypesFor } from '../lib/room-booking'
-import { checkStayRequest, isWholeProperty, stayConfigOf } from '../lib/stay-booking'
+import {
+  CLEANING_QUERY_MARGIN_MS,
+  checkStayRequest,
+  isWholeProperty,
+  stayConfigOf,
+} from '../lib/stay-booking'
 import { transactionDb } from '../lib/transaction-db'
 import { lockBookingSlots } from '../lib/booking-lock'
 import { checkSeatingRequest } from '../lib/seating-booking'
@@ -826,8 +831,21 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
       and: [
         { business: { equals: businessId } },
         { status: { in: [...OCCUPYING_STATUSES] } },
-        { start: { less_than: end.toISOString() } },
-        { end: { greater_than: start.toISOString() } },
+        // A guest house reads a little wider: cleaning nights (lib/stay-booking).
+        {
+          start: {
+            less_than: new Date(
+              end.getTime() + (wholeProperty ? CLEANING_QUERY_MARGIN_MS : 0),
+            ).toISOString(),
+          },
+        },
+        {
+          end: {
+            greater_than: new Date(
+              start.getTime() - (wholeProperty ? CLEANING_QUERY_MARGIN_MS : 0),
+            ).toISOString(),
+          },
+        },
         // As the database trigger counts: room bookings (room_count > 0) are
         // counted against room types, not the listing's capacity. A guest house
         // keeps counting every booking, as it always has.

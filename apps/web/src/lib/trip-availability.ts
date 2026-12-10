@@ -23,7 +23,12 @@ import {
   type RoomTypeInventory,
 } from './room-availability'
 import { roomBookingsFor, roomTypesFor } from './room-booking'
-import { checkStayRequest, isWholeProperty, stayConfigOf } from './stay-booking'
+import {
+  CLEANING_QUERY_MARGIN_MS,
+  checkStayRequest,
+  isWholeProperty,
+  stayConfigOf,
+} from './stay-booking'
 
 /**
  * Whether each bookable place on a page could take a guest's plans.
@@ -265,8 +270,15 @@ export async function tripVerdicts(
           and: [
             { business: { in: ids } },
             { status: { in: [...OCCUPYING_STATUSES] } },
-            { start: { less_than: to.toISOString() } },
-            { end: { greater_than: from.toISOString() } },
+            // Wider, for guest houses' cleaning nights (lib/stay-booking).
+            {
+              start: { less_than: new Date(to.getTime() + CLEANING_QUERY_MARGIN_MS).toISOString() },
+            },
+            {
+              end: {
+                greater_than: new Date(from.getTime() - CLEANING_QUERY_MARGIN_MS).toISOString(),
+              },
+            },
           ],
         },
       }),

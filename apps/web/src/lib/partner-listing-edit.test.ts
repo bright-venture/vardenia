@@ -37,6 +37,10 @@ const base = (): ListingDraft => ({
     extraGuestFee: '15.5',
     childrenCountAsGuests: true,
     minNights: '2',
+    weekendPrice: '',
+    cleaningFee: '',
+    cleaningNights: '0',
+    seasons: [],
     packages: [
       {
         key: 'a',
@@ -171,6 +175,10 @@ describe('buildListingPatch', () => {
       extraGuestFee: 0,
       childrenCountAsGuests: true,
       minNights: 2,
+      weekendPrice: null,
+      cleaningFee: null,
+      cleaningNights: 0,
+      seasons: [],
       packages: [
         {
           id: 'pkg-1',
@@ -809,5 +817,83 @@ describe('check-in and check-out (10 December 2026)', () => {
     const draft = emptyDraft()
     draft.booking = { ...draft.booking, checkInTime: '14:00' }
     expect(buildListingPatch(emptyDraft(), draft, RESTAURANT, options).body).toEqual({})
+  })
+})
+
+// 10 December 2026: weekend price, cleaning fee and nights, seasons.
+describe('weekend, season and cleaning fields', () => {
+  it('sends them as numbers and season rows', () => {
+    const draft = base()
+    draft.stay.weekendPrice = '160'
+    draft.stay.cleaningFee = '40'
+    draft.stay.cleaningNights = '1'
+    draft.stay.seasons = [
+      {
+        key: 's',
+        id: null,
+        label: ' Ski season ',
+        startsOn: '2027-01-01',
+        endsOn: '2027-03-15',
+        nightlyPrice: '250',
+        weekendPrice: '',
+      },
+    ]
+    const { body, problems } = buildListingPatch(base(), draft, ALL, {
+      descriptionEditable: true,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({})
+    expect(body.stay).toMatchObject({
+      weekendPrice: 160,
+      cleaningFee: 40,
+      cleaningNights: 1,
+      seasons: [
+        {
+          label: 'Ski season',
+          startsOn: '2027-01-01',
+          endsOn: '2027-03-15',
+          nightlyPrice: 250,
+          weekendPrice: null,
+        },
+      ],
+    })
+  })
+
+  it('reports a season price it cannot read', () => {
+    const draft = base()
+    draft.stay.seasons = [
+      {
+        key: 's',
+        id: null,
+        label: '',
+        startsOn: '2027-01-01',
+        endsOn: '2027-01-02',
+        nightlyPrice: 'x',
+        weekendPrice: '',
+      },
+    ]
+    const { problems } = buildListingPatch(base(), draft, ALL, {
+      descriptionEditable: true,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({ 'stay.seasons.0.nightlyPrice': 'number' })
+  })
+
+  it('keeps the ids Payload gives new season rows', () => {
+    const draft = base()
+    draft.stay.seasons = [
+      {
+        key: 's',
+        id: null,
+        label: '',
+        startsOn: '2027-01-01',
+        endsOn: '2027-01-02',
+        nightlyPrice: '1',
+        weekendPrice: '',
+      },
+    ]
+    expect(
+      adoptRowIds(draft, { stay: { seasons: [{ id: 'season-1' }] } }).stay.seasons[0]!.id,
+    ).toBe('season-1')
   })
 })

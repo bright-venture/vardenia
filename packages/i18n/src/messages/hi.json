@@ -1532,7 +1532,25 @@
     "checkInTime": "चेक-इन से",
     "checkOutTime": "चेक-आउट तक",
     "checkTimeInvalid": "15:00 जैसा समय लिखें।",
-    "checkTimesOrder": "चेक-आउट चेक-इन से बाद में नहीं हो सकता, वरना एक मेहमान का जाना अगले मेहमान के आने से टकराएगा।"
+    "checkTimesOrder": "चेक-आउट चेक-इन से बाद में नहीं हो सकता, वरना एक मेहमान का जाना अगले मेहमान के आने से टकराएगा।",
+    "weekendPrice": "सप्ताहांत में प्रति रात कीमत (USD)",
+    "weekendPriceHint": "शुक्रवार और शनिवार की रातें। प्रति रात कीमत इस्तेमाल करने के लिए खाली छोड़ें।",
+    "cleaningFee": "सफ़ाई शुल्क (USD)",
+    "cleaningFeeHint": "हर ठहराव पर एक बार, कीमत के ऊपर।",
+    "cleaningNights": "सफ़ाई की रातें",
+    "cleaningNightsHint": "हर ठहराव से पहले और बाद में सफ़ाई के लिए खाली रखी गई रातें।",
+    "cleaningNights0": "कोई नहीं",
+    "cleaningNights1": "1 रात",
+    "cleaningNights2": "2 रातें",
+    "seasons": "सीज़न",
+    "seasonsHint": "तारीख़ वाली कीमतें जो प्रति रात कीमत की जगह लेती हैं, जैसे स्की सीज़न या गर्मी। अगर दो सीज़न एक रात को कवर करें, तो पहला गिना जाता है। अधिकतम {max}।",
+    "seasonLabel": "सीज़न का नाम",
+    "seasonStartsOn": "पहली रात",
+    "seasonEndsOn": "आख़िरी रात",
+    "seasonNightlyPrice": "प्रति रात कीमत (USD)",
+    "seasonWeekendPrice": "सप्ताहांत में प्रति रात कीमत (USD, वैकल्पिक)",
+    "addSeason": "सीज़न जोड़ें",
+    "removeSeason": "सीज़न हटाएँ"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "अंदर",
     "areaIndoorSmoking": "अंदर, धूम्रपान",
     "areaOutdoor": "बाहर",
-    "areaOutdoorSmoking": "बाहर, धूम्रपान"
+    "areaOutdoorSmoking": "बाहर, धूम्रपान",
+    "weekendPricePerNight": "शुक्रवार और शनिवार की रातों में {price} प्रति रात",
+    "cleaningFee": "सफ़ाई शुल्क: {price} प्रति ठहराव",
+    "cleaningNights": "{count, plural, =1 {हर ठहराव से पहले और बाद की रात सफ़ाई के लिए खाली रखी जाती है} other {हर ठहराव से पहले और बाद # रातें सफ़ाई के लिए खाली रखी जाती हैं}}",
+    "seasonsTitle": "सीज़न की कीमतें",
+    "seasonDates": "{from} से {to}"
   },
   "bookingExtras": {
     "area": "बैठने की जगह",

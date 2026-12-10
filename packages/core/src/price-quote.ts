@@ -119,10 +119,19 @@ export function stayPriceQuote(quote: StayQuote, stay: StayConfig | null | undef
   const lines = quote.lines.map((line): PriceLine => {
     const at = `at ${formatUsd(line.unitPrice)}`
     if (line.kind === 'nightly') {
+      const name =
+        line.rate === 'weekend'
+          ? 'Weekend nights'
+          : line.rate === 'season'
+            ? line.seasonLabel || 'Season'
+            : 'Nightly price'
       return {
-        label: `Nightly price, ${plural(line.quantity, 'night', 'nights')} ${at}`,
+        label: `${name}, ${plural(line.quantity, 'night', 'nights')} ${at}`,
         amount: line.amount,
       }
+    }
+    if (line.kind === 'cleaning') {
+      return { label: 'Cleaning fee, per stay', amount: line.amount }
     }
     if (line.kind === 'extra-guests') {
       return {

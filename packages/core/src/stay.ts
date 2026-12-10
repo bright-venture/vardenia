@@ -33,12 +33,32 @@ import { isWholePropertyStay } from './taxonomy'
  * inactive package, and nothing to price with ('no-price': no nightly price
  * and no package, or a package without a price). Task 7 stores no price
  * snapshot for 'no-price'; it never becomes a zero total.
+ *
+ * # Weekend and season prices, cleaning fee, cleaning nights (10 December 2026)
+ *
+ * Like Airbnb and Vrbo:
+ *  - `weekendPrice` replaces the nightly price on Friday and Saturday nights;
+ *  - a season (up to MAX_STAY_SEASONS, `startsOn`..`endsOn` inclusive, by
+ *    night) replaces both with its own nightly price, and its own weekend price
+ *    when it has one. The first season listed that covers a night wins;
+ *  - `cleaningFee` is charged once per stay, on top of the nightly price or a
+ *    package;
+ *  - `cleaningNights` (0 to STAY_MAX_CLEANING_NIGHTS) blocks that many nights
+ *    before each stay's check-in and after its check-out (lib/stay-booking).
+ * Packages keep their own price. Without a check-in date the quote prices
+ * every night at the plain nightly price, as before.
  */
 
 export const STAY_PACKAGE_UNITS = ['per-night', 'per-stay', 'per-person-per-night'] as const
 export type StayPackageUnit = (typeof STAY_PACKAGE_UNITS)[number]
 
 export const MAX_STAY_PACKAGES = 10
+
+/** At most this many seasons per guest house (10 December 2026). */
+export const MAX_STAY_SEASONS = 10
+
+/** Cleaning nights before and after each stay go up to this many. */
+export const STAY_MAX_CLEANING_NIGHTS = 2
 
 /**
  * Hours a guest house owner has to answer a request (10 December 2026). A
@@ -70,9 +90,28 @@ export interface StayPackage {
   active?: boolean | null
 }
 
+/** A dated price period, e.g. ski season (10 December 2026). */
+export interface StaySeason {
+  id?: string | null
+  label?: string | null
+  /** First night, YYYY-MM-DD (Payload may give a full ISO date). */
+  startsOn?: string | null
+  /** Last night, inclusive. */
+  endsOn?: string | null
+  nightlyPrice?: number | null
+  weekendPrice?: number | null
+}
+
 /** The `stay` group of a listing, as Payload returns it. Every field may be empty. */
 export interface StayConfig {
   nightlyPrice?: number | null
+  /** Friday and Saturday nights (10 December 2026). */
+  weekendPrice?: number | null
+  /** Once per stay, on top (10 December 2026). */
+  cleaningFee?: number | null
+  /** Nights blocked before and after each stay (10 December 2026). */
+  cleaningNights?: number | null
+  seasons?: StaySeason[] | null
   includedGuests?: number | null
   maxGuests?: number | null
   extraGuestFee?: number | null
@@ -92,7 +131,11 @@ export type StayRefusal =
   | 'no-price'
 
 export interface StayQuoteLine {
-  kind: 'nightly' | 'package' | 'extra-guests'
+  kind: 'nightly' | 'package' | 'extra-guests' | 'cleaning'
+  /** A nightly line's rate: the plain price, the weekend price, or a season's. */
+  rate?: 'standard' | 'weekend' | 'season'
+  /** The season's name, on a season line. */
+  seasonLabel?: string
   /** The package's row id, on a package line. */
   packageId?: string
   unit?: StayPackageUnit
@@ -206,6 +249,58 @@ export function stayLimitProblem({
   return null
 }
 
+/** Cleaning nights before and after each stay: a whole number 0 to 2. */
+export function stayCleaningNights(stay: StayConfig | null | undefined): number {
+  const n = stay?.cleaningNights
+  return finite(n) && n >= 1 ? Math.min(STAY_MAX_CLEANING_NIGHTS, Math.floor(n)) : 0
+}
+
+const DAY_MS = 86_400_000
+const dayOf = (value: unknown): string => String(value ?? '').slice(0, 10)
+
+/** YYYY-MM-DD plus `days`, by the calendar (no clock involved). */
+function plusDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** Friday and Saturday nights. */
+export function isWeekendNight(day: string): boolean {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
+  return weekday === 5 || weekday === 6
+}
+
+/** The price of one night, and which rate gave it; null when nothing prices it. */
+export function nightRate(
+  stay: StayConfig | null | undefined,
+  day: string | null,
+): { price: number; rate: 'standard' | 'weekend' | 'season'; seasonLabel?: string } | null {
+  const weekend = day !== null && isWeekendNight(day)
+  if (day !== null) {
+    const season = (stay?.seasons ?? []).find(
+      (row) =>
+        row &&
+        finite(row.nightlyPrice) &&
+        dayOf(row.startsOn) !== '' &&
+        dayOf(row.endsOn) !== '' &&
+        dayOf(row.startsOn) <= day &&
+        day <= dayOf(row.endsOn),
+    )
+    if (season) {
+      const price =
+        weekend && finite(season.weekendPrice)
+          ? season.weekendPrice
+          : (season.nightlyPrice as number)
+      return { price, rate: 'season', seasonLabel: String(season.label ?? '').trim() }
+    }
+  }
+  if (weekend && finite(stay?.weekendPrice)) {
+    return { price: stay.weekendPrice as number, rate: 'weekend' }
+  }
+  return finite(stay?.nightlyPrice)
+    ? { price: stay.nightlyPrice as number, rate: 'standard' }
+    : null
+}
+
 /** The price of a stay, or why it cannot be quoted. Pure; see the note at the top. */
 export function quoteStay({
   nights,
@@ -213,7 +308,12 @@ export function quoteStay({
   children = 0,
   stay,
   packageId,
-}: StayRequest & { packageId?: string | null }): StayQuote {
+  checkIn,
+}: StayRequest & {
+  packageId?: string | null
+  /** The first night, YYYY-MM-DD: prices weekends and seasons. */
+  checkIn?: string | null
+}): StayQuote {
   if (!wholeCount(nights) || !wholeCount(adults) || !wholeCount(children)) {
     return { ok: false, reason: 'invalid-input' }
   }
@@ -253,15 +353,37 @@ export function quoteStay({
       amount: roundMoney(unitPrice * quantity),
     })
   } else {
-    const price = stay?.nightlyPrice
-    if (!finite(price)) return { ok: false, reason: 'no-price' }
-    const unitPrice = roundMoney(price)
-    lines.push({
-      kind: 'nightly',
-      unitPrice,
-      quantity: nights,
-      amount: roundMoney(unitPrice * nights),
-    })
+    /*
+     * Night by night, then grouped by rate and price, so a Thursday-to-Sunday
+     * stay reads "1 night at $200" and "Weekend, 2 nights at $260".
+     */
+    const first = /^\d{4}-\d{2}-\d{2}$/.test(dayOf(checkIn)) ? dayOf(checkIn) : null
+    const groups: StayQuoteLine[] = []
+    for (let i = 0; i < nights; i++) {
+      const rate = nightRate(stay, first === null ? null : plusDays(first, i))
+      if (!rate) return { ok: false, reason: 'no-price' }
+      const unitPrice = roundMoney(rate.price)
+      const same = groups.find(
+        (line) =>
+          line.rate === rate.rate &&
+          line.unitPrice === unitPrice &&
+          (line.seasonLabel ?? '') === (rate.seasonLabel ?? ''),
+      )
+      if (same) same.quantity += 1
+      else
+        groups.push({
+          kind: 'nightly',
+          rate: rate.rate,
+          ...(rate.rate === 'season' ? { seasonLabel: rate.seasonLabel ?? '' } : {}),
+          unitPrice,
+          quantity: 1,
+          amount: 0,
+        })
+    }
+    for (const line of groups) {
+      line.amount = roundMoney(line.unitPrice * line.quantity)
+      lines.push(line)
+    }
   }
 
   const fee = stay?.extraGuestFee
@@ -274,6 +396,12 @@ export function quoteStay({
       quantity,
       amount: roundMoney(unitPrice * quantity),
     })
+  }
+
+  const cleaning = stay?.cleaningFee
+  if (finite(cleaning) && cleaning > 0) {
+    const unitPrice = roundMoney(cleaning)
+    lines.push({ kind: 'cleaning', unitPrice, quantity: 1, amount: unitPrice })
   }
 
   const total = roundMoney(lines.reduce((sum, line) => sum + line.amount, 0))
@@ -290,6 +418,10 @@ export function stayHasContent(stay: StayConfig | null | undefined): boolean {
   if (!stay || typeof stay !== 'object') return false
   return (
     stay.nightlyPrice != null ||
+    stay.weekendPrice != null ||
+    (stay.cleaningFee != null && stay.cleaningFee !== 0) ||
+    (stay.cleaningNights != null && stay.cleaningNights !== 0) ||
+    (Array.isArray(stay.seasons) && stay.seasons.length > 0) ||
     stay.includedGuests != null ||
     stay.maxGuests != null ||
     (stay.extraGuestFee != null && stay.extraGuestFee !== 0) ||
@@ -329,6 +461,27 @@ export function stayProblem(input: {
   }
   if ((stay?.packages ?? []).length > MAX_STAY_PACKAGES) {
     return `A guest house can have at most ${MAX_STAY_PACKAGES} packages.`
+  }
+  const seasons = stay?.seasons ?? []
+  if (seasons.length > MAX_STAY_SEASONS) {
+    return `A guest house can have at most ${MAX_STAY_SEASONS} seasons.`
+  }
+  for (const season of seasons) {
+    const from = dayOf(season?.startsOn)
+    const to = dayOf(season?.endsOn)
+    if (!from || !to || !finite(season?.nightlyPrice)) {
+      return 'Each season needs a first night, a last night and a nightly price.'
+    }
+    if (to < from) return 'A season cannot end before it starts.'
+  }
+  const cleaningNights = stay?.cleaningNights
+  if (
+    cleaningNights != null &&
+    (!Number.isInteger(cleaningNights) ||
+      cleaningNights < 0 ||
+      cleaningNights > STAY_MAX_CLEANING_NIGHTS)
+  ) {
+    return `Cleaning nights are 0, 1 or ${STAY_MAX_CLEANING_NIGHTS}.`
   }
   return null
 }

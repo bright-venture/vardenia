@@ -38,7 +38,13 @@ import {
 } from './room-availability'
 import { roomBookingsFor, roomTypesFor } from './room-booking'
 import { beirutDate } from './beirut'
-import { checkStayRequest, isWholeProperty, stayConfigOf, stayInterval } from './stay-booking'
+import {
+  CLEANING_QUERY_MARGIN_MS,
+  checkStayRequest,
+  isWholeProperty,
+  stayConfigOf,
+  stayInterval,
+} from './stay-booking'
 import { priceSnapshotData, quoteRefusalMessage, roomQuote, stayQuote } from './booking-price'
 
 /**
@@ -1041,7 +1047,13 @@ async function createStayBooking({
   const { children } = splitParty(request.partySize, request.children)
   const businessId = Number(business.id)
   const [existing, closures] = await Promise.all([
-    overlappingBookings(payload, businessId, interval.start, interval.end),
+    // Widened so stays whose cleaning nights reach this one are read too.
+    overlappingBookings(
+      payload,
+      businessId,
+      new Date(interval.start.getTime() - CLEANING_QUERY_MARGIN_MS),
+      new Date(interval.end.getTime() + CLEANING_QUERY_MARGIN_MS),
+    ),
     closedPeriods(payload, businessId, interval.start, interval.end),
   ])
 
@@ -1070,6 +1082,8 @@ async function createStayBooking({
     partySize: request.partySize,
     children,
     packageId: request.packageId,
+    // Weekend and season prices (10 December 2026).
+    checkIn: beirutDate(interval.start),
   })
   if (!quote.ok && quote.reason !== 'no-price') {
     const limit = quote.reason === 'below-min-nights' || quote.reason === 'above-max-guests'

@@ -1532,7 +1532,25 @@
     "checkInTime": "入住时间从",
     "checkOutTime": "退房时间截至",
     "checkTimeInvalid": "请使用 15:00 这样的时间。",
-    "checkTimesOrder": "退房时间不能晚于入住时间，否则上一位客人的离开会与下一位客人的到达重叠。"
+    "checkTimesOrder": "退房时间不能晚于入住时间，否则上一位客人的离开会与下一位客人的到达重叠。",
+    "weekendPrice": "周末每晚价格（美元）",
+    "weekendPriceHint": "周五和周六晚。留空则使用每晚价格。",
+    "cleaningFee": "清洁费（美元）",
+    "cleaningFeeHint": "每次入住收取一次，另加于价格之上。",
+    "cleaningNights": "清洁晚数",
+    "cleaningNightsHint": "每次入住前后空出的晚数，用于清洁。",
+    "cleaningNights0": "无",
+    "cleaningNights1": "1 晚",
+    "cleaningNights2": "2 晚",
+    "seasons": "季节价格",
+    "seasonsHint": "按日期替代每晚价格的价格，例如滑雪季或夏季。若两个季节覆盖同一晚，以第一个为准。最多 {max} 个。",
+    "seasonLabel": "季节名称",
+    "seasonStartsOn": "第一晚",
+    "seasonEndsOn": "最后一晚",
+    "seasonNightlyPrice": "每晚价格（美元）",
+    "seasonWeekendPrice": "周末每晚价格（美元，可选）",
+    "addSeason": "添加季节",
+    "removeSeason": "删除季节"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "室内",
     "areaIndoorSmoking": "室内，吸烟区",
     "areaOutdoor": "室外",
-    "areaOutdoorSmoking": "室外，吸烟区"
+    "areaOutdoorSmoking": "室外，吸烟区",
+    "weekendPricePerNight": "周五和周六晚每晚 {price}",
+    "cleaningFee": "清洁费：每次入住 {price}",
+    "cleaningNights": "{count, plural, other {每次入住前后各空出 # 晚用于清洁}}",
+    "seasonsTitle": "季节价格",
+    "seasonDates": "{from} 至 {to}"
   },
   "bookingExtras": {
     "area": "座位区域",

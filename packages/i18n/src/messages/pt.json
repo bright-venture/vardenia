@@ -1532,7 +1532,25 @@
     "checkInTime": "Check-in a partir das",
     "checkOutTime": "Check-out até",
     "checkTimeInvalid": "Use uma hora como 15:00.",
-    "checkTimesOrder": "O check-out não pode ser mais tarde que o check-in, ou a saída de um hóspede coincidiria com a chegada do seguinte."
+    "checkTimesOrder": "O check-out não pode ser mais tarde que o check-in, ou a saída de um hóspede coincidiria com a chegada do seguinte.",
+    "weekendPrice": "Preço por noite ao fim de semana (USD)",
+    "weekendPriceHint": "Noites de sexta e sábado. Deixe vazio para usar o preço por noite.",
+    "cleaningFee": "Taxa de limpeza (USD)",
+    "cleaningFeeHint": "Cobrada uma vez por estadia, além do preço.",
+    "cleaningNights": "Noites de limpeza",
+    "cleaningNightsHint": "Noites livres antes e depois de cada estadia, para limpeza.",
+    "cleaningNights0": "Nenhuma",
+    "cleaningNights1": "1 noite",
+    "cleaningNights2": "2 noites",
+    "seasons": "Épocas",
+    "seasonsHint": "Preços com datas que substituem o preço por noite, por exemplo a época de esqui ou o verão. Se duas épocas cobrirem uma noite, conta a primeira. Até {max}.",
+    "seasonLabel": "Nome da época",
+    "seasonStartsOn": "Primeira noite",
+    "seasonEndsOn": "Última noite",
+    "seasonNightlyPrice": "Preço por noite (USD)",
+    "seasonWeekendPrice": "Preço por noite ao fim de semana (USD, opcional)",
+    "addSeason": "Adicionar uma época",
+    "removeSeason": "Remover época"
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1612,7 +1630,12 @@
     "areaIndoor": "Interior",
     "areaIndoorSmoking": "Interior, fumadores",
     "areaOutdoor": "Exterior",
-    "areaOutdoorSmoking": "Exterior, fumadores"
+    "areaOutdoorSmoking": "Exterior, fumadores",
+    "weekendPricePerNight": "{price} por noite às sextas e sábados",
+    "cleaningFee": "Taxa de limpeza: {price} por estadia",
+    "cleaningNights": "{count, plural, =1 {A noite antes e depois de cada estadia fica livre para limpeza} other {# noites antes e depois de cada estadia ficam livres para limpeza}}",
+    "seasonsTitle": "Preços de época",
+    "seasonDates": "De {from} a {to}"
   },
   "bookingExtras": {
     "area": "Área da mesa",

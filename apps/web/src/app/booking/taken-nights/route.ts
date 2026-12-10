@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '../../../payload.config'
-import { isWholeProperty } from '../../../lib/stay-booking'
+import { stayCleaningNights } from '@vardenia/core'
+import { isWholeProperty, stayConfigOf } from '../../../lib/stay-booking'
 import { takenNights } from '../../../lib/taken-nights'
 import { withRateLimit } from '../../../lib/rate-limit'
 
@@ -38,5 +39,13 @@ export const GET = withRateLimit(async (request: Request) => {
     return json({ ok: false, reason: 'not-found' }, 404)
   }
 
-  return json({ ok: true, ...(await takenNights(payload, business.id)) })
+  return json({
+    ok: true,
+    ...(await takenNights(
+      payload,
+      business.id,
+      new Date(),
+      stayCleaningNights(stayConfigOf(business)),
+    )),
+  })
 })
