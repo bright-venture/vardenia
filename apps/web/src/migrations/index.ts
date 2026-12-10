@@ -98,6 +98,7 @@ import * as migration_20261207_100000_website_listing from './20261207_100000_we
 import * as migration_20261208_100000_website_payment_hours from './20261208_100000_website_payment_hours'
 import * as migration_20261208_100000_remove_auto_confirm from './20261208_100000_remove_auto_confirm'
 import * as migration_20261209_100000_visit_confirmation from './20261209_100000_visit_confirmation'
+import * as migration_20261210_100000_staff_request_cancelled from './20261210_100000_staff_request_cancelled'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 export const migrations = [
@@ -605,5 +606,10 @@ export const migrations = [
     up: migration_20261209_100000_visit_confirmation.up,
     down: migration_20261209_100000_visit_confirmation.down,
     name: '20261209_100000_visit_confirmation',
+  },
+  {
+    up: migration_20261210_100000_staff_request_cancelled.up,
+    down: migration_20261210_100000_staff_request_cancelled.down,
+    name: '20261210_100000_staff_request_cancelled',
   },
 ]

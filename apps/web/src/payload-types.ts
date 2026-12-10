@@ -1830,7 +1830,7 @@ export interface StaffRequest {
   id: number;
   reference?: string | null;
   role: 'hostesses' | 'waiters';
-  status: 'new' | 'contacted' | 'confirmed' | 'declined';
+  status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled';
   customer: number | Customer;
   name: string;
   email: string;

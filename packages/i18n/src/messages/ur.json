@@ -1052,7 +1052,18 @@
     "emailSubject": "آپ کی درخواست موصول ہوئی: {role}",
     "emailIntro": "شکریہ۔ Vardenia ٹیم جلد آپ سے رابطہ کرے گی۔",
     "role_hostesses": "میزبان خواتین",
-    "role_waiters": "ویٹر"
+    "role_waiters": "ویٹر",
+    "status_cancelled": "منسوخ",
+    "cancelRequest": "درخواست منسوخ کریں",
+    "cancelAsk": "یہ درخواست منسوخ کریں؟",
+    "cancelYes": "ہاں، منسوخ کریں",
+    "cancelKeep": "رہنے دیں",
+    "cancelling": "منسوخ ہو رہی ہے...",
+    "cancelFailed": "درخواست منسوخ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں یا ہم سے رابطہ کریں۔",
+    "statusEmailSubjectConfirmed": "{role} کے لیے آپ کی درخواست کی تصدیق ہو گئی",
+    "statusEmailSubjectDeclined": "{role} کے لیے آپ کی درخواست کے بارے میں",
+    "statusEmailConfirmed": "خوشخبری: Vardenia ٹیم نے آپ کی تقریب کے لیے عملے کا انتظام کر دیا ہے۔ آخری تفصیلات کے لیے ہم آپ سے رابطہ کریں گے۔",
+    "statusEmailDeclined": "ہمیں افسوس ہے: Vardenia ٹیم اس تقریب کے لیے عملے کا انتظام نہیں کر سکی۔ آپ کسی اور تاریخ کے لیے نئی درخواست بھیج سکتے ہیں۔"
   },
   "askQuestion": {
     "title": "ہم سے سوال پوچھیں",

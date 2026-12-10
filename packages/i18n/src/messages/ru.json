@@ -1052,7 +1052,18 @@
     "emailSubject": "Мы получили ваш запрос: {role}",
     "emailIntro": "Спасибо. Команда Vardenia скоро свяжется с вами.",
     "role_hostesses": "Хостес",
-    "role_waiters": "Официанты"
+    "role_waiters": "Официанты",
+    "status_cancelled": "Отменён",
+    "cancelRequest": "Отменить запрос",
+    "cancelAsk": "Отменить этот запрос?",
+    "cancelYes": "Да, отменить",
+    "cancelKeep": "Оставить",
+    "cancelling": "Отмена...",
+    "cancelFailed": "Не удалось отменить запрос. Попробуйте ещё раз или свяжитесь с нами.",
+    "statusEmailSubjectConfirmed": "Ваш запрос ({role}) подтверждён",
+    "statusEmailSubjectDeclined": "О вашем запросе ({role})",
+    "statusEmailConfirmed": "Хорошие новости: команда Vardenia подобрала персонал для вашего мероприятия. Мы свяжемся с вами, чтобы уточнить детали.",
+    "statusEmailDeclined": "К сожалению, команда Vardenia не смогла подобрать персонал для этого мероприятия. Вы можете отправить новый запрос на другую дату."
   },
   "askQuestion": {
     "title": "Задайте нам вопрос",

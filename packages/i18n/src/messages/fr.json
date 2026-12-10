@@ -1052,7 +1052,18 @@
     "emailSubject": "Nous avons reçu votre demande : {role}",
     "emailIntro": "Merci. L'équipe Vardenia vous contactera bientôt pour organiser votre personnel.",
     "role_hostesses": "Hôtesses",
-    "role_waiters": "Serveurs"
+    "role_waiters": "Serveurs",
+    "status_cancelled": "Annulée",
+    "cancelRequest": "Annuler la demande",
+    "cancelAsk": "Annuler cette demande ?",
+    "cancelYes": "Oui, annuler",
+    "cancelKeep": "La garder",
+    "cancelling": "Annulation...",
+    "cancelFailed": "La demande n'a pas pu être annulée. Veuillez réessayer ou nous contacter.",
+    "statusEmailSubjectConfirmed": "Votre demande de {role} est confirmée",
+    "statusEmailSubjectDeclined": "À propos de votre demande de {role}",
+    "statusEmailConfirmed": "Bonne nouvelle : l'équipe Vardenia a organisé le personnel de votre événement. Nous vous recontacterons pour les derniers détails.",
+    "statusEmailDeclined": "Nous sommes désolés : l'équipe Vardenia n'a pas pu trouver de personnel pour cet événement. Vous pouvez envoyer une nouvelle demande pour une autre date."
   },
   "askQuestion": {
     "title": "Posez-nous une question",

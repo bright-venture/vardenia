@@ -1052,7 +1052,18 @@
     "emailSubject": "我们已收到您的请求：{role}",
     "emailIntro": "谢谢。Vardenia 团队会尽快联系您安排人员。",
     "role_hostesses": "礼宾",
-    "role_waiters": "服务员"
+    "role_waiters": "服务员",
+    "status_cancelled": "已取消",
+    "cancelRequest": "取消请求",
+    "cancelAsk": "要取消此请求吗？",
+    "cancelYes": "是，取消",
+    "cancelKeep": "保留",
+    "cancelling": "正在取消...",
+    "cancelFailed": "无法取消该请求。请重试或联系我们。",
+    "statusEmailSubjectConfirmed": "您的{role}请求已确认",
+    "statusEmailSubjectDeclined": "关于您的{role}请求",
+    "statusEmailConfirmed": "好消息：Vardenia 团队已为您的活动安排好人员。如有最后细节，我们会与您联系。",
+    "statusEmailDeclined": "很抱歉：Vardenia 团队无法为此活动安排人员。欢迎您为其他日期提交新的请求。"
   },
   "askQuestion": {
     "title": "向我们提问",

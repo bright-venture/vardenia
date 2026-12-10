@@ -1052,7 +1052,18 @@
     "emailSubject": "आपका अनुरोध मिल गया: {role}",
     "emailIntro": "धन्यवाद। Vardenia टीम जल्द आपसे संपर्क करेगी।",
     "role_hostesses": "होस्टेस",
-    "role_waiters": "वेटर"
+    "role_waiters": "वेटर",
+    "status_cancelled": "रद्द",
+    "cancelRequest": "अनुरोध रद्द करें",
+    "cancelAsk": "यह अनुरोध रद्द करें?",
+    "cancelYes": "हाँ, रद्द करें",
+    "cancelKeep": "रहने दें",
+    "cancelling": "रद्द हो रहा है...",
+    "cancelFailed": "अनुरोध रद्द नहीं हो सका। कृपया फिर कोशिश करें या हमसे संपर्क करें।",
+    "statusEmailSubjectConfirmed": "{role} के लिए आपका अनुरोध पुष्ट हो गया है",
+    "statusEmailSubjectDeclined": "{role} के लिए आपके अनुरोध के बारे में",
+    "statusEmailConfirmed": "अच्छी खबर: Vardenia टीम ने आपके आयोजन के लिए स्टाफ़ की व्यवस्था कर दी है। अंतिम विवरण के लिए हम आपसे संपर्क करेंगे।",
+    "statusEmailDeclined": "हमें खेद है: Vardenia टीम इस आयोजन के लिए स्टाफ़ की व्यवस्था नहीं कर सकी। आप किसी दूसरी तारीख़ के लिए नया अनुरोध भेज सकते हैं।"
   },
   "askQuestion": {
     "title": "हमसे सवाल पूछें",

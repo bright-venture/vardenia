@@ -1052,7 +1052,18 @@
     "emailSubject": "استلمنا طلبكم: {role}",
     "emailIntro": "شكرًا لكم. سيتواصل معكم فريق فاردينيا قريبًا لترتيب طاقم مناسبتكم.",
     "role_hostesses": "مضيفات",
-    "role_waiters": "نادلون"
+    "role_waiters": "نادلون",
+    "status_cancelled": "ملغى",
+    "cancelRequest": "إلغاء الطلب",
+    "cancelAsk": "إلغاء هذا الطلب؟",
+    "cancelYes": "نعم، ألغِه",
+    "cancelKeep": "إبقاؤه",
+    "cancelling": "جارٍ الإلغاء...",
+    "cancelFailed": "تعذّر إلغاء الطلب. يرجى المحاولة مرة أخرى أو التواصل معنا.",
+    "statusEmailSubjectConfirmed": "تم تأكيد طلبك لـ{role}",
+    "statusEmailSubjectDeclined": "بخصوص طلبك لـ{role}",
+    "statusEmailConfirmed": "خبر سار: رتّب فريق فاردينيا طاقم مناسبتك. سنتواصل معك لأي تفاصيل أخيرة.",
+    "statusEmailDeclined": "نأسف: لم يتمكن فريق فاردينيا من ترتيب طاقم لهذه المناسبة. يمكنك إرسال طلب جديد لتاريخ آخر."
   },
   "askQuestion": {
     "title": "اسألونا سؤالًا",

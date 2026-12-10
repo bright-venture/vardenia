@@ -23,6 +23,8 @@ import { ChangeEmail, ChangeName, ChangePassword } from '../../../../components/
 import { reviewEligibility } from '../../../../lib/review-eligibility'
 import { bookingCancelState } from '../../../../lib/cancel-notice'
 import { offerTodayFor } from '../../../../lib/booking-kind'
+import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
+import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -380,7 +382,8 @@ async function BookingList({
 
 /**
  * The guest's Event Staff requests (18 November 2026), newest first, with the
- * status the team has set. Nothing when there are none.
+ * status the team has set. Nothing when there are none. A request the team
+ * has not settled (New or Contacted) can be cancelled here (10 December 2026).
  */
 async function StaffRequestList({ customerId }: { customerId: number }) {
   const payload = await getPayload({ config })
@@ -417,6 +420,9 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
                 </span>{' '}
                 · {t(`status_${String(d.status ?? 'new')}` as never)}
               </span>
+              {STAFF_REQUEST_CANCELLABLE.includes(String(d.status ?? 'new')) ? (
+                <StaffRequestCancel reference={String(d.reference ?? '')} />
+              ) : null}
             </li>
           )
         })}

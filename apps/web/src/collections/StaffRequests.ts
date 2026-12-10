@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig } from 'payload'
 import { isStaff, isStaffFieldLevel, isStaffUser } from '../access/index'
 import { notifyTeamOfStaffRequest } from '../hooks/notifyTeamOfStaffRequest'
+import { notifyStaffRequestChange } from '../hooks/notifyStaffRequestChange'
 
 /**
  * Requests for hostesses or waiters, from the Event Staff section (18 November
@@ -9,7 +10,10 @@ import { notifyTeamOfStaffRequest } from '../hooks/notifyTeamOfStaffRequest'
  * Event Staff has no listings: a signed-in guest fills in a form and the
  * Vardenia team answers. Created only through POST /booking/staff-request,
  * which takes the guest from the session; the team works the request here,
- * moving its status from New to Contacted, then Confirmed or Declined.
+ * moving its status from New to Contacted, then Confirmed or Declined. The
+ * guest is emailed when it becomes Confirmed or Declined, and may cancel it
+ * from their account while it is New or Contacted (10 December 2026,
+ * docs/EVENT-STAFF-PRD.md).
  *
  * A guest can read their own requests (their account page lists them) and
  * nothing else; nobody but the team can change one.
@@ -23,7 +27,18 @@ const ownOrStaff: Access = ({ req }) => {
   return false
 }
 
-export const STAFF_REQUEST_STATUSES = ['new', 'contacted', 'confirmed', 'declined'] as const
+export const STAFF_REQUEST_STATUSES = [
+  'new',
+  'contacted',
+  'confirmed',
+  'declined',
+  // The guest's own cancellation (10 December 2026), set by
+  // POST /booking/staff-request/cancel only.
+  'cancelled',
+] as const
+
+/** The statuses a guest may still cancel from: the team has not settled it yet. */
+export const STAFF_REQUEST_CANCELLABLE: readonly string[] = ['new', 'contacted']
 export const EVENT_TYPES = ['wedding', 'private-dinner', 'corporate', 'other'] as const
 
 export const StaffRequests: CollectionConfig = {
@@ -37,7 +52,7 @@ export const StaffRequests: CollectionConfig = {
       'Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.',
   },
   access: { read: ownOrStaff, create: isStaff, update: isStaff, delete: isStaff },
-  hooks: { afterChange: [notifyTeamOfStaffRequest] },
+  hooks: { afterChange: [notifyTeamOfStaffRequest, notifyStaffRequestChange] },
   fields: [
     { name: 'reference', type: 'text', index: true, admin: { readOnly: true } },
     {
