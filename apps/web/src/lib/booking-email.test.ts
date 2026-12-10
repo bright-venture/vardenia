@@ -1092,3 +1092,38 @@ describe('a guest house stay in the guest email (10 December 2026)', () => {
     expect(content.text).not.toContain('Place:')
   })
 })
+
+describe('the answer to a guest house stay (10 December 2026)', () => {
+  const answer = {
+    name: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+    locale: 'en' as const,
+    businessName: 'Aiden Chalets Faraya',
+    total: 440,
+  }
+
+  it('names the place when it accepts, with the stay rows and the total', () => {
+    const content = bookingOutcomeContent({ ...answer, outcome: 'confirmed' })
+    expect(content.text).toContain('Good news - Aiden Chalets Faraya has confirmed your booking')
+    expect(content.text).not.toContain('the business')
+    expect(content.text).toContain('Place: Aiden Chalets Faraya')
+    expect(content.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(content.text).toContain('Total: $440')
+  })
+
+  it('names the place when it declines, without a total', () => {
+    const content = bookingOutcomeContent({ ...answer, outcome: 'declined' })
+    expect(content.text).toContain('Aiden Chalets Faraya was not able to take this booking')
+    const withReason = bookingOutcomeContent({ ...answer, outcome: 'declined', reason: 'Closed' })
+    expect(withReason.text).toContain('Aiden Chalets Faraya said: Closed')
+    expect(content.text).not.toContain('Total:')
+  })
+
+  it('keeps the old sentence without a name', () => {
+    const content = bookingOutcomeContent({ ...answer, businessName: '', outcome: 'confirmed' })
+    expect(content.text).toContain('the business has confirmed')
+  })
+})

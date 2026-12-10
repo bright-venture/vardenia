@@ -590,6 +590,20 @@ const REASON_LABEL: Record<Locale, string> = {
   ur: 'مقام نے کہا:',
 }
 
+/** The same line naming the place (10 December 2026). */
+const REASON_LABEL_NAMED: Record<Locale, string> = {
+  en: '{business} said:',
+  ar: 'قال {business}:',
+  fr: '{business} a précisé :',
+  es: '{business} dijo:',
+  pt: '{business} disse:',
+  ru: '{business} сообщает:',
+  zh: '{business} 留言：',
+  hi: '{business} ने कहा:',
+  bn: '{business} জানিয়েছে:',
+  ur: '{business} نے کہا:',
+}
+
 /**
  * "What the restaurant can offer today: {text}", printed under the reason on a
  * restaurant's decline (Task 5, 4 December 2026). The text is the restaurant's
@@ -739,7 +753,15 @@ function renderBookingEmail({
   const said = (reason ?? '').trim()
   const offer = (availability ?? '').trim()
   const venueLines = [
-    ...(said ? [`${REASON_LABEL[locale]} ${said}`] : []),
+    ...(said
+      ? [
+          `${
+            placeName
+              ? REASON_LABEL_NAMED[locale].replaceAll('{business}', () => placeName)
+              : REASON_LABEL[locale]
+          } ${said}`,
+        ]
+      : []),
     ...(offer ? [`${AVAILABILITY_LABEL[locale]} ${offer}`] : []),
   ]
 
@@ -877,6 +899,71 @@ export type BookingOutcomeKind = 'confirmed' | 'declined' | 'cancelled' | 'expir
  */
 
 type CopiedKind = Exclude<BookingOutcomeKind, 'expired' | 'completed'>
+/**
+ * The answer's first sentence naming the place (10 December 2026), in place
+ * of "the business". Used when the listing's name could be read.
+ */
+const OUTCOME_INTRO_NAMED: Record<Locale, { confirmed: string; declined: string }> = {
+  en: {
+    confirmed:
+      'Good news - {business} has confirmed your booking. Please quote this reference if you need to change anything.',
+    declined:
+      '{business} was not able to take this booking, so nothing has been reserved. Another time may well be free, and other places nearby are on Vardenia.',
+  },
+  ar: {
+    confirmed: 'خبر سار - أكّد {business} حجزك. يرجى ذكر هذا الرقم عند الحاجة إلى أي تعديل.',
+    declined:
+      'لم يتمكّن {business} من قبول هذا الحجز، لذا لم يتم حجز أي شيء. قد يكون موعد آخر متاحًا، وهناك أماكن أخرى قريبة على فاردينيا.',
+  },
+  fr: {
+    confirmed:
+      'Bonne nouvelle : {business} a confirmé votre réservation. Indiquez cette référence si vous devez modifier quoi que ce soit.',
+    declined:
+      "{business} n'a pas pu accepter cette réservation, rien n'a donc été réservé. Une autre date est peut-être libre, et d'autres adresses proches sont sur Vardenia.",
+  },
+  es: {
+    confirmed:
+      'Buenas noticias: {business} ha confirmado tu reserva. Indica esta referencia si necesitas cambiar algo.',
+    declined:
+      '{business} no ha podido aceptar esta reserva, así que no se ha reservado nada. Puede que otra fecha esté libre, y hay otros lugares cercanos en Vardenia.',
+  },
+  pt: {
+    confirmed:
+      'Boas notícias: {business} confirmou a sua reserva. Indique esta referência se precisar de mudar alguma coisa.',
+    declined:
+      '{business} não conseguiu aceitar esta reserva, por isso nada foi reservado. Outra data pode estar livre, e há outros locais próximos na Vardenia.',
+  },
+  ru: {
+    confirmed:
+      'Хорошие новости: {business} подтвердил ваше бронирование. Если нужно что-то изменить, укажите этот номер.',
+    declined:
+      '{business} не смог принять это бронирование, поэтому ничего не забронировано. Возможно, свободна другая дата, а на Vardenia есть и другие места поблизости.',
+  },
+  zh: {
+    confirmed: '好消息：{business} 已确认您的预订。如需更改，请提供此预订编号。',
+    declined:
+      '{business} 无法接受此预订，因此未为您预留任何内容。其他时间可能有空位，Vardenia 上也有附近的其他地点。',
+  },
+  hi: {
+    confirmed:
+      'अच्छी ख़बर - {business} ने आपकी बुकिंग की पुष्टि कर दी है। कुछ भी बदलना हो तो यह रेफ़रेंस नंबर बताएँ।',
+    declined:
+      '{business} यह बुकिंग स्वीकार नहीं कर सका, इसलिए कुछ भी आरक्षित नहीं हुआ। कोई और समय खाली हो सकता है, और आसपास की दूसरी जगहें Vardenia पर हैं।',
+  },
+  bn: {
+    confirmed:
+      'সুখবর - {business} আপনার বুকিং নিশ্চিত করেছে। কিছু পরিবর্তন করতে চাইলে এই রেফারেন্সটি উল্লেখ করুন।',
+    declined:
+      '{business} এই বুকিং নিতে পারেনি, তাই কিছুই সংরক্ষিত হয়নি। অন্য সময় খালি থাকতে পারে, এবং কাছাকাছি অন্যান্য জায়গা Vardenia-তে আছে।',
+  },
+  ur: {
+    confirmed:
+      'خوشخبری - {business} نے آپ کی بکنگ کی تصدیق کر دی ہے۔ کچھ بھی تبدیل کرنا ہو تو یہ ریفرنس بتائیں۔',
+    declined:
+      '{business} یہ بکنگ قبول نہیں کر سکا، اس لیے کچھ بھی محفوظ نہیں ہوا۔ کوئی اور وقت خالی ہو سکتا ہے، اور قریب کی دوسری جگہیں Vardenia پر ہیں۔',
+  },
+}
+
 const OUTCOME_COPY: Record<Locale, Record<CopiedKind, Copy>> = {
   en: {
     confirmed: {
@@ -1463,6 +1550,8 @@ export interface BookingOutcomeArgs {
   end: Date
   partySize: number
   locale: Locale
+  /** The quoted total in USD, shown on an accepted booking (10 December 2026). */
+  total?: number
   /**
    * What the venue said, when they wrote anything. Optional and usually absent:
    * a restaurant answering thirty requests at the end of a shift is not going to
@@ -1513,13 +1602,15 @@ export function bookingOutcomeContent({
   reason,
   availability,
   businessName,
+  total,
   cancelUntil,
   cancelWording,
   heldFor,
   expiredWindowHours,
   now,
 }: Omit<BookingOutcomeArgs, 'payload' | 'to'>): BookingEmailContent {
-  const copy =
+  const place = businessName?.trim()
+  const chosen =
     outcome === 'expired' && expiredWindowHours
       ? {
           ...OUTCOME_COPY[locale].declined,
@@ -1534,7 +1625,12 @@ export function bookingOutcomeContent({
         : outcome === 'completed'
           ? completedCopy(locale, businessName)
           : OUTCOME_COPY[locale][outcome]
-  const place = businessName?.trim()
+  // The answer names the place (10 December 2026), not "the business".
+  const named =
+    place && (outcome === 'confirmed' || outcome === 'declined')
+      ? OUTCOME_INTRO_NAMED[locale][outcome].replaceAll('{business}', () => place)
+      : null
+  const copy = named ? { ...chosen, intro: named } : chosen
   return renderBookingEmail({
     copy,
     name,
@@ -1544,6 +1640,7 @@ export function bookingOutcomeContent({
     partySize,
     locale,
     ...(place ? { placeName: place } : {}),
+    ...(outcome === 'confirmed' && hasTotal(total) ? { total } : {}),
     /**
      * Only on the bad news. `confirmed` carries no reason today, and if a venue
      * ever leaves one on a booking they then accept, "the business said: we are
