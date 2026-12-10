@@ -40,6 +40,10 @@ import {
 import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
 import { BookingSettings } from './BookingSettings'
+import { StayPricePreview } from './StayPricePreview'
+import { dateLocale } from '../../lib/beirut'
+import { formatUsd } from '@vardenia/core/price-quote'
+import { isLocale } from '@vardenia/i18n'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
   ERROR_TEXT,
@@ -107,6 +111,9 @@ const MENU_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,image/avif'
 const SECTION = 'border-ink-100 mt-8 border-t pt-6'
 const SECTION_TITLE = 'text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]'
 const CHECK = 'flex min-h-[44px] items-center gap-2 text-sm text-ink-900'
+/** A part of the Stay prices section (10 December 2026). */
+const GROUP = 'border-ink-100 mt-8 border-t pt-6'
+const GROUP_TITLE = 'text-ink-900 text-sm font-semibold'
 
 let rowCounter = 0
 const newKey = (prefix: string) => `${prefix}-new-${++rowCounter}`
@@ -144,6 +151,29 @@ export function ListingDetailsForm({
     setNotice(null)
   }
   const setStay = (change: Partial<StayDraft>) => update({ stay: { ...draft.stay, ...change } })
+  /** A season in one sentence, so the owner sees when its price applies. */
+  const seasonSummary = (row: SeasonRow): string | null => {
+    const iso = /^\d{4}-\d{2}-\d{2}$/
+    const nightly = Number(row.nightlyPrice)
+    if (!iso.test(row.startsOn) || !iso.test(row.endsOn) || row.nightlyPrice.trim() === '') {
+      return null
+    }
+    if (!Number.isFinite(nightly) || row.endsOn < row.startsOn) return null
+    const day = (value: string) =>
+      new Intl.DateTimeFormat(dateLocale(isLocale(locale) ? locale : 'en'), {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(`${value}T00:00:00Z`))
+    const usd = (value: number) => `\u2066${formatUsd(value)}\u2069`
+    const weekend = Number(row.weekendPrice)
+    const args = { from: day(row.startsOn), to: day(row.endsOn), price: usd(nightly) }
+    return row.weekendPrice.trim() !== '' && Number.isFinite(weekend)
+      ? t('seasonSummaryWeekend', { ...args, weekend: usd(weekend) })
+      : t('seasonSummary', args)
+  }
   const setSeason = (index: number, change: Partial<SeasonRow>) =>
     setStay({
       seasons: draft.stay.seasons.map((row, i) => (i === index ? { ...row, ...change } : row)),
@@ -585,133 +615,229 @@ export function ListingDetailsForm({
             <fieldset className={SECTION}>
               <legend className={SECTION_TITLE}>{t('stayTitle')}</legend>
               <p className={HINT}>{t('stayHint')}</p>
-              <div className="mt-4 grid gap-5 sm:grid-cols-2">
-                {(
-                  [
-                    ['nightlyPrice', 0.01, undefined],
-                    ['extraGuestFee', 0.01, undefined],
-                    ['includedGuests', 1, undefined],
-                    ['maxGuests', 1, t('maxGuestsHint')],
-                    ['minNights', 1, undefined],
-                    ['weekendPrice', 0.01, t('weekendPriceHint')],
-                    ['cleaningFee', 0.01, t('cleaningFeeHint')],
-                  ] as const
-                ).map(([name, step, hint]) => (
+
+              {/* 1. The normal price (10 December 2026: grouped, each with a plain hint). */}
+              <div className="mt-4">
+                <h3 className={GROUP_TITLE}>{t('stayGroupBase')}</h3>
+                <p className={HINT}>{t('stayGroupBaseHint')}</p>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                  {(
+                    [
+                      ['nightlyPrice', 0.01, undefined],
+                      ['includedGuests', 1, t('includedGuestsHint')],
+                      ['extraGuestFee', 0.01, t('extraGuestFeeHint')],
+                      ['maxGuests', 1, t('maxGuestsHint')],
+                      ['minNights', 1, undefined],
+                    ] as const
+                  ).map(([name, step, hint]) => (
+                    <Field
+                      key={name}
+                      fieldId={id(`stay-${name}`)}
+                      error={fieldErrors[`stay.${name}`]}
+                      title={t(name)}
+                      hint={hint}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode={step === 1 ? 'numeric' : 'decimal'}
+                          autoComplete="off"
+                          value={draft.stay[name]}
+                          onChange={(e) => setStay({ [name]: e.target.value })}
+                        />
+                      )}
+                    </Field>
+                  ))}
+                </div>
+                <label className={`${CHECK} mt-3`}>
+                  <input
+                    type="checkbox"
+                    checked={draft.stay.childrenCountAsGuests}
+                    onChange={(e) => setStay({ childrenCountAsGuests: e.target.checked })}
+                  />
+                  {t('childrenCountAsGuests')}
+                </label>
+              </div>
+
+              {/* 2. Weekends */}
+              <div className={GROUP}>
+                <h3 className={GROUP_TITLE}>{t('stayGroupWeekend')}</h3>
+                <p className={HINT}>{t('weekendPriceHint')}</p>
+                <div className="mt-4 sm:max-w-[50%] sm:pe-2.5">
                   <Field
-                    key={name}
-                    fieldId={id(`stay-${name}`)}
-                    error={fieldErrors[`stay.${name}`]}
-                    title={t(name)}
-                    hint={hint}
+                    fieldId={id('stay-weekendPrice')}
+                    error={fieldErrors['stay.weekendPrice']}
+                    title={t('weekendPrice')}
                   >
                     {(props) => (
                       <input
                         {...props}
                         dir="ltr"
                         type="text"
-                        inputMode={step === 1 ? 'numeric' : 'decimal'}
+                        inputMode="decimal"
                         autoComplete="off"
-                        value={draft.stay[name]}
-                        onChange={(e) => setStay({ [name]: e.target.value })}
+                        value={draft.stay.weekendPrice}
+                        onChange={(e) => setStay({ weekendPrice: e.target.value })}
                       />
                     )}
                   </Field>
-                ))}
+                </div>
               </div>
-              <div className="mt-5 sm:max-w-[50%] sm:pe-2.5">
-                <Field
-                  fieldId={id('stay-cleaningNights')}
-                  error={fieldErrors['stay.cleaningNights']}
-                  title={t('cleaningNights')}
-                  hint={t('cleaningNightsHint')}
-                >
-                  {(props) => (
-                    <select
-                      {...props}
-                      value={draft.stay.cleaningNights}
-                      onChange={(e) => setStay({ cleaningNights: e.target.value })}
-                    >
-                      {CLEANING_NIGHT_OPTIONS.slice(0, STAY_MAX_CLEANING_NIGHTS + 1).map(
-                        (key, n) => (
-                          <option key={key} value={String(n)}>
-                            {t(key)}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  )}
-                </Field>
-              </div>
-              <label className={`${CHECK} mt-3`}>
-                <input
-                  type="checkbox"
-                  checked={draft.stay.childrenCountAsGuests}
-                  onChange={(e) => setStay({ childrenCountAsGuests: e.target.checked })}
-                />
-                {t('childrenCountAsGuests')}
-              </label>
-              {fieldErrors.stay ? <p className={ERROR_TEXT}>{fieldErrors.stay}</p> : null}
 
-              <p className={`${LABEL} mt-6`}>{t('seasons')}</p>
-              <p className={HINT}>{t('seasonsHint', { max: MAX_STAY_SEASONS })}</p>
-              <ul className="mt-3 space-y-4">
-                {draft.stay.seasons.map((row, index) => (
-                  <li
-                    key={row.key}
-                    className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+              {/* 3. Seasons */}
+              <div className={GROUP}>
+                <h3 className={GROUP_TITLE}>{t('stayGroupSeasons')}</h3>
+                <p className={HINT}>{t('seasonsHint', { max: MAX_STAY_SEASONS })}</p>
+                <ul className="mt-3 space-y-4">
+                  {draft.stay.seasons.map((row, index) => (
+                    <li
+                      key={row.key}
+                      className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+                    >
+                      <div className="sm:col-span-2">
+                        <Field
+                          fieldId={id(`season-${row.key}-label`)}
+                          error={fieldErrors[`stay.seasons.${index}.label`]}
+                          title={t('seasonLabel')}
+                        >
+                          {(props) => (
+                            <input
+                              {...props}
+                              dir="auto"
+                              maxLength={60}
+                              value={row.label}
+                              onChange={(e) => setSeason(index, { label: e.target.value })}
+                            />
+                          )}
+                        </Field>
+                      </div>
+                      {(
+                        [
+                          ['startsOn', 'seasonStartsOn'],
+                          ['endsOn', 'seasonEndsOn'],
+                        ] as const
+                      ).map(([name, title]) => (
+                        <Field
+                          key={name}
+                          fieldId={id(`season-${row.key}-${name}`)}
+                          error={fieldErrors[`stay.seasons.${index}.${name}`]}
+                          title={t(title)}
+                        >
+                          {(props) => (
+                            <input
+                              {...props}
+                              dir="ltr"
+                              type="date"
+                              required
+                              value={row[name]}
+                              onChange={(e) => setSeason(index, { [name]: e.target.value })}
+                            />
+                          )}
+                        </Field>
+                      ))}
+                      {(
+                        [
+                          ['nightlyPrice', 'seasonNightlyPrice'],
+                          ['weekendPrice', 'seasonWeekendPrice'],
+                        ] as const
+                      ).map(([name, title]) => (
+                        <Field
+                          key={name}
+                          fieldId={id(`season-${row.key}-${name}`)}
+                          error={fieldErrors[`stay.seasons.${index}.${name}`]}
+                          title={t(title)}
+                        >
+                          {(props) => (
+                            <input
+                              {...props}
+                              dir="ltr"
+                              type="text"
+                              inputMode="decimal"
+                              autoComplete="off"
+                              required={name === 'nightlyPrice'}
+                              value={row[name]}
+                              onChange={(e) => setSeason(index, { [name]: e.target.value })}
+                            />
+                          )}
+                        </Field>
+                      ))}
+                      {seasonSummary(row) ? (
+                        <p className="text-ink-700 bg-surface-sunken rounded-md px-3 py-2 text-sm sm:col-span-2">
+                          {seasonSummary(row)}
+                        </p>
+                      ) : null}
+                      <div className="flex justify-end sm:col-span-2">
+                        <button
+                          type="button"
+                          className={`${LINK} min-h-[44px] text-sm`}
+                          onClick={() =>
+                            setStay({ seasons: draft.stay.seasons.filter((_, i) => i !== index) })
+                          }
+                        >
+                          {t('removeSeason')}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {draft.stay.seasons.length < MAX_STAY_SEASONS ? (
+                  <button
+                    type="button"
+                    className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
+                    onClick={() =>
+                      setStay({
+                        seasons: [
+                          ...draft.stay.seasons,
+                          {
+                            key: newKey('season'),
+                            id: null,
+                            label: '',
+                            startsOn: '',
+                            endsOn: '',
+                            nightlyPrice: '',
+                            weekendPrice: '',
+                          },
+                        ],
+                      })
+                    }
                   >
-                    <div className="sm:col-span-2">
+                    {t('addSeason')}
+                  </button>
+                ) : null}
+              </div>
+
+              {/* 4. Packages */}
+              <div className={GROUP}>
+                <h3 className={GROUP_TITLE}>{t('stayGroupPackages')}</h3>
+                <p className={HINT}>{t('packagesHint', { max: MAX_STAY_PACKAGES })}</p>
+                <ul className="mt-3 space-y-4">
+                  {draft.stay.packages.map((row, index) => (
+                    <li
+                      key={row.key}
+                      className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+                    >
                       <Field
-                        fieldId={id(`season-${row.key}-label`)}
-                        error={fieldErrors[`stay.seasons.${index}.label`]}
-                        title={t('seasonLabel')}
+                        fieldId={id(`package-${row.key}-label`)}
+                        error={fieldErrors[`stay.packages.${index}.label`]}
+                        title={t('packageLabel')}
                       >
                         {(props) => (
                           <input
                             {...props}
                             dir="auto"
-                            maxLength={60}
-                            value={row.label}
-                            onChange={(e) => setSeason(index, { label: e.target.value })}
-                          />
-                        )}
-                      </Field>
-                    </div>
-                    {(
-                      [
-                        ['startsOn', 'seasonStartsOn'],
-                        ['endsOn', 'seasonEndsOn'],
-                      ] as const
-                    ).map(([name, title]) => (
-                      <Field
-                        key={name}
-                        fieldId={id(`season-${row.key}-${name}`)}
-                        error={fieldErrors[`stay.seasons.${index}.${name}`]}
-                        title={t(title)}
-                      >
-                        {(props) => (
-                          <input
-                            {...props}
-                            dir="ltr"
-                            type="date"
                             required
-                            value={row[name]}
-                            onChange={(e) => setSeason(index, { [name]: e.target.value })}
+                            maxLength={120}
+                            value={row.label}
+                            onChange={(e) => setPackage(index, { label: e.target.value })}
                           />
                         )}
                       </Field>
-                    ))}
-                    {(
-                      [
-                        ['nightlyPrice', 'seasonNightlyPrice'],
-                        ['weekendPrice', 'seasonWeekendPrice'],
-                      ] as const
-                    ).map(([name, title]) => (
                       <Field
-                        key={name}
-                        fieldId={id(`season-${row.key}-${name}`)}
-                        error={fieldErrors[`stay.seasons.${index}.${name}`]}
-                        title={t(title)}
+                        fieldId={id(`package-${row.key}-price`)}
+                        error={fieldErrors[`stay.packages.${index}.price`]}
+                        title={t('packagePrice')}
                       >
                         {(props) => (
                           <input
@@ -720,179 +846,152 @@ export function ListingDetailsForm({
                             type="text"
                             inputMode="decimal"
                             autoComplete="off"
-                            required={name === 'nightlyPrice'}
-                            value={row[name]}
-                            onChange={(e) => setSeason(index, { [name]: e.target.value })}
+                            required
+                            value={row.price}
+                            onChange={(e) => setPackage(index, { price: e.target.value })}
                           />
                         )}
                       </Field>
-                    ))}
-                    <div className="flex justify-end sm:col-span-2">
-                      <button
-                        type="button"
-                        className={`${LINK} min-h-[44px] text-sm`}
-                        onClick={() =>
-                          setStay({ seasons: draft.stay.seasons.filter((_, i) => i !== index) })
-                        }
-                      >
-                        {t('removeSeason')}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {draft.stay.seasons.length < MAX_STAY_SEASONS ? (
-                <button
-                  type="button"
-                  className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
-                  onClick={() =>
-                    setStay({
-                      seasons: [
-                        ...draft.stay.seasons,
-                        {
-                          key: newKey('season'),
-                          id: null,
-                          label: '',
-                          startsOn: '',
-                          endsOn: '',
-                          nightlyPrice: '',
-                          weekendPrice: '',
-                        },
-                      ],
-                    })
-                  }
-                >
-                  {t('addSeason')}
-                </button>
-              ) : null}
-
-              <p className={`${LABEL} mt-6`}>{t('packages')}</p>
-              <p className={HINT}>{t('packagesHint', { max: MAX_STAY_PACKAGES })}</p>
-              <ul className="mt-3 space-y-4">
-                {draft.stay.packages.map((row, index) => (
-                  <li
-                    key={row.key}
-                    className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
-                  >
-                    <Field
-                      fieldId={id(`package-${row.key}-label`)}
-                      error={fieldErrors[`stay.packages.${index}.label`]}
-                      title={t('packageLabel')}
-                    >
-                      {(props) => (
-                        <input
-                          {...props}
-                          dir="auto"
-                          required
-                          maxLength={120}
-                          value={row.label}
-                          onChange={(e) => setPackage(index, { label: e.target.value })}
-                        />
-                      )}
-                    </Field>
-                    <Field
-                      fieldId={id(`package-${row.key}-price`)}
-                      error={fieldErrors[`stay.packages.${index}.price`]}
-                      title={t('packagePrice')}
-                    >
-                      {(props) => (
-                        <input
-                          {...props}
-                          dir="ltr"
-                          type="text"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          required
-                          value={row.price}
-                          onChange={(e) => setPackage(index, { price: e.target.value })}
-                        />
-                      )}
-                    </Field>
-                    <div className="sm:col-span-2">
+                      <div className="sm:col-span-2">
+                        <Field
+                          fieldId={id(`package-${row.key}-description`)}
+                          error={fieldErrors[`stay.packages.${index}.description`]}
+                          title={t('packageDescription')}
+                        >
+                          {(props) => (
+                            <textarea
+                              {...props}
+                              dir="auto"
+                              rows={2}
+                              maxLength={1000}
+                              value={row.description}
+                              onChange={(e) => setPackage(index, { description: e.target.value })}
+                            />
+                          )}
+                        </Field>
+                      </div>
                       <Field
-                        fieldId={id(`package-${row.key}-description`)}
-                        error={fieldErrors[`stay.packages.${index}.description`]}
-                        title={t('packageDescription')}
+                        fieldId={id(`package-${row.key}-unit`)}
+                        error={fieldErrors[`stay.packages.${index}.unit`]}
+                        title={t('packageUnit')}
                       >
                         {(props) => (
-                          <textarea
+                          <select
                             {...props}
-                            dir="auto"
-                            rows={2}
-                            maxLength={1000}
-                            value={row.description}
-                            onChange={(e) => setPackage(index, { description: e.target.value })}
-                          />
+                            value={row.unit}
+                            onChange={(e) =>
+                              setPackage(index, { unit: e.target.value as StayPackageUnit })
+                            }
+                          >
+                            {STAY_PACKAGE_UNITS.map((unit) => (
+                              <option key={unit} value={unit}>
+                                {t(UNIT_KEY[unit])}
+                              </option>
+                            ))}
+                          </select>
                         )}
                       </Field>
-                    </div>
-                    <Field
-                      fieldId={id(`package-${row.key}-unit`)}
-                      error={fieldErrors[`stay.packages.${index}.unit`]}
-                      title={t('packageUnit')}
-                    >
-                      {(props) => (
-                        <select
-                          {...props}
-                          value={row.unit}
-                          onChange={(e) =>
-                            setPackage(index, { unit: e.target.value as StayPackageUnit })
+                      <div className="flex flex-wrap items-end justify-between gap-3">
+                        <label className={CHECK}>
+                          <input
+                            type="checkbox"
+                            checked={row.active}
+                            onChange={(e) => setPackage(index, { active: e.target.checked })}
+                          />
+                          {t('packageActive')}
+                        </label>
+                        <button
+                          type="button"
+                          className={`${LINK} min-h-[44px] text-sm`}
+                          onClick={() =>
+                            setStay({ packages: draft.stay.packages.filter((_, i) => i !== index) })
                           }
                         >
-                          {STAY_PACKAGE_UNITS.map((unit) => (
-                            <option key={unit} value={unit}>
-                              {t(UNIT_KEY[unit])}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </Field>
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                      <label className={CHECK}>
+                          {t('removePackage')}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {draft.stay.packages.length < MAX_STAY_PACKAGES ? (
+                  <button
+                    type="button"
+                    className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
+                    onClick={() =>
+                      setStay({
+                        packages: [
+                          ...draft.stay.packages,
+                          {
+                            key: newKey('package'),
+                            id: null,
+                            label: '',
+                            description: '',
+                            price: '',
+                            unit: 'per-stay',
+                            active: true,
+                          },
+                        ],
+                      })
+                    }
+                  >
+                    {t('addPackage')}
+                  </button>
+                ) : null}
+              </div>
+
+              {/* 5. Cleaning */}
+              <div className={GROUP}>
+                <h3 className={GROUP_TITLE}>{t('stayGroupCleaning')}</h3>
+                <p className={HINT}>{t('stayGroupCleaningHint')}</p>
+                <div className="mt-4 sm:max-w-[50%] sm:pe-2.5">
+                  <Field
+                    fieldId={id('stay-cleaningFee')}
+                    error={fieldErrors['stay.cleaningFee']}
+                    title={t('cleaningFee')}
+                    hint={t('cleaningFeeHint')}
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        dir="ltr"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={draft.stay.cleaningFee}
+                        onChange={(e) => setStay({ cleaningFee: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <fieldset className="mt-5">
+                  <legend className={LABEL}>{t('cleaningNights')}</legend>
+                  <p className={HINT}>{t('cleaningNightsHint')}</p>
+                  <div className="mt-2 space-y-1">
+                    {CLEANING_NIGHT_OPTIONS.slice(0, STAY_MAX_CLEANING_NIGHTS + 1).map((key, n) => (
+                      <label key={key} className="flex min-h-[44px] items-start gap-3 py-1 text-sm">
                         <input
-                          type="checkbox"
-                          checked={row.active}
-                          onChange={(e) => setPackage(index, { active: e.target.checked })}
+                          type="radio"
+                          name={id('stay-cleaningNights')}
+                          className="mt-1"
+                          checked={draft.stay.cleaningNights === String(n)}
+                          onChange={() => setStay({ cleaningNights: String(n) })}
                         />
-                        {t('packageActive')}
+                        <span>
+                          <span className="text-ink-900 font-medium">{t(key)}</span>
+                          <span className="text-ink-500 block">{t(`${key}Hint`)}</span>
+                        </span>
                       </label>
-                      <button
-                        type="button"
-                        className={`${LINK} min-h-[44px] text-sm`}
-                        onClick={() =>
-                          setStay({ packages: draft.stay.packages.filter((_, i) => i !== index) })
-                        }
-                      >
-                        {t('removePackage')}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {draft.stay.packages.length < MAX_STAY_PACKAGES ? (
-                <button
-                  type="button"
-                  className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
-                  onClick={() =>
-                    setStay({
-                      packages: [
-                        ...draft.stay.packages,
-                        {
-                          key: newKey('package'),
-                          id: null,
-                          label: '',
-                          description: '',
-                          price: '',
-                          unit: 'per-stay',
-                          active: true,
-                        },
-                      ],
-                    })
-                  }
-                >
-                  {t('addPackage')}
-                </button>
-              ) : null}
+                    ))}
+                  </div>
+                  {fieldErrors['stay.cleaningNights'] ? (
+                    <p className={ERROR_TEXT}>{fieldErrors['stay.cleaningNights']}</p>
+                  ) : null}
+                </fieldset>
+              </div>
+
+              {fieldErrors.stay ? <p className={ERROR_TEXT}>{fieldErrors.stay}</p> : null}
+
+              <StayPricePreview draft={draft.stay} locale={locale} />
             </fieldset>
 
             <div className={SECTION}>
