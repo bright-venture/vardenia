@@ -40,6 +40,7 @@ import { Settings } from './globals/Settings'
 import { EDITION_MAX_BYTES, Editions } from './collections/Editions'
 import { editionsBucket, editionsPublicBase, mediaPublicBase } from './lib/storage-base'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
+import { withSmtpRetry } from './lib/smtp-retry'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { importListingsEndpoint } from './import/endpoint'
 import { rejectSubmissionEndpoint } from './submissions/reject-endpoint'
@@ -340,7 +341,8 @@ export default buildConfig({
      */
     // Staging and local dev: Mailtrap's test inbox over SMTP (SMTP_HOST set),
     // with its own allowance, so testing never spends production's Resend limit.
-    // The same send cap and real-inbox filter wrap it. skipVerify: no login to
+    // The same send cap and real-inbox filter wrap it; inside them, a short wait
+    // and resend when Mailtrap refuses a second email sent right after the first. skipVerify: no login to
     // the server on every cold start; a wrong login shows on the first send.
     if (settings.smtp) {
       const { host, port, user, pass } = settings.smtp
@@ -350,7 +352,7 @@ export default buildConfig({
         skipVerify: true,
         transportOptions: { host, port, secure: port === 465, auth: { user, pass } },
         ...(settings.overrideTo ? { overrideRecipientAddress: settings.overrideTo } : {}),
-      }).then((adapter) => withSendCap(adapter))
+      }).then((adapter) => withSendCap(withSmtpRetry(adapter)))
     }
 
     return withSendCap(
