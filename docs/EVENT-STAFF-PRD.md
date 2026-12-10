@@ -63,7 +63,7 @@ There is no partner or business side.
 
 ## 4. The team's side
 
-1. **Email alert.** Every admin and staff user gets a plain-text email with all the details and a link to the request in the admin.
+1. **Email alert.** Every admin and staff user gets an email "[Vardenia] Waiters request ABC12345" (or Hostesses) with the reference, name, email, phone, event type and guests, date and hours, venue and notes, and an **Open it in the admin** button. The event type is written as the guest saw it ("Corporate event", not the stored value), in the email and in the admin.
 2. **Admin.** Requests are under **Bookings > Staff requests**. The list shows the reference, hostesses or waiters, date, guests, name and status.
 3. **Work the request.** The team calls or emails the guest, finds the staff and agrees the price.
 4. **Update the status** as it moves on:
