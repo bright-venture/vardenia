@@ -1520,7 +1520,13 @@
     "photoSaved": "Guardado.",
     "photoFailed": "Não foi possível guardar a fotografia. Tente novamente.",
     "photoTooLarge": "Este ficheiro é demasiado grande. Escolha uma fotografia mais pequena.",
-    "photoNone": "Sem fotografia"
+    "photoNone": "Sem fotografia",
+    "checkTimesTitle": "Check-in e check-out",
+    "checkTimesHint": "Quando os hóspedes podem chegar e quando devem sair. Deixe em branco para usar 15:00 e 11:00.",
+    "checkInTime": "Check-in a partir das",
+    "checkOutTime": "Check-out até",
+    "checkTimeInvalid": "Use uma hora como 15:00.",
+    "checkTimesOrder": "O check-out não pode ser mais tarde que o check-in, ou a saída de um hóspede coincidiria com a chegada do seguinte."
   },
   "partnerBranches": {
     "title": "Branches",

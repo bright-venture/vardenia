@@ -479,6 +479,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('sends exactly the owner booking keys, never enabled (the admin switch)', () => {
     const draft = emptyDraft()
     draft.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -516,6 +518,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('an empty notice is sent as null', () => {
     const initial = emptyDraft()
     initial.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -533,6 +537,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it.each([-1, 73, 1.5])('refuses a notice of %s hours locally', (hours) => {
     const draft = emptyDraft()
     draft.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -556,6 +562,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }]
     draft.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -569,7 +577,13 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       { hotel: false, getaway: true, seating: false },
     ]) {
       expect(buildListingPatch(emptyDraft(), draft, kinds, options).body).toEqual({
-        booking: { cancellationNoticeHours: 1, leadTimeMinutes: 60, maxAdvanceDays: 365 },
+        booking: {
+          checkInTime: null,
+          checkOutTime: null,
+          cancellationNoticeHours: 1,
+          leadTimeMinutes: 60,
+          maxAdvanceDays: 365,
+        },
       })
     }
     expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({})
@@ -594,6 +608,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
   it('a hotel+restaurant sends the restaurant keys, as a restaurant', () => {
     const draft = emptyDraft()
     draft.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -644,6 +660,8 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.openingHours = [{ day: 'sun', opens: '10:00', closes: '02:00', closed: false }]
     draft.booking = {
+      checkInTime: '',
+      checkOutTime: '',
       enabled: true,
       minPartySize: 1,
       maxPartySize: 20,
@@ -750,5 +768,46 @@ describe('group sizes, days ahead and price range (9 December 2026)', () => {
     const draft = { ...emptyDraft(), priceRange: '3' }
     expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({ priceRange: '3' })
     expect(buildListingPatch(draft, emptyDraft(), NONE, options).body).toEqual({ priceRange: null })
+  })
+})
+
+describe('check-in and check-out (10 December 2026)', () => {
+  const RESTAURANT: ListingKinds = { hotel: false, getaway: false, seating: true }
+  const options = { descriptionEditable: true, dir: 'ltr' as const }
+  const kinds = { hotel: false, getaway: true, seating: false }
+  const withTimes = (checkInTime: string, checkOutTime: string) => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, checkInTime, checkOutTime }
+    return buildListingPatch(emptyDraft(), draft, kinds, options)
+  }
+
+  it('sends the times a guest house owner typed', () => {
+    const { body, problems } = withTimes('14:00', '10:30')
+    expect(problems).toEqual({})
+    expect(body.booking).toMatchObject({ checkInTime: '14:00', checkOutTime: '10:30' })
+  })
+
+  it('sends empty as null, for the 15:00 and 11:00 defaults', () => {
+    expect(withTimes('', '').body).toEqual({})
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, checkInTime: '14:00' }
+    const initial = { ...draft, booking: { ...draft.booking } }
+    initial.booking.checkInTime = '14:00'
+    draft.booking.checkInTime = ''
+    expect(buildListingPatch(initial, draft, kinds, options).body.booking).toMatchObject({
+      checkInTime: null,
+    })
+  })
+
+  it('flags a bad time and a check-out later than check-in', () => {
+    expect(withTimes('3pm', '').problems).toEqual({ 'booking.checkInTime': 'time' })
+    expect(withTimes('10:00', '12:00').problems).toEqual({ 'booking.checkOutTime': 'order' })
+    expect(withTimes('', '16:00').problems).toEqual({ 'booking.checkOutTime': 'order' })
+  })
+
+  it('never sends them for a restaurant', () => {
+    const draft = emptyDraft()
+    draft.booking = { ...draft.booking, checkInTime: '14:00' }
+    expect(buildListingPatch(emptyDraft(), draft, RESTAURANT, options).body).toEqual({})
   })
 })

@@ -246,7 +246,11 @@ export function ListingDetailsForm({
                   ? t('partyInvalid')
                   : p === 'booking.maxAdvanceDays'
                     ? t('advanceInvalid')
-                    : t('invalidNumber'),
+                    : problems[p] === 'order'
+                      ? t('checkTimesOrder')
+                      : problems[p] === 'time'
+                        ? t('checkTimeInvalid')
+                        : t('invalidNumber'),
           ]),
         ),
       )
@@ -855,6 +859,45 @@ export function ListingDetailsForm({
                 {t('addArea')}
               </button>
             ) : null}
+          </fieldset>
+        ) : null}
+
+        {/* A hotel or guest house (10 December 2026): when guests arrive and
+            leave. Empty uses 15:00 and 11:00, the times every stay used before. */}
+        {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('checkTimesTitle')}</legend>
+            <p className={HINT}>{t('checkTimesHint')}</p>
+            <div className="mt-4 grid gap-4 sm:max-w-md sm:grid-cols-2">
+              {(
+                [
+                  ['checkInTime', t('checkInTime')],
+                  ['checkOutTime', t('checkOutTime')],
+                ] as const
+              ).map(([key, title]) => (
+                <Field
+                  key={key}
+                  fieldId={id(key)}
+                  title={title}
+                  {...(fieldErrors[`booking.${key}`]
+                    ? { error: fieldErrors[`booking.${key}`] }
+                    : {})}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      type="time"
+                      dir="ltr"
+                      step={900}
+                      value={draft.booking[key]}
+                      onChange={(e) =>
+                        update({ booking: { ...draft.booking, [key]: e.target.value } })
+                      }
+                    />
+                  )}
+                </Field>
+              ))}
+            </div>
           </fieldset>
         ) : null}
 

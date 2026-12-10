@@ -1520,7 +1520,13 @@
     "photoSaved": "已保存。",
     "photoFailed": "照片无法保存，请重试。",
     "photoTooLarge": "文件太大，请选择较小的照片。",
-    "photoNone": "无照片"
+    "photoNone": "无照片",
+    "checkTimesTitle": "入住和退房",
+    "checkTimesHint": "客人何时可以入住、何时必须退房。留空则使用 15:00 和 11:00。",
+    "checkInTime": "入住时间从",
+    "checkOutTime": "退房时间截至",
+    "checkTimeInvalid": "请使用 15:00 这样的时间。",
+    "checkTimesOrder": "退房时间不能晚于入住时间，否则上一位客人的离开会与下一位客人的到达重叠。"
   },
   "partnerBranches": {
     "title": "Branches",

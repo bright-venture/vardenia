@@ -70,6 +70,9 @@ export interface BookingDraft {
   maxPartySize: number | null
   /** Days ahead the calendar is open, 1 to 730 (all three services). */
   maxAdvanceDays: number | null
+  /** Hotels and guest houses: 24-hour "HH:MM"; empty means 15:00 / 11:00. */
+  checkInTime: string
+  checkOutTime: string
 }
 
 /**
@@ -161,6 +164,8 @@ export function emptyDraft(): ListingDraft {
       minPartySize: 1,
       maxPartySize: 20,
       maxAdvanceDays: 365,
+      checkInTime: '',
+      checkOutTime: '',
     },
     menu: null,
     priceRange: '',
@@ -245,7 +250,7 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number'
+export type DraftProblem = 'number' | 'time' | 'order'
 
 const text = (value: string): string | null => {
   const trimmed = value.trim()
@@ -288,6 +293,33 @@ function wholeAt(
 }
 
 /** The two group sizes, the smallest never above the largest. */
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/**
+ * Check-in and check-out (10 December 2026): empty is null (the 15:00 and
+ * 11:00 defaults), otherwise a 24-hour time. Check-out later than check-in is
+ * a problem on check-out, as the guard refuses it: back-to-back stays would
+ * overlap.
+ */
+function checkTimesAt(booking: BookingDraft, problems: Record<string, DraftProblem>) {
+  const read = (value: string, key: string): string | null => {
+    const trimmed = value.trim()
+    if (trimmed === '') return null
+    if (!CLOCK.test(trimmed)) problems[key] = 'time'
+    return trimmed
+  }
+  const checkInTime = read(booking.checkInTime, 'booking.checkInTime')
+  const checkOutTime = read(booking.checkOutTime, 'booking.checkOutTime')
+  if (
+    !problems['booking.checkInTime'] &&
+    !problems['booking.checkOutTime'] &&
+    (checkOutTime ?? '11:00') > (checkInTime ?? '15:00')
+  ) {
+    problems['booking.checkOutTime'] = 'order'
+  }
+  return { checkInTime, checkOutTime }
+}
+
 function partyAt(booking: BookingDraft, problems: Record<string, DraftProblem>) {
   const low = wholeAt(booking.minPartySize, 'booking.minPartySize', 1, 100, problems)
   const high = wholeAt(booking.maxPartySize, 'booking.maxPartySize', 1, 100, problems)
@@ -422,6 +454,7 @@ function builders(
     // guard refuses `enabled` and `durationMode` from these owners.
     out.booking = (d) => ({
       value: {
+        ...checkTimesAt(d.booking, problems),
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
         maxAdvanceDays: wholeAt(
@@ -592,7 +625,9 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   }
   if ((kinds.hotel || kinds.getaway) && !kinds.seating) {
     // The notice only (Task 12b); the restaurant block below covers all three.
-    out.push(/^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays))?$/)
+    out.push(
+      /^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays|checkInTime|checkOutTime))?$/,
+    )
   }
   if (kinds.seating) {
     out.push(

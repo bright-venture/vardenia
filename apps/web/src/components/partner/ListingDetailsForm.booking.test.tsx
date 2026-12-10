@@ -121,7 +121,13 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const calls = fetchMock.mock.calls as unknown as [string, { body: string }][]
     expect(JSON.parse(calls[0]![1].body)).toEqual({
-      booking: { cancellationNoticeHours: 24, leadTimeMinutes: 60, maxAdvanceDays: 365 },
+      booking: {
+        checkInTime: null,
+        checkOutTime: null,
+        cancellationNoticeHours: 24,
+        leadTimeMinutes: 60,
+        maxAdvanceDays: 365,
+      },
     })
   })
 

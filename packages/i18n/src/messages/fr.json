@@ -1520,7 +1520,13 @@
     "photoSaved": "Enregistré.",
     "photoFailed": "La photo n'a pas pu être enregistrée. Veuillez réessayer.",
     "photoTooLarge": "Ce fichier est trop lourd. Choisissez une photo plus petite.",
-    "photoNone": "Aucune photo"
+    "photoNone": "Aucune photo",
+    "checkTimesTitle": "Arrivée et départ",
+    "checkTimesHint": "Quand les clients peuvent arriver et quand ils doivent partir. Laissez vide pour 15:00 et 11:00.",
+    "checkInTime": "Arrivée à partir de",
+    "checkOutTime": "Départ avant",
+    "checkTimeInvalid": "Indiquez une heure comme 15:00.",
+    "checkTimesOrder": "Le départ ne peut pas être plus tard que l'arrivée, sinon le départ d'un client chevaucherait l'arrivée du suivant."
   },
   "partnerBranches": {
     "title": "Branches",

@@ -1520,7 +1520,13 @@
     "photoSaved": "Saved.",
     "photoFailed": "The photo could not be saved. Please try again.",
     "photoTooLarge": "This file is too large. Please choose a smaller photo.",
-    "photoNone": "No photo"
+    "photoNone": "No photo",
+    "checkTimesTitle": "Check-in and check-out",
+    "checkTimesHint": "When guests can arrive and when they must leave. Leave empty to use 15:00 and 11:00.",
+    "checkInTime": "Check-in from",
+    "checkOutTime": "Check-out by",
+    "checkTimeInvalid": "Use a time like 15:00.",
+    "checkTimesOrder": "Check-out cannot be later than check-in, or one guest's departure would overlap the next guest's arrival."
   },
   "partnerBranches": {
     "title": "Branches",

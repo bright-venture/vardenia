@@ -204,6 +204,8 @@ export function toEditable(
         minPartySize: positiveOr(booking.minPartySize, 1),
         maxPartySize: positiveOr(booking.maxPartySize, 20),
         maxAdvanceDays: positiveOr(booking.maxAdvanceDays, 365),
+        checkInTime: typeof booking.checkInTime === 'string' ? booking.checkInTime : '',
+        checkOutTime: typeof booking.checkOutTime === 'string' ? booking.checkOutTime : '',
       },
       menu: menuDraft(doc.menu),
       priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
