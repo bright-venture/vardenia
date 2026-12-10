@@ -54,7 +54,7 @@
   padding-inline: 8px;
   font: 500 15px/1 var(--font-body);
   text-decoration: underline;
-  text-underline-offset: .25em;
+  text-underline-offset: 0.25em;
   white-space: nowrap;
 }
 .vd-header .vd-header-account[data-text] .vd-header-account-dot {
@@ -88,7 +88,8 @@
 
   /* Paper grain behind the inside pages, as on desktop. */
   html:lang(en) .vd-public #vd-content:not(:has(.vd-main-home)) {
-    background: var(--vd-paper) url('/journey/natural-paper-grain.webp') center top / 1000px auto repeat-y;
+    background: var(--vd-paper) url('/journey/natural-paper-grain.webp') center top / 1000px auto
+      repeat-y;
     background-blend-mode: soft-light;
   }
 
@@ -116,13 +117,13 @@
   }
 
   /* Fields, tabs and buttons: the 6px corner everywhere. */
-  html:lang(en) :is(
+  html:lang(en)
+    :is(
       .vd-partner-tabs > a,
       .vd-auth-card :is(input:not([type='checkbox']), select),
       .vd-task-page :is(input, select),
       .vd-enquiry :is(input, textarea),
       .vd-issue-regions a,
-      .vd-booking-status-select select,
       .vd-booking-filters > div > a,
       .vd-account-page > header button,
       .vd-partner-page > header button,
@@ -232,26 +233,26 @@
 
   /* Type details that are not desktop sizes. */
   html:lang(en) .vd-listing-details :is(dt, summary > span:first-child) {
-    font: 500 .86rem/1.45 var(--font-body);
+    font: 500 0.86rem/1.45 var(--font-body);
     text-transform: none;
     letter-spacing: normal;
   }
   html:lang(en) :is(.vd-current-issue h2, .vd-latest-articles h2) {
     color: var(--vd-ink);
     font: 400 34px/1.12 var(--font-display);
-    letter-spacing: -.03em;
+    letter-spacing: -0.03em;
     text-transform: none;
   }
   html:lang(en) .vd-passport-page > h2 {
     color: var(--vd-ink);
     font: 400 26px/1.25 var(--font-display);
-    letter-spacing: -.02em;
+    letter-spacing: -0.02em;
     text-transform: none;
   }
   html:lang(en) .vd-search-examples a,
   html:lang(en) .vd-legal-contents a {
     text-decoration: underline;
-    text-underline-offset: .25em;
+    text-underline-offset: 0.25em;
   }
 
   /* Partner desk tabs: the underlined tab row, as on desktop. */
@@ -286,7 +287,9 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  html body :is(.vd-subcategories li > a, .vd-subcategories li > div, .vd-directory-categories > a) {
+  html
+    body
+    :is(.vd-subcategories li > a, .vd-subcategories li > div, .vd-directory-categories > a) {
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
@@ -300,7 +303,7 @@
     white-space: nowrap;
     text-decoration: underline;
     text-decoration-color: transparent;
-    text-underline-offset: .35em;
+    text-underline-offset: 0.35em;
     text-decoration-thickness: 2px;
   }
   html body :is(.vd-subcategories li > a, .vd-directory-categories > a)[aria-current] {
@@ -314,7 +317,7 @@
   }
   html body .vd-subcategories li span + span {
     font-size: 11px;
-    opacity: .75;
+    opacity: 0.75;
   }
   html body .vd-directory-categories {
     margin-top: 24px;
@@ -322,7 +325,9 @@
   }
 
   /* Subtitles: tighter leading. Long reading text keeps its own. */
-  html body :is(
+  html
+    body
+    :is(
       .vd-inner-hero-copy p,
       .vd-page-intro p,
       .vd-auth-heading p,
@@ -340,7 +345,16 @@
    (.vd-home three times) to win over the @scope rules in approved-home.css,
    which use doubled classes for the same reason. */
 @media (max-width: 700px) {
-  .vd-home.vd-home.vd-home :is(.vd-manifesto, .vd-landscape, .vd-atlas, .vd-detours, .vd-magazine, .vd-home-places, .vd-home-selection) {
+  .vd-home.vd-home.vd-home
+    :is(
+      .vd-manifesto,
+      .vd-landscape,
+      .vd-atlas,
+      .vd-detours,
+      .vd-magazine,
+      .vd-home-places,
+      .vd-home-selection
+    ) {
     min-height: 0;
     padding-block: 40px;
   }
@@ -362,26 +376,38 @@
 
 /* Listing page on phones and tablets (designer, 1 Dec 2026). */
 @media (max-width: 1023px) {
-  .vd-listing > header[data-split] > div:last-child { padding-bottom: 24px; }
+  .vd-listing > header[data-split] > div:last-child {
+    padding-bottom: 24px;
+  }
   /* The "1 / 17" counter replaces the dots. */
-  .vd-listing-carousel-dots { display: none; }
+  .vd-listing-carousel-dots {
+    display: none;
+  }
   /* Room for the booking bar under the footer (not under the page, which
      left a paper band between two navy grounds), and WhatsApp above it. */
-  body:has(.vd-book-bar) .vd-footer { padding-bottom: 106px; }
-  body:has(.vd-book-bar) .vd-whatsapp-contact { bottom: 84px; }
+  body:has(.vd-book-bar) .vd-footer {
+    padding-bottom: 106px;
+  }
+  body:has(.vd-book-bar) .vd-whatsapp-contact {
+    bottom: 84px;
+  }
 }
 @media (min-width: 1024px) {
-  .vd-listing-carousel-count { display: none; }
+  .vd-listing-carousel-count {
+    display: none;
+  }
 }
 
 /* Blue on blue (designer, 1 Dec 2026): a page that ends on a navy band runs
    straight into the navy footer, one dark field with a hairline between them,
    as the home page already does. No paper gap. */
-body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child) .vd-footer {
+body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child)
+  .vd-footer {
   margin-top: 0;
   padding-top: 0;
 }
-body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child) .vd-footer::before {
+body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:last-child)
+  .vd-footer::before {
   content: '';
   display: block;
   height: 1px;
@@ -398,31 +424,55 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
 }
 
 /* Round 21 (designer, 1 Dec 2026). */
-.vd-dest-arrows { display: none; }
+.vd-dest-arrows {
+  display: none;
+}
 @media (max-width: 700px) {
   /* Plain arrows beside "Explore this region"; the old boxed pair goes. */
-  .vd-dest-arrows { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
-  .vd-dest-arrows button {
-    min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent;
-    color: var(--vd-paper); font-size: 26px; line-height: 1; cursor: pointer;
+  .vd-dest-arrows {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: 8px;
   }
-  .vd-destination-navigation > div { display: none; }
+  .vd-dest-arrows button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--vd-paper);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .vd-destination-navigation > div {
+    display: none;
+  }
   /* The postcards already scroll: no arrows under them. */
-  .vd-detours-footer { display: none; }
+  .vd-detours-footer {
+    display: none;
+  }
   /* The phone menu: one even gap between every row and every group. */
   .vd-mobile-group + .vd-mobile-fold,
-  .vd-mobile-group + .vd-mobile-group { margin-top: 0; }
-  .vd-mobile-group + .vd-mobile-group { border-top: 1px solid rgb(17 29 45 / 0.14); }
-  .vd-mobile-group > .vd-mobile-list > li:last-child .vd-mobile-link { padding-bottom: 12px; }
+  .vd-mobile-group + .vd-mobile-group {
+    margin-top: 0;
+  }
+  .vd-mobile-group + .vd-mobile-group {
+    border-top: 1px solid rgb(17 29 45 / 0.14);
+  }
+  .vd-mobile-group > .vd-mobile-list > li:last-child .vd-mobile-link {
+    padding-bottom: 12px;
+  }
 }
 /* Tablets (iPad, Galaxy Tab A11): the same notes at 701 to 1050px. */
-
-
 
 /* Section headings: a clear gap under the title, tight leading in the line
    under it (designer, 1 Dec 2026: "weird spacing"). */
 @media (max-width: 700px) {
-  .vd-home.vd-home.vd-home .vd-section-heading h2 { margin: 0 0 16px; }
+  .vd-home.vd-home.vd-home .vd-section-heading h2 {
+    margin: 0 0 16px;
+  }
   .vd-home.vd-home.vd-home .vd-section-heading p {
     margin: 0;
     line-height: 1.45 !important;
@@ -442,15 +492,19 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
 
 /* Round 24: the destinations as a swipeable strip, every slide one shape
    (designer, 1 Dec 2026). Desktop keeps the pinned photo and details. */
-.vd-dest-strip { display: none; }
+.vd-dest-strip {
+  display: none;
+}
 @media (max-width: 700px) {
   .vd-atlas .vd-destination-stage {
-    grid-template-areas: "filters" "strip" "map" !important;
+    grid-template-areas: 'filters' 'strip' 'map' !important;
     gap: 20px !important;
   }
   .vd-home .vd-atlas .vd-destination-images,
   .vd-home .vd-atlas .vd-atlas-details,
-  .vd-home .vd-atlas .vd-destination-navigation { display: none !important; }
+  .vd-home .vd-atlas .vd-destination-navigation {
+    display: none !important;
+  }
   .vd-atlas .vd-dest-strip {
     grid-area: strip;
     display: flex;
@@ -464,7 +518,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     padding-inline: var(--vd-gutter);
     scroll-padding-inline: var(--vd-gutter);
   }
-  .vd-dest-strip::-webkit-scrollbar { display: none; }
+  .vd-dest-strip::-webkit-scrollbar {
+    display: none;
+  }
   .vd-dest-slide {
     flex: 0 0 100%;
     scroll-snap-align: start;
@@ -479,8 +535,14 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     object-fit: cover;
     border-radius: 6px;
   }
-  .vd-dest-slide-text { display: grid; align-content: start; gap: 6px; }
-  .vd-dest-slide-text > .vd-destination-region { margin: 0; }
+  .vd-dest-slide-text {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+  }
+  .vd-dest-slide-text > .vd-destination-region {
+    margin: 0;
+  }
   .vd-dest-slide-text > h3 {
     margin: 0;
     font-size: clamp(34px, 8vw, 48px);
@@ -498,10 +560,12 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     overflow: hidden;
     min-height: calc(3 * 1.45em);
   }
-  .vd-dest-slide-text > .vd-button { justify-self: start; margin-top: 8px; }
+  .vd-dest-slide-text > .vd-button {
+    justify-self: start;
+    margin-top: 8px;
+  }
 }
 /* iPad and Galaxy Tab: photo beside the text, so it is less tall. */
-
 
 /* Round 28 (designer, 2 Dec 2026), checked at iPad Mini width (768px):
    tablets get the same arrow notes as phones. The postcards already scroll,
@@ -513,10 +577,22 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
   .vd-home .vd-destination-navigation > div {
     display: none !important;
   }
-  .vd-home .vd-dest-arrows { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
+  .vd-home .vd-dest-arrows {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: 8px;
+  }
   .vd-home .vd-dest-arrows button {
-    min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent;
-    color: var(--vd-paper); font-size: 26px; line-height: 1; cursor: pointer;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--vd-paper);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
   }
 }
 
@@ -529,8 +605,12 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .vd-directory-categories::-webkit-scrollbar { display: none; }
-  .vd-directory-categories > a { flex: 0 0 auto; }
+  .vd-directory-categories::-webkit-scrollbar {
+    display: none;
+  }
+  .vd-directory-categories > a {
+    flex: 0 0 auto;
+  }
   /* Touch targets of at least 44px. */
   .vd-header .vd-desktop-nav > details > summary,
   .vd-header .vd-desktop-nav > a {
@@ -538,7 +618,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     display: inline-flex;
     align-items: center;
   }
-  .vd-public main :is(a.vd-button, button.vd-button, .vd-directory-categories > a) { min-height: 44px; }
+  .vd-public main :is(a.vd-button, button.vd-button, .vd-directory-categories > a) {
+    min-height: 44px;
+  }
 }
 
 /* Round 31 (designer, 2 Dec 2026), iPad. */
@@ -550,21 +632,35 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     max-height: calc(100dvh - 140px);
     overflow-y: auto;
   }
-  html:lang(en) body .vd-header .vd-discovery-heading { margin-bottom: 10px; gap: 2px; }
-  html:lang(en) body .vd-header .vd-discovery-heading h2 { font-size: 24px; }
-  html:lang(en) body .vd-header .vd-discovery-heading p { display: none; }
+  html:lang(en) body .vd-header .vd-discovery-heading {
+    margin-bottom: 10px;
+    gap: 2px;
+  }
+  html:lang(en) body .vd-header .vd-discovery-heading h2 {
+    font-size: 24px;
+  }
+  html:lang(en) body .vd-header .vd-discovery-heading p {
+    display: none;
+  }
   html:lang(en) body .vd-header .vd-discovery-menu[data-layout='links'] ul {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 2px 28px;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu ul > li { grid-column: auto !important; }
+  html:lang(en) body .vd-header .vd-discovery-menu ul > li {
+    grid-column: auto !important;
+  }
   html:lang(en) body .vd-header .vd-discovery-menu li > a {
     align-items: flex-start;
     padding-block: 8px;
     min-height: 44px;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a > span:first-child { display: block; }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a strong { font-size: 19px; line-height: 1.2; }
+  html:lang(en) body .vd-header .vd-discovery-menu li > a > span:first-child {
+    display: block;
+  }
+  html:lang(en) body .vd-header .vd-discovery-menu li > a strong {
+    font-size: 19px;
+    line-height: 1.2;
+  }
   html:lang(en) body .vd-header .vd-discovery-menu li > a > span:first-child > span {
     display: block;
     font-size: 13px;
@@ -579,10 +675,14 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     vertical-align: middle;
     white-space: nowrap;
   }
-  html:lang(en) body .vd-header .vd-discovery-all { margin-top: 10px; }
+  html:lang(en) body .vd-header .vd-discovery-all {
+    margin-top: 10px;
+  }
 
   /* Search, Sign in and language sit on one line. */
-  .vd-header .vd-header-tools { align-items: center; }
+  .vd-header .vd-header-tools {
+    align-items: center;
+  }
   .vd-header .vd-header-tools > * {
     display: inline-flex;
     align-items: center;
@@ -595,7 +695,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     border-radius: 6px;
     overflow: hidden;
   }
-  .vd-home .vd-detours .vd-postcard-front img { border-radius: 6px 6px 0 0; }
+  .vd-home .vd-detours .vd-postcard-front img {
+    border-radius: 6px 6px 0 0;
+  }
 
   /* The manifesto does not fill a whole screen. */
   .vd-home .vd-manifesto .vd-kinetic-stage {
@@ -610,13 +712,19 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
 @media (min-width: 701px) and (max-width: 1199px) {
   /* One header on every page: the logo lines up with the page's own edge and
      the menu row is centred everywhere. */
-  .vd-header .vd-header-inner { padding-inline: var(--vd-gutter, 32px) !important; }
-  .vd-header nav.vd-desktop-nav { justify-content: center !important; }
+  .vd-header .vd-header-inner {
+    padding-inline: var(--vd-gutter, 32px) !important;
+  }
+  .vd-header nav.vd-desktop-nav {
+    justify-content: center !important;
+  }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
   /* Homepage type: one scale with the website's contrast, big titles over
      small text (checked live at 768px). */
-  .vd-home.vd-home.vd-home :is(.vd-landscape, .vd-atlas, .vd-detours, .vd-home-places, .vd-magazine, .vd-manifesto) h2 {
+  .vd-home.vd-home.vd-home
+    :is(.vd-landscape, .vd-atlas, .vd-detours, .vd-home-places, .vd-magazine, .vd-manifesto)
+    h2 {
     font-size: clamp(56px, 8.6vw, 68px) !important;
     line-height: 1.04 !important;
     letter-spacing: -0.02em;
@@ -625,18 +733,23 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     font-size: 46px !important;
     line-height: 1.12 !important;
   }
-  .vd-home.vd-home.vd-home :is(.vd-landscape, .vd-atlas, .vd-detours, .vd-home-places, .vd-magazine) .vd-section-heading p {
+  .vd-home.vd-home.vd-home
+    :is(.vd-landscape, .vd-atlas, .vd-detours, .vd-home-places, .vd-magazine)
+    .vd-section-heading
+    p {
     font-size: 17px;
     line-height: 1.55;
   }
   /* Titles on every other page: the same tight leading. */
-  html:lang(en) main :is(h1, h2, h3) { line-height: 1.12; }
+  html:lang(en) main :is(h1, h2, h3) {
+    line-height: 1.12;
+  }
 
   /* The map sits beside the destination text, larger and centred on it
      (checked live at 768px). */
   .vd-atlas .vd-destination-stage {
     grid-template-columns: minmax(0, 1fr) 330px !important;
-    grid-template-areas: "filters filters" "details map" "navigation map" !important;
+    grid-template-areas: 'filters filters' 'details map' 'navigation map' !important;
     column-gap: 32px !important;
     align-items: center !important;
   }
@@ -651,10 +764,19 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     line-height: 1.35 !important;
     max-width: none !important;
   }
-  .vd-home.vd-home.vd-home .vd-atlas .vd-atlas-details h3 { margin-bottom: 12px; }
-  .vd-atlas .vd-destination-toolbar { grid-area: filters; align-self: start; }
-  .vd-atlas .vd-atlas-details { grid-area: details; }
-  .vd-atlas .vd-destination-navigation { grid-area: navigation; }
+  .vd-home.vd-home.vd-home .vd-atlas .vd-atlas-details h3 {
+    margin-bottom: 12px;
+  }
+  .vd-atlas .vd-destination-toolbar {
+    grid-area: filters;
+    align-self: start;
+  }
+  .vd-atlas .vd-atlas-details {
+    grid-area: details;
+  }
+  .vd-atlas .vd-destination-navigation {
+    grid-area: navigation;
+  }
 
   /* One tidy footer on every page: Discover across the top in three
      columns, then Read, Company and For business. */
@@ -663,23 +785,36 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     gap: 28px 32px !important;
     max-width: none !important;
   }
-  .vd-footer-links > .vd-footer-column:first-child { grid-column: 1 / -1; }
+  .vd-footer-links > .vd-footer-column:first-child {
+    grid-column: 1 / -1;
+  }
   .vd-footer-links > .vd-footer-column:first-child > ul {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     column-gap: 32px;
   }
-  .vd-footer .vd-footer-link { min-height: 32px; white-space: nowrap; }
+  .vd-footer .vd-footer-link {
+    min-height: 32px;
+    white-space: nowrap;
+  }
 }
 
 /* Round 36 (designer, 3 Dec 2026): homepage walk-through at 768px. */
 @media (min-width: 701px) and (max-width: 1050px) {
   /* The second Deir el Qamar postcard no longer sits on the Byblos button. */
-  .vd-mountain-scene .vd-scene-photo ~ .vd-scene-photo { margin-top: 56px !important; }
+  .vd-mountain-scene .vd-scene-photo ~ .vd-scene-photo {
+    margin-top: 56px !important;
+  }
   /* Even rhythm between sections. */
-  .vd-home.vd-home.vd-home .vd-atlas { padding-top: 72px !important; }
+  .vd-home.vd-home.vd-home .vd-atlas {
+    padding-top: 72px !important;
+  }
   .vd-home.vd-home.vd-home .vd-detours,
-  .vd-home.vd-home.vd-home .vd-home-places { padding-block: 72px !important; }
-  .vd-home.vd-home.vd-home .vd-magazine { padding-block: 80px !important; }
+  .vd-home.vd-home.vd-home .vd-home-places {
+    padding-block: 72px !important;
+  }
+  .vd-home.vd-home.vd-home .vd-magazine {
+    padding-block: 80px !important;
+  }
 }
 
 /* Round 37 (designer, 3 Dec 2026): the Discover pages at 768px. */
@@ -701,7 +836,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
    smaller; same ratio and spacing as the website". Checked live at 768px. */
 @media (min-width: 701px) {
   /* Subtitles and intro lines: tight leading, as on phones. */
-  html:lang(en) body :is(
+  html:lang(en)
+    body
+    :is(
       .vd-inner-hero-copy p,
       .vd-inner-hero-body,
       .vd-page-intro p,
@@ -715,7 +852,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     line-height: 1.42 !important;
   }
   /* Longer reading text is a little tighter too. */
-  html:lang(en) main :is(p.text-ink-700, p.text-ink-500):not(.prose-vardenia p) { line-height: 1.55; }
+  html:lang(en) main :is(p.text-ink-700, p.text-ink-500):not(.prose-vardenia p) {
+    line-height: 1.55;
+  }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
   /* Page titles keep the website's contrast over the text. */
@@ -724,7 +863,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     line-height: 1.04 !important;
     letter-spacing: -0.02em;
   }
-  html:lang(en) .vd-inner-hero-copy p:not(.vd-inner-hero-body) { font-size: 17px; }
+  html:lang(en) .vd-inner-hero-copy p:not(.vd-inner-hero-body) {
+    font-size: 17px;
+  }
 }
 
 /* Round 39: the wordmark sits on the same centre line as Sign in and the
@@ -742,7 +883,9 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
    Touch targets 44px, no text under 14px, one spacing rhythm (72px sections,
    32px side margins), one corner radius (6px), merged near-duplicate sizes. */
 @media (min-width: 701px) and (max-width: 1050px) {
-  .vd-public { --vd-gutter: 32px; }
+  .vd-public {
+    --vd-gutter: 32px;
+  }
   .vd-announce a,
   .vd-detours a,
   .vd-lang-option,
@@ -752,33 +895,71 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     align-items: center;
     min-height: 44px;
   }
-  .vd-magazine { padding-block-start: 72px !important; }
-  .vd-pinned-print { border-radius: 6px !important; }
+  .vd-magazine {
+    padding-block-start: 72px !important;
+  }
+  .vd-pinned-print {
+    border-radius: 6px !important;
+  }
 }
-html:lang(en) body :is(.vd-coordinate-place, .vd-card-category, .vd-card-place) { font-size: 14px; }
-html:lang(en) .vd-header-tools :is([href$='/login'], select) { font-size: 14px; }
-html:lang(en) .vd-button { font-size: 16px; }
+html:lang(en) body :is(.vd-coordinate-place, .vd-card-category, .vd-card-place) {
+  font-size: 14px;
+}
+html:lang(en) .vd-header-tools :is([href$='/login'], select) {
+  font-size: 14px;
+}
+html:lang(en) .vd-button {
+  font-size: 16px;
+}
 @media (min-width: 701px) and (max-width: 1050px) {
   html:lang(en) .vd-atlas .vd-destination-name,
-  html:lang(en) .vd-atlas h3 { font-size: 48px !important; }
-  html:lang(en) .vd-home section :is(h1, h2) + p { font-size: 18px; }
+  html:lang(en) .vd-atlas h3 {
+    font-size: 48px !important;
+  }
+  html:lang(en) .vd-home section :is(h1, h2) + p {
+    font-size: 18px;
+  }
 }
 
 /* Round 42: listing cards, tighter caption block (distance/place, name, tagline). */
-html:lang(en) body .vd-card-caption { margin-block-start: 12px; }
-html:lang(en) body .vd-card-caption .vd-card-place { line-height: 1.2 !important; }
-html:lang(en) body .vd-card-caption h3 { line-height: 1.1 !important; margin-block-start: 4px; }
-html:lang(en) body .vd-card-caption h3 + div:empty { display: none; }
-html:lang(en) body .vd-card-caption :is(h3 ~ p, h3 ~ div) { line-height: 1.3 !important; margin-block-start: 6px; }
-html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body { line-height: 1.3 !important; margin-block-start: 6px; }
+html:lang(en) body .vd-card-caption {
+  margin-block-start: 12px;
+}
+html:lang(en) body .vd-card-caption .vd-card-place {
+  line-height: 1.2 !important;
+}
+html:lang(en) body .vd-card-caption h3 {
+  line-height: 1.1 !important;
+  margin-block-start: 4px;
+}
+html:lang(en) body .vd-card-caption h3 + div:empty {
+  display: none;
+}
+html:lang(en) body .vd-card-caption :is(h3 ~ p, h3 ~ div) {
+  line-height: 1.3 !important;
+  margin-block-start: 6px;
+}
+html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body {
+  line-height: 1.3 !important;
+  margin-block-start: 6px;
+}
 
 /* Round 43: footer lists closer together on iPad (designer, 3 Dec 2026). */
 @media (min-width: 701px) and (max-width: 1050px) {
-  body.vd-public .vd-footer:lang(en) .vd-footer-link { min-height: 24px !important; line-height: 1.3 !important; }
+  body.vd-public .vd-footer:lang(en) .vd-footer-link {
+    min-height: 24px !important;
+    line-height: 1.3 !important;
+  }
   body.vd-public .vd-footer:lang(en) .vd-footer-links li,
-  body.vd-public .vd-footer:lang(en) .vd-footer-links > .vd-footer-column:first-child > ul > li { margin-top: 2px !important; }
-  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul { margin-top: 8px !important; }
-  body.vd-public .vd-footer:lang(en) .vd-footer-links { gap: 20px 32px !important; }
+  body.vd-public .vd-footer:lang(en) .vd-footer-links > .vd-footer-column:first-child > ul > li {
+    margin-top: 2px !important;
+  }
+  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul {
+    margin-top: 8px !important;
+  }
+  body.vd-public .vd-footer:lang(en) .vd-footer-links {
+    gap: 20px 32px !important;
+  }
 }
 
 /* Round 44: category filters on iPad look like the phone: one row of
@@ -791,7 +972,9 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body { line-
     overflow-x: auto;
     scrollbar-width: none;
   }
-  html body :is(.vd-subcategories li > a, .vd-subcategories li > div, .vd-directory-categories > a) {
+  html
+    body
+    :is(.vd-subcategories li > a, .vd-subcategories li > div, .vd-directory-categories > a) {
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
@@ -805,7 +988,7 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body { line-
     white-space: nowrap;
     text-decoration: underline;
     text-decoration-color: transparent;
-    text-underline-offset: .35em;
+    text-underline-offset: 0.35em;
     text-decoration-thickness: 2px;
   }
   html body :is(.vd-subcategories li > a, .vd-directory-categories > a)[aria-current] {
@@ -817,17 +1000,27 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body { line-
     color: inherit;
     font-size: 15px;
   }
-  html body .vd-subcategories li span + span { font-size: 11px; opacity: .75; }
-  html body .vd-directory-categories { margin-top: 24px; padding-block: 4px; }
+  html body .vd-subcategories li span + span {
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  html body .vd-directory-categories {
+    margin-top: 24px;
+    padding-block: 4px;
+  }
 }
 
 /* Round 46 (marketing team notes, 3 Dec 2026, on iPad). */
 /* Top bar: more air between the search, heart, account and language. */
 @media (min-width: 701px) {
-  .vd-header .vd-header-tools { gap: 20px; }
+  .vd-header .vd-header-tools {
+    gap: 20px;
+  }
 }
 @media (min-width: 701px) and (max-width: 1199px) {
-  .vd-header .vd-header-tools { gap: 16px; }
+  .vd-header .vd-header-tools {
+    gap: 16px;
+  }
 }
 /* Safari gives a date or time field a width of its own and lets it run over
    its neighbour (Date over Nights, Check-in over Nights). Keep every field
@@ -846,4 +1039,6 @@ main form input[type='time'] {
   min-height: 44px; /* an empty date field has no height of its own in Safari */
   display: block;
 }
-main form :is(.grid, [data-vd-trip-form]) > * { min-width: 0; }
+main form :is(.grid, [data-vd-trip-form]) > * {
+  min-width: 0;
+}

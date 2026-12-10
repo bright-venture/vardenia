@@ -52,6 +52,15 @@ export function ActiveCell({ cellData }: Props) {
   )
 }
 
+/**
+ * A booking the team has to settle (9 December 2026): the guest and the venue
+ * disagree, or the guest reported a problem with the bill. Nothing at all when
+ * there is no dispute, so the rows that need someone stand out.
+ */
+export function DisputedCell({ cellData }: Props) {
+  return cellData === true ? <span className="vd-pill vd-pill--warn">Needs review</span> : null
+}
+
 /** An error someone has dealt with, or one still open. */
 export function ResolvedCell({ cellData }: Props) {
   return cellData === true ? (

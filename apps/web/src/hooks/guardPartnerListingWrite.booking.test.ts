@@ -49,7 +49,50 @@ describe('an owner changing their booking settings', () => {
       'cancellationNoticeHours',
       'durationMode',
       'leadTimeMinutes',
+      'minPartySize',
+      'maxPartySize',
+      'maxAdvanceDays',
     ])
+  })
+
+  // Group sizes and how far ahead (9 December 2026).
+  it('lets a restaurant owner set group sizes and days ahead', async () => {
+    const data = { booking: { minPartySize: 2, maxPartySize: 12, maxAdvanceDays: 30 } }
+    const { promise, args } = run({ user: owner, saved: restaurant, data })
+    await expect(promise).resolves.toBe(args)
+  })
+
+  it('lets a hotel or guest-house owner set the days ahead, not group sizes', async () => {
+    for (const saved of [hotel, { id: 10, subcategories: ['getaways'] }]) {
+      const ok = run({ user: owner, saved, data: { booking: { maxAdvanceDays: 90 } } })
+      await expect(ok.promise).resolves.toBe(ok.args)
+      await expect(
+        run({ user: owner, saved, data: { booking: { maxPartySize: 6 } } }).promise,
+      ).rejects.toThrow(/"booking\.maxPartySize" can only be set on a restaurant/)
+    }
+  })
+
+  it.each([
+    ['minPartySize', 0],
+    ['maxPartySize', 101],
+    ['maxPartySize', 2.5],
+    ['maxAdvanceDays', 0],
+    ['maxAdvanceDays', 731],
+    ['maxAdvanceDays', '30'],
+  ])('refuses booking.%s = %j, naming it', async (key, value) => {
+    const data = { booking: { [key]: value } }
+    await expect(run({ user: owner, saved: restaurant, data }).promise).rejects.toThrow(
+      new RegExp(`booking\\.${key}`),
+    )
+  })
+
+  it('refuses a smallest group above the largest, the saved one counting', async () => {
+    const saved = { ...restaurant, booking: { minPartySize: 1, maxPartySize: 6 } }
+    await expect(
+      run({ user: owner, saved, data: { booking: { minPartySize: 8 } } }).promise,
+    ).rejects.toThrow(/cannot be more than/)
+    const ok = run({ user: owner, saved, data: { booking: { minPartySize: 6 } } })
+    await expect(ok.promise).resolves.toBe(ok.args)
   })
 
   // Booking on or off is the admin's switch (7 December 2026).
@@ -78,7 +121,7 @@ describe('an owner changing their booking settings', () => {
   it.each([
     ['autoConfirm', true],
     ['capacity', 99],
-    ['maxPartySize', 20],
+    ['minDurationMinutes', 30],
     ['cancellationPolicy', 'Anything goes'],
   ])('refuses booking.%s, naming it', async (key, value) => {
     const { promise } = run({ user: owner, data: { booking: { [key]: value } } })
@@ -304,9 +347,6 @@ describe('the booking fields in the config', () => {
     for (const name of [
       'enabled',
       'capacity',
-      'minPartySize',
-      'maxPartySize',
-      'maxAdvanceDays',
       'minDurationMinutes',
       'maxDurationMinutes',
       'roomTypes',

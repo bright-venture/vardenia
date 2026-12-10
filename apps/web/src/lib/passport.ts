@@ -13,7 +13,6 @@ import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import { CUSTOMER_COLLECTION } from '../access/index'
 import { findEvery } from './find-every'
-import { attendanceToken } from './attendance'
 
 /**
  * The signed-in guest's passport, read from their own bookings.
@@ -49,8 +48,7 @@ export interface PassportPlace {
 
 export interface PassportView {
   stamps: (PassportStamp & { place: PassportPlace })[]
-  /** `token` is set on a visit waiting for the guest's answer: see lib/attendance. */
-  pending: (PendingStamp & { place: PassportPlace; token?: string })[]
+  pending: (PendingStamp & { place: PassportPlace })[]
   points: number
   milestones: ReturnType<typeof buildPassport>['milestones']
 }
@@ -138,7 +136,6 @@ export async function passportForCurrent(locale: Locale): Promise<PassportView |
     if (!partners.has(id)) continue
     visits.push({
       businessId: id,
-      bookingId: String(row.id),
       status: row.status,
       end: new Date(row.end),
       guestAnswer: row.guestAnswer ?? null,
@@ -159,9 +156,6 @@ export async function passportForCurrent(locale: Locale): Promise<PassportView |
     pending: passport.pending.map((stamp) => ({
       ...stamp,
       place: places.get(stamp.businessId)!,
-      ...(stamp.kind === 'confirm' && stamp.bookingId
-        ? { token: attendanceToken(stamp.bookingId) }
-        : {}),
     })),
     points: passport.points,
     milestones: passport.milestones,

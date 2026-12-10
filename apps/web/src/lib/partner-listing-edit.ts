@@ -65,6 +65,11 @@ export interface BookingDraft {
   durationMode: DurationMode
   /** Minutes before the start a guest may still ask, 0 to 1440; null when empty. */
   leadTimeMinutes: number | null
+  /** Restaurants: the smallest and largest group a guest may ask for, 1 to 100. */
+  minPartySize: number | null
+  maxPartySize: number | null
+  /** Days ahead the calendar is open, 1 to 730 (all three services). */
+  maxAdvanceDays: number | null
 }
 
 /**
@@ -114,6 +119,8 @@ export interface ListingDraft {
   booking: BookingDraft
   /** Restaurants only (Task 11): the menu, a PDF or a photo of the owner's own upload. */
   menu: MenuDraft | null
+  /** Every kind (9 December 2026): core PRICE_RANGES slug, '' when not set. */
+  priceRange: string
 }
 
 export function emptyDraft(): ListingDraft {
@@ -151,8 +158,12 @@ export function emptyDraft(): ListingDraft {
       cancellationNoticeHours: null,
       durationMode: '2h',
       leadTimeMinutes: 60,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
     },
     menu: null,
+    priceRange: '',
   }
 }
 
@@ -261,6 +272,29 @@ function leadAt(minutes: number | null, problems: Record<string, DraftProblem>):
   return minutes
 }
 
+/** A required whole number in a range (group sizes, days ahead); anything else is reported. */
+function wholeAt(
+  value: number | null,
+  path: string,
+  min: number,
+  max: number,
+  problems: Record<string, DraftProblem>,
+): number | null {
+  if (value === null || !(Number.isInteger(value) && value >= min && value <= max)) {
+    problems[path] = 'number'
+    return null
+  }
+  return value
+}
+
+/** The two group sizes, the smallest never above the largest. */
+function partyAt(booking: BookingDraft, problems: Record<string, DraftProblem>) {
+  const low = wholeAt(booking.minPartySize, 'booking.minPartySize', 1, 100, problems)
+  const high = wholeAt(booking.maxPartySize, 'booking.maxPartySize', 1, 100, problems)
+  if (low !== null && high !== null && low > high) problems['booking.minPartySize'] = 'number'
+  return { minPartySize: low, maxPartySize: high }
+}
+
 /** Blank is null; anything that is not a finite number is reported. */
 function numberAt(value: string, path: string, problems: Record<string, DraftProblem>) {
   const trimmed = value.trim()
@@ -300,6 +334,7 @@ function builders(
     payments: (d) => ({
       value: Object.fromEntries(PAYMENT_METHODS.map((method) => [method, d.payments[method]])),
     }),
+    priceRange: (d) => ({ value: d.priceRange || null }),
   }
   if (options.descriptionEditable) {
     out.description = (d) => ({
@@ -372,6 +407,14 @@ function builders(
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         durationMode: d.booking.durationMode,
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
+        ...partyAt(d.booking, problems),
+        maxAdvanceDays: wholeAt(
+          d.booking.maxAdvanceDays,
+          'booking.maxAdvanceDays',
+          1,
+          730,
+          problems,
+        ),
       },
     })
   } else if (kinds.hotel || kinds.getaway) {
@@ -381,6 +424,13 @@ function builders(
       value: {
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
+        maxAdvanceDays: wholeAt(
+          d.booking.maxAdvanceDays,
+          'booking.maxAdvanceDays',
+          1,
+          730,
+          problems,
+        ),
       },
     })
   }
@@ -529,6 +579,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^mapUrl$/,
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
+    /^priceRange$/,
   ]
   if (descriptionEditable) out.push(/^description$/)
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)
@@ -541,13 +592,13 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   }
   if ((kinds.hotel || kinds.getaway) && !kinds.seating) {
     // The notice only (Task 12b); the restaurant block below covers all three.
-    out.push(/^booking(\.(cancellationNoticeHours|leadTimeMinutes))?$/)
+    out.push(/^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays))?$/)
   }
   if (kinds.seating) {
     out.push(
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
       /^openingHours(\.\d+\.(day|opens|closes|closed))?$/,
-      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes))?$/,
+      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
       /^menu$/,
     )
   }

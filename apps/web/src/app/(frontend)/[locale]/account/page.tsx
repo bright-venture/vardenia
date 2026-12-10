@@ -1,6 +1,7 @@
 import { ReaderDeskNav } from '../../../../components/account/ReaderDeskNav'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
+import { Phone } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getPayload } from 'payload'
@@ -22,6 +23,8 @@ import { ChangeEmail, ChangeName, ChangePassword } from '../../../../components/
 import { reviewEligibility } from '../../../../lib/review-eligibility'
 import { bookingCancelState } from '../../../../lib/cancel-notice'
 import { offerTodayFor } from '../../../../lib/booking-kind'
+import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
+import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -230,6 +233,13 @@ async function BookingList({
           const business = booking.business
           const name = typeof business === 'object' && business ? (business.name ?? '') : ''
           const slug = typeof business === 'object' && business ? (business.slug ?? '') : ''
+          // The listing's public phone, for the call button once online cancellation closes.
+          const phone =
+            typeof business === 'object' && business
+              ? String(
+                  (business as { contact?: { phone?: unknown } | null }).contact?.phone ?? '',
+                ).trim()
+              : ''
           /*
            * A stay by its nights, a table by its time. A three-night stay read
            * "Sat 15 Aug, 14:00" and nothing about when it ended.
@@ -310,7 +320,36 @@ async function BookingList({
               {/* Renders nothing for a booking that is already finished, by
                   status or by clock. See CancelBookingButton - the decision is
                   availableActions', not this page's. */}
-              {cancel.deadline ? (
+              {/* Once the deadline is past (9 December 2026): what the guest
+                  cannot do, the place's own rule, and the way out, with a
+                  one-tap call when the listing has a phone. Before it, the
+                  deadline and the Cancel button. */}
+              {cancel.deadline && cancel.deadlinePassed ? (
+                <div className="border-ink-100 mt-3 border-t pt-3 text-sm">
+                  <p className="text-ink-900 font-semibold">{t('cancelClosedTitle')}</p>
+                  {cancel.noticeHours ? (
+                    <p className="text-ink-700 mt-1">
+                      {t(cancel.wording === 'stay' ? 'cancelClosedRuleStay' : 'cancelClosedRule', {
+                        place: name,
+                        hours: cancel.noticeHours,
+                      })}
+                    </p>
+                  ) : null}
+                  <p className="text-ink-700 mt-1">
+                    {t(cancel.wording === 'stay' ? 'cancelClosedActionStay' : 'cancelClosedAction')}
+                  </p>
+                  {phone ? (
+                    <a
+                      href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+                      dir="ltr"
+                      className="border-ink-300 text-ink-900 hover:border-ink-900 focus-visible:ring-gold-300 mt-3 inline-flex min-h-11 items-center gap-2 rounded-md border px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2"
+                    >
+                      <Phone aria-hidden className="size-4" />
+                      <span dir="auto">{t('callPlace', { place: name })}</span>
+                    </a>
+                  ) : null}
+                </div>
+              ) : cancel.deadline ? (
                 <p className="text-ink-500 mt-3 text-sm">
                   {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
                     time: formatBeirut(cancel.deadline, dataLocale(locale)),
@@ -343,7 +382,8 @@ async function BookingList({
 
 /**
  * The guest's Event Staff requests (18 November 2026), newest first, with the
- * status the team has set. Nothing when there are none.
+ * status the team has set. Nothing when there are none. A request the team
+ * has not settled (New or Contacted) can be cancelled here (10 December 2026).
  */
 async function StaffRequestList({ customerId }: { customerId: number }) {
   const payload = await getPayload({ config })
@@ -380,6 +420,9 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
                 </span>{' '}
                 · {t(`status_${String(d.status ?? 'new')}` as never)}
               </span>
+              {STAFF_REQUEST_CANCELLABLE.includes(String(d.status ?? 'new')) ? (
+                <StaffRequestCancel reference={String(d.reference ?? '')} />
+              ) : null}
             </li>
           )
         })}

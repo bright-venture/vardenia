@@ -4,7 +4,12 @@ import { headers as nextHeaders } from 'next/headers'
 import { getPayload, type TypedUser } from 'payload'
 import config from '../payload.config'
 import { BUSINESS_USER_COLLECTION, CUSTOMER_COLLECTION, ownedBusinessIds } from '../access/index'
-import { bookingFilterWhere, DEFAULT_FILTER, type BookingFilter } from './booking-filters'
+import {
+  bookingFilterWhere,
+  bookingSortFor,
+  DEFAULT_FILTER,
+  type BookingFilter,
+} from './booking-filters'
 import { beirutDate } from './beirut'
 import { findEvery } from './find-every'
 import { restaurantOnly } from './partner-tabs'
@@ -635,12 +640,8 @@ export async function ownerBookings(
     // A venue with more than a page of bookings could not reach the rest: the
     // count said 240 and the list stopped at 100 with no way on.
     page: Math.max(1, Math.floor(page) || 1),
-    /**
-     * Soonest first when looking ahead, most recent first when looking back.
-     * A venue reading its history wants last night at the top, not the oldest
-     * booking it ever took.
-     */
-    sort: filter.window === 'past' ? '-start' : 'start',
+    // The reader's order, or the window's own (lib/booking-filters).
+    sort: bookingSortFor(filter),
     overrideAccess: false,
     user,
   })
@@ -661,7 +662,7 @@ export async function ownerBookings(
      * count and the banner and sat in "Past" for ever, the guest never told.
      * The page lists those separately so they can be closed.
      */
-    where: bookingFilterWhere({ status: 'pending', window: 'all', search: '' }),
+    where: bookingFilterWhere({ ...DEFAULT_FILTER, status: 'pending', window: 'all' }),
     limit: 0,
     depth: 0,
     overrideAccess: false,

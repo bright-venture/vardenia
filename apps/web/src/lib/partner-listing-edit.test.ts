@@ -480,6 +480,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: 12,
       durationMode: 'open',
       leadTimeMinutes: 60,
@@ -489,11 +492,17 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       cancellationNoticeHours: 12,
       durationMode: 'open',
       leadTimeMinutes: 60,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
     })
     expect(Object.keys(body.booking as object).sort()).toEqual([
       'cancellationNoticeHours',
       'durationMode',
       'leadTimeMinutes',
+      'maxAdvanceDays',
+      'maxPartySize',
+      'minPartySize',
     ])
     expect(Object.keys(body)).toEqual(['booking'])
   })
@@ -508,6 +517,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const initial = emptyDraft()
     initial.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: 6,
       durationMode: '2h',
       leadTimeMinutes: 60,
@@ -522,6 +534,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: hours,
       durationMode: '2h',
       leadTimeMinutes: 60,
@@ -542,6 +557,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }]
     draft.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: 1,
       durationMode: 'open',
       leadTimeMinutes: 60,
@@ -551,7 +569,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       { hotel: false, getaway: true, seating: false },
     ]) {
       expect(buildListingPatch(emptyDraft(), draft, kinds, options).body).toEqual({
-        booking: { cancellationNoticeHours: 1, leadTimeMinutes: 60 },
+        booking: { cancellationNoticeHours: 1, leadTimeMinutes: 60, maxAdvanceDays: 365 },
       })
     }
     expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({})
@@ -577,6 +595,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     const draft = emptyDraft()
     draft.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: 4,
       durationMode: 'open',
       leadTimeMinutes: 60,
@@ -586,6 +607,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       cancellationNoticeHours: 4,
       durationMode: 'open',
       leadTimeMinutes: 60,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
     })
   })
 
@@ -621,6 +645,9 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     draft.openingHours = [{ day: 'sun', opens: '10:00', closes: '02:00', closed: false }]
     draft.booking = {
       enabled: true,
+      minPartySize: 1,
+      maxPartySize: 20,
+      maxAdvanceDays: 365,
       cancellationNoticeHours: 0,
       durationMode: '2h',
       leadTimeMinutes: 60,
@@ -684,5 +711,44 @@ describe('restaurant menu upload (Task 11)', () => {
     const fields = { menu: 'Not allowed' }
     expect(splitFieldErrors(fields, RESTAURANT, true).placed).toEqual(fields)
     expect(splitFieldErrors(fields, NONE, true).unplaced).toHaveLength(1)
+  })
+})
+
+describe('group sizes, days ahead and price range (9 December 2026)', () => {
+  const RESTAURANT: ListingKinds = { hotel: false, getaway: false, seating: true }
+  const options = { descriptionEditable: true, dir: 'ltr' as const }
+
+  it('reports group sizes out of range or the wrong way round, and sends nothing', () => {
+    for (const [min, max] of [
+      [0, 8],
+      [2, 101],
+      [9, 4],
+      [null, 8],
+    ] as const) {
+      const draft = emptyDraft()
+      draft.booking = { ...draft.booking, minPartySize: min, maxPartySize: max }
+      const { body, problems } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
+      expect(
+        Object.keys(problems).some((p) => p.includes('PartySize')),
+        `${min}-${max}`,
+      ).toBe(true)
+      expect(body).toEqual({})
+    }
+  })
+
+  it('reports days ahead out of range', () => {
+    for (const days of [0, 731, 2.5, null]) {
+      const draft = emptyDraft()
+      draft.booking = { ...draft.booking, maxAdvanceDays: days }
+      expect(buildListingPatch(emptyDraft(), draft, RESTAURANT, options).problems).toHaveProperty(
+        'booking.maxAdvanceDays',
+      )
+    }
+  })
+
+  it('sends a changed price range, and null when cleared', () => {
+    const draft = { ...emptyDraft(), priceRange: '3' }
+    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({ priceRange: '3' })
+    expect(buildListingPatch(draft, emptyDraft(), NONE, options).body).toEqual({ priceRange: null })
   })
 })

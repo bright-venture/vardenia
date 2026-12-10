@@ -26,12 +26,17 @@ describe('bookingCancelState', () => {
     const state = bookingCancelState(row(), at('2027-03-01T14:59:00Z'))
     expect(state.mayCancel).toBe(true)
     expect(state.deadline).toEqual(at('2027-03-01T15:00:00Z'))
+    expect(state.deadlinePassed).toBe(false)
   })
 
   it('takes it away inside the notice and still gives the deadline', () => {
     const state = bookingCancelState(row(), at('2027-03-01T15:01:00Z'))
     expect(state.mayCancel).toBe(false)
     expect(state.deadline).toEqual(at('2027-03-01T15:00:00Z'))
+    // So the page says it ended rather than "until 17:00" (9 December 2026).
+    expect(state.deadlinePassed).toBe(true)
+    // The rule the page states: the restaurant's own notice.
+    expect(state.noticeHours).toBe(2)
   })
 
   it('leaves a pending request cancellable at 18:59', () => {
@@ -74,6 +79,8 @@ describe('bookingCancelState', () => {
       expect(bookingCancelState(row(over), inside)).toEqual({
         mayCancel: false,
         deadline: at('2027-03-01T15:00:00Z'),
+        deadlinePassed: true,
+        noticeHours: 2,
         wording: 'stay',
       })
       expect(bookingCancelState(row(over), before).mayCancel).toBe(true)

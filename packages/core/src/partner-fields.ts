@@ -39,6 +39,9 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'seatingAreas',
   'tags',
   'booking',
+  // The $ to $$$$ band (9 December 2026): the owner knows it best; the team
+  // can still correct it in admin.
+  'priceRange',
 ] as const)
 
 export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
@@ -65,12 +68,22 @@ export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
   'cancellationNoticeHours',
   'durationMode',
   'leadTimeMinutes',
+  // 9 December 2026: the group sizes a restaurant takes and how far ahead any
+  // of the three services opens its calendar. Ranges are checked in
+  // hooks/guardPartnerListingWrite. Capacity and durations stay the team's.
+  'minPartySize',
+  'maxPartySize',
+  'maxAdvanceDays',
 ] as const)
 
 export type PartnerEditableBookingKey = (typeof PARTNER_EDITABLE_BOOKING_KEYS)[number]
 
 /** The booking keys only a restaurant's owner may send (Task 12b). */
-export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze(['durationMode'] as const)
+export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze([
+  'durationMode',
+  'minPartySize',
+  'maxPartySize',
+] as const)
 
 /**
  * Listing fields the team keeps, whatever a partner sends.

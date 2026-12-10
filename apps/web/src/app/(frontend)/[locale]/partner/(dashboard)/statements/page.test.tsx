@@ -4,15 +4,24 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { ComponentProps } from 'react'
 import Page from './page'
 
-const state = vi.hoisted(() => ({ statements: [] as Record<string, unknown>[] }))
+const state = vi.hoisted(() => ({
+  statements: [] as Record<string, unknown>[],
+  listings: [{ restaurant: true, bookingEnabled: true }],
+  redirected: null as string | null,
+}))
 vi.mock('../../../../../../lib/session', () => ({
   currentOwner: async () => ({ businessIds: [1] }),
+  ownerListings: async () => state.listings,
 }))
 vi.mock('../../../../../../lib/owner-statements', () => ({
   ownerStatements: async () => state.statements,
 }))
 vi.mock('../../../../../../i18n/routing', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  redirect: ({ href }: { href: string }) => {
+    state.redirected = href
+    throw new Error('NEXT_REDIRECT')
+  },
 }))
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
@@ -63,5 +72,13 @@ describe('partner statement states', () => {
     expect(region.querySelector('a')?.getAttribute('href')).toBe('/partner/statements/7')
     expect(region.textContent).toContain('$1234')
     expect(region.textContent).toContain('statementStatePaid')
+  })
+
+  it('sends a restaurant-only owner with booking off to the Business profile (9 December 2026)', async () => {
+    state.listings = [{ restaurant: true, bookingEnabled: false }]
+    state.redirected = null
+    await expect(render()).rejects.toThrow('NEXT_REDIRECT')
+    expect(state.redirected).toBe('/partner/listing')
+    state.listings = [{ restaurant: true, bookingEnabled: true }]
   })
 })

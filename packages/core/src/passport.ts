@@ -1,12 +1,6 @@
 import type { BookingStatus } from './booking'
 import { AUTO_COMPLETE_DAYS, countsAsCompleted } from './booking-fees'
-import {
-  answerDeadline,
-  ATTENDANCE_START,
-  canGuestAnswer,
-  type AttendanceVerdict,
-  type GuestAnswer,
-} from './attendance'
+import { ATTENDANCE_START, type AttendanceVerdict, type GuestAnswer } from './attendance'
 import { GOVERNORATES } from './regions'
 import { SECTIONS } from './sections'
 import { CATEGORIES } from './taxonomy'
@@ -61,8 +55,6 @@ const DAY_MS = 86_400_000
 
 export interface PassportVisit {
   businessId: string
-  /** The booking itself, so the passport can ask the guest about it. */
-  bookingId?: string
   status: BookingStatus
   end: Date
   /** Whether the guest said they came, and the team's decision if it was disputed. */
@@ -89,15 +81,11 @@ export interface PendingStamp {
    * Why there is no stamp yet:
    *  - `waiting`: a visit from before guests were asked, inside the venue's
    *    seven days. It lands on `landsBy` by itself.
-   *  - `confirm`: the guest has not said whether they came. It lands when they
-   *    do; `landsBy` is the last day they can.
    *  - `review`: the guest says they came and the venue says they did not. The
    *    team is checking.
    */
-  kind: 'waiting' | 'confirm' | 'review'
+  kind: 'waiting' | 'review'
   landsBy: Date
-  /** The booking to answer about, for `confirm`. */
-  bookingId?: string
 }
 
 export type MilestoneKey =
@@ -138,7 +126,7 @@ export interface Passport {
 export function stampStateOf(
   visit: Pick<PassportVisit, 'status' | 'end' | 'guestAnswer' | 'verdict'>,
   now: Date,
-): 'stamped' | 'pending' | 'confirm' | 'review' | null {
+): 'stamped' | 'pending' | 'review' | null {
   const end = visit.end.getTime()
   if (!Number.isFinite(end)) return null
 
@@ -156,15 +144,13 @@ export function stampStateOf(
     if (visit.status === 'no-show' || visit.status === 'cancelled') return 'review'
     return null
   }
-  if (visit.guestAnswer === 'did-not-come') return null
-  if (visit.status === 'completed' || visit.status === 'confirmed') {
-    return canGuestAnswer(visit, now) ? 'confirm' : null
-  }
+  // No "Did you go?" any more (after the visit, 9 December 2026): a visit the
+  // guest did not confirm, by scan or by "I did come", has no stamp.
   return null
 }
 
 /** When two visits to one place are both unstamped, the one to show. */
-const PENDING_RANK: Record<PendingStamp['kind'], number> = { confirm: 0, review: 1, waiting: 2 }
+const PENDING_RANK: Record<PendingStamp['kind'], number> = { review: 0, waiting: 1 }
 
 const milestone = (key: MilestoneKey, count: number, target: number): Milestone => ({
   key,
@@ -193,7 +179,7 @@ export function buildPassport(visits: readonly PassportVisit[], now: Date): Pass
           category: visit.category ?? null,
           governorate: visit.governorate ?? null,
         })
-    } else if (state === 'pending' || state === 'confirm' || state === 'review') {
+    } else if (state === 'pending' || state === 'review') {
       const next: PendingStamp =
         state === 'pending'
           ? {
@@ -201,14 +187,7 @@ export function buildPassport(visits: readonly PassportVisit[], now: Date): Pass
               kind: 'waiting',
               landsBy: new Date(visit.end.getTime() + AUTO_COMPLETE_DAYS * DAY_MS),
             }
-          : state === 'confirm'
-            ? {
-                businessId: visit.businessId,
-                kind: 'confirm',
-                landsBy: answerDeadline(visit.end),
-                ...(visit.bookingId ? { bookingId: visit.bookingId } : {}),
-              }
-            : { businessId: visit.businessId, kind: 'review', landsBy: visit.end }
+          : { businessId: visit.businessId, kind: 'review', landsBy: visit.end }
       const earlier = waiting.get(visit.businessId)
       const better =
         !earlier ||

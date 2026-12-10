@@ -47,7 +47,7 @@ export function SearchForm({
         thing that looks like the control. A ring around the input alone would
         draw a rectangle inside a rectangle.
       */}
-      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-500 flex items-stretch overflow-hidden rounded-md border transition-colors">
+      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 flex items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2">
         <input
           id="site-search"
           type="search"
@@ -56,7 +56,9 @@ export function SearchForm({
           autoFocus={autoFocus}
           maxLength={80}
           placeholder={t('search.placeholder')}
-          className="text-ink-900 placeholder:text-ink-500 w-full bg-transparent px-5 py-4 outline-none"
+          // The site-wide focus outline would be clipped by this box into a
+          // stray gold bar; the box's own ring shows focus instead (9 Dec 2026).
+          className="text-ink-900 placeholder:text-ink-500 w-full bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
         />
         <button
           type="submit"

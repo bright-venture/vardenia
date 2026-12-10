@@ -93,6 +93,38 @@ export function waitingRequest(
   }
 }
 
+/**
+ * An Event Staff request still New after a day (D4): how long the guest has
+ * waited, and urgent when the event is within a week or already past.
+ */
+export function waitingStaffRequest(
+  createdAt: string | undefined,
+  eventDate: string | null | undefined,
+  now: Date,
+): { detail: string; tone: 'warn' | 'error' } {
+  const asked = createdAt ? new Date(createdAt).getTime() : NaN
+  const hours = Number.isFinite(asked) ? Math.floor((now.getTime() - asked) / HOUR) : null
+  const waited =
+    hours === null
+      ? 'Waiting'
+      : hours < 48
+        ? `Waiting ${hours} hours`
+        : `Waiting ${Math.floor(hours / 24)} days`
+  const today = beirutDate(now)
+  const event = typeof eventDate === 'string' ? eventDate : ''
+  if (event && event < today) {
+    return {
+      detail: `${waited}, for an event on ${event}, which has passed. Set it to Declined.`,
+      tone: 'error',
+    }
+  }
+  const days = event ? Math.round((Date.parse(event) - Date.parse(today)) / DAY) : null
+  return {
+    detail: `${waited}${event ? `, for an event on ${event}` : ''}. Call or email the guest, then set the status to Contacted.`,
+    tone: days !== null && days <= 7 ? 'error' : 'warn',
+  }
+}
+
 /** A statement unpaid this long after it was sent: the booking button may go off. */
 const SWITCH_OFF_DAYS = 30
 
@@ -249,6 +281,7 @@ export async function adminHome(
     waiting,
     visitDisputes,
     placeCounts,
+    staffWaiting,
   ] = await Promise.all([
     dashboardCounts(payload, windowStart),
     payload.count({
@@ -382,6 +415,27 @@ export async function adminHome(
       payload.logger.error({ err: error, msg: 'Admin home: Magazine Places counts failed' })
       return null
     }),
+
+    // Event Staff requests still New a day after they were sent (10 December
+    // 2026, docs/EVENT-STAFF-PRD.md D4), oldest first. The team answers these
+    // itself, so nobody else will.
+    payload.find({
+      ...opts,
+      limit: WAITING_SHOWN,
+      collection: 'staff-requests',
+      where: {
+        and: [
+          { status: { equals: 'new' } },
+          {
+            createdAt: {
+              less_than: new Date(now.getTime() - UNANSWERED_HOURS * HOUR).toISOString(),
+            },
+          },
+        ],
+      },
+      sort: 'createdAt',
+      select: { reference: true, createdAt: true, role: true, eventDate: true, name: true },
+    }),
   ])
 
   const attention: AttentionItem[] = []
@@ -427,6 +481,32 @@ export async function adminHome(
       title: `${more} more request${more === 1 ? '' : 's'} waiting over ${UNANSWERED_HOURS} hours`,
       detail: 'The oldest are listed above. The full list is under Bookings.',
       href: '/admin/collections/bookings?where[status][equals]=pending',
+      tone: 'warn',
+    })
+  }
+
+  for (const doc of staffWaiting.docs as {
+    id: number
+    reference?: string | null
+    createdAt?: string
+    role?: string | null
+    eventDate?: string | null
+    name?: string | null
+  }[]) {
+    attention.push({
+      area: 'Bookings',
+      title: `Event Staff ${doc.reference ?? doc.id}: ${doc.role === 'waiters' ? 'waiters' : 'hostesses'} for ${doc.name ?? 'a guest'}, not answered`,
+      ...waitingStaffRequest(doc.createdAt, doc.eventDate, now),
+      href: `/admin/collections/staff-requests/${doc.id}`,
+    })
+  }
+  if (staffWaiting.totalDocs > staffWaiting.docs.length) {
+    const more = staffWaiting.totalDocs - staffWaiting.docs.length
+    attention.push({
+      area: 'Bookings',
+      title: `${more} more staff request${more === 1 ? '' : 's'} waiting over ${UNANSWERED_HOURS} hours`,
+      detail: 'The oldest are listed above. The full list is under Bookings > Staff requests.',
+      href: '/admin/collections/staff-requests?where[status][equals]=new',
       tone: 'warn',
     })
   }

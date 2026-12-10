@@ -44,6 +44,7 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
       mapUrl: true,
       amenities: true,
       payments: true,
+      priceRange: true,
       facilities: true,
       popularFacilities: true,
       propertyHighlights: true,

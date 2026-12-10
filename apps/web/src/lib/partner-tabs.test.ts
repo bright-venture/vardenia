@@ -5,9 +5,9 @@ const restaurant = (bookingEnabled: boolean) => ({ restaurant: true, bookingEnab
 const hotel = (bookingEnabled: boolean) => ({ restaurant: false, bookingEnabled })
 const both = { bookings: true, statements: true }
 
-describe('bookingTabs (7 December 2026)', () => {
-  it('hides Bookings but keeps Statements for a restaurant-only owner with booking off', () => {
-    const off = { bookings: false, statements: true }
+describe('bookingTabs (9 December 2026)', () => {
+  it('hides Bookings and Statements for a restaurant-only owner with booking off', () => {
+    const off = { bookings: false, statements: false }
     expect(bookingTabs([restaurant(false)])).toEqual(off)
     expect(bookingTabs([restaurant(false), restaurant(false)])).toEqual(off)
   })

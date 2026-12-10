@@ -14,10 +14,10 @@ const [up = '', down = ''] = source.split('export async function down')
 const sqlOf = (part: string) => part.slice(part.indexOf('sql`')).replace(/--.*$/gm, '')
 
 describe('migration 20261209_100000_visit_confirmation', () => {
-  it('is registered last, right after website_payment_hours', () => {
+  it('is registered right after website_payment_hours', () => {
     const names = migrations.map((m) => m.name)
-    expect(names.at(-1)).toBe('20261209_100000_visit_confirmation')
-    expect(names.at(-2)).toBe('20261208_100000_website_payment_hours')
+    const at = names.indexOf('20261209_100000_visit_confirmation')
+    expect(names[at - 1]).toBe('20261208_100000_website_payment_hours')
   })
 
   it('sets the lock timeout before any change, both ways', () => {
