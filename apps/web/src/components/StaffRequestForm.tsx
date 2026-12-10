@@ -110,7 +110,10 @@ export function StaffRequestForm({
           className={`${INPUT} mt-1`}
           type="tel"
           dir="ltr"
+          required
+          minLength={7}
           maxLength={40}
+          autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />

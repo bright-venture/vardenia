@@ -63,6 +63,11 @@ export const POST = withRateLimit(
     const staffWanted =
       body.staffWanted === '' || body.staffWanted == null ? null : whole(body.staffWanted, 1, 500)
     const venue = text(body.venue, 200)
+    // Required: the team arranges everything by phone (10 Dec 2026). Any country,
+    // 7 to 15 digits, phone characters only.
+    const phone = text(body.phone, 40)
+    const phoneDigits = phone.replace(/\D/g, '').length
+    const phoneOk = /^[+\d\s().-]+$/.test(phone) && phoneDigits >= 7 && phoneDigits <= 15
 
     const valid =
       role &&
@@ -71,13 +76,13 @@ export const POST = withRateLimit(
       isCalendarDay(eventDate) &&
       eventDate >= beirutDate() &&
       (!startTime || TIME.test(startTime)) &&
-      venue.length > 1
+      venue.length > 1 &&
+      phoneOk
     if (!valid) return json({ ok: false, message: t('error') }, 400)
 
     const reference = generateBookingReference()
     const name = String(customer.name ?? '').trim() || String(customer.email)
     const email = String(customer.email)
-    const phone = text(body.phone, 40)
 
     try {
       await payload.create({
@@ -90,7 +95,7 @@ export const POST = withRateLimit(
           customer: Number(customer.id),
           name,
           email,
-          ...(phone ? { phone } : {}),
+          phone,
           eventType: eventType as (typeof EVENT_TYPES)[number],
           guests,
           ...(staffWanted ? { staffWanted } : {}),
