@@ -268,4 +268,32 @@ describe('loadMagazine: magazine places', () => {
     if ('problem' in data) throw new Error('unexpected')
     expect(data.businesses).toEqual([])
   })
+  // 11 December 2026: a location a form made has no form of its own.
+  describe('a location a magazine form made (paid on that form)', () => {
+    const matn = (paying: unknown) =>
+      withPlaces(
+        [{ business: 100, listingNumber: 61, description: 'Printed for Matn' }],
+        [
+          business({ id: 100, name: 'Cedar Grill Matn', submission: undefined, paidWith: 99 }),
+          paying,
+        ],
+      )
+
+    it('shows while the form that paid for it is live', async () => {
+      const data = await loadMagazine(matn(business({ id: 99, listingNumber: undefined })), 7, 'en')
+      if ('problem' in data) throw new Error('unexpected')
+      expect(data.businesses.map((b) => [b.number, b.name])).toEqual([[61, 'Cedar Grill Matn']])
+    })
+
+    it('is left out when that form is not sent or ended, or is a sample', async () => {
+      for (const paying of [
+        business({ id: 99, submission: { status: 'incomplete' } }),
+        business({ id: 99, isSample: true }),
+      ]) {
+        const data = await loadMagazine(matn(paying), 7, 'en')
+        if ('problem' in data) throw new Error('unexpected')
+        expect(data.businesses).toEqual([])
+      }
+    })
+  })
 })

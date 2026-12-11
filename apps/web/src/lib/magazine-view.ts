@@ -153,6 +153,7 @@ const CARD_SELECT = {
   heroImage: true,
   isSample: true,
   submission: { status: true },
+  paidWith: true,
 } as const
 
 /**
@@ -188,7 +189,14 @@ async function placeCards(
       and: [
         { id: { in: businessIds } },
         { isSample: { not_equals: true } },
-        { 'submission.status': { in: [...VISIBLE_STATUSES] } },
+        {
+          or: [
+            { 'submission.status': { in: [...VISIBLE_STATUSES] } },
+            // A location a magazine form made (11 December 2026): no form of
+            // its own, so it shows while the form that paid for it does.
+            { paidWith: { exists: true } },
+          ],
+        },
       ],
     } as never,
     select: CARD_SELECT as never,
@@ -199,9 +207,34 @@ async function placeCards(
     ...localeArg,
   })
   const visible = new Set<string>(VISIBLE_STATUSES)
+  const statusOf = (doc: Record<string, unknown> | null | undefined) =>
+    (doc?.submission as { status?: unknown } | null | undefined)?.status
+  // The paying forms of locations without a form of their own (depth 1 may
+  // give them whole; read them by id when it gave only the id).
+  const payingIds = (found.docs as unknown as Record<string, unknown>[])
+    .map((doc) => idOf(doc.paidWith))
+    .filter((id): id is number => id !== null)
+  const payingStatus = new Map<number, unknown>()
+  if (payingIds.length > 0) {
+    const paying = await payload.find({
+      collection: 'businesses',
+      where: { id: { in: [...new Set(payingIds)] } },
+      select: { isSample: true, submission: { status: true } } as never,
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      overrideAccess: true,
+    })
+    for (const doc of paying.docs as unknown as Record<string, unknown>[]) {
+      payingStatus.set(doc.id as number, doc.isSample === true ? null : statusOf(doc))
+    }
+  }
   const byId = new Map<number, Record<string, unknown>>()
   for (const doc of found.docs as unknown as Record<string, unknown>[]) {
-    const status = (doc.submission as { status?: unknown } | null | undefined)?.status
+    const own = statusOf(doc)
+    const paidWith = idOf(doc.paidWith)
+    const status =
+      typeof own === 'string' && own ? own : paidWith !== null ? payingStatus.get(paidWith) : null
     if (doc.isSample === true || typeof status !== 'string' || !visible.has(status)) continue
     byId.set(doc.id as number, doc)
   }
