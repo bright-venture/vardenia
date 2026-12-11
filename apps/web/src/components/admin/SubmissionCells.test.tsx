@@ -116,17 +116,20 @@ describe('branches and locations in the list', () => {
     expect(stage(branch('website'))).toContain('Nothing paid')
   })
 
-  it('a location a form made says which form paid for it', () => {
+  it('a location a form made says which form paid for it, and when it was sent', async () => {
     const matn = { id: 6, paidWith: 1273, brand: 9 }
     expect(ref(matn)).toContain('VD-1273')
     expect(ref(matn)).toContain('Paid on')
     expect(status(matn)).toContain('Part of VD-1273')
     const submitted = renderToStaticMarkup(
-      SubmittedCell({
-        rowData: { ...matn, createdAt: '2026-12-11T16:19:45.000Z' },
-      } as unknown as Parameters<typeof SubmittedCell>[0]) as React.ReactElement,
+      (await SubmittedCell({
+        rowData: matn,
+        payload: {
+          findByID: async () => ({ submission: { submittedAt: '2026-12-11T15:58:00.000Z' } }),
+        },
+      } as unknown as Parameters<typeof SubmittedCell>[0])) as React.ReactElement,
     )
-    expect(submitted).toContain('2026')
-    expect(submitted).toContain('made with the form')
+    expect(submitted).toContain('11 Dec 2026')
+    expect(submitted).not.toContain('made with')
   })
 })

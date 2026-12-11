@@ -356,20 +356,29 @@ export function DeadlineCell(props: Props) {
   )
 }
 
-export function SubmittedCell(props: Props) {
-  const raw = row(props).submission?.submittedAt
-  // A location a magazine form made (11 December 2026) sent no form itself:
-  // the day it was made, when that form was published.
-  if (!raw && paidWithId(row(props)) !== null) {
-    const made = new Date(String((row(props) as { createdAt?: unknown }).createdAt ?? ''))
-    if (Number.isNaN(made.getTime())) return null
-    return (
-      <span>
-        {shortDate(made)}
-        <span style={muted}>made with the form</span>
-      </span>
-    )
-  }
+/** When the form that paid for a location was sent, read once per request. */
+const formSentAt = cache(async (payload: Payload, id: number): Promise<string | null> => {
+  const doc = (await payload
+    .findByID({
+      collection: 'businesses',
+      id,
+      depth: 0,
+      draft: true,
+      overrideAccess: true,
+      select: { submission: { submittedAt: true } } as never,
+    })
+    .catch(() => null)) as { submission?: { submittedAt?: unknown } } | null
+  const at = doc?.submission?.submittedAt
+  return typeof at === 'string' ? at : null
+})
+
+export async function SubmittedCell(props: Props) {
+  // A location a magazine form made (11 December 2026) was sent with that
+  // form: the form's date.
+  const paidWith = paidWithId(row(props))
+  const raw =
+    row(props).submission?.submittedAt ??
+    (paidWith !== null && props.payload ? await formSentAt(props.payload, paidWith) : null)
   if (!raw) return null
   const at = new Date(raw)
   return Number.isNaN(at.getTime()) ? null : <span>{shortDate(at)}</span>
