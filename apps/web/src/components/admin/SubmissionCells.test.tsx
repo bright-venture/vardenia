@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { buildSlots } from '@vardenia/core'
-import { IssuePageCell, ReferenceCell, StageCell, StatusCell } from './SubmissionCells'
+import {
+  IssuePageCell,
+  ReferenceCell,
+  StageCell,
+  StatusCell,
+  SubmittedCell,
+} from './SubmissionCells'
 
 const slots = buildSlots([{ layout: 'full-page' }, { layout: 'half-page' }])
 
@@ -115,5 +121,12 @@ describe('branches and locations in the list', () => {
     expect(ref(matn)).toContain('VD-1273')
     expect(ref(matn)).toContain('Paid on')
     expect(status(matn)).toContain('Part of VD-1273')
+    const submitted = renderToStaticMarkup(
+      SubmittedCell({
+        rowData: { ...matn, createdAt: '2026-12-11T16:19:45.000Z' },
+      } as unknown as Parameters<typeof SubmittedCell>[0]) as React.ReactElement,
+    )
+    expect(submitted).toContain('2026')
+    expect(submitted).toContain('made with the form')
   })
 })

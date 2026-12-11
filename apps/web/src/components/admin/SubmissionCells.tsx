@@ -358,6 +358,18 @@ export function DeadlineCell(props: Props) {
 
 export function SubmittedCell(props: Props) {
   const raw = row(props).submission?.submittedAt
+  // A location a magazine form made (11 December 2026) sent no form itself:
+  // the day it was made, when that form was published.
+  if (!raw && paidWithId(row(props)) !== null) {
+    const made = new Date(String((row(props) as { createdAt?: unknown }).createdAt ?? ''))
+    if (Number.isNaN(made.getTime())) return null
+    return (
+      <span>
+        {shortDate(made)}
+        <span style={muted}>made with the form</span>
+      </span>
+    )
+  }
   if (!raw) return null
   const at = new Date(raw)
   return Number.isNaN(at.getTime()) ? null : <span>{shortDate(at)}</span>
