@@ -35,7 +35,11 @@ const render = async () => {
   await act(async () => root.render(<PaymentReviewPanel />))
   await flush()
 }
-const buttons = () => [...container.querySelectorAll('button')].map((b) => b.textContent)
+// The panel's actions; each receipt cell's own Add or Replace button is left out.
+const buttons = () =>
+  [...container.querySelectorAll('button')]
+    .filter((b) => !b.closest('[data-receipt-cell]'))
+    .map((b) => b.textContent)
 const button = (label: string) =>
   [...container.querySelectorAll('button')].find((b) => b.textContent === label) as
     HTMLButtonElement | undefined

@@ -15,6 +15,8 @@ export interface StoredReceipt {
   entryId: string
   sentAt?: string | null
   voided?: boolean | null
+  /** Where staff open the file (Payload serves it to staff only). */
+  url?: string | null
 }
 
 /**
@@ -94,6 +96,8 @@ export function ReceiptCell({
   receipts: StoredReceipt[]
 }) {
   const [file, setFile] = useState<File | null>(null)
+  // The file box shows only when staff choose to add or replace a receipt.
+  const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const mine = receipts.filter((r) => r.entryId === entryId)
@@ -117,26 +121,54 @@ export function ReceiptCell({
   }
 
   return (
-    <div>
+    <div data-receipt-cell>
       {live ? (
         <div>
           {live.sentAt
-            ? `Receipt sent with the email on ${when(live.sentAt)}`
-            : 'Receipt saved, not sent yet: use "Resend email" to send it'}
+            ? `Sent to the owner with the email on ${when(live.sentAt)}`
+            : 'Saved, not sent yet: use "Resend email" to send it'}
+          {live.url ? (
+            <>
+              {' · '}
+              <a href={live.url} target="_blank" rel="noopener noreferrer">
+                Open receipt
+              </a>
+            </>
+          ) : null}
         </div>
-      ) : null}
-      <input
-        type="file"
-        accept={ACCEPT}
-        aria-label={live ? 'New receipt' : 'Receipt'}
-        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        disabled={busy}
-      />
-      {file ? (
-        <button type="button" onClick={() => void save()} disabled={busy}>
-          {busy ? 'Saving...' : live ? 'Replace receipt' : 'Save receipt'}
+      ) : (
+        <div>No receipt</div>
+      )}
+      {adding ? (
+        <div>
+          <input
+            type="file"
+            accept={ACCEPT}
+            aria-label={live ? 'New receipt' : 'Receipt'}
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={busy}
+          />
+          {file ? (
+            <button type="button" onClick={() => void save()} disabled={busy}>
+              {busy ? 'Saving...' : live ? 'Save new receipt' : 'Save receipt'}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(false)
+              setFile(null)
+            }}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)}>
+          {live ? 'Replace receipt' : 'Add receipt'}
         </button>
-      ) : null}
+      )}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   )
