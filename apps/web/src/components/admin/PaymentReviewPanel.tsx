@@ -29,8 +29,8 @@ import {
   panelActions,
   panelPlaces,
   panelView,
-  placeBranchLine,
   placeLine,
+  placeListingLines,
   publishHint,
   refusalWords,
   resendEvent,
@@ -270,9 +270,19 @@ export function PaymentReviewPanel() {
                     <span style={styles.muted}> · {money(place.price)}</span>
                   ) : null}
                 </div>
-                <div style={styles.muted} data-place-branch>
-                  {placeBranchLine(place)}
-                </div>
+                {(() => {
+                  const lines = placeListingLines(
+                    place,
+                    places,
+                    typeof doc.name === 'string' ? doc.name : 'This business',
+                  )
+                  return (
+                    <div data-place-branch>
+                      {lines.where ? <div style={styles.muted}>{lines.where}</div> : null}
+                      <div style={styles.muted}>{lines.listing}</div>
+                    </div>
+                  )
+                })()}
                 {place.writeDescription ? (
                   // The business asked us to write it (2 December 2026): shown
                   // here, not only on the place's own page.

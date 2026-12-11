@@ -17,6 +17,7 @@ import {
   type SubmissionView,
 } from './place-payment-rules'
 import { resendEventFor, type ResendEvent } from './payment-resend'
+import { cityLabel, governorateLabel } from './labels'
 
 /**
  * What the "Payment and review" panel on a business shows, as pure functions
@@ -71,25 +72,64 @@ export interface PanelPlace {
   /** The same place as this earlier position. */
   samePlaceAs?: number | null
   address?: string | null
+  governorate?: string | null
+  city?: string | null
+}
+
+/** The town of a place, in English: its city, or its region for All Lebanon. */
+function placeTown(place: PanelPlace): string {
+  return cityLabel(place.city ?? null, 'en') || governorateLabel(place.governorate ?? null, 'en')
 }
 
 /**
- * Which listing a place prints (11 December 2026), for staff: the business,
- * a new branch made on publish, or the same place as an earlier one.
+ * For staff (11 December 2026): where a place is, and which website listing
+ * prints it, in plain words. Each place is page 1 (this listing), a new
+ * location (a new listing with its own QR code, made on publish), or the same
+ * location as an earlier place. With several locations each listing is named
+ * the business name plus its town, as the publish does.
  */
-export function placeBranchLine(place: PanelPlace): string {
-  const at = place.position ?? 1
-  if (at <= 1) return 'Main place'
-  if (place.newBranch) {
-    return `Another branch: its own listing and QR code on publish${place.address ? ` (${place.address})` : ''}`
+export function placeListingLines(
+  place: PanelPlace,
+  places: readonly PanelPlace[],
+  businessName: string,
+): { where: string; listing: string } {
+  const byPosition = new Map(places.map((p) => [p.position ?? 1, p]))
+  const startOf = (p: PanelPlace, seen = 0): number => {
+    const at = p.position ?? 1
+    if (at <= 1 || p.newBranch) return at
+    const earlier = p.samePlaceAs && p.samePlaceAs < at ? byPosition.get(p.samePlaceAs) : undefined
+    return earlier && seen < places.length ? startOf(earlier, seen + 1) : 1
   }
-  if (place.samePlaceAs && place.samePlaceAs > 1) return `Same place as no. ${place.samePlaceAs}`
-  return 'Same place as no. 1 (main place)'
+  const several = places.some((p) => (p.position ?? 1) > 1 && p.newBranch)
+  const name = (start: number) => {
+    const first = byPosition.get(start)
+    const town = first ? placeTown(first) : ''
+    return several && town ? `${businessName} ${town}` : businessName
+  }
+  const where = placeTown(place) ? `Where: ${placeTown(place)}` : ''
+  const at = place.position ?? 1
+  const start = startOf(place)
+  if (at <= 1) return { where, listing: `Website listing: ${name(1)} (this listing)` }
+  if (start === at) {
+    return {
+      where,
+      listing: `Website listing: ${name(at)}, a new listing with its own QR code, made when this one is published${place.address ? `. Address: ${place.address}` : ''}`,
+    }
+  }
+  return {
+    where,
+    listing:
+      start === 1
+        ? `Website listing: ${name(1)} (this listing, same location as place no. 1)`
+        : `Website listing: ${name(start)} (same location as place no. ${start})`,
+  }
 }
 
 export interface PanelDoc {
   id: number | string
   _status?: string | null
+  /** The business name (the admin's locale). */
+  name?: unknown
   /** The form's magazine places (the join on businesses), in the form's order. */
   magazinePlaces?: { docs?: (PanelPlace | number | string)[] | null } | null
   listingNumber?: number | null
