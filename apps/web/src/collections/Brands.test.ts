@@ -105,7 +105,18 @@ describe('brand fields', () => {
     const names = all(Brands.fields as unknown as Loose[])
       .map((f) => f.name)
       .filter(Boolean)
-    expect(names.sort()).toEqual(['description', 'logo', 'name', 'published', 'slug'])
+    // formerSlugs: old public addresses of merged brands, public by nature;
+    // mergeBrand: an admin button with no data (11 December 2026).
+    expect(names.sort()).toEqual([
+      'description',
+      'formerSlugs',
+      'logo',
+      'mergeBrand',
+      'name',
+      'published',
+      'slug',
+      'slug',
+    ])
   })
 })
 

@@ -11,7 +11,7 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
 import { countByCity, countByGovernorate, findListings } from '../../../../lib/listings'
-import { sectionName } from '../../../../lib/labels'
+import { sectionName, cityLabel } from '../../../../lib/labels'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { LINK } from '../../../../components/formStyles'
 import { FilterChip } from '../../../../components/FilterChip'
@@ -230,6 +230,7 @@ async function DirectoryResults({
       )}
       <ListingGrid
         listings={result?.docs ?? []}
+        townFilter={state.city ? cityLabel(state.city, locale) : null}
         locale={locale}
         // The results are the page. The first card is the largest thing above
         // the fold, so its image is worth preloading. See ListingGrid.

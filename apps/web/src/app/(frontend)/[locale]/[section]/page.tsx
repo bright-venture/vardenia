@@ -26,7 +26,7 @@ import {
 } from '../../../../lib/listings'
 import { BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
 import { PageHero } from '../../../../components/editorial/PageHero'
-import { sectionName, sectionSummary } from '../../../../lib/labels'
+import { sectionName, sectionSummary, cityLabel } from '../../../../lib/labels'
 import { sectionSeoCopy } from '../../../../lib/section-seo'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { SubcategoryTiles } from '../../../../components/SubcategoryTiles'
@@ -367,6 +367,7 @@ async function SectionResults({
 
         <ListingGrid
           listings={result?.docs ?? []}
+          townFilter={state.city ? cityLabel(state.city, locale) : null}
           locale={locale}
           // A section page is a results page: the grid starts near the top.
           eager

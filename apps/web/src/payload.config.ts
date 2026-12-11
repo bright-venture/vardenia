@@ -45,6 +45,7 @@ import { withSmtpRetry } from './lib/smtp-retry'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { importListingsEndpoint } from './import/endpoint'
 import { rejectSubmissionEndpoint } from './submissions/reject-endpoint'
+import { mergeBrandEndpoint } from './submissions/merge-brand-endpoint'
 import {
   paymentEndpoints,
   resendPaymentEmailEndpoint,
@@ -215,6 +216,7 @@ export default buildConfig({
   endpoints: [
     importListingsEndpoint,
     rejectSubmissionEndpoint,
+    mergeBrandEndpoint,
     ...paymentEndpoints,
     resendPaymentEmailEndpoint,
     resendPhotoLinkEndpoint,

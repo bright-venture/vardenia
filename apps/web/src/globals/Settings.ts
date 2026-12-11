@@ -440,6 +440,46 @@ export const Settings: GlobalConfig = {
           ],
         },
         {
+          // Brands and branches PRD, step 2 (11 December 2026). Read by
+          // lib/place-settings (branchSettingsFrom) for lib/branches and the
+          // partner Add-ons page, which never shows the price.
+          label: 'Branches',
+          description:
+            'Restaurant branches an owner adds from their dashboard. Each owner adds some branches free for each brand they run; every branch beyond that is a yearly add-on, paid like a website-only listing (in one payment, within the Website listings hours) and reviewed by the team.',
+          fields: [
+            {
+              name: 'branchAddOns',
+              type: 'group',
+              access: { read: isAdminFieldLevel, update: isAdminFieldLevel },
+              fields: [
+                {
+                  name: 'freeBranches',
+                  label: 'Free branches per owner per brand',
+                  type: 'number',
+                  min: 0,
+                  max: 20,
+                  defaultValue: 2,
+                  admin: {
+                    step: 1,
+                    description:
+                      'Branches an owner adds free for each brand, besides their first listing. 2 means the third added branch is paid.',
+                  },
+                },
+                {
+                  name: 'extraBranchPrice',
+                  label: 'Extra branch price per year',
+                  type: 'number',
+                  min: 1,
+                  admin: {
+                    description:
+                      'The price of one extra branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches beyond the free ones (they are told to contact the team).',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Accounts',
           description:
             'Whether readers can open a new account on the site. Everyone who already has one can still sign in, book and reset a password.',

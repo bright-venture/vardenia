@@ -57,9 +57,11 @@ describe('POST /partner-data/branches', () => {
       ok: true,
       listingId: 77,
       brandId: 5,
-      brandCreated: true,
       brandName: 'Cafe Nour',
       sourceName: 'Cafe Nour',
+      paid: false,
+      freeUsed: 1,
+      free: 2,
     })
     process.env.PLACE_SUBMISSION_ALERT_TO = 'team@vardenia.example'
   })
@@ -145,7 +147,14 @@ describe('POST /partner-data/branches', () => {
     auth.mockResolvedValue({ user: partner })
     const result = await post({ ...body, sourceListingId: 11, locale: 'ar' })
     expect(result.status).toBe(201)
-    expect(result.body).toEqual({ ok: true, listingId: 77, brandId: 5 })
+    expect(result.body).toEqual({
+      ok: true,
+      listingId: 77,
+      brandId: 5,
+      paid: false,
+      freeUsed: 1,
+      free: 2,
+    })
     expect(vi.mocked(createBranch).mock.calls[0]![0]).toMatchObject({
       partner: { id: 3, email: 'owner@example.com', name: 'Rita', phone: '+96170000000' },
       input: { sourceListingId: 11, name: 'Cafe Nour Jounieh' },

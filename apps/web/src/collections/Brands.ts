@@ -20,9 +20,11 @@ import { markMediaAttached } from '../hooks/markMediaAttached'
  *
  * # Who writes
  *
- * Staff only. A partner never creates or edits a brand directly: the branch
- * endpoint (lib/branches) creates one with overrideAccess when a partner adds
- * the first branch of a restaurant, named after that restaurant. Nothing here
+ * Staff only. A partner never creates or edits a brand directly. Since 11
+ * December 2026 a brand is made when the team publishes a partner's first
+ * branch of a restaurant, named after it, unless a similar brand exists
+ * (hooks/brandBranchOnPublish); two brands for one group can be merged
+ * (lib/brand-merge). Nothing here
  * is staff-only to read, so a public brand shows all of its fields.
  */
 
@@ -136,6 +138,32 @@ export const Brands: CollectionConfig = {
         readOnly: true,
         description: 'Set automatically: on while one of its branches is published.',
       },
+    },
+    {
+      // Merge (brands and branches PRD, step 4, 11 December 2026): another
+      // brand merged into this one; see components/admin/MergeBrand.
+      name: 'mergeBrand',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/MergeBrand#MergeBrand' },
+      },
+    },
+    {
+      /**
+       * The addresses of brands merged into this one (lib/brand-merge), so
+       * /brands/<old slug> forwards here. Written only by the merge.
+       */
+      name: 'formerSlugs',
+      type: 'array',
+      access: { create: () => false, update: () => false },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        condition: (data) => Array.isArray(data?.formerSlugs) && data.formerSlugs.length > 0,
+        description: 'Old addresses of brands merged into this one. They forward here.',
+      },
+      fields: [{ name: 'slug', type: 'text', required: true, index: true }],
     },
   ],
 }

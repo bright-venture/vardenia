@@ -42,6 +42,8 @@ describe('GET /place-submissions/terms', () => {
     termsVersion: '2026-11-24',
     websitePrice: null,
     websitePaymentHours: 72,
+    freeBranches: 2,
+    extraBranchPrice: null,
     ...over,
   })
 

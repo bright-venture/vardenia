@@ -1,12 +1,13 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import config from '../../../../../payload.config'
 import { BrandPageView } from '../../../../../components/brand/BrandPageView'
 import { publicBrand } from '../../../../../lib/brands'
+import { formerBrandSlug } from '../../../../../lib/brand-merge'
 import { buildMetadata } from '../../../../../lib/seo'
 
 /**
@@ -54,7 +55,12 @@ export default async function BrandPage({ params }: Params) {
   setRequestLocale(locale)
 
   const brand = await load(slug, locale)
-  if (!brand) notFound()
+  if (!brand) {
+    // A brand merged into another (lib/brand-merge): its old address forwards.
+    const next = await formerBrandSlug(await getPayload({ config }), slug)
+    if (next) permanentRedirect(`/${locale}/brands/${next}`)
+    notFound()
+  }
 
   return <BrandPageView brand={brand} locale={locale} />
 }

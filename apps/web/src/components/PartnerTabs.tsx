@@ -27,6 +27,7 @@ export function PartnerTabs({
   statements,
   rooms,
   branches,
+  addOns,
   details,
 }: {
   /**
@@ -42,6 +43,8 @@ export function PartnerTabs({
   rooms?: string
   /** Shown only to a partner with a restaurant (Task 12a). */
   branches?: string
+  /** Restaurant owners: what they can add (brands and branches PRD, 11 Dec 2026). */
+  addOns?: string
   /** Edit listing details, under the listing path; shown to a partner with a listing. */
   details?: string
 }) {
@@ -60,6 +63,7 @@ export function PartnerTabs({
   const onStatements = /\/partner\/statements(\/|$)/.test(pathname)
   const onRooms = /\/partner\/rooms(\/|$)/.test(pathname)
   const onBranches = /\/partner\/branches(\/|$)/.test(pathname)
+  const onAddOns = /\/partner\/add-ons(\/|$)/.test(pathname)
 
   return (
     <nav
@@ -98,6 +102,11 @@ export function PartnerTabs({
       {branches ? (
         <Tab href="/partner/branches" active={onBranches}>
           {branches}
+        </Tab>
+      ) : null}
+      {addOns ? (
+        <Tab href="/partner/add-ons" active={onAddOns}>
+          {addOns}
         </Tab>
       ) : null}
     </nav>

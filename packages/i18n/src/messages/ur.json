@@ -488,7 +488,8 @@
     "sortSoonest": "قریب ترین پہلے",
     "sortLatest": "آخری پہلے",
     "sortReceived": "تازہ ترین درخواستیں پہلے",
-    "statusLabel": "حیثیت"
+    "statusLabel": "حیثیت",
+    "tabAddOns": "اضافی سہولیات"
   },
   "bookingStatus": {
     "pending": "تصدیق کے منتظر",
@@ -1646,7 +1647,11 @@
     "errPhone": "Use 6 to 20 characters: digits, spaces, +, - and parentheses.",
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
-    "errInvalid": "Please check this."
+    "errInvalid": "Please check this.",
+    "freeUsed": "اس ریستوران کی مفت شاخیں: {free} میں سے {used} استعمال ہوئیں۔",
+    "nextPaid": "یہ شاخ ایک ادا شدہ اضافہ ہوگی۔ جائزے سے پہلے Vardenia ٹیم آپ سے رابطہ کرے گی۔",
+    "extraClosed": "آپ اس ریستوران کی مفت شاخیں استعمال کر چکے ہیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
+    "successPaid": "شکریہ۔ یہ شاخ ایک ادا شدہ اضافہ ہے: Vardenia ٹیم آپ سے رابطہ کرے گی، پھر اس کا جائزہ لے کر اسے شائع کرے گی۔"
   },
   "listingExtras": {
     "contactTitle": "رابطہ",
@@ -1715,7 +1720,12 @@
     "branches": "شاخیں",
     "viewBranch": "یہ شاخ دیکھیں",
     "takesBookings": "Vardenia کے ذریعے بکنگ لیتا ہے",
-    "description": "لبنان میں ہماری فہرست میں شامل {name} کی تمام شاخیں۔"
+    "description": "لبنان میں ہماری فہرست میں شامل {name} کی تمام شاخیں۔",
+    "partOf": "{name} کا حصہ",
+    "allBranches": "{count, plural, one {1 شاخ} other {# شاخیں}}",
+    "branchIn": "{town} میں شاخ",
+    "pickBranch": "اوقات دیکھنے یا میز بک کرنے کے لیے ایک شاخ منتخب کریں۔",
+    "bookBranch": "میز بک کریں"
   },
   "announce": {
     "label": "اعلانات",
@@ -1779,5 +1789,34 @@
     "between": "{from} سے {to} تک",
     "from": "{from} سے",
     "until": "{to} تک"
+  },
+  "partnerAddOns": {
+    "title": "اضافی سہولیات",
+    "intro": "آپ کے اکاؤنٹ میں کیا شامل ہے، آپ نے کیا استعمال کیا ہے اور آپ کیا شامل کر سکتے ہیں۔",
+    "includedTitle": "شامل",
+    "includedBranches": "آپ کے ہر ریستوران برانڈ کے لیے {free} مفت شاخیں۔",
+    "includedExtra": "مزید شاخیں ادا شدہ اضافوں کے طور پر، ہر سال تجدید۔",
+    "includedPlace": "اس اکاؤنٹ میں ایک اور ریستوران، Vardenia ٹیم کے جائزے کے بعد۔",
+    "yoursTitle": "آپ کے ریستوران",
+    "none": "آپ نے ابھی تک کوئی شاخ شامل نہیں کی۔",
+    "freeUsed": "مفت شاخیں: {free} میں سے {used} استعمال ہوئیں",
+    "extraCount": "{count} اضافی شاخیں",
+    "paidBranch": "ادا شدہ اضافہ",
+    "freeBranch": "مفت",
+    "state": {
+      "live": "لائیو",
+      "in-review": "زیر جائزہ",
+      "waiting-payment": "ادائیگی کا انتظار"
+    },
+    "renews": "{date} کو تجدید",
+    "nextPaid": "اس ریستوران کی آپ کی اگلی شاخ ایک ادا شدہ اضافہ ہوگی۔",
+    "extraClosed": "مفت شاخیں استعمال ہو چکیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
+    "nextFree": "{left} مفت شاخیں باقی۔",
+    "addBranch": "شاخ شامل کریں",
+    "placeTitle": "ایک اور ریستوران",
+    "placeText": "کوئی دوسرا ریستوران چلاتے ہیں؟ اسے نئی جگہ کے طور پر شامل کریں: ادائیگی اور Vardenia ٹیم کے جائزے کے بعد اس کا اپنا صفحہ اور اپنی مفت شاخیں ہوں گی۔",
+    "placeEmail": "فارم میں {email} استعمال کریں تاکہ نئی جگہ اس اکاؤنٹ میں شامل ہو جائے۔",
+    "addPlace": "نئی جگہ شامل کریں",
+    "costNote": "کسی بھی ادا شدہ اضافے کی قیمت Vardenia ٹیم کچھ وصول کرنے سے پہلے بتاتی ہے۔"
   }
 }

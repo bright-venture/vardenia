@@ -1,3 +1,4 @@
+import { brandBranchOnPublish, notifyBranchPublished } from '../hooks/brandBranchOnPublish'
 import {
   CONTACT_FIELDS,
   canHaveBrand,
@@ -453,6 +454,9 @@ export const Businesses: CollectionConfig = {
     ],
     beforeChange: [
       approveSubmissionOnPublish,
+      // A partner's branch gets its brand when it is first published (the
+      // source's, a new one, or the one staff chose). See hooks/brandBranchOnPublish.
+      brandBranchOnPublish,
       releaseListingNumber,
       guardPageLayout,
       syncOwnerPhoneSearch,
@@ -478,6 +482,8 @@ export const Businesses: CollectionConfig = {
       // E8 once a paid submission's publish has committed. Last, so a
       // failure above (the partner link) rolls back first and nothing is sent.
       notifyPublished,
+      // A partner's branch: "your branch is live", after the commit.
+      notifyBranchPublished,
     ],
     afterDelete: [syncBrandPublished, revalidateListingsAfterDelete],
     // Deleting a listing strands its printed code, because recreating the
@@ -666,6 +672,33 @@ export const Businesses: CollectionConfig = {
               admin: {
                 condition: (data) => canHaveBrand((data?.subcategories as string[]) ?? []),
                 description: 'The restaurant brand this listing is a branch of. Restaurants only.',
+              },
+            },
+            {
+              /**
+               * The restaurant a partner's branch was copied from (brands and
+               * branches PRD, step 1, 11 December 2026). Written only by the
+               * branch endpoint (lib/branches, overrideAccess) and never
+               * changed: it marks the listing as a branch, which skips the
+               * paid-form rules on publish, and it is how the brand is decided
+               * then (hooks/brandBranchOnPublish): the source's brand, a new
+               * one named after it, or the one staff chose. Staff only.
+               */
+              name: 'branchOf',
+              label: 'Branch of',
+              type: 'relationship',
+              relationTo: 'businesses',
+              index: true,
+              access: {
+                read: isStaffFieldLevel,
+                create: () => false,
+                update: () => false,
+              },
+              admin: {
+                readOnly: true,
+                condition: (data) => Boolean(data?.branchOf),
+                description:
+                  'The restaurant this branch was added from, by its owner. Set when the branch is sent; never changed.',
               },
             },
             {
@@ -1176,6 +1209,13 @@ export const Businesses: CollectionConfig = {
       type: 'group',
       admin: { condition: (_, __, { user }) => hasStaffRole(user) },
       fields: [
+        {
+          // A partner's branch (brands and branches PRD, 11 December 2026):
+          // its source, the brand it joins, Reject. Shown only for branches.
+          name: 'branchReview',
+          type: 'ui',
+          admin: { components: { Field: '/components/admin/BranchReview#BranchReview' } },
+        },
         {
           // One readable place for the review: owner, layout, dates, terms,
           // reference and the two photos. Display only; see the component.

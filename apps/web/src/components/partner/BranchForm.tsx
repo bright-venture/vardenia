@@ -31,11 +31,21 @@ export function BranchForm({
   sources,
   locale,
   limits,
+  extraOpen = true,
 }: {
-  /** The partner's restaurants: a branch is added from one of them. */
-  sources: { id: number; name: string }[]
+  /**
+   * The partner's restaurants: a branch is added from one of them, with the
+   * free branches used of its brand (lib/owner-addons). No price, ever.
+   */
+  sources: {
+    id: number
+    name: string
+    allowance?: { free: number; freeUsed: number; nextIsPaid: boolean }
+  }[]
   locale: string
   limits: { brand: number; day: number }
+  /** Whether branches beyond the free ones can be requested (Settings). */
+  extraOpen?: boolean
 }) {
   const t = useTranslations('partnerBranches')
   const contactT = useTranslations('partnerDetails')
@@ -43,11 +53,15 @@ export function BranchForm({
 
   const [draft, setDraft] = useState<BranchDraft>(() => emptyBranchDraft(sources[0]?.id ?? null))
   const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState<false | 'free' | 'paid'>(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const governorate = GOVERNORATES.find((g) => g.slug === draft.governorate)
+  const allowance = sources.find(
+    (source) => String(source.id) === String(draft.sourceListingId),
+  )?.allowance
+  const blocked = allowance?.nextIsPaid === true && !extraOpen
   const named = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
   const update = (change: Partial<BranchDraft>) =>
     setDraft((current) => ({ ...current, ...change }))
@@ -75,7 +89,7 @@ export function BranchForm({
       const json = (await response.json().catch(() => null)) as unknown
       const result = readBranchResponse(response.status, json)
       if (result.ok) {
-        setDone(true)
+        setDone((json as { paid?: unknown } | null)?.paid === true ? 'paid' : 'free')
         setDraft(emptyBranchDraft(sources[0]?.id ?? null))
         router.refresh()
         return
@@ -111,7 +125,7 @@ export function BranchForm({
     return (
       <div className="mt-6">
         <p className={NOTICE_SUCCESS} role="status">
-          {t('success')}
+          {t(done === 'paid' ? 'successPaid' : 'success')}
         </p>
         <button
           type="button"
@@ -151,6 +165,20 @@ export function BranchForm({
             </select>
           )}
         </Field>
+      ) : null}
+
+      {allowance ? (
+        <div
+          className="border-ink-100 text-ink-700 rounded-md border px-4 py-3 text-sm"
+          role="note"
+        >
+          <p>{t('freeUsed', { used: allowance.freeUsed, free: allowance.free })}</p>
+          {allowance.nextIsPaid ? (
+            <p className="text-ink-900 mt-1 font-semibold">
+              {extraOpen ? t('nextPaid') : t('extraClosed')}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       <Field fieldId="branch-name" title={t('name')} hint={t('nameHint')} error={fieldErrors.name}>
@@ -285,7 +313,7 @@ export function BranchForm({
         </p>
       ) : null}
 
-      <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+      <button type="submit" disabled={busy || blocked} className={PRIMARY_BUTTON}>
         {busy ? t('sending') : t('submit')}
       </button>
     </form>

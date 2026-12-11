@@ -5,7 +5,7 @@ import { Link } from '../../i18n/routing'
 import type { PublicBrand } from '../../lib/brands'
 import { placeLabel } from '../../lib/labels'
 import { SHOW_LOCATION } from '../../lib/location-display'
-import { Eyebrow } from '../ui'
+import { ButtonLink, Eyebrow } from '../ui'
 import { ResilientPhoto } from '../ui/ResilientPhoto'
 
 /**
@@ -16,6 +16,11 @@ import { ResilientPhoto } from '../ui/ResilientPhoto'
  *
  * Plain on purpose: the page's own heading and hairline-list styles. The
  * address and place follow SHOW_LOCATION like the listing page does.
+ *
+ * The brand is the one place guests see for a restaurant group (brands and
+ * branches PRD, step 3, 11 December 2026): they pick a branch here, and a
+ * branch that takes bookings opens straight on its own booking form, since
+ * each branch keeps its own reservations and hours.
  */
 export async function BrandPageView({ brand, locale }: { brand: PublicBrand; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'brandPage' })
@@ -71,6 +76,9 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
           >
             {t('branches')}
           </h2>
+          {brand.branches.length > 1 ? (
+            <p className="text-ink-700 mt-2 text-sm">{t('pickBranch')}</p>
+          ) : null}
           <ul className="border-ink-100 divide-ink-100 mt-4 divide-y border-y">
             {brand.branches.map((branch) => {
               const place = SHOW_LOCATION ? placeLabel(branch.governorate, branch.city, locale) : ''
@@ -94,7 +102,15 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
                     </p>
                   ) : null}
                   {branch.bookingEnabled ? (
-                    <p className="text-ink-500 mt-2 text-xs">{t('takesBookings')}</p>
+                    <ButtonLink
+                      href={`/directory/${branch.slug}#book`}
+                      variant="solid"
+                      size="md"
+                      className="mt-3"
+                      aria-label={`${t('bookBranch')}: ${branch.name}`}
+                    >
+                      {t('bookBranch')}
+                    </ButtonLink>
                   ) : null}
                 </li>
               )

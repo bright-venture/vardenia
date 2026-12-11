@@ -488,7 +488,8 @@
     "sortSoonest": "Las más próximas primero",
     "sortLatest": "Las más lejanas primero",
     "sortReceived": "Solicitudes más recientes primero",
-    "statusLabel": "Estado"
+    "statusLabel": "Estado",
+    "tabAddOns": "Extras"
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",
@@ -1646,7 +1647,11 @@
     "errPhone": "Use 6 to 20 characters: digits, spaces, +, - and parentheses.",
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
-    "errInvalid": "Please check this."
+    "errInvalid": "Please check this.",
+    "freeUsed": "Sucursales gratis de este restaurante: {used} de {free} usadas.",
+    "nextPaid": "Esta sucursal sería un extra de pago. El equipo de Vardenia te contactará antes de la revisión.",
+    "extraClosed": "Ya usaste las sucursales gratis de este restaurante. Para añadir más, contacta con el equipo de Vardenia.",
+    "successPaid": "Gracias. Esta sucursal es un extra de pago: el equipo de Vardenia te contactará y después la revisará y publicará."
   },
   "listingExtras": {
     "contactTitle": "Contacto",
@@ -1715,7 +1720,12 @@
     "branches": "Sucursales",
     "viewBranch": "Ver esta sucursal",
     "takesBookings": "Acepta reservas en Vardenia",
-    "description": "Todas las sucursales de {name} que listamos en el Líbano."
+    "description": "Todas las sucursales de {name} que listamos en el Líbano.",
+    "partOf": "Parte de {name}",
+    "allBranches": "{count, plural, one {1 sucursal} other {# sucursales}}",
+    "branchIn": "Sucursal en {town}",
+    "pickBranch": "Elige una sucursal para ver su horario o reservar mesa.",
+    "bookBranch": "Reservar mesa"
   },
   "announce": {
     "label": "Anuncios",
@@ -1779,5 +1789,34 @@
     "between": "Del {from} al {to}",
     "from": "Desde el {from}",
     "until": "Hasta el {to}"
+  },
+  "partnerAddOns": {
+    "title": "Extras",
+    "intro": "Lo que incluye tu cuenta, lo que has usado y lo que puedes añadir.",
+    "includedTitle": "Incluido",
+    "includedBranches": "{free, plural, =0 {Sin sucursales gratis} one {1 sucursal gratis} other {# sucursales gratis}} por cada marca de restaurante que gestionas.",
+    "includedExtra": "Más sucursales como extras de pago, renovados cada año.",
+    "includedPlace": "Otro restaurante en esta cuenta, revisado por el equipo de Vardenia.",
+    "yoursTitle": "Tus restaurantes",
+    "none": "Aún no has añadido ninguna sucursal.",
+    "freeUsed": "Sucursales gratis: {used} de {free} usadas",
+    "extraCount": "{count, plural, one {1 sucursal extra} other {# sucursales extra}}",
+    "paidBranch": "Extra de pago",
+    "freeBranch": "Gratis",
+    "state": {
+      "live": "Publicada",
+      "in-review": "En revisión",
+      "waiting-payment": "Pendiente de pago"
+    },
+    "renews": "se renueva el {date}",
+    "nextPaid": "Tu próxima sucursal de este restaurante será un extra de pago.",
+    "extraClosed": "Sucursales gratis usadas. Contacta con el equipo de Vardenia para añadir más.",
+    "nextFree": "{left, plural, one {Queda 1 sucursal gratis} other {Quedan # sucursales gratis}}.",
+    "addBranch": "Añadir una sucursal",
+    "placeTitle": "Otro restaurante",
+    "placeText": "¿Gestionas otro restaurante? Añádelo como un lugar nuevo: tendrá su propia página y sus propias sucursales gratis, tras el pago y la revisión del equipo de Vardenia.",
+    "placeEmail": "Usa {email} en el formulario para que el nuevo lugar se una a esta cuenta.",
+    "addPlace": "Añadir un lugar nuevo",
+    "costNote": "El equipo de Vardenia te indica el coste de cualquier extra de pago antes de cobrar nada."
   }
 }

@@ -48,6 +48,13 @@ interface Props {
   stay?: boolean
   /** How far this place is from the listing it is suggested on, when both have coordinates. */
   distanceKm?: number | null
+  /**
+   * A restaurant brand with 2+ published branches (lib/brand-collapse): the
+   * card shows the brand and opens its page, where the guest picks a branch.
+   */
+  brandCard?: { name: string; slug: string; branches: number; towns: string[] } | null
+  /** The town filter in use, so a brand card can say "Branch in <town>". */
+  townFilter?: string | null
   locale: Locale
 }
 
@@ -104,9 +111,12 @@ export function ListingCard({
   verdict,
   stay = false,
   distanceKm = null,
+  brandCard = null,
+  townFilter = null,
   locale,
 }: Props) {
   const t = useTranslations('directory')
+  const tBrand = useTranslations('brandPage')
   const booking = useTranslations('booking')
   // Hidden for now; see lib/location-display.
   const place = SHOW_LOCATION ? placeLabel(governorate, city, locale) : null
@@ -209,15 +219,27 @@ export function ListingCard({
               button nested in a link. */}
           <Link
             href={
-              trip
-                ? { pathname: `/directory/${slug}`, query: tripQuery(trip) }
-                : `/directory/${slug}`
+              brandCard
+                ? `/brands/${brandCard.slug}`
+                : trip
+                  ? { pathname: `/directory/${slug}`, query: tripQuery(trip) }
+                  : `/directory/${slug}`
             }
             className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
           >
-            {name}
+            {brandCard ? brandCard.name : name}
           </Link>
         </h3>
+        {brandCard ? (
+          <p className="vd-card-brand text-ink-700 mt-1 text-sm">
+            {townFilter && SHOW_LOCATION
+              ? tBrand('branchIn', { town: townFilter })
+              : tBrand('allBranches', { count: brandCard.branches })}
+            {!townFilter && SHOW_LOCATION && brandCard.towns.length > 0 ? (
+              <span className="text-ink-500"> · {brandCard.towns.slice(0, 3).join(', ')}</span>
+            ) : null}
+          </p>
+        ) : null}
 
         <div className="text-ink-500 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {/* A status, so it takes the semantic green rather than a brand

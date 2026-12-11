@@ -6,6 +6,7 @@ import { isLocale } from '@vardenia/i18n'
 import { currentOwner, ownerBrandGroups } from '../../../../../../lib/session'
 import { ownerEditableListings } from '../../../../../../lib/partner-listing-details'
 import { BranchForm } from '../../../../../../components/partner/BranchForm'
+import { ownerAddOns } from '../../../../../../lib/owner-addons'
 
 /**
  * Where a partner sees their restaurants by brand and adds a branch (Task 12a,
@@ -37,15 +38,32 @@ export default async function PartnerBranchesPage({ params }: Props) {
   if (!owner) notFound()
 
   const t = await getTranslations('partnerBranches')
-  const [groups, editable] = await Promise.all([
+  const [groups, editable, addOns] = await Promise.all([
     ownerBrandGroups(locale),
     ownerEditableListings(locale),
+    ownerAddOns(locale),
   ])
   const restaurantIds = new Set(editable.filter((l) => l.restaurant).map((l) => l.id))
   const sources = groups
     .flatMap((group) => group.listings)
     .filter((listing) => restaurantIds.has(listing.id))
-    .map((listing) => ({ id: listing.id, name: listing.name }))
+    .map((listing) => {
+      // The free branches used of this restaurant's brand (no price shown).
+      const family = addOns?.families.find((f) => f.sourceIds.includes(Number(listing.id)))
+      return {
+        id: listing.id,
+        name: listing.name,
+        ...(family
+          ? {
+              allowance: {
+                free: family.free,
+                freeUsed: family.freeUsed,
+                nextIsPaid: family.nextIsPaid,
+              },
+            }
+          : {}),
+      }
+    })
 
   return (
     <section className="vd-partner-tools mt-10">
@@ -101,6 +119,7 @@ export default async function PartnerBranchesPage({ params }: Props) {
               sources={sources}
               locale={locale}
               limits={{ brand: MAX_BRANCHES_PER_BRAND, day: MAX_NEW_BRANCHES_PER_DAY }}
+              extraOpen={addOns?.extraOpen ?? false}
             />
           </section>
         </>

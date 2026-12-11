@@ -4,6 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
+import { hiddenBranchIds, withBrandCards, withoutIds } from './brand-collapse'
 import { HOME_PAGE_TIERS, tierLimits } from './tier-limits'
 import type { Business } from '../payload-types'
 import { PUBLISHED_SQL } from '../access'
@@ -426,6 +427,13 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
     { revalidate: LISTINGS_TTL, tags: ['businesses'] },
   )()
 
+/**
+ * Gold, then silver, then bronze, then alphabetical: every magazine listing
+ * above every website-only one. Tier ranking lives in packages/core; this is
+ * the crude version until the list page grows real relevance sorting.
+ */
+const LISTING_SORT = ['-tier', 'name']
+
 export async function findListings({
   locale,
   category,
@@ -441,7 +449,7 @@ export async function findListings({
   const run = async () => {
     const payload = await client()
 
-    const where = await buildListingWhere(payload, {
+    const filtered = await buildListingWhere(payload, {
       category,
       subcategory,
       governorate,
@@ -449,6 +457,10 @@ export async function findListings({
       amenities,
       bookable,
     })
+    // One card per restaurant brand: its other matching branches are left out
+    // of the query (lib/brand-collapse, brands and branches PRD step 3).
+    const hidden = await hiddenBranchIds(payload, filtered, LISTING_SORT)
+    const where = withoutIds(filtered, hidden)
 
     if (openNow) {
       /**
@@ -468,8 +480,11 @@ export async function findListings({
           ? await openNowCandidates({ locale, ...filters })
           : await readOpenNowCandidates(payload, where, locale, filters)
 
+      const hiddenSet = new Set(hidden)
       const open = candidates.filter(
-        (doc) => isOpenNow(doc.openingHours as OpeningHour[] | null | undefined) === true,
+        (doc) =>
+          !hiddenSet.has(String(doc.id)) &&
+          isOpenNow(doc.openingHours as OpeningHour[] | null | undefined) === true,
       )
       const totalDocs = open.length
       const totalPages = Math.max(1, Math.ceil(totalDocs / perPage))
@@ -488,7 +503,7 @@ export async function findListings({
       )
 
       return {
-        docs,
+        docs: await withBrandCards(payload, docs, locale),
         totalDocs,
         totalPages,
         page: current,
@@ -501,20 +516,17 @@ export async function findListings({
       }
     }
 
-    return payload.find({
+    const result = await payload.find({
       collection: 'businesses',
       where,
       locale: dataLocale(locale),
       depth: 1,
       page,
       limit: perPage,
-      // Gold, then silver, then bronze, then alphabetical: every magazine
-      // listing above every website-only one. Tier ranking lives in
-      // packages/core; this is the crude version until the list page grows
-      // real relevance sorting.
-      sort: ['-tier', 'name'],
+      sort: LISTING_SORT,
       overrideAccess: false,
     })
+    return { ...result, docs: await withBrandCards(payload, result.docs, locale) }
   }
 
   /**
