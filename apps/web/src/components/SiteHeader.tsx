@@ -89,7 +89,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     [
       {
         href: '/magazine',
-        name: t('nav.magazine'),
+        name: shown('magazine-issues') ? t('magazine.issues') : t('nav.magazine'),
         description: shown('magazine-issues') ? t('nav.issuesNote') : t('nav.magazineNote'),
       },
       {
