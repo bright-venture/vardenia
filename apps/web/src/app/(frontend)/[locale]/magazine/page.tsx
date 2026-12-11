@@ -2,23 +2,13 @@ import { publicPageCopy } from '../../../../lib/public-page-copy'
 import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { hiddenPages, notFoundIfHidden } from '../../../../lib/hidden-pages'
+import { hiddenPages, isHrefHidden } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
-import { Link, getPathname } from '../../../../i18n/routing'
-import { findArticles } from '../../../../lib/articles'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
-import { MagazineSpread } from '../../../../components/journey/MagazineSpread'
-import { ArticleCard } from '../../../../components/ArticleCard'
+import { IssueArchive } from '../../../../components/magazine/IssueArchive'
 import { ButtonLink } from '../../../../components/ui'
-
-/**
- * The magazine hub: the current edition, then recent stories.
- *
- * Deliberately not a third list. It answers "what is out now" and "what should
- * I read", and sends anyone who wants everything to /articles or /issues.
- */
 
 /**
  * Revalidate every hour. This number is the one every cached page copies.
@@ -83,17 +73,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MagazinePage({ params }: Props) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
-  await notFoundIfHidden('magazine')
   setRequestLocale(locale)
 
   const t = await getTranslations()
-  // A sneak peek of three (designer, 29 Nov 2026); the rest are one link away.
-  const [articles, hidden] = await Promise.all([
-    findArticles({ locale, perPage: 3 }),
-    hiddenPages(),
-  ])
-  // Pages the admin has hidden (lib/hidden-pages): their blocks go with them.
-  const articlesShown = !hidden.includes('magazine-articles')
+  const hidden = await hiddenPages()
+  if (isHrefHidden('/magazine', hidden)) notFound()
+  if (hidden.includes('magazine')) {
+    return (
+      <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
+        <IssueArchive locale={locale} standalone />
+      </main>
+    )
+  }
+
+  const issuesShown = !hidden.includes('magazine-issues')
 
   return (
     <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
@@ -104,53 +97,14 @@ export default async function MagazinePage({ params }: Props) {
         description={publicPageCopy['/magazine'].description}
         type="CollectionPage"
       />
-      {/* The "Explore …" button was removed (designer, 29 Nov 2026). */}
       <EditorialIntro locale={locale} kind="magazine" />
 
-      {/* A few pages to flip through, the same booklet as on the homepage.
-          The preview uses pages from the All Lebanon issue. */}
-      {!hidden.includes('magazine-issues') && (
-        <section className="vd-magazine-sneak" aria-labelledby="magazine-sneak-title">
-          <h2 id="magazine-sneak-title">{t('magazine.sneakPeek')}</h2>
-          <MagazineSpread title={t('magazine.sneakPeek')} />
-        </section>
+      {issuesShown && (
+        <a href="#archive" className="vd-text-link">
+          {t('magazine.issues')} ↓
+        </a>
       )}
-
-      {/* The featured "Current issue" block was removed (designer, 29 Nov 2026). */}
-      {articlesShown ? (
-        <section className="vd-latest-articles border-ink-100 mt-16 border-t pt-12">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-ink-500 text-xs uppercase tracking-widest">
-              {t('magazine.latestArticles')}
-            </h2>
-            <Link
-              href="/magazine/articles"
-              className="text-gold-700 text-sm underline underline-offset-4"
-            >
-              {t('magazine.allArticles')}
-            </Link>
-          </div>
-
-          {articles.docs.length === 0 ? (
-            <p className="text-ink-500 mt-6 text-sm">{t('magazine.noArticles')}</p>
-          ) : (
-            <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {articles.docs.map((article) => (
-                <ArticleCard
-                  key={article.id}
-                  slug={article.slug ?? ''}
-                  title={article.title ?? ''}
-                  excerpt={article.excerpt}
-                  kind={article.kind}
-                  publishedAt={article.publishedAt}
-                  heroImage={article.heroImage as never}
-                  locale={locale as Locale}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : null}
+      {issuesShown && <IssueArchive locale={locale} />}
 
       {/* The way in for a business, at the end of the page (designer, 29 Nov 2026). */}
       <section className="vd-magazine-join mt-16 flex flex-col items-start gap-4">
@@ -163,19 +117,6 @@ export default async function MagazinePage({ params }: Props) {
         </ButtonLink>
       </section>
 
-      <p className="border-ink-100 mt-12 border-t pt-6">
-        {/* A document navigation applies the game's microphone permissions. */}
-        <a
-          href={getPathname({ locale, href: '/magazine/in-one-breath' })}
-          className="underline underline-offset-4"
-        >
-          <span lang="en">Play In one breath</span>
-          {' · '}
-          <bdi lang="ar" dir="rtl">
-            العب «بنَفَس واحد»
-          </bdi>
-        </a>
-      </p>
     </main>
   )
 }

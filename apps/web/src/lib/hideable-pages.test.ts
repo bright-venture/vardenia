@@ -43,6 +43,8 @@ describe('hideable pages', () => {
     expect(isHrefHidden('/magazine/issues/all-lebanon', ['magazine-issues'])).toBe(true)
     expect(isHrefHidden('/magazine/articles/forty-eight-hours', ['magazine-articles'])).toBe(true)
     expect(isHrefHidden('/magazine', ['magazine-issues'])).toBe(false)
+    expect(isHrefHidden('/magazine', ['magazine'])).toBe(false)
+    expect(isHrefHidden('/magazine', ['magazine', 'magazine-issues'])).toBe(true)
     expect(isHrefHidden('/magazine/issues', ['magazine'])).toBe(false)
   })
 

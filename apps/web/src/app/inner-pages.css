@@ -325,7 +325,7 @@
   padding: 22px;
   background: #eae5da;
 }
-.vd-issue-card h2 {
+.vd-issue-card h3 {
   font-size: 30px;
   line-height: 1.25;
 }
@@ -1110,26 +1110,6 @@
   letter-spacing: 0;
   line-height: 1.4;
 }
-
-/* Magazine page: a sneak peek to flip through (designer, 29 Nov 2026). On a
-   navy band, so the booklet and its paper-coloured controls read the same as
-   on the homepage. */
-.vd-magazine-sneak {
-  margin-top: 48px;
-  padding: 40px clamp(20px, 5vw, 64px) 32px;
-  border-radius: 6px;
-  background: var(--vd-ink);
-  color: var(--vd-paper);
-}
-.vd-magazine-sneak > h2 {
-  margin-bottom: 28px;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--vd-paper);
-}
-.vd-magazine-sneak .vd-flip-stage { max-width: 820px; margin-inline: auto; }
 
 /* Empty section (Lifestyle, Weddings): places to go in the meantime. */
 .vd-empty-suggestions { margin-top: 48px; }

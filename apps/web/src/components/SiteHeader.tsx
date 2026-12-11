@@ -87,8 +87,11 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   // spread moved to the Request a place page.
   const magazineItems = withoutHidden(
     [
-      { href: '/magazine', name: t('nav.magazine'), description: t('nav.magazineNote') },
-      { href: '/magazine/issues', name: t('footer.issues'), description: t('nav.issuesNote') },
+      {
+        href: '/magazine',
+        name: t('nav.magazine'),
+        description: shown('magazine-issues') ? t('nav.issuesNote') : t('nav.magazineNote'),
+      },
       {
         href: '/magazine/articles',
         name: t('footer.articles'),
