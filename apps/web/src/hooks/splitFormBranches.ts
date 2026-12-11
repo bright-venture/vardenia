@@ -1,4 +1,4 @@
-import type { CollectionAfterChangeHook, PayloadRequest } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { capName, freeSlug, slugBase } from '../lib/branches'
 import { cityLabel, governorateLabel } from '../lib/labels'
@@ -101,6 +101,52 @@ const isFirstFormPublish = (doc: Record<string, unknown>, previousDoc: unknown) 
   if (doc._status !== 'published') return false
   const submission = (doc.submission ?? {}) as { plan?: unknown; ownerEmail?: unknown }
   return submission.plan === 'magazine' && typeof submission.ownerEmail === 'string'
+}
+
+/**
+ * The main place's name (11 December 2026): when the form also made other
+ * branches, the business is one branch among them, so "Burger King" becomes
+ * "Burger King Beirut", next to "Burger King Matn". Only when its name is
+ * the brand's name exactly (any other name is the owner's choice), and only
+ * on the first publish. Runs after brandBranchOnPublish, which made the brand.
+ * The web address (slug) stays as it was.
+ */
+export const nameFormMainPlace: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  const merged = { ...(originalDoc ?? {}), ...(data ?? {}) } as Record<string, unknown>
+  if (!originalDoc?.id || !isFirstFormPublish(merged, originalDoc)) return data
+  if (typeof data?.name !== 'string' && typeof originalDoc.name !== 'string') return data
+  const brandId = idOf(merged.brand)
+  if (brandId === null) return data
+  const { payload } = req
+  const found = await payload.find({
+    collection: 'magazine-places',
+    where: { business: { equals: originalDoc.id } },
+    sort: 'position',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  } as never)
+  const rows = found.docs as unknown as Record<string, unknown>[]
+  if (!rows.some((row) => row.newBranch === true && (num(row.position) ?? 1) > 1)) return data
+  const first = rows.find((row) => (num(row.position) ?? 1) === 1)
+  if (!first) return data
+  const brand = (await payload
+    .findByID({
+      collection: 'brands',
+      id: brandId,
+      depth: 0,
+      locale: DEFAULT_LOCALE,
+      overrideAccess: true,
+      req,
+    })
+    .catch(() => null)) as { name?: unknown } | null
+  const brandName = str(brand?.name)
+  const current = str(data?.name ?? originalDoc.name)
+  if (!brandName || !current || current.toLowerCase() !== brandName.toLowerCase()) return data
+  const name = branchName(brandName, { city: str(first.city), governorate: str(first.governorate) })
+  return name === current ? data : { ...data, name }
 }
 
 /**

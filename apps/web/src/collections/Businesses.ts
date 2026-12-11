@@ -47,7 +47,7 @@ import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
-import { linkFormBranches, splitFormBranches } from '../hooks/splitFormBranches'
+import { linkFormBranches, nameFormMainPlace, splitFormBranches } from '../hooks/splitFormBranches'
 import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
@@ -459,6 +459,9 @@ export const Businesses: CollectionConfig = {
       // A partner's branch gets its brand when it is first published (the
       // source's, a new one, or the one staff chose). See hooks/brandBranchOnPublish.
       brandBranchOnPublish,
+      // A magazine form with other branches: its business is named brand plus
+      // town too ("Burger King Beirut"). See hooks/splitFormBranches.
+      nameFormMainPlace,
       // One kind of place per brand (every service has branches since 11 Dec 2026).
       guardBrandKind,
       releaseListingNumber,

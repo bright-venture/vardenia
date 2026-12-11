@@ -48,9 +48,15 @@ export default async function PartnerBranchesPage({ params }: Props) {
     ownerAddOns(locale),
   ])
   const restaurantIds = new Set(editable.filter((l) => l.restaurant).map((l) => l.id))
-  const sources = groups
-    .flatMap((group) => group.listings)
-    .filter((listing) => restaurantIds.has(listing.id))
+  // One choice per brand (11 December 2026): a branch is added to a brand,
+  // never to one listing of it. The brand's main place is the copy's source
+  // (the first that can have branches), and the choice carries the brand's name.
+  const sources = placeGroups(groups)
+    .map((group) => {
+      const listing = group.listings.find((l) => restaurantIds.has(l.id))
+      return listing ? { ...listing, name: group.title } : null
+    })
+    .filter((listing) => listing !== null)
     .map((listing) => {
       // The free branches used of this place's brand (no price shown).
       const family = addOns?.families.find((f) => f.sourceIds.includes(Number(listing.id)))

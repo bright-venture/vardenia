@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { branchGroups, branchName } from './splitFormBranches'
+import { branchGroups, branchName, nameFormMainPlace } from './splitFormBranches'
 
 const place = (
   position: number,
@@ -49,5 +49,38 @@ describe('branchGroups', () => {
 describe('branchName', () => {
   it('adds the town to the brand', () => {
     expect(branchName('Burger King', { governorate: 'matn', city: null })).toBe('Burger King Matn')
+  })
+})
+
+describe('nameFormMainPlace', () => {
+  const places = [
+    { position: 1, governorate: 'beirut', city: null, newBranch: false },
+    { position: 2, governorate: 'matn', city: null, newBranch: true },
+  ]
+  const req = (rows: unknown[], brand = 'Burger King') =>
+    ({
+      payload: {
+        find: async () => ({ docs: rows }),
+        findByID: async () => ({ name: brand }),
+      },
+    }) as never
+  const run = (name: string, rows: unknown[] = places) =>
+    nameFormMainPlace({
+      data: { _status: 'published', brand: 9 },
+      originalDoc: {
+        id: 1,
+        _status: 'draft',
+        name,
+        submission: { plan: 'magazine', ownerEmail: 'o@example.com' },
+      },
+      req: req(rows),
+    } as never) as Promise<Record<string, unknown>>
+
+  it('names the business brand plus town when the form made other branches', async () => {
+    expect((await run('Burger King')).name).toBe('Burger King Beirut')
+  })
+  it('keeps a name the owner chose, and a form with no other branch', async () => {
+    expect((await run('Burger King Hamra')).name).toBeUndefined()
+    expect((await run('Burger King', [places[0]])).name).toBeUndefined()
   })
 })
