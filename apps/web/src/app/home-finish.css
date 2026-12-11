@@ -353,7 +353,7 @@
 @media (max-width: 700px) {
   .vd-mobile-menu > nav.vd-mobile-sheet {
     position: fixed;
-    top: 70px;
+    top: var(--vd-mobile-menu-top, 70px);
     inset-inline: 0;
     bottom: 0;
     max-height: none;
@@ -468,7 +468,7 @@
     align-items: center;
     gap: 12px;
     min-height: 48px;
-    margin: 12px 0 28px;
+    margin: 12px 0 8px;
     padding: 0 16px;
     background: #eeeae2;
     color: var(--vd-ink);
@@ -499,8 +499,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    min-height: 64px;
-    padding: 12px 0;
+    min-height: 54px;
+    padding: 8px 0;
     color: var(--vd-ink);
   }
   .vd-mobile-link strong {
@@ -518,8 +518,17 @@
     line-height: 1.4;
     color: rgb(17 29 45 / 0.7);
   }
-  .vd-mobile-link-small strong {
-    font-size: 21px;
+  .vd-mobile-fold .vd-mobile-link-small {
+    min-height: 44px;
+    justify-content: flex-start;
+    padding: 8px 12px;
+    gap: 8px;
+    font: 400 16px/1.4 var(--font-body);
+  }
+  .vd-mobile-link-small > .vd-soon-badge {
+    margin-inline-start: auto;
+    white-space: normal;
+    text-align: end;
   }
   .vd-mobile-link > svg,
   .vd-mobile-link > span:last-child:not(:first-child) {
@@ -545,7 +554,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 64px;
+    min-height: 54px;
+    gap: 12px;
     list-style: none;
     cursor: pointer;
     font-family: var(--font-display);
@@ -565,12 +575,16 @@
     transform: rotate(180deg);
   }
   .vd-mobile-fold > .vd-mobile-list {
-    padding-bottom: 12px;
+    margin-block-end: 12px;
+    border-inline-start: 1px solid color-mix(in srgb, var(--vd-ink) 14%, transparent);
+  }
+  .vd-mobile-fold > .vd-mobile-list > li {
+    border-top: 0;
   }
   /* The foot: Saved places and Language as matching full-width rows between
      hairlines, then the account as two equal buttons (AccountSheetLinks). */
   .vd-mobile-foot {
-    margin-top: 8px;
+    margin-top: 12px;
     border-top: 1px solid rgb(17 29 45 / 0.14);
   }
   .vd-sheet-row {

@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
@@ -11,7 +11,8 @@ import { formerBrandSlug } from '../../../../../lib/brand-merge'
 import { buildMetadata } from '../../../../../lib/seo'
 
 /**
- * A restaurant brand and its branches, at /brands/<slug> (Task 12).
+ * A brand and its branches, at /brands/<slug> (Task 12). Shown from its second
+ * live branch; with one, the address forwards to that place.
  *
  * Reads the same function GET /brand-data/<slug> serves (lib/brands
  * publicBrand: public reads only, a brand with no published branch is
@@ -61,6 +62,10 @@ export default async function BrandPage({ params }: Params) {
     if (next) permanentRedirect(`/${locale}/brands/${next}`)
     notFound()
   }
+  // Every place has a brand from its first publish (11 December 2026), so a
+  // brand with one live branch is just that place: its page is the place's.
+  // A temporary redirect, as the brand page appears with its second branch.
+  if (brand.branches.length === 1) redirect(`/${locale}/directory/${brand.branches[0]!.slug}`)
 
   return <BrandPageView brand={brand} locale={locale} />
 }

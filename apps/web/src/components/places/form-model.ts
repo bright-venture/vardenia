@@ -57,6 +57,14 @@ export interface FormState {
    * being chosen now; `description` is the text printed with that place.
    */
   places: AddedPlace[]
+  /**
+   * Which listing each place after the first prints (11 December 2026), by
+   * place key (placeKey): 'new' for another branch of the brand, or the key
+   * of an earlier place it is the same place as. Missing: the business itself.
+   */
+  branchOf?: Record<string, string>
+  /** A new branch's address, by place key (optional). */
+  placeAddress?: Record<string, string>
   name: string
   tagline: string
   description: string
@@ -221,6 +229,33 @@ export function placesTotal(
   return { amount: cents / 100, currency: priced[0]!.currency }
 }
 
+/** A place's key: its issue and number, unique on one form. */
+export const placeKey = (place: Pick<AddedPlace, 'issue' | 'number'>) =>
+  `${place.issue.issueId}-${place.number}`
+
+/**
+ * What a place after the first prints, as the route reads it: another branch
+ * (with its address), the same place as an earlier one (its position, 1 for
+ * the first), or nothing (the business itself). A choice pointing at a place
+ * no longer on the list, or a later one, counts as the business.
+ */
+export function branchData(
+  state: Pick<FormState, 'branchOf' | 'placeAddress'>,
+  places: readonly AddedPlace[],
+  index: number,
+): Record<string, unknown> {
+  if (index === 0) return {}
+  const key = placeKey(places[index]!)
+  const choice = state.branchOf?.[key]
+  if (choice === 'new') {
+    const address = state.placeAddress?.[key]?.trim()
+    return { newBranch: true, ...(address ? { address } : {}) }
+  }
+  if (!choice) return {}
+  const at = places.findIndex((p) => placeKey(p) === choice)
+  return at > 0 && at < index ? { samePlaceAs: at + 1 } : {}
+}
+
 /** One place as the route reads it in morePlaces. */
 function placeData(place: AddedPlace): Record<string, unknown> {
   return {
@@ -275,7 +310,12 @@ export function buildSubmission(
     data.layout = first.layout
     data.issue = first.issue.issueId
     data.listingNumber = first.number
-    if (more.length > 0) data.morePlaces = more.map(placeData)
+    if (more.length > 0) {
+      data.morePlaces = more.map((place, i) => ({
+        ...placeData(place),
+        ...branchData(state, places, i + 1),
+      }))
+    }
     return { data }
   }
   if (state.layout) data.layout = state.layout

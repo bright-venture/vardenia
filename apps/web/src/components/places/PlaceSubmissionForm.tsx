@@ -37,6 +37,7 @@ import {
   errorKind,
   initialFormState,
   normaliseErrors,
+  placeKey as addedPlaceKey,
   placesToSend,
   placesTotal,
   removePlace,
@@ -1413,22 +1414,108 @@ export function PlaceSubmissionForm({
           >
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
-            <div>
-              <label className={LABEL} htmlFor={fid('address')}>
-                {t('form.address')}
-              </label>
-              <input
-                {...control('address')}
-                type="text"
-                required
-                maxLength={300}
-                autoComplete="street-address"
-                dir="auto"
-                value={state.address}
-                onChange={(e) => set({ address: e.target.value })}
-              />
-              {errorLine('address')}
-            </div>
+            {/* Each place is a branch of the brand, or the same place as an
+                earlier one (11 December 2026). The address is optional: the
+                owner can add it later from their dashboard. */}
+            {(() => {
+              const sent = placesToSend(state, pick)
+              const addressInput = (key: string | null, value: string) => (
+                <div>
+                  <label className={LABEL} htmlFor={fid(key ? `address-${key}` : 'address')}>
+                    {t('branches.address')}
+                  </label>
+                  <input
+                    {...(key
+                      ? { id: fid(`address-${key}`), className: INPUT }
+                      : control('address'))}
+                    type="text"
+                    maxLength={300}
+                    autoComplete="street-address"
+                    dir="auto"
+                    value={value}
+                    onChange={(e) =>
+                      key
+                        ? setState((current) => ({
+                            ...current,
+                            placeAddress: { ...current.placeAddress, [key]: e.target.value },
+                          }))
+                        : set({ address: e.target.value })
+                    }
+                  />
+                  {key ? null : errorLine('address')}
+                </div>
+              )
+              if (sent.length <= 1) {
+                return (
+                  <>
+                    {addressInput(null, state.address)}
+                    <p className={HINT}>{t('branches.addressHint')}</p>
+                  </>
+                )
+              }
+              return (
+                <>
+                  <p className={HINT}>{t('branches.intro', { name: state.name || '…' })}</p>
+                  <ol className="m-0 flex list-none flex-col gap-4 p-0" data-branch-choices>
+                    {sent.map((place, index) => {
+                      const key = addedPlaceKey(place)
+                      const choice = state.branchOf?.[key] ?? ''
+                      return (
+                        <li
+                          key={key}
+                          className="border-ink-100 flex flex-col gap-3 rounded-md border p-4"
+                        >
+                          <p className="text-ink-900 text-sm font-semibold [overflow-wrap:anywhere]">
+                            <span className="text-ink-500">{index + 1}. </span>
+                            {placeText(place)}
+                          </p>
+                          {index === 0 ? (
+                            <>
+                              <p className="text-ink-500 text-sm">{t('branches.main')}</p>
+                              {addressInput(null, state.address)}
+                            </>
+                          ) : (
+                            <>
+                              <div>
+                                <label className={LABEL} htmlFor={fid(`branch-${key}`)}>
+                                  {t('branches.which')}
+                                </label>
+                                <select
+                                  id={fid(`branch-${key}`)}
+                                  className={INPUT}
+                                  value={choice}
+                                  onChange={(e) =>
+                                    setState((current) => ({
+                                      ...current,
+                                      branchOf: { ...current.branchOf, [key]: e.target.value },
+                                    }))
+                                  }
+                                >
+                                  <option value="">{t('branches.sameAs', { n: 1 })}</option>
+                                  {sent.slice(1, index).map((earlier, i) => (
+                                    <option
+                                      key={addedPlaceKey(earlier)}
+                                      value={addedPlaceKey(earlier)}
+                                    >
+                                      {t('branches.sameAs', { n: i + 2 })}
+                                    </option>
+                                  ))}
+                                  <option value="new">{t('branches.new')}</option>
+                                </select>
+                              </div>
+                              {choice === 'new'
+                                ? addressInput(key, state.placeAddress?.[key] ?? '')
+                                : null}
+                            </>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                  <p className={HINT}>{t('branches.addressHint')}</p>
+                </>
+              )
+            })()}
           </fieldset>
 
           {/* Details */}

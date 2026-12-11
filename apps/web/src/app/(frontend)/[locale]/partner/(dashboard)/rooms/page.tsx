@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
+import { placeListings } from '../../../../../../lib/partner-place'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale } from '@vardenia/i18n'
 import config from '../../../../../../payload.config'
-import { currentOwner, ownerListings } from '../../../../../../lib/session'
+import { currentOwner } from '../../../../../../lib/session'
 import { resolvePhotograph } from '../../../../../../lib/media'
 import { addDays, beirutDate } from '../../../../../../lib/beirut'
 import { roomBookingsFor, roomTypesFor } from '../../../../../../lib/room-booking'
@@ -43,7 +44,7 @@ export default async function PartnerRoomsPage({ params }: Props) {
   const owner = await currentOwner()
   if (!owner) notFound()
 
-  const hotels = (await ownerListings()).filter((listing) => listing.hasRooms)
+  const hotels = (await placeListings()).filter((listing) => listing.hasRooms)
   const payload = await getPayload({ config })
   const result =
     hotels.length === 0

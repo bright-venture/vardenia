@@ -29,6 +29,7 @@ import {
   panelActions,
   panelPlaces,
   panelView,
+  placeBranchLine,
   placeLine,
   publishHint,
   refusalWords,
@@ -43,6 +44,7 @@ import {
 } from '../../lib/payment-panel'
 import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
+import { ReceiptCell, useReceipts } from './PaymentReceipt'
 import { isFreeBranch } from '../../lib/branch-kind'
 import { resendLabel, type ResendEvent } from '../../lib/payment-resend'
 
@@ -77,14 +79,30 @@ const WEBSITE_HISTORY_LABELS: Record<string, string> = {
   downpayment_waived: 'Payment waived',
 }
 
-async function post(path: string, body: Record<string, unknown>): Promise<string | null> {
+async function post(
+  path: string,
+  body: Record<string, unknown>,
+  file?: File | null,
+): Promise<string | null> {
   try {
-    const response = await fetch(`/api${path}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
+    // With a receipt the fields travel as a form, the file beside them.
+    let init: RequestInit
+    if (file) {
+      const form = new FormData()
+      for (const [key, value] of Object.entries(body)) {
+        if (value !== undefined && value !== null) form.set(key, String(value))
+      }
+      form.set('file', file)
+      init = { method: 'POST', credentials: 'same-origin', body: form }
+    } else {
+      init = {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }
+    }
+    const response = await fetch(`/api${path}`, init)
     if (response.ok) return null
     return refusalWords(await response.json().catch(() => null), response.status)
   } catch {
@@ -96,10 +114,10 @@ async function post(path: string, body: Record<string, unknown>): Promise<string
 function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const send = async (path: string, body: Record<string, unknown>) => {
+  const send = async (path: string, body: Record<string, unknown>, file?: File | null) => {
     setBusy(true)
     setError(null)
-    const refused = await post(path, body)
+    const refused = await post(path, body, file)
     if (refused === null) {
       window.location.reload()
       return
@@ -120,6 +138,8 @@ export function PaymentReviewPanel() {
   const [undoing, setUndoing] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
   const staff = isStaffRole(user as never)
+  // Read once the listing itself is loaded (and only for staff).
+  const receipts = useReceipts(staff ? doc?.id : null)
 
   useEffect(() => {
     if (id === undefined || id === null || !staff) return
@@ -249,6 +269,9 @@ export function PaymentReviewPanel() {
                   {typeof place.price === 'number' ? (
                     <span style={styles.muted}> · {money(place.price)}</span>
                   ) : null}
+                </div>
+                <div style={styles.muted} data-place-branch>
+                  {placeBranchLine(place)}
                 </div>
                 {place.writeDescription ? (
                   // The business asked us to write it (2 December 2026): shown
@@ -404,6 +427,7 @@ export function PaymentReviewPanel() {
                 <th style={styles.th}>Whish time</th>
                 <th style={styles.th}>Recorded by</th>
                 <th style={styles.th}>Note</th>
+                <th style={styles.th}>Receipt</th>
                 {admin ? <th style={styles.th} /> : null}
               </tr>
             </thead>
@@ -419,6 +443,16 @@ export function PaymentReviewPanel() {
                   <td style={styles.td}>{row.whishAt}</td>
                   <td style={styles.td}>{row.recorded}</td>
                   <td style={styles.td}>{row.note}</td>
+                  <td style={styles.td}>
+                    {row.kind === 'downpayment' || row.kind === 'balance' ? (
+                      <ReceiptCell
+                        businessId={doc.id}
+                        entryId={row.id}
+                        entryVoided={row.voided}
+                        receipts={receipts}
+                      />
+                    ) : null}
+                  </td>
                   {admin ? (
                     <td style={styles.td}>
                       {canUndo(view, row.id, user as never) && undoing === null && open === null ? (
@@ -523,8 +557,14 @@ function MoneyAction({
   const title =
     kind === 'downpayment' && isWebsiteForm(doc) ? 'Record the full payment' : MONEY_TITLES[kind]
 
+  // An optional receipt, attached to the email the payment sends the owner.
+  const [file, setFile] = useState<File | null>(null)
+  const canAttach = kind === 'downpayment' || kind === 'balance'
+
   const submit = () => {
-    if (!missing && !busy) void send(MONEY_PATHS[kind], moneyBody(doc.id, form))
+    if (!missing && !busy) {
+      void send(MONEY_PATHS[kind], moneyBody(doc.id, form), canAttach ? file : null)
+    }
   }
 
   return (
@@ -595,6 +635,21 @@ function MoneyAction({
           style={styles.input}
         />
       </label>
+      {canAttach ? (
+        <label style={styles.field}>
+          <span>
+            Receipt (optional: a PDF or photo, attached to the email the owner gets about this
+            payment)
+          </span>
+          <input
+            name="receipt"
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={busy}
+          />
+        </label>
+      ) : null}
       {error ? (
         <p role="alert" style={styles.error}>
           {error}

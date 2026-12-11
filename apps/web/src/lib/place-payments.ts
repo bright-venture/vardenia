@@ -1,3 +1,10 @@
+import {
+  receiptFileProblem,
+  storePaymentReceipt,
+  voidReceiptsOfEntry,
+  type ReceiptFile,
+  type ReceiptKind,
+} from './place-payment-receipt'
 import { randomBytes } from 'node:crypto'
 import type { Payload, PayloadRequest } from 'payload'
 
@@ -238,6 +245,8 @@ interface Plan {
   placeChanges?: PlaceChangeFact[]
   /** Run after the commit, never throws into the action (the plain rejection email). */
   after?: () => Promise<void>
+  /** A receipt uploaded with the payment: stored after the commit, attached to its email. */
+  receipt?: { file: ReceiptFile; kind: ReceiptKind }
   /** Extra answer fields. */
   answer?: Record<string, unknown>
 }
@@ -369,9 +378,28 @@ async function runAction(
     if (isRefusal(done)) return fail(done)
 
     // Committed. Emails and the like from here on can never undo it.
+    // A receipt uploaded with the payment: stored first, then attached to
+    // the email below (E2 or E10). Not saved: the payment is still recorded.
+    let receipt = null as Awaited<ReturnType<typeof storePaymentReceipt>>
+    const wanted = done.decided.receipt
+    if (wanted) {
+      const entryId = [...(done.decided.entries ?? [])]
+        .reverse()
+        .find((e) => e.type === wanted.kind && e.voided !== true)?.id
+      if (entryId) {
+        receipt = await storePaymentReceipt({
+          payload,
+          businessId: id,
+          entryId,
+          kind: wanted.kind,
+          file: wanted.file,
+        })
+      }
+    }
     for (const event of done.decided.events ?? []) {
       // The number read under the lock: a rejection or a lapse released it.
       await notifyAfterChange(event, {
+        ...(receipt ? { receipt } : {}),
         payload,
         businessId: id,
         listingNumber: done.listingNumber,
@@ -558,12 +586,16 @@ interface ActionArgs {
 }
 
 /** Downpayment received (staff): awaiting_downpayment -> pending, stage downpayment_paid. E2. */
-export async function recordDownpayment(args: ActionArgs & MoneyInput) {
+export async function recordDownpayment(
+  args: ActionArgs & MoneyInput & { receipt?: ReceiptFile | null },
+) {
   const denied = roleRefusal(args.actor, 'recordDownpayment')
   if (denied) return denied
   const now = args.now ?? new Date()
   const money = parseMoney(args, now)
   if (isRefusal(money)) return fail(money)
+  const problem = args.receipt ? receiptFileProblem(args.receipt) : null
+  if (problem) return fail(refuse('bad-input', problem))
   return runAction({ ...args, now, action: 'recordDownpayment' }, async (ctx) => {
     const currency = currencyOf(ctx.business)
     // The amount copied when the form was sent; the settings for older rows.
@@ -587,6 +619,7 @@ export async function recordDownpayment(args: ActionArgs & MoneyInput) {
       entries: [...ctx.view.entries, entryOf('downpayment', money, ctx, currency)],
       history: [{ step: 'downpayment_received', note: moneyNote(money, currency) }],
       events: ['E2'],
+      ...(args.receipt ? { receipt: { file: args.receipt, kind: 'downpayment' as const } } : {}),
     }
   })
 }
@@ -712,12 +745,16 @@ export async function recordRefundSent(args: ActionArgs & MoneyInput) {
 }
 
 /** Payment of the rest (staff): accepted only. Fully paid at the price; less needs a note. */
-export async function recordBalance(args: ActionArgs & MoneyInput) {
+export async function recordBalance(
+  args: ActionArgs & MoneyInput & { receipt?: ReceiptFile | null },
+) {
   const denied = roleRefusal(args.actor, 'recordBalance')
   if (denied) return denied
   const now = args.now ?? new Date()
   const money = parseMoney(args, now)
   if (isRefusal(money)) return fail(money)
+  const problem = args.receipt ? receiptFileProblem(args.receipt) : null
+  if (problem) return fail(refuse('bad-input', problem))
   return runAction({ ...args, now, action: 'recordBalance' }, async (ctx) => {
     const currency = currencyOf(ctx.business)
     const entries = [...ctx.view.entries, entryOf('balance', money, ctx, currency)]
@@ -746,6 +783,7 @@ export async function recordBalance(args: ActionArgs & MoneyInput) {
       ],
       // Fully paid: tell the owner now, publishing can be days later (E10).
       events: status === 'paid' ? ['E10'] : [],
+      ...(args.receipt ? { receipt: { file: args.receipt, kind: 'balance' as const } } : {}),
     }
   })
 }
@@ -833,7 +871,7 @@ export async function undoMoneyEntry(args: ActionArgs & { entryId?: unknown; rea
     return fail(refuse('bad-input', 'Choose the money line to undo.'))
   }
   const entryId = args.entryId
-  return runAction({ ...args, action: 'undoMoneyEntry' }, async (ctx) => {
+  const outcome = await runAction({ ...args, action: 'undoMoneyEntry' }, async (ctx) => {
     const undone = afterUndo(ctx.view, entryId)
     if (isRefusal(undone)) return undone
     const entries = ctx.view.entries.map((e) =>
@@ -869,6 +907,12 @@ export async function undoMoneyEntry(args: ActionArgs & { entryId?: unknown; rea
       ],
     }
   })
+  // The receipts of the undone line are marked voided, and never sent again.
+  const businessId = Number(args.businessId)
+  if (outcome.ok && Number.isInteger(businessId)) {
+    await voidReceiptsOfEntry(args.payload, businessId, entryId, args.now ?? new Date())
+  }
+  return outcome
 }
 
 /**

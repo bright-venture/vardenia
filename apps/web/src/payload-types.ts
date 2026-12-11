@@ -75,6 +75,7 @@ export interface Config {
     reviews: Review;
     bookings: Booking;
     receipts: Receipt;
+    'place-payment-receipts': PlacePaymentReceipt;
     statements: Statement;
     closures: Closure;
     'room-types': RoomType;
@@ -119,6 +120,7 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
+    'place-payment-receipts': PlacePaymentReceiptsSelect<false> | PlacePaymentReceiptsSelect<true>;
     statements: StatementsSelect<false> | StatementsSelect<true>;
     closures: ClosuresSelect<false> | ClosuresSelect<true>;
     'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>;
@@ -1556,6 +1558,15 @@ export interface MagazinePlace {
    */
   writeDescription?: boolean | null;
   /**
+   * Ticked: on publish this place becomes its own branch, with its own listing and QR code, in the same brand.
+   */
+  newBranch?: boolean | null;
+  /**
+   * The position of an earlier place of this form that is the same branch.
+   */
+  samePlaceAs?: number | null;
+  address?: string | null;
+  /**
    * Leave empty to print the listing's main photo.
    */
   photo?: (number | null) | Media;
@@ -1784,6 +1795,41 @@ export interface Receipt {
    * For the team. Never shown to the guest.
    */
   note?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Receipts staff send to a business owner for a payment. Private: only staff can open one.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "place-payment-receipts".
+ */
+export interface PlacePaymentReceipt {
+  id: number;
+  business: number | Business;
+  entryId: string;
+  entryType: 'downpayment' | 'balance';
+  /**
+   * The last time it was emailed to the owner.
+   */
+  sentAt?: string | null;
+  sentBy?: (number | null) | User;
+  /**
+   * Set when the payment it belongs to is undone. Never sent again.
+   */
+  voided?: boolean | null;
+  voidedAt?: string | null;
+  prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2199,6 +2245,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'receipts';
         value: number | Receipt;
+      } | null)
+    | ({
+        relationTo: 'place-payment-receipts';
+        value: number | PlacePaymentReceipt;
       } | null)
     | ({
         relationTo: 'statements';
@@ -2764,6 +2814,32 @@ export interface ReceiptsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "place-payment-receipts_select".
+ */
+export interface PlacePaymentReceiptsSelect<T extends boolean = true> {
+  business?: T;
+  entryId?: T;
+  entryType?: T;
+  sentAt?: T;
+  sentBy?: T;
+  voided?: T;
+  voidedAt?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "statements_select".
  */
 export interface StatementsSelect<T extends boolean = true> {
@@ -3033,6 +3109,9 @@ export interface MagazinePlacesSelect<T extends boolean = true> {
   position?: T;
   description?: T;
   writeDescription?: T;
+  newBranch?: T;
+  samePlaceAs?: T;
+  address?: T;
   photo?: T;
   updatedAt?: T;
   createdAt?: T;

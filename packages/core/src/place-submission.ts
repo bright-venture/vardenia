@@ -145,6 +145,14 @@ export const extraPlaceSchema = z
     listingNumber: z.coerce.number().int().positive(),
     description: optionalText(2000),
     requestDescription: z.boolean().optional(),
+    // Which listing this place prints (11 December 2026): another branch of
+    // the form's brand, with its own listing and QR code, or the same place
+    // as an earlier one of the form (its number, 1 for the first). Without
+    // either, the same place as the first, as before.
+    newBranch: z.boolean().optional(),
+    samePlaceAs: z.coerce.number().int().positive().optional(),
+    // The branch's address, optional (the owner can add it later).
+    address: optionalText(300).optional(),
   })
   .superRefine((value, ctx) => checkCity(value, ctx, ['city']))
 
@@ -167,7 +175,10 @@ export const placeSubmissionSchema = z
     // city. The schema cannot know the issue's coverage: the server requires
     // it for such an issue and drops it otherwise.
     city: z.preprocess(blankToUndefined, z.string().trim().max(64, 'too long').optional()),
-    address: z.string().trim().min(1, 'required').max(300, 'too long'),
+    // The first place's address, optional since 11 December 2026: each place
+    // can be its own branch with its own address, and the owner can add it
+    // later from the dashboard.
+    address: optionalText(300),
     // How the owner will pay Vardenia (28 November 2026). Not the listing's
     // own payments (what its guests can pay with): the form no longer asks
     // those, and staff or the partner fill them in later.
@@ -207,6 +218,15 @@ export const placeSubmissionSchema = z
         })
       }
       seen.add(key)
+      // "Same place as" names an earlier place of this form (1 is the first;
+      // this one is number i + 2).
+      if (place.samePlaceAs !== undefined && place.samePlaceAs > i + 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['morePlaces', i, 'samePlaceAs'],
+          message: 'must be an earlier place',
+        })
+      }
     })
   })
 

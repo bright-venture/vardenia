@@ -1,4 +1,5 @@
 import { AccountEmptyState } from '../../../../../../components/account/AccountEmptyState'
+import { placeIds } from '../../../../../../lib/partner-place'
 import { PageHero } from '../../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -65,7 +66,8 @@ export default async function PartnerScansPage({ params }: Props) {
     )
   }
 
-  const report = await ownerScanReport(owner.businessIds)
+  // The chosen place only (lib/partner-place), for an owner with several.
+  const report = await ownerScanReport(await placeIds())
 
   // The page's own locale for formatting, so French dates read in French. The
   // content-only en/ar collapse (dataLocale) is not wanted here.

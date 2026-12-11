@@ -489,7 +489,8 @@
     "sortLatest": "Las más lejanas primero",
     "sortReceived": "Solicitudes más recientes primero",
     "statusLabel": "Estado",
-    "tabAddOns": "Extras"
+    "tabAddOns": "Extras",
+    "places": "Tus negocios"
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",
@@ -738,6 +739,7 @@
     "turn": "Dar la vuelta a la postal",
     "front": "Ver la fotografía",
     "readRegion": "Lugares de esta región",
+    "bookletTitle": "Conoce Vardenia",
     "magazineA": "Historias,",
     "magazineB": "para guardar.",
     "magazineBody": "La revista y la plataforma digital de Vardenia te acercan al corazón del Líbano. Descubre destinos singulares, experiencias locales y nuevos motivos para recorrer el país.",
@@ -1375,6 +1377,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "Dirección (opcional)",
+      "addressHint": "Puedes añadir o cambiar las direcciones más tarde desde tu panel.",
+      "intro": "Cada espacio reservado imprime {name}. Dinos a qué sucursal corresponde cada uno.",
+      "main": "Tu negocio principal",
+      "which": "¿Para qué sucursal es esta página?",
+      "sameAs": "El mismo lugar que el n.º {n}",
+      "new": "Otra sucursal (su propia página y código QR)"
     }
   },
   "partnerDetails": {
@@ -1614,7 +1625,7 @@
     "intro": "Añade otra sucursal de tu negocio. Cada sucursal es su propia ficha: el equipo de Vardenia la revisa y la publica.",
     "onlyRestaurants": "Podrás añadir sucursales cuando una de tus fichas esté publicada en Vardenia.",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Su marca se crea cuando el equipo de Vardenia lo publica.",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1659,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Sucursales gratis de este negocio: {used} de {free} usadas.",
+    "freeUsed": "Sucursales gratis, además de tu negocio: {used} de {free} usadas.",
     "nextPaid": "Esta sucursal sería un extra de pago. El equipo de Vardenia te contactará antes de la revisión.",
     "extraClosed": "Ya usaste las sucursales gratis de este negocio. Para añadir más, contacta con el equipo de Vardenia.",
-    "successPaid": "Gracias. Esta sucursal es un extra de pago: el equipo de Vardenia te contactará y después la revisará y publicará."
+    "successPaid": "Gracias. Esta sucursal es un extra de pago: el equipo de Vardenia te contactará y después la revisará y publicará.",
+    "mainPlace": "Negocio principal",
+    "branchLabel": "Sucursal",
+    "otherTitle": "¿Otro negocio?",
+    "otherText": "Una sucursal es otra ubicación del mismo negocio. Para un negocio diferente, añade uno nuevo: tendrá su propia marca, su propia página y sus propias sucursales gratis.",
+    "otherLink": "Añadir un negocio nuevo"
   },
   "listingExtras": {
     "contactTitle": "Contacto",
@@ -1798,7 +1814,7 @@
     "title": "Extras",
     "intro": "Lo que incluye tu cuenta, lo que has usado y lo que puedes añadir.",
     "includedTitle": "Incluido",
-    "includedBranches": "{free, plural, =0 {Sin sucursales gratis} one {1 sucursal gratis} other {# sucursales gratis}} por cada marca que gestionas.",
+    "includedBranches": "Cada marca incluye tu negocio más {free, plural, =0 {ninguna sucursal gratis} one {1 sucursal gratis} other {# sucursales gratis}}.",
     "includedExtra": "Más sucursales como extras de pago, renovados cada año.",
     "includedPlace": "Otro negocio en esta cuenta, revisado por el equipo de Vardenia.",
     "yoursTitle": "Tus negocios",

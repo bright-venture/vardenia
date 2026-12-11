@@ -489,7 +489,8 @@
     "sortLatest": "As mais distantes primeiro",
     "sortReceived": "Pedidos mais recentes primeiro",
     "statusLabel": "Estado",
-    "tabAddOns": "Extras"
+    "tabAddOns": "Extras",
+    "places": "Os seus negócios"
   },
   "bookingStatus": {
     "pending": "Aguardando confirmação",
@@ -738,6 +739,7 @@
     "turn": "Virar o postal",
     "front": "Ver a fotografia",
     "readRegion": "Lugares nesta região",
+    "bookletTitle": "Conheça a Vardenia",
     "magazineA": "Histórias,",
     "magazineB": "para guardar.",
     "magazineBody": "A revista e a plataforma digital da Vardenia levam-no ao coração do Líbano. Descubra destinos singulares, experiências locais e novas razões para explorar o país.",
@@ -1375,6 +1377,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "Endereço (opcional)",
+      "addressHint": "Pode adicionar ou alterar os endereços mais tarde no seu painel.",
+      "intro": "Cada espaço reservado imprime {name}. Diga-nos a que filial corresponde cada um.",
+      "main": "O seu negócio principal",
+      "which": "Para que filial é esta página?",
+      "sameAs": "O mesmo lugar que o n.º {n}",
+      "new": "Outra filial (a sua própria página e código QR)"
     }
   },
   "partnerDetails": {
@@ -1614,7 +1625,7 @@
     "intro": "Adicione outra filial do seu negócio. Cada filial é uma ficha própria: a equipa Vardenia revê-a e publica-a.",
     "onlyRestaurants": "Poderá adicionar filiais quando uma das suas fichas estiver publicada na Vardenia.",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "A sua marca é criada quando a equipa Vardenia o publica.",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1659,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Filiais gratuitas deste negócio: {used} de {free} usadas.",
+    "freeUsed": "Filiais gratuitas, além do seu negócio: {used} de {free} usadas.",
     "nextPaid": "Esta filial seria um extra pago. A equipa Vardenia entrará em contacto antes da revisão.",
     "extraClosed": "Já usou as filiais gratuitas deste negócio. Para adicionar mais, contacte a equipa Vardenia.",
-    "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la."
+    "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la.",
+    "mainPlace": "Negócio principal",
+    "branchLabel": "Filial",
+    "otherTitle": "Outro negócio?",
+    "otherText": "Uma filial é outro local do mesmo negócio. Para um negócio diferente, adicione um novo: terá a sua própria marca, página e filiais gratuitas.",
+    "otherLink": "Adicionar um novo negócio"
   },
   "listingExtras": {
     "contactTitle": "Contacto",
@@ -1798,7 +1814,7 @@
     "title": "Extras",
     "intro": "O que a sua conta inclui, o que já usou e o que pode adicionar.",
     "includedTitle": "Incluído",
-    "includedBranches": "{free, plural, =0 {Nenhuma filial gratuita} one {1 filial gratuita} other {# filiais gratuitas}} por cada marca que gere.",
+    "includedBranches": "Cada marca inclui o seu negócio mais {free, plural, =0 {nenhuma filial gratuita} one {1 filial gratuita} other {# filiais gratuitas}}.",
     "includedExtra": "Mais filiais como extras pagos, renovados todos os anos.",
     "includedPlace": "Outro negócio nesta conta, revisto pela equipa Vardenia.",
     "yoursTitle": "Os seus negócios",

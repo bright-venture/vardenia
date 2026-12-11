@@ -1,4 +1,4 @@
-.vd-magazine-edition > .vd-magazine-spread-frame {display:none;}
+.vd-magazine-edition > .vd-magazine-spread-frame[data-featured-spread='true'] {display:block;}
 @media (min-width:701px), (max-width:700px) {
 @scope (html:lang(en):has(.vd-main-home)) {
 .vd-magazine-edition > .vd-magazine-spread-frame {display:block;}
@@ -1323,4 +1323,72 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     align-self: start;
     margin: 8px var(--vd-gutter) 36px;
   }
+}
+
+/* The A4 booklet is a thin stack of printed sheets. Each side collects
+   the leaves already turned onto it, so the paper edge changes thickness. */
+@property --vd-leaf-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+/* One angle drives the front cover and the shift from a centered cover
+   to a centered spread. The spine barely moves until the cover lifts. */
+@property --vd-cover-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+.vd-flipbook[data-featured-spread] .vd-flip-book {
+  --vd-cover-angle: -180deg;
+  translate: calc(-12.5% * (1 + cos(var(--vd-cover-angle)))) 0;
+  transition: --vd-cover-angle 700ms cubic-bezier(.45, .05, .3, 1), transform 700ms var(--vd-ease);
+}
+.vd-flipbook[data-featured-spread] [data-state='front'] .vd-flip-book {
+  --vd-cover-angle: 0deg;
+  transform: none;
+}
+.vd-flipbook[data-featured-spread] .vd-flip-leaf {
+  --vd-leaf-angle: 0deg;
+  --right-weight: calc((1 + cos(var(--vd-leaf-angle))) / 2);
+  --paper-lift: calc(.38px * (var(--right-depth) * var(--right-weight)
+    + var(--left-depth) * (1 - var(--right-weight))));
+  --turn-curve: sin(var(--vd-leaf-angle));
+  transform: translateZ(var(--paper-lift)) rotateY(var(--vd-leaf-angle));
+  transition: --vd-leaf-angle 700ms cubic-bezier(.42, .04, .24, 1);
+}
+.vd-flipbook[data-featured-spread] .vd-flip-leaf[data-turned] { --vd-leaf-angle: -180deg; }
+.vd-flipbook[data-featured-spread] .vd-flip-leaf:first-child {
+  --vd-leaf-angle: var(--vd-cover-angle);
+  transition: none;
+}
+
+
+.vd-flipbook[data-featured-spread] .vd-flip-face {
+  box-shadow: 0 .65px 0 color-mix(in srgb, var(--vd-paper) 76%, var(--vd-ink)),
+    1px 1.2px 0 color-mix(in srgb, var(--vd-ink) 48%, var(--vd-paper));
+}
+.vd-flipbook[data-featured-spread] .vd-flip-leaf:first-child .vd-flip-back,
+.vd-flipbook[data-featured-spread] .vd-flip-leaf:last-child .vd-flip-front {
+  box-shadow: 0 2px 4px rgb(0 0 0 / 32%), 0 12px 18px -6px rgb(0 0 0 / 36%);
+}
+
+.vd-flipbook[data-featured-spread] .vd-flip-face::after {
+  --light-direction: 90deg;
+  inset: 0;
+  width: auto;
+  background: linear-gradient(var(--light-direction), rgb(0 0 0 / 23%), rgb(0 0 0 / 8%) 2%,
+    rgb(255 255 255 / 7%) 5%, transparent 12%, transparent 80%, rgb(0 0 0 / 4%));
+}
+.vd-flipbook[data-featured-spread] .vd-flip-back::after { --light-direction: 270deg; }
+.vd-flipbook[data-featured-spread] .vd-flip-face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 7%, rgb(0 0 0 / 15%) 45%, rgb(255 255 255 / 21%) 84%, transparent);
+  opacity: calc(-1 * var(--turn-curve));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-flipbook[data-featured-spread] :is(.vd-flip-book, .vd-flip-leaf) { transition: none; }
 }

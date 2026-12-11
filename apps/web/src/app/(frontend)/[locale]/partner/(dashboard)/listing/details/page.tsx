@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { inPlace, placeIds, placeListings } from '../../../../../../../lib/partner-place'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import {
@@ -10,7 +11,7 @@ import {
   type Locale,
 } from '@vardenia/i18n'
 import { Link } from '../../../../../../../i18n/routing'
-import { currentOwner, ownerClosures, ownerListings } from '../../../../../../../lib/session'
+import { currentOwner, ownerClosures } from '../../../../../../../lib/session'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
 import { ClosedDates } from '../../../../../../../components/ClosedDates'
 import { ListingPhotos } from '../../../../../../../components/partner/ListingPhotos'
@@ -56,13 +57,19 @@ export default async function PartnerDetailsPage({ params }: Props) {
   if (!owner) notFound()
 
   const t = await getTranslations('partnerDetails')
-  const [listings, names, closures, partner, photos] = await Promise.all([
+  const [allListings, names, allClosures, partner, allPhotos, places] = await Promise.all([
     ownerEditableListings(locale),
-    ownerListings(),
+    placeListings(),
     ownerClosures(),
     getTranslations('partner'),
     ownerListingPhotos(),
+    placeIds(),
   ])
+  // The chosen place only (lib/partner-place), for an owner with several.
+  const listings = inPlace(allListings, places)
+  const photos = inPlace(allPhotos, places)
+  const keep = new Set(places.map(String))
+  const closures = allClosures.filter((closure) => keep.has(String(closure.business)))
   const day = (date: string) => beirutCalendarDayLabel(date, dataLocale(locale as Locale))
   const offDefault = dataLocale(locale) !== DEFAULT_LOCALE
   // The name in this language may be empty; the dashboard's own name is not.

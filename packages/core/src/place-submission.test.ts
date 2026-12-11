@@ -291,8 +291,27 @@ describe('placeSubmissionSchema', () => {
   describe('blank optional fields', () => {
     it('still requires required fields and rejects non-blank invalid values', () => {
       expect(parse({ name: '' }).success).toBe(false)
-      expect(parse({ address: '  ' }).success).toBe(false)
       expect(parse({ instagram: 'ftp://x' }).success).toBe(false)
+    })
+  })
+
+  describe('places as branches (11 December 2026)', () => {
+    const extra = { issue: 2, governorate: 'beirut', layout: 'half-page', listingNumber: 9 }
+    it('takes the address as optional', () => {
+      expect(parse({ address: '  ' }).success).toBe(true)
+    })
+    it('lets an extra place be another branch or the same place as an earlier one', () => {
+      const ok = parse({
+        morePlaces: [
+          { ...extra, newBranch: true, address: 'Jdeideh main road' },
+          { ...extra, listingNumber: 10, samePlaceAs: 2 },
+        ],
+      })
+      expect(ok.success).toBe(true)
+    })
+    it('refuses "same place as" a later place', () => {
+      const out = parse({ morePlaces: [{ ...extra, samePlaceAs: 2 }] })
+      expect(out.success).toBe(false)
     })
   })
 })

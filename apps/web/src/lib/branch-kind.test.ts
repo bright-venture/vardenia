@@ -5,6 +5,7 @@ import {
   isFreeBranch,
   isPaidBranch,
   isSimilarBrand,
+  brandNameFor,
 } from './branch-kind'
 
 describe('isBranchListing', () => {
@@ -67,5 +68,15 @@ describe('isSimilarBrand', () => {
 
   it('works in Arabic', () => {
     expect(isSimilarBrand('برغر كينغ', 'برغر كينغ جونية')).toBe(true)
+  })
+})
+
+describe('brandNameFor', () => {
+  it('drops a trailing town, keeps a name that is only a town', () => {
+    expect(brandNameFor('Cedar House Batroun', ['Batroun', 'North'])).toBe('Cedar House')
+    expect(brandNameFor('Cedar House - Batroun', ['Batroun'])).toBe('Cedar House')
+    expect(brandNameFor('Batroun', ['Batroun'])).toBe('Batroun')
+    expect(brandNameFor('Batroun Cafe', ['Batroun'])).toBe('Batroun Cafe')
+    expect(brandNameFor('  Bella  ', [''])).toBe('Bella')
   })
 })

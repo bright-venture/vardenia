@@ -489,7 +489,8 @@
     "sortLatest": "آخری پہلے",
     "sortReceived": "تازہ ترین درخواستیں پہلے",
     "statusLabel": "حیثیت",
-    "tabAddOns": "اضافی سہولیات"
+    "tabAddOns": "اضافی سہولیات",
+    "places": "آپ کی جگہیں"
   },
   "bookingStatus": {
     "pending": "تصدیق کے منتظر",
@@ -738,6 +739,7 @@
     "turn": "پوسٹ کارڈ پلٹیں",
     "front": "تصویر دکھائیں",
     "readRegion": "اس علاقے کی جگہیں",
+    "bookletTitle": "وارڈینیا کا تعارف",
     "magazineA": "کہانیاں،",
     "magazineB": "سنبھالنے کے لیے۔",
     "magazineBody": "واردینیا کا رسالہ اور ویب سائٹ آپ کو لبنان کے قریب لاتے ہیں۔ منفرد منزلیں، مقامی تجربات اور ملک کی سیر کے نئے بہانے تلاش کیجیے۔",
@@ -1375,6 +1377,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "پتہ (اختیاری)",
+      "addressHint": "آپ بعد میں اپنے ڈیش بورڈ سے پتے شامل یا تبدیل کر سکتے ہیں۔",
+      "intro": "آپ کی ہر بک کی گئی جگہ پر {name} چھپتا ہے۔ بتائیں کہ ہر ایک کس شاخ کے لیے ہے۔",
+      "main": "آپ کی مرکزی جگہ",
+      "which": "یہ صفحہ کس شاخ کے لیے ہے؟",
+      "sameAs": "نمبر {n} والی ہی جگہ",
+      "new": "ایک اور شاخ (اپنا صفحہ اور QR کوڈ)"
     }
   },
   "partnerDetails": {
@@ -1614,7 +1625,7 @@
     "intro": "اپنی جگہ کی ایک اور شاخ شامل کریں۔ ہر شاخ الگ لسٹنگ ہے: Vardenia ٹیم اس کا جائزہ لے کر اسے شائع کرتی ہے۔",
     "onlyRestaurants": "جب آپ کی کوئی لسٹنگ Vardenia پر لائیو ہو جائے گی تو آپ شاخیں شامل کر سکیں گے۔",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Vardenia ٹیم کے شائع کرنے پر اس کا برانڈ بنتا ہے۔",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1659,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "اس جگہ کی مفت شاخیں: {free} میں سے {used} استعمال ہوئیں۔",
+    "freeUsed": "آپ کی جگہ کے علاوہ مفت شاخیں: {free} میں سے {used} استعمال ہوئیں۔",
     "nextPaid": "یہ شاخ ایک ادا شدہ اضافہ ہوگی۔ جائزے سے پہلے Vardenia ٹیم آپ سے رابطہ کرے گی۔",
     "extraClosed": "آپ اس جگہ کی مفت شاخیں استعمال کر چکے ہیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
-    "successPaid": "شکریہ۔ یہ شاخ ایک ادا شدہ اضافہ ہے: Vardenia ٹیم آپ سے رابطہ کرے گی، پھر اس کا جائزہ لے کر اسے شائع کرے گی۔"
+    "successPaid": "شکریہ۔ یہ شاخ ایک ادا شدہ اضافہ ہے: Vardenia ٹیم آپ سے رابطہ کرے گی، پھر اس کا جائزہ لے کر اسے شائع کرے گی۔",
+    "mainPlace": "مرکزی جگہ",
+    "branchLabel": "شاخ",
+    "otherTitle": "کوئی مختلف کاروبار؟",
+    "otherText": "شاخ اسی کاروبار کا ایک اور مقام ہے۔ مختلف کاروبار کے لیے نئی جگہ شامل کریں: اس کا اپنا برانڈ، صفحہ اور مفت شاخیں ہوں گی۔",
+    "otherLink": "نئی جگہ شامل کریں"
   },
   "listingExtras": {
     "contactTitle": "رابطہ",
@@ -1798,7 +1814,7 @@
     "title": "اضافی سہولیات",
     "intro": "آپ کے اکاؤنٹ میں کیا شامل ہے، آپ نے کیا استعمال کیا ہے اور آپ کیا شامل کر سکتے ہیں۔",
     "includedTitle": "شامل",
-    "includedBranches": "آپ کے ہر برانڈ کے لیے {free} مفت شاخیں۔",
+    "includedBranches": "ہر برانڈ میں آپ کی جگہ اور {free} مفت شاخیں شامل ہیں۔",
     "includedExtra": "مزید شاخیں ادا شدہ اضافوں کے طور پر، ہر سال تجدید۔",
     "includedPlace": "اس اکاؤنٹ میں ایک اور جگہ، Vardenia ٹیم کے جائزے کے بعد۔",
     "yoursTitle": "آپ کی جگہیں",

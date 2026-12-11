@@ -19,6 +19,7 @@ import {
   withIssue,
   withPlace,
   type FormState,
+  branchData,
 } from './form-model'
 import type { OpenIssue } from './use-place-issues'
 
@@ -195,7 +196,8 @@ describe('checkSubmission', () => {
     if (result.ok) return
     expect(result.errors.issue).toBe('required')
     expect(result.errors.name).toBe('required')
-    expect(result.errors.address).toBe('required')
+    // The address is optional since 11 December 2026 (one per branch).
+    expect(result.errors.address).toBeUndefined()
     expect(result.errors.ownerEmail).toBeDefined()
     expect(result.errors.number).toBeDefined()
     expect(result.errors.kind).toBe('required')
@@ -408,5 +410,22 @@ describe('more than one place', () => {
   it('sends the same place only once when it is also being chosen', () => {
     const one = added(filled(), pick)
     expect(placesToSend({ ...one, layout: 'full-page' }, pick)).toHaveLength(1)
+  })
+})
+
+describe('branchData (11 December 2026)', () => {
+  const issue = { issueId: 7 } as never
+  const places = [1, 2, 3].map((number) => ({ issue, number })) as never[]
+  it('sends nothing for the first place or an unchosen one', () => {
+    expect(branchData({}, places, 0)).toEqual({})
+    expect(branchData({}, places, 1)).toEqual({})
+  })
+  it('sends another branch with its address', () => {
+    const state = { branchOf: { '7-2': 'new' }, placeAddress: { '7-2': ' Jdeideh ' } }
+    expect(branchData(state, places, 1)).toEqual({ newBranch: true, address: 'Jdeideh' })
+  })
+  it('sends the same place as an earlier place by position, never a later one', () => {
+    expect(branchData({ branchOf: { '7-3': '7-2' } }, places, 2)).toEqual({ samePlaceAs: 2 })
+    expect(branchData({ branchOf: { '7-2': '7-3' } }, places, 1)).toEqual({})
   })
 })

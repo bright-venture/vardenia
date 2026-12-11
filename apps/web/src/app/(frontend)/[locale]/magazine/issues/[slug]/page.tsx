@@ -138,7 +138,7 @@ export default async function IssuePage({ params }: Params) {
           )}
         />
       )}
-      <Link href="/magazine/issues" className="text-gold-700 text-xs uppercase tracking-[0.2em]">
+      <Link href="/magazine#archive" className="text-gold-700 text-xs uppercase tracking-[0.2em]">
         {t('magazine.issues')}
       </Link>
 
@@ -177,7 +177,11 @@ export default async function IssuePage({ params }: Params) {
                 in Beirut, then turn to Matn, Keserwan, the North, Chouf, the Bekaa and the South
                 for places to stay, eat and visit.
               </p>
-              <a className="vd-text-link" data-sample-primary={!edition} href="#all-lebanon-edition">
+              <a
+                className="vd-text-link"
+                data-sample-primary={!edition}
+                href="#all-lebanon-edition"
+              >
                 Read the full edition
               </a>
             </div>

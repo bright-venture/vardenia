@@ -10,8 +10,8 @@ const source = readFileSync(
 const [up = '', down = ''] = source.split('export async function down')
 
 describe('migration 20261211_120000_brands_and_branches', () => {
-  it('is registered last', () => {
-    expect(migrations.at(-1)?.name).toBe('20261211_120000_brands_and_branches')
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain('20261211_120000_brands_and_branches')
   })
 
   it('only adds, and only what is missing', () => {

@@ -562,6 +562,11 @@ export interface AskedPlace {
   listingNumber: number
   description?: string | undefined
   requestDescription?: boolean | undefined
+  /** Another branch of the brand (11 December 2026). */
+  newBranch?: boolean | undefined
+  /** The same place as an earlier place of the form (1 is the first). */
+  samePlaceAs?: number | undefined
+  address?: string | undefined
 }
 
 /** One place checked against its issue as it is now: what the start reserves. */
@@ -579,6 +584,10 @@ export interface CheckedPlace {
   description: string | null
   /** The owner asked Vardenia to write the description (it is empty on purpose). */
   writeDescription: boolean
+  /** Which listing prints it (11 December 2026); see hooks/splitFormBranches. */
+  newBranch?: boolean
+  samePlaceAs?: number | null
+  address?: string | null
 }
 
 /** The magazine-places row of one checked place (collections/MagazinePlaces). */
@@ -597,6 +606,9 @@ export function placeData(place: CheckedPlace, businessId: number, position: num
     position,
     ...(place.description ? { description: place.description } : {}),
     writeDescription: place.writeDescription,
+    newBranch: place.newBranch === true,
+    ...(place.samePlaceAs ? { samePlaceAs: place.samePlaceAs } : {}),
+    ...(place.address ? { address: place.address } : {}),
   }
 }
 
@@ -770,6 +782,7 @@ async function checkForm(payload: Payload, input: AnySubmission): Promise<Checke
       listingNumber: input.listingNumber,
       description: input.description,
       requestDescription: input.requestDescription,
+      address: input.address,
     },
     ...(input.morePlaces ?? []),
   ]
@@ -779,7 +792,17 @@ async function checkForm(payload: Payload, input: AnySubmission): Promise<Checke
   for (const [index, wanted] of asked.entries()) {
     const verdict = await checkPlace(payload, wanted, issues, settings.downpaymentPercent)
     if (!verdict.ok) return { ...verdict, place: index }
-    checked.push(verdict.place)
+    // The first place is the business itself; another one is a new branch,
+    // the same place as an earlier one, or (neither) the business.
+    checked.push({
+      ...verdict.place,
+      newBranch: index > 0 && wanted.newBranch === true,
+      samePlaceAs:
+        index > 0 && !wanted.newBranch && wanted.samePlaceAs && wanted.samePlaceAs <= index
+          ? wanted.samePlaceAs
+          : null,
+      address: wanted.address ?? null,
+    })
   }
   // The price snapshot: what each layout costs in its issue NOW, stored on
   // each place and, added up, on the draft (submission.payment.price /

@@ -64,7 +64,7 @@ describe('category search copy', () => {
 })
 
 describe('hub metadata wiring', () => {
-  it.each(['[section]', 'directory', 'magazine', 'magazine/articles', 'magazine/issues'])(
+  it.each(['[section]', 'directory', 'magazine', 'magazine/articles'])(
     '%s uses page-specific social metadata',
     (route) => {
       const file = fileURLToPath(

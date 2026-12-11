@@ -34,7 +34,8 @@
     "backup:export": "tsx src/backup/export-cli.ts",
     "backup:restore": "tsx src/backup/restore-cli.ts",
     "backup:weekly": "tsx src/backup/weekly-cli.ts",
-    "backup:keys": "tsx src/backup/keys-cli.ts"
+    "backup:keys": "tsx src/backup/keys-cli.ts",
+    "brands:backfill": "tsx src/maintenance/backfill-place-brands.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

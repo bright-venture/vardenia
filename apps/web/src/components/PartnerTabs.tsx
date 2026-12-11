@@ -73,7 +73,15 @@ export function PartnerTabs({
       {bookings ? (
         <Tab
           href="/partner"
-          active={!onListing && !onDetails && !onScans && !onStatements && !onRooms && !onBranches}
+          active={
+            !onListing &&
+            !onDetails &&
+            !onScans &&
+            !onStatements &&
+            !onRooms &&
+            !onBranches &&
+            !onAddOns
+          }
         >
           {bookings}
         </Tab>

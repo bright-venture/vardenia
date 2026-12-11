@@ -136,6 +136,8 @@ function pathOf(href: string): string {
 export function isHrefHidden(href: string, hidden: readonly HideablePage[]): boolean {
   if (hidden.length === 0) return false
   const path = pathOf(href)
+  // Magazine now hosts both the introduction and the issue archive.
+  if (path === '/magazine') return hidden.includes('magazine') && hidden.includes('magazine-issues')
   return hidden.some((page) => {
     const target = HIDEABLE_PATH[page]
     if (path === target) return true

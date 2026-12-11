@@ -13,15 +13,15 @@ export function HeaderBar({ children }: { children: ReactNode }) {
   const [overHero, setOverHero] = useState(true)
 
   useEffect(() => {
-    if (!home) return
     let frame = 0
     const header = document.querySelector<HTMLElement>('.vd-header')
     const update = () => {
       frame = 0
       const phone = matchMedia('(max-width: 700px)').matches
-      const hero = document.querySelector(phone ? '.vd-hero-media' : '.vd-hero-track')
       const bounds = header?.getBoundingClientRect()
       if (phone && bounds) header?.style.setProperty('--vd-mobile-menu-top', `${bounds.bottom}px`)
+      if (!home) return
+      const hero = document.querySelector(phone ? '.vd-hero-media' : '.vd-hero-track')
       setOverHero(
         Boolean(
           hero &&

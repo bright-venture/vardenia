@@ -489,7 +489,8 @@
     "sortLatest": "Les plus lointaines d'abord",
     "sortReceived": "Demandes les plus récentes d'abord",
     "statusLabel": "Statut",
-    "tabAddOns": "Options"
+    "tabAddOns": "Options",
+    "places": "Vos établissements"
   },
   "bookingStatus": {
     "pending": "En attente de confirmation",
@@ -738,6 +739,7 @@
     "turn": "Retourner la carte",
     "front": "Voir la photographie",
     "readRegion": "Les lieux de cette région",
+    "bookletTitle": "Découvrir Vardenia",
     "magazineA": "Des récits,",
     "magazineB": "à garder.",
     "magazineBody": "Le magazine et le site de Vardenia vous emmènent au cœur du Liban. Découvrez des destinations singulières, des expériences locales et de nouvelles raisons de parcourir le pays.",
@@ -1375,6 +1377,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "Adresse (facultatif)",
+      "addressHint": "Vous pourrez ajouter ou modifier les adresses plus tard depuis votre tableau de bord.",
+      "intro": "Chaque emplacement réservé imprime {name}. Dites-nous à quelle succursale correspond chacun.",
+      "main": "Votre établissement principal",
+      "which": "Pour quelle succursale est cette page ?",
+      "sameAs": "Le même lieu que le n° {n}",
+      "new": "Une autre succursale (sa propre page et son QR code)"
     }
   },
   "partnerDetails": {
@@ -1614,7 +1625,7 @@
     "intro": "Ajoutez une autre succursale de votre établissement. Chaque succursale est une fiche à part : l’équipe Vardenia l’examine puis la publie.",
     "onlyRestaurants": "Vous pourrez ajouter des succursales dès qu’une de vos fiches sera en ligne sur Vardenia.",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Sa marque est créée quand l’équipe Vardenia le publie.",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1659,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Succursales gratuites pour cet établissement : {used} sur {free} utilisées.",
+    "freeUsed": "Succursales gratuites, en plus de votre établissement : {used} sur {free} utilisées.",
     "nextPaid": "Cette succursale serait une option payante. L’équipe Vardenia vous contactera avant l’examen.",
     "extraClosed": "Vous avez utilisé les succursales gratuites de cet établissement. Pour en ajouter, contactez l’équipe Vardenia.",
-    "successPaid": "Merci. Cette succursale est une option payante : l’équipe Vardenia vous contactera, puis l’examinera et la publiera."
+    "successPaid": "Merci. Cette succursale est une option payante : l’équipe Vardenia vous contactera, puis l’examinera et la publiera.",
+    "mainPlace": "Établissement principal",
+    "branchLabel": "Succursale",
+    "otherTitle": "Une autre entreprise ?",
+    "otherText": "Une succursale est un autre emplacement de la même entreprise. Pour une autre entreprise, ajoutez un nouvel établissement : il aura sa propre marque, sa propre page et ses propres succursales gratuites.",
+    "otherLink": "Ajouter un nouvel établissement"
   },
   "listingExtras": {
     "contactTitle": "Contact",
@@ -1798,7 +1814,7 @@
     "title": "Options",
     "intro": "Ce que votre compte comprend, ce que vous avez utilisé et ce que vous pouvez ajouter.",
     "includedTitle": "Inclus",
-    "includedBranches": "{free, plural, =0 {Aucune succursale gratuite} one {1 succursale gratuite} other {# succursales gratuites}} pour chaque marque que vous gérez.",
+    "includedBranches": "Chaque marque comprend votre établissement plus {free, plural, =0 {aucune succursale gratuite} one {1 succursale gratuite} other {# succursales gratuites}}.",
     "includedExtra": "D’autres succursales en options payantes, renouvelées chaque année.",
     "includedPlace": "Un autre établissement sur ce compte, examiné par l’équipe Vardenia.",
     "yoursTitle": "Vos établissements",
