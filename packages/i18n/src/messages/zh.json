@@ -1332,8 +1332,8 @@
       "descriptionHint": "与此版位一起印刷，位于您的商家名称下方。",
       "sameAsFirst": "与我的第一个版位相同",
       "add": "添加此版位",
-      "addHint": "您可以预订多个版位，可在同一期或多期中。添加此版位后，再选择下一个。",
-      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
+      "addHint": "想在杂志中预订更多版面（本期或其他期）？先添加这一个，再选择下一个。下一步您将告诉我们它们属于同一个地点还是不同地点。",
+      "addAnother": "还要一个版面？在上方选择尺寸，再选择编号即可添加。",
       "full": "一份表格最多可包含 {max} 个版位。",
       "line": "{issue} · {place} · {layout} · 第 {n} 号",
       "noDescription": "此版位暂无介绍。",
@@ -1379,13 +1379,22 @@
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
     },
     "branches": {
-      "address": "地址（选填）",
+      "yourBusiness": "您的商家",
+      "question": "您预订了 {count} 个杂志版面。它们都是 {name} 的同一个地点，还是不同的地点？",
+      "explain": "如果 {name} 有多个地点（例如一个在贝鲁特、一个在马滕），每个地点在 Vardenia 网站上都有自己的页面和自己的二维码，印在它的杂志版面上。如果所有版面都是同一个地点，它们共用一个网站页面和一个二维码。",
+      "page": "第 {n} 版",
+      "firstPage": "此版面属于您的第一个地点。",
+      "which": "此版面属于哪个地点？",
+      "sameAs": "与第 {n} 版相同的地点：{name}",
+      "newLocation": "{name} 的另一个地点",
+      "newLocationHint": "它在 Vardenia 网站上有自己的页面和自己的二维码。",
+      "nameOnSite": "网站上的名称：",
+      "address": "此地点的地址（选填）",
       "addressHint": "您之后可以在控制台中添加或修改地址。",
-      "intro": "您预订的每个版位都刊登 {name}。请告诉我们每个版位对应哪家分店。",
-      "main": "您的主场所",
-      "which": "此页面对应哪家分店？",
-      "sameAs": "与第 {n} 个相同的场所",
-      "new": "另一家分店（有自己的页面和二维码）"
+      "summaryOne": "所有版面都属于一个地点：{name}。它有一个网站页面和一个二维码。",
+      "summaryMany": "您将有 {count} 个地点，每个都有自己的网站页面和二维码：",
+      "pages": "版面 {pages}",
+      "onePage": "第 {n} 版"
     }
   },
   "partnerDetails": {

@@ -1414,11 +1414,14 @@ export function PlaceSubmissionForm({
           >
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
-            {/* Each place is a branch of the brand, or the same place as an
-                earlier one (11 December 2026). The address is optional: the
-                owner can add it later from their dashboard. */}
+            {/* One location or several (11 December 2026). The owner never
+                sees "brand" or "branch": each page they reserved is for one
+                location of their business; a different location gets its own
+                website page and QR code (hooks/splitFormBranches). Page 1 is
+                the first location. The address is optional. */}
             {(() => {
               const sent = placesToSend(state, pick)
+              const business = state.name.trim() || t('branches.yourBusiness')
               const addressInput = (key: string | null, value: string) => (
                 <div>
                   <label className={LABEL} htmlFor={fid(key ? `address-${key}` : 'address')}>
@@ -1453,65 +1456,151 @@ export function PlaceSubmissionForm({
                   </>
                 )
               }
+              // Which location each page is for: the index of the page that
+              // starts it (0 is the first location).
+              const keys = sent.map((place) => addedPlaceKey(place))
+              const home: number[] = []
+              sent.forEach((_, i) => {
+                const choice = i === 0 ? '' : (state.branchOf?.[keys[i]!] ?? '')
+                const at = choice && choice !== 'new' ? keys.indexOf(choice) : -1
+                home.push(i === 0 ? 0 : choice === 'new' ? i : at >= 0 && at < i ? home[at]! : 0)
+              })
+              const starts = home.filter((h, i) => h === i)
+              const several = starts.length > 1
+              // The name the website will show: the business name, plus the
+              // town when there are several locations (as the server names them).
+              const town = (place: AddedPlace) =>
+                place.issue.coverage === 'governorate'
+                  ? cityLabel(place.city, 'en')
+                  : governorateLabel(place.governorate, 'en')
+              const nameOf = (start: number) =>
+                several ? `${business} ${town(sent[start]!)}`.trim() : business
+              const pages = (start: number) =>
+                home
+                  .map((h, i) => (h === start ? i + 1 : null))
+                  .filter((n) => n !== null)
+                  .join(', ')
               return (
                 <>
-                  <p className={HINT}>{t('branches.intro', { name: state.name || '…' })}</p>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-ink-900 text-base font-semibold">
+                      {t('branches.question', { count: sent.length, name: business })}
+                    </p>
+                    <p className="text-ink-700 text-sm">
+                      {t('branches.explain', { name: business })}
+                    </p>
+                  </div>
                   <ol className="m-0 flex list-none flex-col gap-4 p-0" data-branch-choices>
                     {sent.map((place, index) => {
-                      const key = addedPlaceKey(place)
+                      const key = keys[index]!
+                      const isStart = home[index] === index
                       const choice = state.branchOf?.[key] ?? ''
+                      const choose = (value: string) =>
+                        setState((current) => ({
+                          ...current,
+                          branchOf: { ...current.branchOf, [key]: value },
+                        }))
+                      const option = (value: string, title: string, hint?: string) => (
+                        <label
+                          key={value || 'first'}
+                          className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-start gap-3 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                        >
+                          <input
+                            type="radio"
+                            name={`location-${key}`}
+                            value={value}
+                            checked={
+                              value === 'new'
+                                ? choice === 'new'
+                                : choice !== 'new' &&
+                                  home[index] === (value ? keys.indexOf(value) : 0)
+                            }
+                            onChange={() => choose(value)}
+                            className={`${CHECK} mt-0.5`}
+                          />
+                          <span className="flex flex-col">
+                            <span className="text-ink-900 text-sm font-semibold" dir="auto">
+                              {title}
+                            </span>
+                            {hint ? <span className="text-ink-500 text-sm">{hint}</span> : null}
+                          </span>
+                        </label>
+                      )
                       return (
                         <li
                           key={key}
                           className="border-ink-100 flex flex-col gap-3 rounded-md border p-4"
                         >
                           <p className="text-ink-900 text-sm font-semibold [overflow-wrap:anywhere]">
-                            <span className="text-ink-500">{index + 1}. </span>
-                            {placeText(place)}
+                            {t('branches.page', { n: index + 1 })}
+                            <span className="text-ink-500 font-normal"> · {placeText(place)}</span>
                           </p>
                           {index === 0 ? (
-                            <>
-                              <p className="text-ink-500 text-sm">{t('branches.main')}</p>
-                              {addressInput(null, state.address)}
-                            </>
+                            <p className="text-ink-700 text-sm">{t('branches.firstPage')}</p>
                           ) : (
-                            <>
-                              <div>
-                                <label className={LABEL} htmlFor={fid(`branch-${key}`)}>
-                                  {t('branches.which')}
-                                </label>
-                                <select
-                                  id={fid(`branch-${key}`)}
-                                  className={INPUT}
-                                  value={choice}
-                                  onChange={(e) =>
-                                    setState((current) => ({
-                                      ...current,
-                                      branchOf: { ...current.branchOf, [key]: e.target.value },
-                                    }))
-                                  }
-                                >
-                                  <option value="">{t('branches.sameAs', { n: 1 })}</option>
-                                  {sent.slice(1, index).map((earlier, i) => (
-                                    <option
-                                      key={addedPlaceKey(earlier)}
-                                      value={addedPlaceKey(earlier)}
-                                    >
-                                      {t('branches.sameAs', { n: i + 2 })}
-                                    </option>
-                                  ))}
-                                  <option value="new">{t('branches.new')}</option>
-                                </select>
-                              </div>
-                              {choice === 'new'
-                                ? addressInput(key, state.placeAddress?.[key] ?? '')
-                                : null}
-                            </>
+                            <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+                              <legend className="text-ink-700 mb-2 text-sm font-semibold">
+                                {t('branches.which')}
+                              </legend>
+                              {starts
+                                .filter((start) => start < index)
+                                .map((start) =>
+                                  option(
+                                    start === 0 ? '' : keys[start]!,
+                                    t('branches.sameAs', { n: start + 1, name: nameOf(start) }),
+                                  ),
+                                )}
+                              {option(
+                                'new',
+                                t('branches.newLocation', { name: business }),
+                                t('branches.newLocationHint'),
+                              )}
+                            </fieldset>
                           )}
+                          {isStart ? (
+                            <>
+                              {several ? (
+                                <p className="text-ink-700 text-sm">
+                                  {t('branches.nameOnSite')}{' '}
+                                  <strong className="text-ink-900" dir="auto">
+                                    {nameOf(index)}
+                                  </strong>
+                                </p>
+                              ) : null}
+                              {addressInput(
+                                index === 0 ? null : key,
+                                index === 0 ? state.address : (state.placeAddress?.[key] ?? ''),
+                              )}
+                            </>
+                          ) : null}
                         </li>
                       )
                     })}
                   </ol>
+                  <div
+                    className="border-ink-100 bg-surface-raised flex flex-col gap-1 rounded-md border p-4 text-sm"
+                    data-locations-summary
+                    aria-live="polite"
+                  >
+                    <p className="text-ink-900 font-semibold">
+                      {several
+                        ? t('branches.summaryMany', { count: starts.length })
+                        : t('branches.summaryOne', { name: business })}
+                    </p>
+                    {several ? (
+                      <ul className="text-ink-700 m-0 list-disc ps-5">
+                        {starts.map((start) => (
+                          <li key={start}>
+                            <span dir="auto">{nameOf(start)}</span>
+                            {' · '}
+                            {pages(start).includes(',')
+                              ? t('branches.pages', { pages: pages(start) })
+                              : t('branches.onePage', { n: pages(start) })}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
                   <p className={HINT}>{t('branches.addressHint')}</p>
                 </>
               )

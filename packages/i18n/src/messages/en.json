@@ -1332,8 +1332,8 @@
       "descriptionHint": "Printed with this place, under your business name.",
       "sameAsFirst": "Same as my first place",
       "add": "Add this place",
-      "addHint": "Have more than one branch? Each extra place is a branch of the same business: same name and contact details, its own place in the magazine. Add this one, then choose the next.",
-      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
+      "addHint": "Want more pages in the magazine, in this issue or another? Add this one, then choose the next. In the next step you tell us if they are for the same location or for different locations of your business.",
+      "addAnother": "Another page? Choose its size above, then its number, to add it.",
       "full": "One form can hold up to {max} places.",
       "line": "{issue} · {place} · {layout} · No. {n}",
       "noDescription": "No description for this place.",
@@ -1379,13 +1379,22 @@
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
     },
     "branches": {
-      "address": "Address (optional)",
+      "yourBusiness": "your business",
+      "question": "You reserved {count} magazine pages. Are they all for the same location of {name}, or for different locations?",
+      "explain": "If {name} has more than one location (for example one in Beirut and one in Matn), each location gets its own page on the Vardenia website and its own QR code, printed on its magazine pages. If all your pages are for one location, they share one website page and one QR code.",
+      "page": "Page {n}",
+      "firstPage": "This page is for your first location.",
+      "which": "Which location is this page for?",
+      "sameAs": "The same location as page {n}: {name}",
+      "newLocation": "A different location of {name}",
+      "newLocationHint": "It gets its own page on the Vardenia website and its own QR code.",
+      "nameOnSite": "Name on the website:",
+      "address": "Address of this location (optional)",
       "addressHint": "You can add or change addresses later from your dashboard.",
-      "intro": "Each place you reserved prints {name}. Tell us which branch each one is for.",
-      "main": "Your main place",
-      "which": "Which branch is this page for?",
-      "sameAs": "The same place as no. {n}",
-      "new": "Another branch (its own page and QR code)"
+      "summaryOne": "All your pages are for one location: {name}. It gets one website page and one QR code.",
+      "summaryMany": "You will have {count} locations, each with its own website page and QR code:",
+      "pages": "pages {pages}",
+      "onePage": "page {n}"
     }
   },
   "partnerDetails": {

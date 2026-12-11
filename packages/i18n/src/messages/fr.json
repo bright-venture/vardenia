@@ -1332,8 +1332,8 @@
       "descriptionHint": "Imprimée avec cet emplacement, sous le nom de votre établissement.",
       "sameAsFirst": "Identique à mon premier emplacement",
       "add": "Ajouter cet emplacement",
-      "addHint": "Vous pouvez réserver plusieurs emplacements, dans un numéro ou dans plusieurs. Ajoutez celui-ci, puis choisissez le suivant.",
-      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
+      "addHint": "Vous voulez d'autres pages dans le magazine, dans ce numéro ou un autre ? Ajoutez celle-ci, puis choisissez la suivante. À l'étape suivante, vous nous direz si elles sont pour le même lieu ou pour des lieux différents.",
+      "addAnother": "Une autre page ? Choisissez sa taille ci-dessus, puis son numéro, pour l'ajouter.",
       "full": "Un formulaire peut contenir jusqu’à {max} emplacements.",
       "line": "{issue} · {place} · {layout} · N° {n}",
       "noDescription": "Aucune description pour cet emplacement.",
@@ -1379,13 +1379,22 @@
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
     },
     "branches": {
-      "address": "Adresse (facultatif)",
+      "yourBusiness": "votre établissement",
+      "question": "Vous avez réservé {count} pages dans le magazine. Sont-elles toutes pour le même lieu de {name}, ou pour des lieux différents ?",
+      "explain": "Si {name} a plusieurs adresses (par exemple une à Beyrouth et une au Metn), chaque adresse a sa propre page sur le site Vardenia et son propre QR code, imprimé sur ses pages du magazine. Si toutes vos pages sont pour un seul lieu, elles partagent une page web et un QR code.",
+      "page": "Page {n}",
+      "firstPage": "Cette page est pour votre premier lieu.",
+      "which": "Pour quel lieu est cette page ?",
+      "sameAs": "Le même lieu que la page {n} : {name}",
+      "newLocation": "Un autre lieu de {name}",
+      "newLocationHint": "Il a sa propre page sur le site Vardenia et son propre QR code.",
+      "nameOnSite": "Nom sur le site :",
+      "address": "Adresse de ce lieu (facultatif)",
       "addressHint": "Vous pourrez ajouter ou modifier les adresses plus tard depuis votre tableau de bord.",
-      "intro": "Chaque emplacement réservé imprime {name}. Dites-nous à quelle succursale correspond chacun.",
-      "main": "Votre établissement principal",
-      "which": "Pour quelle succursale est cette page ?",
-      "sameAs": "Le même lieu que le n° {n}",
-      "new": "Une autre succursale (sa propre page et son QR code)"
+      "summaryOne": "Toutes vos pages sont pour un seul lieu : {name}. Il a une page web et un QR code.",
+      "summaryMany": "Vous aurez {count} lieux, chacun avec sa page web et son QR code :",
+      "pages": "pages {pages}",
+      "onePage": "page {n}"
     }
   },
   "partnerDetails": {

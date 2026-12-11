@@ -1332,8 +1332,8 @@
       "descriptionHint": "Se imprime con este espacio, bajo el nombre de su negocio.",
       "sameAsFirst": "Igual que mi primer espacio",
       "add": "Añadir este espacio",
-      "addHint": "Puede reservar más de un espacio, en un número o en varios. Añada este y luego elija el siguiente.",
-      "addAnother": "Another branch? Choose its size above, then its page, to add it.",
+      "addHint": "¿Quieres más páginas en la revista, en este número o en otro? Añade esta y elige la siguiente. En el siguiente paso nos dirás si son para el mismo local o para locales distintos.",
+      "addAnother": "¿Otra página? Elige su tamaño arriba y luego su número para añadirla.",
       "full": "Un formulario admite hasta {max} espacios.",
       "line": "{issue} · {place} · {layout} · N.º {n}",
       "noDescription": "Sin descripción para este espacio.",
@@ -1379,13 +1379,22 @@
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
     },
     "branches": {
-      "address": "Dirección (opcional)",
+      "yourBusiness": "tu negocio",
+      "question": "Reservaste {count} páginas en la revista. ¿Son todas para el mismo local de {name} o para locales distintos?",
+      "explain": "Si {name} tiene más de un local (por ejemplo uno en Beirut y otro en Matn), cada local tiene su propia página en la web de Vardenia y su propio código QR, impreso en sus páginas de la revista. Si todas tus páginas son para un local, comparten una página web y un código QR.",
+      "page": "Página {n}",
+      "firstPage": "Esta página es para tu primer local.",
+      "which": "¿Para qué local es esta página?",
+      "sameAs": "El mismo local que la página {n}: {name}",
+      "newLocation": "Otro local de {name}",
+      "newLocationHint": "Tiene su propia página en la web de Vardenia y su propio código QR.",
+      "nameOnSite": "Nombre en la web:",
+      "address": "Dirección de este local (opcional)",
       "addressHint": "Puedes añadir o cambiar las direcciones más tarde desde tu panel.",
-      "intro": "Cada espacio reservado imprime {name}. Dinos a qué sucursal corresponde cada uno.",
-      "main": "Tu negocio principal",
-      "which": "¿Para qué sucursal es esta página?",
-      "sameAs": "El mismo lugar que el n.º {n}",
-      "new": "Otra sucursal (su propia página y código QR)"
+      "summaryOne": "Todas tus páginas son para un local: {name}. Tendrá una página web y un código QR.",
+      "summaryMany": "Tendrás {count} locales, cada uno con su página web y su código QR:",
+      "pages": "páginas {pages}",
+      "onePage": "página {n}"
     }
   },
   "partnerDetails": {
