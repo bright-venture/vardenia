@@ -332,7 +332,7 @@ export interface Business {
       )[]
     | null;
   /**
-   * The restaurant brand this listing is a branch of. Restaurants only.
+   * The brand this listing belongs to. All locations of one business share it; the brand page lists them.
    */
   brand?: (number | null) | Brand;
   /**

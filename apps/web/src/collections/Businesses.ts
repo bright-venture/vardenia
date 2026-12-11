@@ -684,7 +684,8 @@ export const Businesses: CollectionConfig = {
               access: { create: isStaffFieldLevel, update: isStaffFieldLevel },
               admin: {
                 condition: (data) => canHaveBrand((data?.subcategories as string[]) ?? []),
-                description: 'The restaurant brand this listing is a branch of. Restaurants only.',
+                description:
+                  'The brand this listing belongs to. All locations of one business share it; the brand page lists them.',
               },
             },
             {
