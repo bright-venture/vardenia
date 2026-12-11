@@ -2,6 +2,7 @@ import type { ListViewServerProps } from 'payload'
 import Link from 'next/link'
 import { DefaultListView, Gutter } from '@payloadcms/ui'
 import { findEvery } from '../../lib/find-every'
+import { FolderRows } from './FolderRows'
 
 /**
  * A folder per listing, in front of the lists staff get lost in.
@@ -222,14 +223,12 @@ export async function FolderListView(props: ListViewServerProps) {
     for (const doc of found.docs) names.set(doc.id, doc.name ?? `Listing ${doc.id}`)
   }
 
-  const query = typeof params.q === 'string' ? params.q.trim().toLowerCase() : ''
   const folders: Folder[] = [...byListing.entries()]
     .map(([id, entry]) => ({
       id,
       name: id === null ? 'Not linked to a listing' : (names.get(id) ?? `Listing ${id}`),
       ...entry,
     }))
-    .filter((folder) => !query || folder.name.toLowerCase().includes(query))
     // Folders with something waiting first, then the most recent.
     .sort(
       (a, b) =>
@@ -256,15 +255,6 @@ export async function FolderListView(props: ListViewServerProps) {
               </p>
             </div>
             <div style={styles.actions}>
-              <form method="get" action={base} style={styles.search}>
-                <input
-                  name="q"
-                  defaultValue={query}
-                  placeholder="Find a listing"
-                  aria-label="Find a listing"
-                  style={styles.input}
-                />
-              </form>
               <Link href={`${base}?view=all`} style={styles.button}>
                 Show all as one list
               </Link>
@@ -282,55 +272,30 @@ export async function FolderListView(props: ListViewServerProps) {
           )}
 
           {folders.length === 0 ? (
-            <p style={styles.muted}>
-              {query ? `No listing matches "${query}".` : `No ${noun.many} yet.`}
-            </p>
+            <p style={styles.muted}>No {noun.many} yet.</p>
           ) : (
-            <div style={styles.grid}>
-              {folders.map((folder) => (
-                <Link
-                  key={String(folder.id)}
-                  href={
-                    folder.id === null
-                      ? `${base}?where[business][exists]=false`
-                      : `${base}?where[business][equals]=${folder.id}`
-                  }
-                  style={styles.folder}
-                  className="vd-folder-card"
-                >
-                  <span style={styles.cardTop}>
-                    <FolderIcon />
-                    {folder.waiting > 0 && waitingRule ? (
-                      <span className="vd-pill vd-pill--warn">
-                        {folder.waiting} {waitingRule.label}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span style={styles.folderName}>{folder.name}</span>
-                  <span style={styles.muted}>
-                    {folder.count} {folder.count === 1 ? noun.one : noun.many}
-                    {folder.latest ? ` · latest ${day(folder.latest)}` : ''}
-                  </span>
-                </Link>
-              ))}
-            </div>
+            <FolderRows
+              noun={noun.many.charAt(0).toUpperCase() + noun.many.slice(1)}
+              initialQuery={typeof params.q === 'string' ? params.q.trim() : ''}
+              rows={folders.map((folder) => ({
+                id: folder.id,
+                name: folder.name,
+                href:
+                  folder.id === null
+                    ? `${base}?where[business][exists]=false`
+                    : `${base}?where[business][equals]=${folder.id}`,
+                count: `${folder.count} ${folder.count === 1 ? noun.one : noun.many}`,
+                latest: day(folder.latest),
+                waiting:
+                  folder.waiting > 0 && waitingRule
+                    ? `${folder.waiting} ${waitingRule.label}`
+                    : null,
+              }))}
+            />
           )}
         </div>
       </Gutter>
     </main>
-  )
-}
-
-function FolderIcon() {
-  return (
-    <svg width="28" height="22" viewBox="0 0 28 22" aria-hidden style={{ marginBottom: '0.4rem' }}>
-      <path
-        d="M2 4a2 2 0 0 1 2-2h6l2.5 3H24a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4z"
-        fill="var(--theme-elevation-100)"
-        stroke="var(--theme-elevation-400)"
-        strokeWidth="1.5"
-      />
-    </svg>
   )
 }
 

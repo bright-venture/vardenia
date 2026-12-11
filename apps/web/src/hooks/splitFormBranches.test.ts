@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { branchGroups, branchName, nameFormMainPlace } from './splitFormBranches'
+import { branchGroups, branchName, nameFormMainPlace, splitFormBranches } from './splitFormBranches'
 
 const place = (
   position: number,
@@ -82,5 +82,46 @@ describe('nameFormMainPlace', () => {
   it('keeps a name the owner chose, and a form with no other branch', async () => {
     expect((await run('Burger King Hamra')).name).toBeUndefined()
     expect((await run('Burger King', [places[0]])).name).toBeUndefined()
+  })
+})
+
+describe('splitFormBranches', () => {
+  // 11 December 2026: a branch's QR link-back (context skipQrGeneration) merged
+  // into the shared req.context, and the business itself then got no code.
+  it("leaves the save's context as it found it, so the business still gets its QR code", async () => {
+    const context: Record<string, unknown> = { kept: 1 }
+    const req = {
+      context,
+      payload: {
+        find: async (args: { collection: string }) =>
+          args.collection === 'magazine-places'
+            ? {
+                docs: [
+                  { id: 1, position: 1, governorate: 'beirut', newBranch: false },
+                  { id: 2, position: 2, governorate: 'matn', newBranch: true },
+                ],
+              }
+            : { docs: [] },
+        findByID: async () => ({ id: 1, name: 'Cedar Grill', category: 'food' }),
+        create: async () => ({ id: 2 }),
+        // What Payload does with a nested save's context, and what the branch's
+        // own ensureQrCode adds when it links its code back.
+        update: async (args: { context?: Record<string, unknown> }) => {
+          Object.assign(context, args.context ?? {}, { skipQrGeneration: true })
+          return {}
+        },
+      },
+    }
+    await splitFormBranches({
+      doc: {
+        id: 1,
+        _status: 'published',
+        brand: 9,
+        submission: { plan: 'magazine', ownerEmail: 'o@example.com' },
+      },
+      previousDoc: { _status: 'draft' },
+      req,
+    } as never)
+    expect(context).toEqual({ kept: 1 })
   })
 })

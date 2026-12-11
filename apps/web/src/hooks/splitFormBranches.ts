@@ -156,6 +156,24 @@ export const nameFormMainPlace: CollectionBeforeChangeHook = async ({ data, orig
  */
 export const splitFormBranches: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
   if (!isFirstFormPublish(doc, previousDoc)) return doc
+  // Nested saves merge their context into req.context, which is also this
+  // save's own: a branch's QR link-back left skipQrGeneration set, and the
+  // business itself then got no code (11 December 2026). Put it back as found.
+  const saved = { ...req.context }
+  try {
+    return await makeFormBranches(doc, req)
+  } finally {
+    for (const key of Object.keys(req.context)) {
+      if (!(key in saved)) delete req.context[key]
+    }
+    Object.assign(req.context, saved)
+  }
+}
+
+async function makeFormBranches(
+  doc: Parameters<CollectionAfterChangeHook>[0]['doc'],
+  req: Parameters<CollectionAfterChangeHook>[0]['req'],
+) {
   const { payload } = req
 
   const found = await payload.find({
