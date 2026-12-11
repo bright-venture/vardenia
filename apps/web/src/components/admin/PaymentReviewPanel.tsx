@@ -12,6 +12,7 @@ import {
   checkAmount,
   daysLeftWords,
   emailNotice,
+  isExtraBranch,
   isWebsiteForm,
   expectedAmount,
   extendWhich,
@@ -226,7 +227,11 @@ export function PaymentReviewPanel() {
   return (
     <section style={styles.wrap} aria-label="Payment and review">
       <h3 style={styles.title}>Payment and review</h3>
-      {isWebsiteForm(doc) ? (
+      {isExtraBranch(doc) ? (
+        <p style={styles.muted} data-website-form>
+          Extra branch: beyond the free branches of its brand, paid yearly in one payment.
+        </p>
+      ) : isWebsiteForm(doc) ? (
         <p style={styles.muted} data-website-form>
           Website only: tier Bronze, no magazine place, paid in full in one payment.
         </p>

@@ -130,6 +130,8 @@ export interface PanelDoc {
   _status?: string | null
   /** The business name (the admin's locale). */
   name?: unknown
+  /** The listing a paid extra branch was added from (11 December 2026). */
+  branchOf?: unknown
   /** The form's magazine places (the join on businesses), in the form's order. */
   magazinePlaces?: { docs?: (PanelPlace | number | string)[] | null } | null
   listingNumber?: number | null
@@ -288,15 +290,22 @@ export const isWebsiteForm = (doc: PanelDoc) => doc.submission?.plan === 'websit
 export const firstPaymentWord = (doc: PanelDoc) =>
   isWebsiteForm(doc) ? 'full payment' : 'downpayment'
 
+/** A paid extra branch: paid like the website form, but a branch (11 December 2026). */
+export function isExtraBranch(doc: PanelDoc): boolean {
+  const of = doc.branchOf
+  return isWebsiteForm(doc) && of !== null && of !== undefined && of !== ''
+}
+
 export function statusWords(doc: PanelDoc): string {
   const s = doc.submission?.status
   const stage = doc.submission?.payment?.stage
   if (isWebsiteForm(doc)) {
-    if (s === 'awaiting_downpayment') return 'Awaiting the full payment (website only)'
+    const kind = isExtraBranch(doc) ? 'extra branch' : 'website only'
+    if (s === 'awaiting_downpayment') return `Awaiting the full payment (${kind})`
     if (s === 'pending') {
       return stage === 'waived'
-        ? 'In review (payment waived, website only)'
-        : 'In review (paid in full, website only)'
+        ? `In review (payment waived, ${kind})`
+        : `In review (paid in full, ${kind})`
     }
     if (s === 'lapsed') return 'Lapsed (the full payment was not made in time)'
   }

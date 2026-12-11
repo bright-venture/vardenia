@@ -169,6 +169,7 @@ function setup(
     { now: NOW, slowWrites: seed.slowWrites },
   )
   const locks: string[] = []
+  const emails: [string, number][] = []
   const run = (body: BranchRequest = input(), who: BranchPartner = partner) =>
     createBranch({
       payload: payload as never,
@@ -182,9 +183,12 @@ function setup(
         },
         now: NOW,
         report: async () => {},
+        notify: (async (event: string, ctx: { businessId: number }) => {
+          emails.push([event, ctx.businessId])
+        }) as never,
       },
     })
-  return { payload, run, locks }
+  return { payload, run, locks, emails }
 }
 
 const newListings = (payload: MemoryPayload) =>
@@ -433,7 +437,7 @@ describe('createBranch: the brand and the free branches', () => {
   })
 
   it('makes the first two branches free, then a paid extra like a website listing', async () => {
-    const { payload, run } = setup()
+    const { payload, run, emails } = setup()
     payload.db['$global:settings'] = [
       {
         branchAddOns: { freeBranches: 2, extraBranchPrice: 150 },
@@ -463,7 +467,10 @@ describe('createBranch: the brand and the free branches', () => {
       ownerEmail: 'owner@example.com',
       terms: { priceAtAcceptance: 150, termMonths: 12 },
       payment: { stage: 'none', price: 150, downpaymentAmount: 150, stillToPay: 150, received: 0 },
+      // Paid by Whish with a reference, and told how at once (11 December 2026).
+      reference: `VD-${third.listingId}`,
     })
+    expect(emails).toEqual([['E1', third.listingId]])
     expect(payload.db['business-users']![0]!.businesses).toEqual([
       10,
       30,

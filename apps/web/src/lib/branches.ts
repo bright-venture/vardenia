@@ -16,6 +16,8 @@ import {
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@vardenia/i18n'
 import { slugify } from '../fields/slug'
 import { uniqueViolation } from './db-errors'
+import { notifyAfterChange } from './place-payment-notify'
+import { formatSubmissionReference } from './submission-reference'
 import { reportError } from './report'
 import { advisoryLock, partnerLockKey } from './partner-lock'
 import { allowanceFor, familyKey, type OwnedListing } from './branch-allowance'
@@ -108,6 +110,8 @@ export interface BranchDeps {
   lock?: (req: TxRequest, key: string) => Promise<void>
   now?: Date
   report?: typeof reportError
+  /** Sends a payment email after the save; notifyAfterChange in production. */
+  notify?: typeof notifyAfterChange
 }
 
 const MAX_ATTEMPTS = 3
@@ -370,7 +374,24 @@ export async function createBranch(args: {
 
   for (let attempt = 1; ; attempt++) {
     try {
-      return await transaction((req) => attemptBranch({ req, partner, input, lock, now }))
+      const outcome = await transaction((req) => attemptBranch({ req, partner, input, lock, now }))
+      // Committed. A paid extra branch has a payment deadline from now: the
+      // owner is told at once how to pay, like the website form (E1, 11
+      // December 2026). Never undoes the branch; a failed send shows in the
+      // panel, where staff can resend it.
+      if (outcome.paid) {
+        await (args.deps?.notify ?? notifyAfterChange)('E1', {
+          payload,
+          businessId: outcome.listingId,
+          now,
+        }).catch((error) =>
+          report(error, {
+            source: 'partner.branch.email',
+            extra: { listingId: outcome.listingId },
+          }),
+        )
+      }
+      return outcome
     } catch (error) {
       if (error instanceof Refusal) {
         return { ok: false, code: error.code, ...REFUSALS[error.code] }
@@ -628,6 +649,28 @@ async function attemptBranch(opts: {
   })
   assertLive(req)
   const listingId = created.id as number
+
+  // A paid extra branch is paid by Whish with a reference, like the website
+  // form: VD-<its id>, written in the same transaction (11 December 2026).
+  if (paid) {
+    await payload.update({
+      collection: 'businesses',
+      id: listingId,
+      // The whole group as saved, plus the reference: nothing in it is lost.
+      data: {
+        submission: {
+          ...((created as { submission?: Record<string, unknown> }).submission ?? {}),
+          reference: formatSubmissionReference(listingId),
+        },
+      } as never,
+      locale: DEFAULT_LOCALE,
+      depth: 0,
+      overrideAccess: true,
+      context: CONTEXT,
+      req,
+    })
+    assertLive(req)
+  }
 
   // 7. The other languages of the copied prose and the area labels. Name and
   // address are proper nouns, written once in the default locale (the config

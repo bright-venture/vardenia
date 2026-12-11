@@ -152,6 +152,7 @@ export interface NotifyBusiness {
   _status?: unknown
   listingNumber?: unknown
   issue?: unknown
+  branchOf?: unknown
   pageLayout?: unknown
   contractStartsAt?: unknown
   contractEndsAt?: unknown
@@ -346,6 +347,8 @@ export async function sendPaymentEmail(
         photoLink: event === 'E1' ? (ctx.photoLink ?? null) : null,
         // The website-only form (7 December 2026): its own wording.
         website: submission.plan === 'website',
+        // A paid extra branch (11 December 2026) is paid like one, but is a branch.
+        branch: submission.plan === 'website' && b.branchOf != null,
         ...(ctx.placeChanges ? { placeChanges: ctx.placeChanges } : {}),
         formState: ['awaiting_downpayment', 'pending', 'accepted', 'paid'].includes(
           String(submission.status),

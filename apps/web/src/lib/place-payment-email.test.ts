@@ -707,6 +707,16 @@ describe('the website-only form (7 December 2026)', () => {
     expect(ar.text).not.toContain('الدفعة الأولى')
   })
 
+  it('E1 for a paid extra branch says extra branch, not website listing (11 December 2026)', () => {
+    const { en, ar } = site('E1', { branch: true })
+    expect(en.subject).toBe('Pay for your extra branch, Cafe Cedar')
+    expect(en.text).toContain('The free branches of this brand are used')
+    expect(en.text).toContain('Pay the full amount')
+    expect(en.text).toContain('VD-42')
+    expect(en.text.toLowerCase()).not.toContain('website listing')
+    expect(ar.subject).toContain('الفرع الإضافي')
+  })
+
   it.each(['E1c', 'E2', 'E3paid', 'E7', 'E9', 'E11'] as const)(
     '%s says payment, not downpayment, in en and ar',
     (event) => {

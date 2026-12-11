@@ -106,6 +106,8 @@ export interface PaymentEmailFacts {
    * no magazine place. Its emails have their own copy (WEBSITE_EN, WEBSITE_AR).
    */
   website?: boolean
+  /** A paid extra branch of the owner's brand (paid like a website listing). */
+  branch?: boolean
   /** E6 team copy: the listing's id for the admin link. */
   businessId?: number
   /** When the email is written (ISO); E6 says "the deadline was" only once it has passed. */
@@ -1210,12 +1212,22 @@ function websitePaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
   const content = renderMagazineEmail({
     locale,
     origin: f.origin,
-    heading: ar ? 'إدراجك على موقع فاردينيا' : 'Your Vardenia website listing',
+    heading: f.branch
+      ? ar
+        ? 'فرعك الإضافي على فاردينيا'
+        : 'Your extra branch on Vardenia'
+      : ar
+        ? 'إدراجك على موقع فاردينيا'
+        : 'Your Vardenia website listing',
     intro: [
       magazineGreeting(f.ownerName, locale),
-      ar
-        ? `استلمنا طلب${sameName ? 'ك' : ` إدراج ${f.businessName}`} على موقع فاردينيا.`
-        : `We received ${sameName ? 'your website listing request' : `the website listing request for ${f.businessName}`}.`,
+      f.branch
+        ? ar
+          ? `استلمنا طلب الفرع الإضافي ${f.businessName}. استخدمت الفروع المجانية لهذه العلامة، لذا يُدفع هذا الفرع سنوياً.`
+          : `We received your extra branch, ${f.businessName}. The free branches of this brand are used, so this one is paid yearly.`
+        : ar
+          ? `استلمنا طلب${sameName ? 'ك' : ` إدراج ${f.businessName}`} على موقع فاردينيا.`
+          : `We received ${sameName ? 'your website listing request' : `the website listing request for ${f.businessName}`}.`,
     ],
     highlights: [
       { label: l.payment, value: amount(f.downpaymentAmount, f.currency), amount: true },
@@ -1258,7 +1270,13 @@ function websitePaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
   return {
     ...content,
     subject: oneLine(
-      ar ? `ادفع مبلغ إدراج ${f.businessName}` : `Pay for the website listing of ${f.businessName}`,
+      f.branch
+        ? ar
+          ? `ادفع مبلغ الفرع الإضافي ${f.businessName}`
+          : `Pay for your extra branch, ${f.businessName}`
+        : ar
+          ? `ادفع مبلغ إدراج ${f.businessName}`
+          : `Pay for the website listing of ${f.businessName}`,
     ),
   }
 }

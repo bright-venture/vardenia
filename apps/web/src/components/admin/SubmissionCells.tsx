@@ -108,6 +108,12 @@ const issueInfo = cache(async (payload: Payload): Promise<Map<string, IssueInfo>
 
 const row = (props: Props) => (props.rowData ?? {}) as Row
 
+/** A paid extra branch is paid like the website form, but is a branch. */
+const EXTRA_BRANCH_STATUS_LABELS: Record<string, string> = {
+  awaiting_downpayment: 'Extra branch: awaiting payment',
+  pending: 'Extra branch: in review',
+}
+
 /** The form listing that paid for this one, if a magazine form made it. */
 const paidWithId = (data: unknown): number | null => {
   const value = (data as { paidWith?: unknown } | null)?.paidWith
@@ -127,9 +133,14 @@ export function ReferenceCell(props: Props) {
   const reference = data.submission?.reference
   // A location a magazine form made (11 December 2026): paid on that form.
   const paidWith = paidWithId(data)
+  const branch = isBranchListing(data as never)
   const text = reference ? (
-    <span className="vd-num">{reference}</span>
-  ) : isBranchListing(data as never) ? (
+    <span>
+      <span className="vd-num">{reference}</span>
+      {/* A paid extra branch has a reference for its Whish payment. */}
+      {branch ? <span style={muted}>Extra branch</span> : null}
+    </span>
+  ) : branch ? (
     // Added by its owner from the dashboard (11 December 2026): not a form.
     <span>Branch</span>
   ) : paidWith !== null ? (
@@ -273,7 +284,11 @@ export function StatusCell(props: Props) {
   return (
     <span>
       <span className={PILL[STATUS_TONE[status] ?? 'plain']}>
-        {(submission?.plan === 'website' ? WEBSITE_STATUS_LABELS[status] : undefined) ??
+        {(submission?.plan === 'website'
+          ? isBranchListing(data as never)
+            ? EXTRA_BRANCH_STATUS_LABELS[status]
+            : WEBSITE_STATUS_LABELS[status]
+          : undefined) ??
           STATUS_LABELS[status] ??
           status}
       </span>
