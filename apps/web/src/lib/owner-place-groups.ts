@@ -60,7 +60,10 @@ export function placeGroups<L extends PlaceLike>(
     }
   }
   for (const entry of out) {
-    entry.listings.sort((a, b) => Number(a.branchOf !== null) - Number(b.branchOf !== null))
+    // The brand's first listing first, then the others oldest first.
+    entry.listings.sort(
+      (a, b) => Number(a.branchOf !== null) - Number(b.branchOf !== null) || a.id - b.id,
+    )
   }
   return out
 }

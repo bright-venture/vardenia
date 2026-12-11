@@ -53,7 +53,11 @@ export default async function PartnerBranchesPage({ params }: Props) {
   // (the first that can have branches), and the choice carries the brand's name.
   const sources = placeGroups(groups)
     .map((group) => {
-      const listing = group.listings.find((l) => restaurantIds.has(l.id))
+      // The oldest live listing of the brand that can have branches: the
+      // one the brand's free branches are counted against (lib/owner-addons).
+      const live = new Set(addOns?.families.flatMap((f) => f.sourceIds) ?? [])
+      const eligible = group.listings.filter((l) => restaurantIds.has(l.id))
+      const listing = eligible.find((l) => live.has(Number(l.id))) ?? eligible[0]
       return listing ? { ...listing, name: group.title } : null
     })
     .filter((listing) => listing !== null)
@@ -112,9 +116,6 @@ export default async function PartnerBranchesPage({ params }: Props) {
                     >
                       <span className="min-w-0">
                         <span dir="auto">{listing.name}</span>
-                        <span className="text-ink-500 ms-2 text-xs">
-                          {listing.branchOf === null ? t('mainPlace') : t('branchLabel')}
-                        </span>
                       </span>
                       {listing.published ? null : (
                         <span className="text-ink-500 text-xs">{t('notPublished')}</span>
