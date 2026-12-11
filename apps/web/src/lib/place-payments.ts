@@ -372,7 +372,14 @@ async function runAction(
       if (decided.inTransaction) await decided.inTransaction()
       const listingNumber =
         typeof business.listingNumber === 'number' ? business.listingNumber : null
-      return { decided, status, stage, money, listingNumber }
+      // The payment lines as saved: the database gives a new line its own id,
+      // which is the one the panel and the receipt must use (11 December 2026).
+      const saved = (result.docs[0] as { submission?: { payments?: unknown } } | undefined)
+        ?.submission?.payments
+      const savedEntries = Array.isArray(saved)
+        ? (saved as { id?: unknown; type?: unknown; voided?: unknown }[])
+        : null
+      return { decided, status, stage, money, listingNumber, savedEntries }
     })
 
     if (isRefusal(done)) return fail(done)
@@ -383,10 +390,10 @@ async function runAction(
     let receipt = null as Awaited<ReturnType<typeof storePaymentReceipt>>
     const wanted = done.decided.receipt
     if (wanted) {
-      const entryId = [...(done.decided.entries ?? [])]
+      const entryId = [...(done.savedEntries ?? done.decided.entries ?? [])]
         .reverse()
         .find((e) => e.type === wanted.kind && e.voided !== true)?.id
-      if (entryId) {
+      if (typeof entryId === 'string' && entryId) {
         receipt = await storePaymentReceipt({
           payload,
           businessId: id,
