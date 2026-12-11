@@ -19,6 +19,12 @@ import { findPlaces, issueTitles } from './magazine-places'
 import { placeRejectionEmail, teamAlertAddress } from './place-submission-email'
 import { isResendEvent, resendEventFor, resendLabel } from './payment-resend'
 import { reportError } from './report'
+import {
+  attachmentName,
+  loadReceiptAttachment,
+  markReceiptSent,
+  type ReceiptAttachment,
+} from './place-payment-receipt'
 
 /**
  * The payment emails of the Magazine Places form (spec v4, Task 10).
@@ -131,6 +137,13 @@ export interface PaymentNotifyContext {
   placeChanges?: PlaceChangeFact[]
   /** E1: the "add your photos later" link (lib/place-photo-later), when one was opened. */
   photoLink?: { url: string; expiresAt: string } | null
+  /**
+   * The payment's receipt, attached to E2 (downpayment received) and E10
+   * (fully paid) only: the same email, not one of its own.
+   */
+  receipt?: ReceiptAttachment | null
+  /** Resend: reads a stored receipt's bytes, so the newest one is attached again. */
+  loadStored?: (doc: { filename: string }) => Promise<Buffer | null>
 }
 
 export interface NotifyBusiness {
@@ -353,13 +366,40 @@ export async function sendPaymentEmail(
       if (to) {
         try {
           const email = paymentEmail(event, facts)
+          // The receipt rides on the stage email of its payment.
+          const kind = event === 'E2' ? 'downpayment' : event === 'E10' ? 'balance' : null
+          const receipt =
+            kind === null
+              ? null
+              : (ctx.receipt ??
+                (ctx.loadStored
+                  ? await loadReceiptAttachment({
+                      payload,
+                      businessId,
+                      kind,
+                      entries: submission.payments ?? [],
+                      loadStored: ctx.loadStored,
+                    })
+                  : null))
           await payload.sendEmail({
             to,
             subject: email.subject,
             html: email.html,
             text: email.text,
-          })
+            ...(receipt && kind
+              ? {
+                  attachments: [
+                    {
+                      filename: attachmentName(facts.reference, kind, receipt.contentType),
+                      content: receipt.content,
+                      contentType: receipt.contentType,
+                    },
+                  ],
+                }
+              : {}),
+          } as never)
           ownerSent = true
+          if (receipt) await markReceiptSent(payload, receipt.receiptId, null, now)
         } catch (error) {
           await reportError(error, {
             source: 'place-payment.email',
@@ -496,6 +536,8 @@ export async function resendPaymentEmail(args: {
   user: unknown
   businessId: unknown
   event: unknown
+  /** Reads a stored receipt, so the email of the step goes with its receipt again. */
+  loadStored?: (doc: { filename: string }) => Promise<Buffer | null>
   now?: Date
 }): Promise<ResendOutcome> {
   if (!isStaffUser(args.user)) {
@@ -553,7 +595,12 @@ export async function resendPaymentEmail(args: {
 
   const result = await sendPaymentEmail(
     event,
-    { payload: args.payload, businessId: id, now: args.now },
+    {
+      payload: args.payload,
+      businessId: id,
+      now: args.now,
+      ...(args.loadStored ? { loadStored: args.loadStored } : {}),
+    },
     { force: true, ownerOnly: true, history },
   )
   if (result === 'sent') return { ok: true }

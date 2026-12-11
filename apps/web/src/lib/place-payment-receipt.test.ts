@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
+
 vi.mock('./report', () => ({ reportError: vi.fn().mockResolvedValue(undefined) }))
-import { sendPaymentReceipt, voidReceiptsOfEntry } from './place-payment-receipt'
+import {
+  addPaymentReceipt,
+  attachmentName,
+  loadReceiptAttachment,
+  receiptFileProblem,
+  storePaymentReceipt,
+  voidReceiptsOfEntry,
+} from './place-payment-receipt'
 
 const staff = { id: 7, collection: 'users', roles: ['staff'] }
 const pdf = {
@@ -10,126 +18,147 @@ const pdf = {
   size: 16,
 }
 
-function setup(entry: Record<string, unknown> = {}, stored: unknown[] = []) {
-  const business = {
-    id: 5,
-    name: 'Cedar House',
-    submission: {
-      reference: 'VD-12',
-      ownerName: 'Maya',
-      ownerEmail: 'maya@example.com',
-      payments: [
-        {
-          id: 'e1',
-          type: 'downpayment',
-          amount: 500,
-          currency: 'USD',
-          recordedAt: '2026-12-04T10:00:00Z',
-          voided: false,
-          ...entry,
-        },
-      ],
-    },
-  }
-  const payload = {
-    findByID: vi.fn().mockResolvedValue(business),
+function payloadWith(entry: Record<string, unknown> = {}, stored: unknown[] = []) {
+  return {
+    findByID: vi.fn().mockResolvedValue({
+      id: 5,
+      submission: { payments: [{ id: 'e1', type: 'downpayment', amount: 500, ...entry }] },
+    }),
     find: vi.fn().mockResolvedValue({ docs: stored }),
-    create: vi
-      .fn()
-      .mockResolvedValue({ id: 91, filename: 'r-abc.pdf', mimeType: 'application/pdf' }),
+    create: vi.fn().mockResolvedValue({ id: 91 }),
     update: vi.fn().mockResolvedValue({}),
-    sendEmail: vi.fn().mockResolvedValue(undefined),
   }
-  return payload
 }
 
-const run = (payload: ReturnType<typeof setup>, over: Record<string, unknown> = {}) =>
-  sendPaymentReceipt({
-    payload: payload as never,
-    user: staff,
-    businessId: 5,
-    entryId: 'e1',
-    file: pdf,
-    ...over,
+describe('receiptFileProblem', () => {
+  it('accepts a PDF and refuses other types, empty and too big files', () => {
+    expect(receiptFileProblem(pdf)).toBeNull()
+    expect(receiptFileProblem({ ...pdf, mimetype: 'text/html' })).toMatch(/PDF or a photo/)
+    expect(receiptFileProblem({ ...pdf, size: 0, data: Buffer.alloc(0) })).toMatch(/empty/)
+    expect(receiptFileProblem({ ...pdf, size: 9 * 1024 * 1024 })).toMatch(/too big/)
   })
+})
 
-describe('sendPaymentReceipt', () => {
-  it('stores the upload and emails it with the file attached', async () => {
-    const p = setup()
-    const out = await run(p)
-    expect(out).toEqual({ ok: true, receiptId: 91, again: false })
-    expect(p.create).toHaveBeenCalledWith(
-      expect.objectContaining({ collection: 'place-payment-receipts' }),
+describe('attachmentName', () => {
+  it('is readable and safe', () => {
+    expect(attachmentName('VD-12', 'downpayment', 'application/pdf')).toBe(
+      'receipt-VD-12-downpayment.pdf',
     )
-    const mail = p.sendEmail.mock.calls[0]![0]
-    expect(mail.to).toBe('maya@example.com')
-    expect(mail.attachments[0]).toMatchObject({
-      filename: 'receipt-VD-12-downpayment.pdf',
+    expect(attachmentName('../x', 'balance', 'image/png')).toBe('receipt-x-balance.png')
+  })
+})
+
+describe('storePaymentReceipt', () => {
+  it('saves the file against the money line and returns it for the email', async () => {
+    const p = payloadWith()
+    const out = await storePaymentReceipt({
+      payload: p as never,
+      businessId: 5,
+      entryId: 'e1',
+      kind: 'downpayment',
+      file: pdf,
+    })
+    expect(out).toEqual({ content: pdf.data, contentType: 'application/pdf', receiptId: 91 })
+    expect(p.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'place-payment-receipts',
+        data: expect.objectContaining({ business: 5, entryId: 'e1', entryType: 'downpayment' }),
+      }),
+    )
+  })
+
+  it('answers null when it cannot be saved, so the payment email still goes without it', async () => {
+    const p = payloadWith()
+    p.create.mockRejectedValue(new Error('storage down'))
+    expect(
+      await storePaymentReceipt({
+        payload: p as never,
+        businessId: 5,
+        entryId: 'e1',
+        kind: 'downpayment',
+        file: pdf,
+      }),
+    ).toBeNull()
+  })
+})
+
+describe('addPaymentReceipt (a receipt added later)', () => {
+  const run = (p: ReturnType<typeof payloadWith>, over: Record<string, unknown> = {}) =>
+    addPaymentReceipt({
+      payload: p as never,
+      user: staff,
+      businessId: 5,
+      entryId: 'e1',
+      file: pdf,
+      ...over,
+    })
+
+  it('only stores it', async () => {
+    const p = payloadWith()
+    expect(await run(p)).toEqual({ ok: true, receiptId: 91 })
+  })
+
+  it('refuses non-staff, an undone payment, a refund and a bad file', async () => {
+    expect(await run(payloadWith(), { user: { id: 1, collection: 'customers' } })).toMatchObject({
+      ok: false,
+      status: 403,
+    })
+    expect(await run(payloadWith({ voided: true }))).toMatchObject({ ok: false, status: 409 })
+    expect(await run(payloadWith({ type: 'refund' }))).toMatchObject({ ok: false, status: 409 })
+    expect(await run(payloadWith(), { file: null })).toMatchObject({ ok: false, status: 400 })
+    expect(await run(payloadWith(), { file: { ...pdf, mimetype: 'text/html' } })).toMatchObject({
+      ok: false,
+      status: 400,
+    })
+  })
+})
+
+describe('loadReceiptAttachment (the step email sent again)', () => {
+  const entries = [{ id: 'e1', type: 'downpayment', amount: 500, voided: false }] as never
+  const doc = { id: 3, filename: 'old.pdf', mimeType: 'application/pdf' }
+
+  it('reads back the newest live receipt of the live line', async () => {
+    const p = payloadWith({}, [doc])
+    const out = await loadReceiptAttachment({
+      payload: p as never,
+      businessId: 5,
+      kind: 'downpayment',
+      entries,
+      loadStored: async () => Buffer.from('stored'),
+    })
+    expect(out).toEqual({
+      content: Buffer.from('stored'),
       contentType: 'application/pdf',
+      receiptId: 3,
     })
-    expect(mail.attachments[0].content).toEqual(pdf.data)
   })
 
-  it('refuses someone who is not staff, and sends nothing', async () => {
-    const p = setup()
-    const out = await run(p, { user: { id: 1, collection: 'customers' } })
-    expect(out).toMatchObject({ ok: false, status: 403 })
-    expect(p.sendEmail).not.toHaveBeenCalled()
-  })
-
-  it('refuses a payment that was undone', async () => {
-    const p = setup({ voided: true })
-    const out = await run(p)
-    expect(out).toMatchObject({ ok: false, status: 409 })
-    expect(p.create).not.toHaveBeenCalled()
-    expect(p.sendEmail).not.toHaveBeenCalled()
-  })
-
-  it('refuses a refund line', async () => {
-    const p = setup({ type: 'refund' })
-    expect(await run(p)).toMatchObject({ ok: false, status: 409 })
-  })
-
-  it('refuses a file that is not a PDF or a photo, or is too big', async () => {
-    const p = setup()
-    expect(await run(p, { file: { ...pdf, mimetype: 'text/html' } })).toMatchObject({
-      ok: false,
-      status: 400,
-    })
-    expect(await run(p, { file: { ...pdf, size: 9 * 1024 * 1024 } })).toMatchObject({
-      ok: false,
-      status: 400,
-    })
-    expect(p.sendEmail).not.toHaveBeenCalled()
-  })
-
-  it('sends the stored receipt again when no file is given', async () => {
-    const p = setup({}, [{ id: 3, filename: 'old.pdf', mimeType: 'application/pdf' }])
-    const loadStored = vi.fn().mockResolvedValue(Buffer.from('stored'))
-    const out = await run(p, { file: null, loadStored })
-    expect(out).toEqual({ ok: true, receiptId: 3, again: true })
-    expect(loadStored).toHaveBeenCalledWith({ filename: 'old.pdf' })
-    expect(p.create).not.toHaveBeenCalled()
-    expect(p.sendEmail.mock.calls[0]![0].attachments[0].content).toEqual(Buffer.from('stored'))
-  })
-
-  it('says so when there is nothing stored to send again', async () => {
-    const p = setup()
-    expect(await run(p, { file: null })).toMatchObject({ ok: false, status: 409 })
-  })
-
-  it('keeps the saved receipt when the email fails, and says how to retry', async () => {
-    const p = setup()
-    p.sendEmail.mockRejectedValue(new Error('smtp down'))
-    const out = await run(p)
-    expect(out).toMatchObject({ ok: false, status: 500 })
-    expect((out as { message: string }).message).toContain('Send receipt again')
+  it('finds nothing for an undone line, or when there is no receipt', async () => {
+    const loadStored = async () => Buffer.from('x')
+    expect(
+      await loadReceiptAttachment({
+        payload: payloadWith({}, [doc]) as never,
+        businessId: 5,
+        kind: 'downpayment',
+        entries: [{ id: 'e1', type: 'downpayment', amount: 1, voided: true }] as never,
+        loadStored,
+      }),
+    ).toBeNull()
+    expect(
+      await loadReceiptAttachment({
+        payload: payloadWith() as never,
+        businessId: 5,
+        kind: 'downpayment',
+        entries,
+        loadStored,
+      }),
+    ).toBeNull()
   })
 })
 
 describe('voidReceiptsOfEntry', () => {
   it('marks the receipts of that payment voided', async () => {
-    const p = setup()
+    const p = payloadWith()
     await voidReceiptsOfEntry(p as never, 5, 'e1', new Date('2026-12-11T00:00:00Z'))
     expect(p.update).toHaveBeenCalledWith(
       expect.objectContaining({

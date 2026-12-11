@@ -4,27 +4,24 @@ import {
   PAYMENT_RECEIPT_MAX_BYTES,
   PAYMENT_RECEIPT_MIME_TYPES,
 } from '../collections/PlacePaymentReceipts'
-import { ENGINE_HISTORY_KEY } from '../hooks/recordSubmissionHistory'
-import { siteOrigin } from './auth-email'
-import { emailLocaleFor, type NotifyBusiness } from './place-payment-notify'
-import { emailDate } from './place-payment-email'
-import { receiptEmail } from './place-receipt-email'
+import type { PaymentEntry } from './place-payment-rules'
 import { reportError } from './report'
 
 /**
- * Staff email a payment receipt to the business owner (the only use of a
- * receipt). One action for every case: the file is uploaded as the payment is
- * recorded, or added later, or the one already stored is sent again.
+ * Payment receipts of the business form. Staff upload one with a payment, and
+ * it goes to the owner as an attachment of the SAME email that tells them the
+ * payment arrived: "downpayment received" (E2) for the downpayment, "payment
+ * received, fully paid" (E10) for the rest. There is no email of its own.
  *
- * - Staff and admin; the payment must be a live downpayment or rest line.
- * - A payment that was undone refuses, and its receipts are marked voided
- *   (voidReceiptsOfEntry, called by the undo).
- * - With a file: it is stored (private collection) and emailed; the bytes come
- *   from the request, so nothing is read back.
- * - Without a file: the newest receipt of that payment is read back from
- *   storage (`loadStored`) and sent again.
- * - A separate email, not an attachment on the stage email: the owner may
- *   need the receipt after the stage email's step has passed.
+ * - With the payment: the file comes in the same request as the money line
+ *   (submissions/payment-endpoints), is stored after the payment committed
+ *   (storePaymentReceipt) and attached to that email by lib/place-payment-notify.
+ * - Added later (addPaymentReceipt): stored only. It goes out when staff send
+ *   that step's email again ("Resend email"), which attaches the newest receipt.
+ * - A payment that is undone marks its receipts voided (voidReceiptsOfEntry);
+ *   a voided receipt is never attached.
+ * - A rest payment that does not complete the price sends no email (E10 is
+ *   only for "fully paid"), so its receipt is stored and waits.
  */
 
 export interface ReceiptFile {
@@ -34,27 +31,14 @@ export interface ReceiptFile {
   size: number
 }
 
-export type ReceiptOutcome =
-  | { ok: true; receiptId: number | string; again: boolean }
-  | {
-      ok: false
-      status: 400 | 403 | 409 | 500
-      code: 'not-staff' | 'bad-input' | 'wrong-state' | 'error'
-      message: string
-    }
-
-const refuse = (
-  status: 400 | 403 | 409 | 500,
-  code: 'not-staff' | 'bad-input' | 'wrong-state' | 'error',
-  message: string,
-): ReceiptOutcome => ({ ok: false, status, code, message })
-
-interface StoredReceipt {
-  id: number | string
-  filename?: string | null
-  mimeType?: string | null
-  voided?: boolean | null
+/** A receipt ready to attach: the bytes, the type, and which stored receipt it is. */
+export interface ReceiptAttachment {
+  content: Buffer
+  contentType: string
+  receiptId: number | string
 }
+
+export type ReceiptKind = 'downpayment' | 'balance'
 
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -63,92 +47,81 @@ const EXTENSIONS: Record<string, string> = {
   'application/pdf': 'pdf',
 }
 
-export async function sendPaymentReceipt(args: {
+/** The name the owner sees on the attachment. */
+export const attachmentName = (reference: string, kind: ReceiptKind, contentType: string) =>
+  `receipt-${reference.replace(/[^A-Za-z0-9-]/g, '') || 'payment'}-${kind}.${EXTENSIONS[contentType] ?? 'bin'}`
+
+/** A plain sentence when the file cannot be used, else null. */
+export function receiptFileProblem(file: ReceiptFile): string | null {
+  if (!PAYMENT_RECEIPT_MIME_TYPES.includes(file.mimetype)) {
+    return 'The receipt must be a PDF or a photo (JPEG, PNG or WebP).'
+  }
+  if (file.size <= 0 || file.data.length <= 0) return 'The receipt file is empty.'
+  if (file.size > PAYMENT_RECEIPT_MAX_BYTES) {
+    return `The receipt is too big: up to ${Math.round(PAYMENT_RECEIPT_MAX_BYTES / (1024 * 1024))} MB.`
+  }
+  return null
+}
+
+/** Stores a receipt for one money line. Null (and reported) when it could not be saved. */
+export async function storePaymentReceipt(args: {
   payload: Payload
-  user: unknown
-  businessId: unknown
-  entryId: unknown
-  file?: ReceiptFile | null
-  /** Reads a stored receipt's bytes (the endpoint fetches it with the staff's own session). */
+  businessId: number
+  entryId: string
+  kind: ReceiptKind
+  file: ReceiptFile
+}): Promise<ReceiptAttachment | null> {
+  try {
+    const doc = (await args.payload.create({
+      collection: 'place-payment-receipts',
+      data: {
+        business: args.businessId,
+        entryId: args.entryId,
+        entryType: args.kind,
+        voided: false,
+      } as never,
+      file: {
+        data: args.file.data,
+        mimetype: args.file.mimetype,
+        name: args.file.name,
+        size: args.file.size,
+      },
+      depth: 0,
+      overrideAccess: true,
+    })) as unknown as { id: number | string }
+    return { content: args.file.data, contentType: args.file.mimetype, receiptId: doc.id }
+  } catch (error) {
+    await reportError(error, {
+      source: 'place-payment-receipt.store',
+      level: 'warning',
+      extra: { listingId: args.businessId },
+    }).catch(() => {})
+    return null
+  }
+}
+
+/**
+ * The newest live receipt of the live money line of a kind, read back from
+ * storage (for sending a step's email again). Null when there is none.
+ */
+export async function loadReceiptAttachment(args: {
+  payload: Payload
+  businessId: number
+  kind: ReceiptKind
+  entries: readonly PaymentEntry[]
   loadStored?: (doc: { filename: string }) => Promise<Buffer | null>
-  now?: Date
-}): Promise<ReceiptOutcome> {
-  const { payload } = args
-  if (!isStaffUser(args.user)) return refuse(403, 'not-staff', 'Staff only.')
-  const businessId = Number(args.businessId)
-  if (!Number.isInteger(businessId) || businessId <= 0) {
-    return refuse(400, 'bad-input', 'Choose a business first.')
-  }
-  if (typeof args.entryId !== 'string' || !args.entryId || args.entryId.length > 64) {
-    return refuse(400, 'bad-input', 'Choose the payment the receipt is for.')
-  }
-  const entryId = args.entryId
-  const by = (args.user as { id?: number | string }).id ?? null
-  const now = args.now ?? new Date()
-
-  const file = args.file ?? null
-  if (file) {
-    if (!PAYMENT_RECEIPT_MIME_TYPES.includes(file.mimetype)) {
-      return refuse(400, 'bad-input', 'The receipt must be a PDF or a photo (JPEG, PNG or WebP).')
-    }
-    if (file.size <= 0 || file.data.length <= 0) {
-      return refuse(400, 'bad-input', 'The receipt file is empty.')
-    }
-    if (file.size > PAYMENT_RECEIPT_MAX_BYTES) {
-      return refuse(
-        400,
-        'bad-input',
-        `The receipt is too big: up to ${Math.round(PAYMENT_RECEIPT_MAX_BYTES / (1024 * 1024))} MB.`,
-      )
-    }
-  }
-
-  const business = (await payload
-    .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: true })
-    .catch(() => null)) as NotifyBusiness | null
-  const sub = business?.submission
-  if (!business || !sub) return refuse(409, 'wrong-state', 'This business was not found.')
-  const entry = (sub.payments ?? []).find((e) => e.id === entryId)
-  if (!entry || (entry.type !== 'downpayment' && entry.type !== 'balance')) {
-    return refuse(409, 'wrong-state', 'A receipt can only go with a downpayment or the rest.')
-  }
-  if (entry.voided === true) {
-    return refuse(409, 'wrong-state', 'This payment was undone, so its receipt cannot be sent.')
-  }
-  const to = sub.ownerEmail
-  if (!to) return refuse(409, 'wrong-state', 'This submission has no owner email to send to.')
-
-  // The file to send: the one just uploaded, or the newest stored one.
-  let content: Buffer
-  let mimetype: string
-  let receipt: StoredReceipt
-  let again = false
-  if (file) {
-    content = file.data
-    mimetype = file.mimetype
-    try {
-      receipt = (await payload.create({
-        collection: 'place-payment-receipts',
-        data: { business: businessId, entryId, entryType: entry.type, voided: false } as never,
-        file: { data: file.data, mimetype: file.mimetype, name: file.name, size: file.size },
-        depth: 0,
-        overrideAccess: true,
-      })) as unknown as StoredReceipt
-    } catch (error) {
-      await reportError(error, {
-        source: 'place-payment-receipt.store',
-        level: 'warning',
-        extra: { listingId: businessId },
-      }).catch(() => {})
-      return refuse(500, 'error', 'The receipt could not be saved. Try again.')
-    }
-  } else {
-    const found = await payload.find({
+}): Promise<ReceiptAttachment | null> {
+  try {
+    const entry = [...args.entries]
+      .reverse()
+      .find((e) => e.type === args.kind && e.voided !== true && e.id)
+    if (!entry?.id || !args.loadStored) return null
+    const found = await args.payload.find({
       collection: 'place-payment-receipts',
       where: {
         and: [
-          { business: { equals: businessId } },
-          { entryId: { equals: entryId } },
+          { business: { equals: args.businessId } },
+          { entryId: { equals: entry.id } },
           { voided: { not_equals: true } },
         ],
       },
@@ -157,104 +130,105 @@ export async function sendPaymentReceipt(args: {
       depth: 0,
       overrideAccess: true,
     })
-    const stored = found.docs[0] as unknown as StoredReceipt | undefined
-    if (!stored?.filename) {
-      return refuse(409, 'wrong-state', 'No receipt was uploaded for this payment yet.')
-    }
-    const bytes = await args.loadStored?.({ filename: stored.filename }).catch(() => null)
-    if (!bytes) {
-      return refuse(500, 'error', 'The stored receipt could not be read. Upload it again.')
-    }
-    content = bytes
-    mimetype = stored.mimeType || 'application/octet-stream'
-    receipt = stored
-    again = true
-  }
-
-  const ownerName = String(sub.ownerName ?? '')
-  const currency = typeof entry.currency === 'string' && entry.currency ? entry.currency : 'USD'
-  const locale = emailLocaleFor(undefined, ownerName)
-  const email = receiptEmail({
-    locale,
-    ownerName,
-    businessName: String(business.name ?? ''),
-    reference: String(sub.reference ?? ''),
-    entryType: entry.type,
-    amount: entry.amount,
-    currency,
-    receivedOn: emailDate(entry.recordedAt, locale),
-    website: sub.plan === 'website',
-    origin: siteOrigin(),
-  })
-  const reference = String(sub.reference ?? 'payment').replace(/[^A-Za-z0-9-]/g, '')
-  const attachmentName = `receipt-${reference || 'payment'}-${entry.type}.${EXTENSIONS[mimetype] ?? 'bin'}`
-
-  try {
-    await payload.sendEmail({
-      to,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-      attachments: [{ filename: attachmentName, content, contentType: mimetype }],
-    } as never)
+    const doc = found.docs[0] as unknown as
+      { id: number | string; filename?: string | null; mimeType?: string | null } | undefined
+    if (!doc?.filename) return null
+    const content = await args.loadStored({ filename: doc.filename })
+    if (!content) return null
+    return { content, contentType: doc.mimeType || 'application/octet-stream', receiptId: doc.id }
   } catch (error) {
     await reportError(error, {
-      source: 'place-payment-receipt.email',
+      source: 'place-payment-receipt.load',
       level: 'warning',
-      extra: { listingId: businessId },
+      extra: { listingId: args.businessId },
     }).catch(() => {})
-    return refuse(
-      500,
-      'error',
-      file
-        ? 'The receipt was saved but the email could not be sent. Use "Send receipt again".'
-        : 'The email could not be sent. Try again, or check Errors in the admin.',
-    )
+    return null
   }
+}
 
-  // Bookkeeping after the email: a failure here never undoes a sent email.
+/** Notes that the receipt went out with the email. Never throws. */
+export async function markReceiptSent(
+  payload: Payload,
+  receiptId: number | string,
+  by: unknown,
+  now: Date,
+): Promise<void> {
   try {
     await payload.update({
       collection: 'place-payment-receipts',
-      id: receipt.id,
-      data: { sentAt: now.toISOString(), sentBy: by } as never,
+      id: receiptId,
+      data: { sentAt: now.toISOString(), ...(by ? { sentBy: by } : {}) } as never,
       depth: 0,
       overrideAccess: true,
-    })
-    const label = entry.type === 'balance' ? 'the rest' : 'the downpayment'
-    await payload.update({
-      collection: 'businesses',
-      id: businessId,
-      data: { submission: {} } as never,
-      depth: 0,
-      overrideAccess: true,
-      context: {
-        skipAutoTranslate: true,
-        skipQrGeneration: true,
-        [ENGINE_HISTORY_KEY]: {
-          entries: [
-            {
-              step: 'email_resent',
-              note: `Receipt for ${label} emailed${again ? ' again' : ''}`,
-            },
-          ],
-          by,
-        },
-      },
     })
   } catch (error) {
-    await reportError(error, {
-      source: 'place-payment-receipt.record',
-      level: 'warning',
-      extra: { listingId: businessId },
-    }).catch(() => {})
+    await reportError(error, { source: 'place-payment-receipt.sent', level: 'warning' }).catch(
+      () => {},
+    )
   }
-  return { ok: true, receiptId: receipt.id, again }
+}
+
+export type AddReceiptOutcome =
+  | { ok: true; receiptId: number | string }
+  | {
+      ok: false
+      status: 400 | 403 | 409 | 500
+      code: 'not-staff' | 'bad-input' | 'wrong-state' | 'error'
+      message: string
+    }
+
+/**
+ * Adds a receipt to a payment already recorded (staff and admin). Only stores
+ * it: it goes to the owner with that step's email when staff send it again.
+ */
+export async function addPaymentReceipt(args: {
+  payload: Payload
+  user: unknown
+  businessId: unknown
+  entryId: unknown
+  file: ReceiptFile | null
+}): Promise<AddReceiptOutcome> {
+  const no = (
+    status: 400 | 403 | 409 | 500,
+    code: 'not-staff' | 'bad-input' | 'wrong-state' | 'error',
+    message: string,
+  ): AddReceiptOutcome => ({ ok: false, status, code, message })
+  if (!isStaffUser(args.user)) return no(403, 'not-staff', 'Staff only.')
+  const businessId = Number(args.businessId)
+  if (!Number.isInteger(businessId) || businessId <= 0) {
+    return no(400, 'bad-input', 'Choose a business first.')
+  }
+  if (typeof args.entryId !== 'string' || !args.entryId || args.entryId.length > 64) {
+    return no(400, 'bad-input', 'Choose the payment the receipt is for.')
+  }
+  if (!args.file) return no(400, 'bad-input', 'Choose a receipt file.')
+  const problem = receiptFileProblem(args.file)
+  if (problem) return no(400, 'bad-input', problem)
+
+  const business = (await args.payload
+    .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: true })
+    .catch(() => null)) as { submission?: { payments?: PaymentEntry[] | null } | null } | null
+  const entry = (business?.submission?.payments ?? []).find((e) => e.id === args.entryId)
+  if (!entry || (entry.type !== 'downpayment' && entry.type !== 'balance')) {
+    return no(409, 'wrong-state', 'A receipt can only go with a downpayment or the rest.')
+  }
+  if (entry.voided === true) {
+    return no(409, 'wrong-state', 'This payment was undone, so it cannot have a receipt.')
+  }
+  const stored = await storePaymentReceipt({
+    payload: args.payload,
+    businessId,
+    entryId: args.entryId,
+    kind: entry.type,
+    file: args.file,
+  })
+  if (!stored) return no(500, 'error', 'The receipt could not be saved. Try again.')
+  return { ok: true, receiptId: stored.receiptId }
 }
 
 /**
  * Marks every receipt of a payment voided (its payment was undone). Kept, never
- * sent again. Best effort: the send action also refuses a voided payment.
+ * attached again. Best effort: nothing attaches a receipt of an undone line.
  */
 export async function voidReceiptsOfEntry(
   payload: Payload,

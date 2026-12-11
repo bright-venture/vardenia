@@ -75,7 +75,13 @@ export interface FakePayload {
   tables: Record<string, Doc[]>
   /** The nth row of a table; throws when absent. */
   row: (collection: string, index?: number) => Doc
-  emails: Array<{ to: string; subject: string; html: string; text: string }>
+  emails: Array<{
+    to: string
+    subject: string
+    html: string
+    text: string
+    attachments?: Array<{ filename: string; content: Buffer; contentType: string }>
+  }>
   /** Collection -> ids whose update or delete should throw. */
   failUpdate: Set<string>
   failDelete: Set<string>
@@ -208,7 +214,7 @@ export function fakePayload(initial: Record<string, Doc[]> = {}): FakePayload {
       if (i < 0) throw new Error('Not found')
       return rows.splice(i, 1)[0]
     },
-    sendEmail: async (message: { to: string; subject: string; html: string; text: string }) => {
+    sendEmail: async (message: FakePayload['emails'][number]) => {
       if (f.failSend.value) throw new Error('send failed')
       f.emails.push(message)
     },

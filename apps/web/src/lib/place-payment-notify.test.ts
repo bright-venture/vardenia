@@ -268,6 +268,41 @@ describe('sendPaymentEmail', () => {
     expect(f.row('businesses')).toEqual(before)
   })
 
+  describe('the receipt rides on the stage email', () => {
+    const receipt = { content: Buffer.from('%PDF'), contentType: 'application/pdf', receiptId: 4 }
+
+    it('E2 carries it as an attachment of the same email, and notes it was sent', async () => {
+      world(STATE.E2())
+      expect(await send('E2', { receipt })).toBe('sent')
+      expect(ownerMails()).toHaveLength(1)
+      expect(ownerMails()[0]!.attachments).toEqual([
+        {
+          filename: 'receipt-VD-7-downpayment.pdf',
+          content: receipt.content,
+          contentType: 'application/pdf',
+        },
+      ])
+    })
+
+    it('E10 carries it too, named for the rest', async () => {
+      world(STATE.E10())
+      expect(await send('E10', { receipt })).toBe('sent')
+      expect(ownerMails()[0]!.attachments?.[0]?.filename).toBe('receipt-VD-7-balance.pdf')
+    })
+
+    it('an email of another step never carries one', async () => {
+      world(STATE.E3())
+      expect(await send('E3', { receipt })).toBe('sent')
+      expect(ownerMails()[0]!.attachments).toBeUndefined()
+    })
+
+    it('without a receipt the email goes as before', async () => {
+      world(STATE.E2())
+      expect(await send('E2')).toBe('sent')
+      expect(ownerMails()[0]!.attachments).toBeUndefined()
+    })
+  })
+
   it('sends nothing when the state no longer fits the event', async () => {
     const wrong: [PaymentEvent, Row][] = [
       ['E1', business('pending')],

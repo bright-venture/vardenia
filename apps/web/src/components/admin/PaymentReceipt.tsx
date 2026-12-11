@@ -39,34 +39,22 @@ export function useReceipts(businessId: number | string | undefined | null): Sto
   return receipts
 }
 
-/**
- * Sends the receipt: with a file it uploads and emails it, without one it sends
- * the stored receipt again. Resolves to null on success, else the words to show.
- */
-export async function sendReceipt(
+/** Stores a receipt for a payment already recorded. Null on success, else the words to show. */
+async function addReceipt(
   businessId: number | string,
   entryId: string,
-  file?: File | null,
+  file: File,
 ): Promise<string | null> {
   try {
-    const response = file
-      ? await (() => {
-          const form = new FormData()
-          form.set('businessId', String(businessId))
-          form.set('entryId', entryId)
-          form.set('file', file)
-          return fetch('/api/send-payment-receipt', {
-            method: 'POST',
-            credentials: 'same-origin',
-            body: form,
-          })
-        })()
-      : await fetch('/api/send-payment-receipt', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ businessId: String(businessId), entryId }),
-        })
+    const form = new FormData()
+    form.set('businessId', String(businessId))
+    form.set('entryId', entryId)
+    form.set('file', file)
+    const response = await fetch('/api/add-payment-receipt', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: form,
+    })
     if (response.ok) return null
     return refusalWords(await response.json().catch(() => null), response.status)
   } catch {
@@ -81,7 +69,11 @@ const when = (iso: string | null | undefined) =>
     ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : ''
 
-/** The Receipt cell of one money line: its state, add, and send again. */
+/**
+ * The Receipt cell of one money line: its state, and add (or replace). A receipt
+ * added here is only saved; it goes to the owner attached to that step's email
+ * the next time staff use "Resend email".
+ */
 export function ReceiptCell({
   businessId,
   entryId,
@@ -103,10 +95,11 @@ export function ReceiptCell({
     return <span>{mine.length > 0 ? 'Receipt voided' : ''}</span>
   }
 
-  const run = async (chosen: File | null) => {
+  const save = async () => {
+    if (!file) return
     setBusy(true)
     setError(null)
-    const refused = await sendReceipt(businessId, entryId, chosen)
+    const refused = await addReceipt(businessId, entryId, file)
     if (refused === null) {
       window.location.reload()
       return
@@ -119,26 +112,23 @@ export function ReceiptCell({
     <div>
       {live ? (
         <div>
-          {live.sentAt ? `Receipt sent ${when(live.sentAt)}` : 'Receipt saved, not sent'}{' '}
-          <button type="button" onClick={() => void run(null)} disabled={busy}>
-            {busy && !file ? 'Sending...' : 'Send receipt again'}
-          </button>
+          {live.sentAt
+            ? `Receipt sent with the email on ${when(live.sentAt)}`
+            : 'Receipt saved, not sent yet: use "Resend email" to send it'}
         </div>
       ) : null}
-      <div>
-        <input
-          type="file"
-          accept={ACCEPT}
-          aria-label={live ? 'New receipt' : 'Receipt'}
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          disabled={busy}
-        />
-        {file ? (
-          <button type="button" onClick={() => void run(file)} disabled={busy}>
-            {busy ? 'Sending...' : live ? 'Replace and email' : 'Email receipt'}
-          </button>
-        ) : null}
-      </div>
+      <input
+        type="file"
+        accept={ACCEPT}
+        aria-label={live ? 'New receipt' : 'Receipt'}
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        disabled={busy}
+      />
+      {file ? (
+        <button type="button" onClick={() => void save()} disabled={busy}>
+          {busy ? 'Saving...' : live ? 'Replace receipt' : 'Save receipt'}
+        </button>
+      ) : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   )
