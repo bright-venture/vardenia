@@ -15,6 +15,7 @@ import {
 } from '../lib/place-payments'
 import { resendPaymentEmail } from '../lib/place-payment-notify'
 import { resendPhotoLink } from '../lib/place-photo-later'
+import { sendPaymentReceipt, type ReceiptFile } from '../lib/place-payment-receipt'
 import { json, readActionBody } from './action-body'
 
 /**
@@ -173,5 +174,77 @@ export const resendPhotoLinkEndpoint: Endpoint = {
     })
     if (!outcome.ok) return json({ error: outcome.message, code: outcome.code }, outcome.status)
     return json({ ok: true, expiresAt: outcome.expiresAt })
+  },
+}
+
+/**
+ * Email a payment receipt to the owner (staff and admin), the only use of a
+ * receipt. Two shapes of the same POST:
+ *  - multipart/form-data { businessId, entryId, file }: stores the file and
+ *    emails it (as the payment is recorded, or added later);
+ *  - JSON { businessId, entryId }: emails the stored receipt again.
+ * Fields outside the allow-list are refused. Answers { ok: true, again } or
+ * { error, code }. A payment that was undone refuses.
+ */
+const RECEIPT_FIELDS = ['businessId', 'entryId', 'file']
+
+export const sendPaymentReceiptEndpoint: Endpoint = {
+  path: '/send-payment-receipt',
+  method: 'post',
+  handler: async (req) => {
+    const type = req.headers.get('content-type') ?? ''
+    let businessId: unknown
+    let entryId: unknown
+    let file: ReceiptFile | null = null
+    if (type.includes('multipart/form-data')) {
+      let form: FormData
+      try {
+        form = await req.formData!()
+      } catch {
+        return json({ error: 'The upload could not be read.', code: 'bad-input' }, 400)
+      }
+      const unknown = [...form.keys()].filter((key) => !RECEIPT_FIELDS.includes(key))
+      if (unknown.length > 0) {
+        return json({ error: `Unexpected field: ${unknown[0]}.`, code: 'bad-input' }, 400)
+      }
+      businessId = form.get('businessId')
+      entryId = form.get('entryId')
+      const upload = form.get('file')
+      if (upload && typeof upload !== 'string') {
+        file = {
+          data: Buffer.from(await upload.arrayBuffer()),
+          name: upload.name || 'receipt',
+          mimetype: upload.type,
+          size: upload.size,
+        }
+      } else if (upload !== null) {
+        return json({ error: 'Choose a receipt file.', code: 'bad-input' }, 400)
+      }
+    } else {
+      const read = await readActionBody(req, ['businessId', 'entryId'])
+      if (!read.ok) return read.response
+      businessId = read.body.businessId
+      entryId = read.body.entryId
+    }
+    const origin = new URL(req.url ?? 'http://localhost').origin
+    const cookie = req.headers.get('cookie') ?? ''
+    const outcome = await sendPaymentReceipt({
+      payload: req.payload,
+      user: req.user,
+      businessId,
+      entryId,
+      file,
+      // The stored file is read through Payload's own file route with the
+      // staff member's own session, so its access rule still applies.
+      loadStored: async ({ filename }) => {
+        const res = await fetch(
+          `${origin}/api/place-payment-receipts/file/${encodeURIComponent(filename)}`,
+          { headers: { cookie } },
+        )
+        return res.ok ? Buffer.from(await res.arrayBuffer()) : null
+      },
+    })
+    if (!outcome.ok) return json({ error: outcome.message, code: outcome.code }, outcome.status)
+    return json({ ok: true, again: outcome.again })
   },
 }

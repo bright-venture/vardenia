@@ -44,6 +44,7 @@ import {
 } from '../../lib/payment-panel'
 import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
+import { ReceiptCell, sendReceipt, useReceipts } from './PaymentReceipt'
 import { isFreeBranch } from '../../lib/branch-kind'
 import { resendLabel, type ResendEvent } from '../../lib/payment-resend'
 
@@ -121,6 +122,8 @@ export function PaymentReviewPanel() {
   const [undoing, setUndoing] = useState<string | null>(null)
   const [changing, setChanging] = useState(false)
   const staff = isStaffRole(user as never)
+  // Read once the listing itself is loaded (and only for staff).
+  const receipts = useReceipts(staff ? doc?.id : null)
 
   useEffect(() => {
     if (id === undefined || id === null || !staff) return
@@ -408,6 +411,7 @@ export function PaymentReviewPanel() {
                 <th style={styles.th}>Whish time</th>
                 <th style={styles.th}>Recorded by</th>
                 <th style={styles.th}>Note</th>
+                <th style={styles.th}>Receipt</th>
                 {admin ? <th style={styles.th} /> : null}
               </tr>
             </thead>
@@ -423,6 +427,16 @@ export function PaymentReviewPanel() {
                   <td style={styles.td}>{row.whishAt}</td>
                   <td style={styles.td}>{row.recorded}</td>
                   <td style={styles.td}>{row.note}</td>
+                  <td style={styles.td}>
+                    {row.kind === 'downpayment' || row.kind === 'balance' ? (
+                      <ReceiptCell
+                        businessId={doc.id}
+                        entryId={row.id}
+                        entryVoided={row.voided}
+                        receipts={receipts}
+                      />
+                    ) : null}
+                  </td>
                   {admin ? (
                     <td style={styles.td}>
                       {canUndo(view, row.id, user as never) && undoing === null && open === null ? (
@@ -527,8 +541,40 @@ function MoneyAction({
   const title =
     kind === 'downpayment' && isWebsiteForm(doc) ? 'Record the full payment' : MONEY_TITLES[kind]
 
-  const submit = () => {
-    if (!missing && !busy) void send(MONEY_PATHS[kind], moneyBody(doc.id, form))
+  // An optional receipt, emailed to the owner once the payment is recorded.
+  const [file, setFile] = useState<File | null>(null)
+  const [working, setWorking] = useState(false)
+  const [recorded, setRecorded] = useState(false)
+  const [receiptError, setReceiptError] = useState<string | null>(null)
+  const canAttach = kind === 'downpayment' || kind === 'balance'
+
+  const submit = async () => {
+    if (missing || busy || working || recorded) return
+    if (!file || !canAttach) {
+      void send(MONEY_PATHS[kind], moneyBody(doc.id, form))
+      return
+    }
+    setWorking(true)
+    setReceiptError(null)
+    const refused = await post(MONEY_PATHS[kind], moneyBody(doc.id, form))
+    if (refused !== null) {
+      setReceiptError(refused)
+      setWorking(false)
+      return
+    }
+    setRecorded(true)
+    const entryId = await newestEntryId(doc.id, kind)
+    const failed = entryId
+      ? await sendReceipt(doc.id, entryId, file)
+      : 'The payment line could not be found.'
+    if (failed) {
+      setReceiptError(
+        `The payment is recorded, but the receipt was not sent: ${failed} Reload the page and add the receipt on the payment line.`,
+      )
+      setWorking(false)
+      return
+    }
+    window.location.reload()
   }
 
   return (
@@ -536,7 +582,7 @@ function MoneyAction({
       style={styles.form}
       role="group"
       aria-label={title}
-      onKeyDown={(event) => submitOnEnter(event, submit)}
+      onKeyDown={(event) => submitOnEnter(event, () => void submit())}
     >
       <h4 style={styles.formTitle}>{title}</h4>
       <label style={styles.field}>
@@ -599,23 +645,57 @@ function MoneyAction({
           style={styles.input}
         />
       </label>
-      {error ? (
+      {canAttach ? (
+        <label style={styles.field}>
+          <span>Receipt (optional: a PDF or photo, emailed to the owner)</span>
+          <input
+            name="receipt"
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={busy || working || recorded}
+          />
+        </label>
+      ) : null}
+      {error || receiptError ? (
         <p role="alert" style={styles.error}>
-          {error}
+          {error ?? receiptError}
         </p>
       ) : missing && form.amount ? (
         <p style={styles.muted}>{missing}</p>
       ) : null}
       <p style={styles.buttons}>
-        <button type="button" onClick={submit} disabled={busy || missing !== null}>
-          {busy ? 'Saving...' : `Record: ${title.toLowerCase()}`}
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={busy || working || recorded || missing !== null}
+        >
+          {busy || working ? 'Saving...' : `Record: ${title.toLowerCase()}`}
         </button>
-        <button type="button" onClick={onCancel} disabled={busy}>
+        <button type="button" onClick={onCancel} disabled={busy || working}>
           Cancel
         </button>
       </p>
     </div>
   )
+}
+
+/** The id of the newest live money line of a kind, read after recording it. */
+async function newestEntryId(businessId: number | string, kind: MoneyKind): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `/api/businesses/${encodeURIComponent(String(businessId))}?depth=0&draft=true`,
+      { credentials: 'same-origin' },
+    )
+    if (!response.ok) return null
+    const body = (await response.json()) as PanelDoc
+    const lines = (body.submission?.payments ?? []).filter(
+      (e) => e.type === kind && e.voided !== true && e.id,
+    )
+    return lines[lines.length - 1]?.id ?? null
+  } catch {
+    return null
+  }
 }
 
 function ConfirmAction({

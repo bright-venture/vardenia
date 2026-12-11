@@ -1,3 +1,4 @@
+import { voidReceiptsOfEntry } from './place-payment-receipt'
 import { randomBytes } from 'node:crypto'
 import type { Payload, PayloadRequest } from 'payload'
 
@@ -833,7 +834,7 @@ export async function undoMoneyEntry(args: ActionArgs & { entryId?: unknown; rea
     return fail(refuse('bad-input', 'Choose the money line to undo.'))
   }
   const entryId = args.entryId
-  return runAction({ ...args, action: 'undoMoneyEntry' }, async (ctx) => {
+  const outcome = await runAction({ ...args, action: 'undoMoneyEntry' }, async (ctx) => {
     const undone = afterUndo(ctx.view, entryId)
     if (isRefusal(undone)) return undone
     const entries = ctx.view.entries.map((e) =>
@@ -869,6 +870,12 @@ export async function undoMoneyEntry(args: ActionArgs & { entryId?: unknown; rea
       ],
     }
   })
+  // The receipts of the undone line are marked voided, and never sent again.
+  const businessId = Number(args.businessId)
+  if (outcome.ok && Number.isInteger(businessId)) {
+    await voidReceiptsOfEntry(args.payload, businessId, entryId, args.now ?? new Date())
+  }
+  return outcome
 }
 
 /**
