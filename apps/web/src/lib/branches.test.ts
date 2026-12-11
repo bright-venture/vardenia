@@ -536,11 +536,21 @@ describe('createBranch: refusals', () => {
     expect(await run()).toMatchObject({ ok: false, code: 'not-found' })
   })
 
-  it('refuses a source that is not a restaurant', async () => {
+  it('adds a branch of a hotel too (every service since 11 December 2026)', async () => {
     const { payload, run } = setup()
-    const outcome = await run(input({ sourceListingId: 30 }))
-    expect(outcome).toMatchObject({ ok: false, code: 'not-restaurant', status: 400 })
-    expect(payload.db.brands).toHaveLength(0)
+    const outcome = await run(input({ sourceListingId: 30, name: 'Hotel Sea Batroun' }))
+    expect(outcome).toMatchObject({ ok: true, paid: false })
+    if (!outcome.ok) return
+    const branch = payload.db.businesses!.find((r) => r.id === outcome.listingId)!
+    expect(branch).toMatchObject({ branchOf: 30, subcategories: ['hotels'], _status: 'draft' })
+  })
+
+  it('refuses a source with no kind of place', async () => {
+    const { payload, run } = setup({
+      businesses: [source({ subcategories: [] })],
+    })
+    const outcome = await run()
+    expect(outcome).toMatchObject({ ok: false, code: 'no-kind', status: 400 })
     expect(payload.calls.filter((c) => c.op === 'create' || c.op === 'update')).toHaveLength(0)
   })
 

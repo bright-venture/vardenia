@@ -9,7 +9,7 @@ import { allowanceFor, familyKey, idOf, type OwnedListing } from './branch-allow
 import { isPaidBranch } from './branch-kind'
 
 /**
- * What a restaurant owner has used of their add-ons (brands and branches PRD,
+ * What an owner has used of their add-ons (brands and branches PRD,
  * step 2, 11 December 2026), for the dashboard's Branches and Add-ons pages.
  * Read with access overridden, but only for the signed-in owner's own
  * listings. Never carries a price: owners see what they have and can add,
@@ -29,7 +29,7 @@ export interface AddOnBranch {
 
 export interface AddOnFamily {
   key: string
-  /** The brand's name, or the restaurant's when it has no brand yet. */
+  /** The brand's name, or the place's when it has no brand yet. */
   name: string
   /** Restaurants of this brand the owner can add a branch from. */
   sourceIds: number[]

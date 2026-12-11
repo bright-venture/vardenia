@@ -1,9 +1,9 @@
 import type { Payload } from 'payload'
-import { MAX_BRANCHES_PER_BRAND } from '@vardenia/core'
+import { MAX_BRANCHES_PER_BRAND, brandKindOf } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 
 /**
- * Restaurant brands, read for the public (served as JSON by
+ * Brands (every kind of place since 11 December 2026), read for the public (served as JSON by
  * GET /brand-data/<slug>, app/brand-data) and grouped for the partner
  * dashboard (Task 9, 21 November 2026).
  */
@@ -24,6 +24,8 @@ export interface PublicBranch {
 }
 
 export interface PublicBrand {
+  /** The kind of place it holds: its branches' category (core brandKindOf). */
+  kind: string | null
   name: string
   slug: string
   logo: { url: string; alt: string } | null
@@ -99,6 +101,7 @@ export async function publicBrand(
       mapUrl: true,
       location: true,
       openingHours: true,
+      category: true,
       booking: { enabled: true },
     },
     sort: 'name',
@@ -130,6 +133,7 @@ export async function publicBrand(
   }
 
   return {
+    kind: brandKindOf((listings.docs[0] as { category?: unknown } | undefined)?.category),
     name: String(brand.name ?? ''),
     slug: String(brand.slug ?? ''),
     logo,

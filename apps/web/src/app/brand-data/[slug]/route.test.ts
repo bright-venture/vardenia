@@ -30,6 +30,7 @@ describe('GET /brand-data/[slug]', () => {
 
   it('answers the public brand, not stored', async () => {
     vi.mocked(publicBrand).mockResolvedValue({
+      kind: 'food-and-beverage',
       name: 'Cafe Nour',
       slug: 'cafe-nour',
       logo: null,

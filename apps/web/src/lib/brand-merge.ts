@@ -1,9 +1,9 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { MAX_BRANCHES_PER_BRAND } from '@vardenia/core'
+import { MAX_BRANCHES_PER_BRAND, brandKindOf } from '@vardenia/core'
 import { isStaffUser } from '../access'
 
 /**
- * Merge one restaurant brand into another (brands and branches PRD, step 4,
+ * Merge one brand into another (brands and branches PRD, step 4,
  * 11 December 2026): for two franchisees who each started "Burger King".
  *
  * Every listing of `from` moves to `into`, `from`'s address (its slug and any
@@ -78,6 +78,33 @@ export async function mergeBrands(args: {
         }),
       ),
     )
+    // One kind of place per brand: a hotel brand is not merged into a restaurant one.
+    const kinds = await payload.find({
+      collection: 'businesses',
+      where: { brand: { in: [fromId, intoId] } },
+      select: { category: true },
+      pagination: false,
+      limit: MAX_BRANCHES_PER_BRAND * 4,
+      depth: 0,
+      trash: true,
+      overrideAccess: true,
+      req,
+    })
+    const distinct = new Set(
+      (kinds.docs as { category?: unknown }[])
+        .map((doc) => brandKindOf(doc.category))
+        .filter((kind) => kind !== null),
+    )
+    if (distinct.size > 1) {
+      if (transactionID) await payload.db.rollbackTransaction(transactionID)
+      return {
+        ok: false,
+        status: 409,
+        code: 'other-kind',
+        message: 'These brands hold different kinds of place; one brand holds one kind.',
+      }
+    }
+
     if (moving!.totalDocs + staying!.totalDocs > MAX_BRANCHES_PER_BRAND) {
       if (transactionID) await payload.db.rollbackTransaction(transactionID)
       return {

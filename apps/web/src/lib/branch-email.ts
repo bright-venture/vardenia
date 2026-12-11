@@ -15,7 +15,7 @@ export interface BranchEmailArgs {
   listingId: number | string
   branchName: string
   sourceName: string
-  /** The source's brand; null when the restaurant has none yet (chosen on publish). */
+  /** The source's brand; null when the place has none yet (chosen on publish). */
   brandName: string | null
   /** An extra branch beyond the free ones: paid before review. */
   paid: boolean
@@ -53,7 +53,7 @@ const PARTNER_COPY: Record<'en' | 'ar', PartnerCopy> = {
     received: (branch) => `We have received your request to add ${branch}.`,
     review:
       'Our team will review the branch before it goes live. Nothing is public yet; we will write to you once it has been checked.',
-    paid: 'This branch is beyond the free branches of your restaurant, so it is a paid add-on. Our team will contact you about the payment; the review starts once it is paid.',
+    paid: 'This branch is beyond the free branches of your place, so it is a paid add-on. Our team will contact you about the payment; the review starts once it is paid.',
     closing: 'The Vardenia team',
   },
   ar: {
@@ -65,7 +65,7 @@ const PARTNER_COPY: Record<'en' | 'ar', PartnerCopy> = {
       `\u0648\u0635\u0644\u0646\u0627 \u0637\u0644\u0628 \u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0641\u0631\u0639 ${branch}.`,
     review:
       '\u0633\u064a\u0631\u0627\u062c\u0639 \u0641\u0631\u064a\u0642\u0646\u0627 \u0627\u0644\u0641\u0631\u0639 \u0642\u0628\u0644 \u0646\u0634\u0631\u0647. \u0644\u0627 \u0634\u064a\u0621 \u0645\u0646\u0634\u0648\u0631 \u0628\u0639\u062f\u060c \u0648\u0633\u0646\u0643\u062a\u0628 \u0625\u0644\u064a\u0643 \u0628\u0639\u062f \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646\u0647.',
-    paid: '\u0647\u0630\u0627 \u0627\u0644\u0641\u0631\u0639 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u0641\u0631\u0648\u0639 \u0627\u0644\u0645\u062c\u0627\u0646\u064a\u0629 \u0644\u0645\u0637\u0639\u0645\u0643\u060c \u0644\u0630\u0644\u0643 \u0641\u0647\u0648 \u0625\u0636\u0627\u0641\u0629 \u0645\u062f\u0641\u0648\u0639\u0629. \u0633\u064a\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0643 \u0641\u0631\u064a\u0642\u0646\u0627 \u0628\u0634\u0623\u0646 \u0627\u0644\u062f\u0641\u0639\u060c \u0648\u062a\u0628\u062f\u0623 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0628\u0639\u062f \u0627\u0644\u062f\u0641\u0639.',
+    paid: '\u0647\u0630\u0627 \u0627\u0644\u0641\u0631\u0639 \u064a\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u0641\u0631\u0648\u0639 \u0627\u0644\u0645\u062c\u0627\u0646\u064a\u0629 \u0644\u0645\u0643\u0627\u0646\u0643\u060c \u0644\u0630\u0644\u0643 \u0641\u0647\u0648 \u0625\u0636\u0627\u0641\u0629 \u0645\u062f\u0641\u0648\u0639\u0629. \u0633\u064a\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0643 \u0641\u0631\u064a\u0642\u0646\u0627 \u0628\u0634\u0623\u0646 \u0627\u0644\u062f\u0641\u0639\u060c \u0648\u062a\u0628\u062f\u0623 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629 \u0628\u0639\u062f \u0627\u0644\u062f\u0641\u0639.',
     closing: '\u0641\u0631\u064a\u0642 \u0641\u0627\u0631\u062f\u064a\u0646\u064a\u0627',
   },
 }
@@ -82,7 +82,7 @@ export function branchRequestEmails(args: BranchEmailArgs): {
       heading: 'A partner added a branch',
       paragraphs: [
         args.paid
-          ? 'It is an extra branch, beyond the free ones of this restaurant, so it is a paid add-on. It is saved as a draft with booking off. Record the payment from the listing, then publish it. Nothing is public.'
+          ? 'It is an extra branch, beyond the free ones of this place, so it is a paid add-on. It is saved as a draft with booking off. Record the payment from the listing, then publish it. Nothing is public.'
           : 'It is a free branch, saved as a draft with booking off. Add its hours and photos, then publish it. Nothing is public.',
         args.brandName
           ? `It joins the brand ${args.brandName} when it is published.`

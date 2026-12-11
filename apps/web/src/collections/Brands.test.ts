@@ -143,9 +143,10 @@ describe('the listing brand field', () => {
     expect(field.access?.read).toBeUndefined()
   })
 
-  it('is shown for restaurants only', () => {
+  it('is shown for any listing with a kind (every service since 11 December 2026)', () => {
     expect(field.admin?.condition?.({ subcategories: ['restaurants'] })).toBe(true)
-    expect(field.admin?.condition?.({ subcategories: ['hotels'] })).toBe(false)
+    expect(field.admin?.condition?.({ subcategories: ['hotels'] })).toBe(true)
+    expect(field.admin?.condition?.({ subcategories: [] })).toBe(false)
   })
 
   it('is refused by the partner guard', async () => {
@@ -162,7 +163,7 @@ describe('the listing brand field', () => {
   })
 })
 
-describe('restaurants only (guardKindFields)', () => {
+describe('a brand needs a kind of place (guardKindFields)', () => {
   const run = (data: Record<string, unknown>, originalDoc?: Record<string, unknown>) =>
     guardKindFields({
       data,
@@ -192,24 +193,19 @@ describe('restaurants only (guardKindFields)', () => {
     ).toBeNull()
   })
 
-  it('refuses a brand on another kind, on create', () => {
-    expect(brandError(() => run({ subcategories: ['hotels'], brand: 3 }))).toMatch(
-      /only for restaurants/,
-    )
+  it('allows a brand on every other kind too', () => {
+    expect(brandError(() => run({ subcategories: ['hotels'], brand: 3 }))).toBeNull()
+    expect(brandError(() => run({ brand: { id: 3 } }, { subcategories: ['cafes'] }))).toBeNull()
   })
 
-  it('refuses a brand set on a stored non-restaurant (merged data)', () => {
-    expect(brandError(() => run({ brand: { id: 3 } }, { subcategories: ['cafes'] }))).toMatch(
-      /only for restaurants/,
-    )
+  it('refuses a brand on a listing with no kind', () => {
+    expect(brandError(() => run({ subcategories: [], brand: 3 }))).toMatch(/kind of place/)
   })
 
-  it('refuses turning a branded restaurant into another kind', () => {
+  it('refuses clearing the kind of a branded listing', () => {
     expect(
-      brandError(() =>
-        run({ subcategories: ['cafes'] }, { subcategories: ['restaurants'], brand: 3 }),
-      ),
-    ).toMatch(/only for restaurants/)
+      brandError(() => run({ subcategories: [] }, { subcategories: ['restaurants'], brand: 3 })),
+    ).toMatch(/kind of place/)
   })
 
   it('lets a non-restaurant clear a brand, and an unchanged form save pass', () => {

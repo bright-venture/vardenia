@@ -91,9 +91,10 @@ export function BranchReview() {
 
   let brandLine: string
   if (brandId) brandLine = `Joins the brand ${brandName ?? `#${brandId}`} (set on the General tab).`
-  else if (sourceBrand) brandLine = `Joins the brand ${sourceBrand}, the restaurant's brand.`
+  else if (sourceBrand)
+    brandLine = `Joins the brand ${sourceBrand}, the brand of the place it came from.`
   else
-    brandLine = `No brand yet. Publishing makes one from ${source?.name ?? 'the restaurant'}'s name, unless a similar brand exists: you are then told which, and set Brand on the General tab.`
+    brandLine = `No brand yet. Publishing makes one from ${source?.name ?? 'the source listing'}'s name, unless a similar brand exists: you are then told which, and set Brand on the General tab.`
 
   return (
     <div style={box}>
@@ -107,7 +108,7 @@ export function BranchReview() {
             {source?.name ?? `listing #${sourceId}`}
           </a>
         ) : (
-          'one of their restaurants'
+          'one of their places'
         )}
         .
       </p>

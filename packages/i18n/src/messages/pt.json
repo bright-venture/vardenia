@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "Adicione outra filial do seu negócio. Cada filial é uma ficha própria: a equipa Vardenia revê-a e publica-a.",
+    "onlyRestaurants": "Poderá adicionar filiais quando uma das suas fichas estiver publicada na Vardenia.",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Filiais gratuitas deste restaurante: {used} de {free} usadas.",
+    "freeUsed": "Filiais gratuitas deste negócio: {used} de {free} usadas.",
     "nextPaid": "Esta filial seria um extra pago. A equipa Vardenia entrará em contacto antes da revisão.",
-    "extraClosed": "Já usou as filiais gratuitas deste restaurante. Para adicionar mais, contacte a equipa Vardenia.",
+    "extraClosed": "Já usou as filiais gratuitas deste negócio. Para adicionar mais, contacte a equipa Vardenia.",
     "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la."
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "Parte de {name}",
     "allBranches": "{count, plural, one {1 filial} other {# filiais}}",
     "branchIn": "Filial em {town}",
-    "pickBranch": "Escolha uma filial para ver o horário ou reservar mesa.",
-    "bookBranch": "Reservar mesa"
+    "pickBranch": "Escolha uma filial para ver os detalhes ou reservar.",
+    "bookBranch": "Reservar mesa",
+    "eyebrowStay": "Grupo hoteleiro",
+    "eyebrowGroup": "Grupo",
+    "bookStay": "Ver disponibilidade",
+    "bookOther": "Reservar"
   },
   "announce": {
     "label": "Avisos",
@@ -1794,10 +1798,10 @@
     "title": "Extras",
     "intro": "O que a sua conta inclui, o que já usou e o que pode adicionar.",
     "includedTitle": "Incluído",
-    "includedBranches": "{free, plural, =0 {Nenhuma filial gratuita} one {1 filial gratuita} other {# filiais gratuitas}} por cada marca de restaurante que gere.",
+    "includedBranches": "{free, plural, =0 {Nenhuma filial gratuita} one {1 filial gratuita} other {# filiais gratuitas}} por cada marca que gere.",
     "includedExtra": "Mais filiais como extras pagos, renovados todos os anos.",
-    "includedPlace": "Outro restaurante nesta conta, revisto pela equipa Vardenia.",
-    "yoursTitle": "Os seus restaurantes",
+    "includedPlace": "Outro negócio nesta conta, revisto pela equipa Vardenia.",
+    "yoursTitle": "Os seus negócios",
     "none": "Ainda não adicionou nenhuma filial.",
     "freeUsed": "Filiais gratuitas: {used} de {free} usadas",
     "extraCount": "{count, plural, one {1 filial extra} other {# filiais extra}}",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "A aguardar pagamento"
     },
     "renews": "renova a {date}",
-    "nextPaid": "A sua próxima filial deste restaurante será um extra pago.",
+    "nextPaid": "A sua próxima filial deste negócio será um extra pago.",
     "extraClosed": "Filiais gratuitas usadas. Contacte a equipa Vardenia para adicionar mais.",
     "nextFree": "{left, plural, one {Resta 1 filial gratuita} other {Restam # filiais gratuitas}}.",
     "addBranch": "Adicionar uma filial",
-    "placeTitle": "Outro restaurante",
-    "placeText": "Gere outro restaurante? Adicione-o como um novo local: terá a sua própria página e as suas filiais gratuitas, após pagamento e revisão da equipa Vardenia.",
+    "placeTitle": "Outro negócio",
+    "placeText": "Gere outro negócio? Adicione-o como uma nova ficha: terá a sua própria página e as suas filiais gratuitas, após pagamento e revisão da equipa Vardenia.",
     "placeEmail": "Use {email} no formulário para que o novo local se junte a esta conta.",
     "addPlace": "Adicionar um novo local",
     "costNote": "A equipa Vardenia indica-lhe o custo de qualquer extra pago antes de qualquer cobrança."

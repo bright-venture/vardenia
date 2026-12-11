@@ -18,6 +18,7 @@ vi.mock('next-intl/server', () => ({
 }))
 
 const brand: PublicBrand = {
+  kind: 'food-and-beverage',
   name: 'Café Nour',
   slug: 'cafe-nour',
   logo: null,
@@ -83,5 +84,17 @@ describe('BrandPageView', () => {
     expect(items[0]!.textContent).toContain('Book a table')
     expect(items[0]!.textContent).toContain('Hamra Street')
     expect(items[1]!.textContent).not.toContain('Book a table')
+  })
+
+  it('words a hotel group for stays', async () => {
+    const root = document.createElement('div')
+    root.innerHTML = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
+        {await BrandPageView({ brand: { ...brand, kind: 'hospitality' }, locale: 'en' })}
+      </NextIntlClientProvider>,
+    )
+    expect(root.textContent).toContain('Hotel group')
+    expect(root.textContent).toContain('Check availability')
+    expect(root.textContent).not.toContain('Book a table')
   })
 })

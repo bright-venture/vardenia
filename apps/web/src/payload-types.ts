@@ -1042,7 +1042,7 @@ export interface BusinessUser {
   collection: 'business-users';
 }
 /**
- * Restaurant brands. Each branch is a listing with its Brand set. A brand is public while one of its branches is published.
+ * Brands of any kind of place (one kind per brand). Each branch is a listing with its Brand set. A brand is public while one of its branches is published.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "brands".

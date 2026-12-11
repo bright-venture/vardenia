@@ -29,7 +29,7 @@ export interface EditableListing {
   id: number
   name: string
   kinds: ListingKinds
-  /** A restaurant: may add branches (core canHaveBrand). */
+  /** May add branches (core canHaveBrand: any listing with a kind since 11 Dec 2026). */
   restaurant: boolean
   /** False when the description has formatting a plain textarea would lose. */
   descriptionEditable: boolean

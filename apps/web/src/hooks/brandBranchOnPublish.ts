@@ -1,6 +1,6 @@
 import { APIError } from 'payload'
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequest } from 'payload'
-import { MAX_BRANCHES_PER_BRAND, canHaveBrand } from '@vardenia/core'
+import { MAX_BRANCHES_PER_BRAND, brandKindOf, canHaveBrand } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { isBranchListing, isSimilarBrand } from '../lib/branch-kind'
 import { branchLiveEmail } from '../lib/branch-email'
@@ -47,10 +47,15 @@ const firstText = (value: unknown): string => {
   return ''
 }
 
-/** Brands whose name (in any language) looks like `name`. */
+/**
+ * Brands whose name (in any language) looks like `name`. With `kind`, only
+ * brands holding that kind of place (or none yet): a hotel "Bella" is not a
+ * restaurant "Bella" (one kind per brand, hooks/guardBrandKind).
+ */
 export async function similarBrands(
   req: PayloadRequest,
   name: string,
+  kind: string | null = null,
 ): Promise<{ id: number; name: string }[]> {
   const found = await req.payload.find({
     collection: 'brands',
@@ -76,7 +81,26 @@ export async function similarBrands(
       out.push({ id: Number(doc.id), name: firstText(doc.name) })
     }
   }
-  return out
+  if (kind === null || out.length === 0) return out
+  const others = await req.payload.find({
+    collection: 'businesses',
+    where: {
+      and: [{ brand: { in: out.map((b) => b.id) } }, { category: { not_equals: kind } }],
+    },
+    select: { brand: true },
+    pagination: false,
+    limit: 1000,
+    depth: 0,
+    trash: true,
+    overrideAccess: true,
+    req,
+  })
+  const otherKind = new Set(
+    (others.docs as { brand?: unknown }[])
+      .map((doc) => idOf(doc.brand))
+      .filter((id) => id !== null),
+  )
+  return out.filter((brand) => !otherKind.has(brand.id))
 }
 
 export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
@@ -113,7 +137,7 @@ export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
         true,
       )
     }
-    const similar = await similarBrands(req, name)
+    const similar = await similarBrands(req, name, brandKindOf(merged.category))
     if (similar.length > 0) {
       throw new APIError(
         `A brand like this already exists: ${similar.map((b) => b.name).join(', ')}. Set Brand (General tab) to it, or create another brand in Directory > Brands and set that, then publish.`,

@@ -172,7 +172,7 @@ describe('POST /partner-data/branches', () => {
   })
 
   it.each([
-    ['not-restaurant', 400],
+    ['no-kind', 400],
     ['brand-full', 409],
     ['daily-limit', 429],
     ['not-found', 404],

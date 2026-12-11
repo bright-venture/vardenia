@@ -9,11 +9,12 @@ import { BranchForm } from '../../../../../../components/partner/BranchForm'
 import { ownerAddOns } from '../../../../../../lib/owner-addons'
 
 /**
- * Where a partner sees their restaurants by brand and adds a branch (Task 12a,
+ * Where a partner sees their places by brand and adds a branch (Task 12a,
  * 21 November 2026), through `POST /partner-data/branches` (Task 9). The
  * branch is created as a draft; the team reviews and publishes it.
  *
- * Restaurants only: a partner with none gets a sentence saying so (the tab
+ * Any listing with a kind of place (restaurants only until 11 December
+ * 2026): a partner with none gets a sentence saying so (the tab
  * is not offered to them either, but the address still answers).
  */
 
@@ -48,7 +49,7 @@ export default async function PartnerBranchesPage({ params }: Props) {
     .flatMap((group) => group.listings)
     .filter((listing) => restaurantIds.has(listing.id))
     .map((listing) => {
-      // The free branches used of this restaurant's brand (no price shown).
+      // The free branches used of this place's brand (no price shown).
       const family = addOns?.families.find((f) => f.sourceIds.includes(Number(listing.id)))
       return {
         id: listing.id,

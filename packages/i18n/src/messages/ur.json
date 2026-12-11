@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "اپنی جگہ کی ایک اور شاخ شامل کریں۔ ہر شاخ الگ لسٹنگ ہے: Vardenia ٹیم اس کا جائزہ لے کر اسے شائع کرتی ہے۔",
+    "onlyRestaurants": "جب آپ کی کوئی لسٹنگ Vardenia پر لائیو ہو جائے گی تو آپ شاخیں شامل کر سکیں گے۔",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "اس ریستوران کی مفت شاخیں: {free} میں سے {used} استعمال ہوئیں۔",
+    "freeUsed": "اس جگہ کی مفت شاخیں: {free} میں سے {used} استعمال ہوئیں۔",
     "nextPaid": "یہ شاخ ایک ادا شدہ اضافہ ہوگی۔ جائزے سے پہلے Vardenia ٹیم آپ سے رابطہ کرے گی۔",
-    "extraClosed": "آپ اس ریستوران کی مفت شاخیں استعمال کر چکے ہیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
+    "extraClosed": "آپ اس جگہ کی مفت شاخیں استعمال کر چکے ہیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
     "successPaid": "شکریہ۔ یہ شاخ ایک ادا شدہ اضافہ ہے: Vardenia ٹیم آپ سے رابطہ کرے گی، پھر اس کا جائزہ لے کر اسے شائع کرے گی۔"
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "{name} کا حصہ",
     "allBranches": "{count, plural, one {1 شاخ} other {# شاخیں}}",
     "branchIn": "{town} میں شاخ",
-    "pickBranch": "اوقات دیکھنے یا میز بک کرنے کے لیے ایک شاخ منتخب کریں۔",
-    "bookBranch": "میز بک کریں"
+    "pickBranch": "تفصیلات دیکھنے یا بک کرنے کے لیے ایک شاخ منتخب کریں۔",
+    "bookBranch": "میز بک کریں",
+    "eyebrowStay": "ہوٹل گروپ",
+    "eyebrowGroup": "گروپ",
+    "bookStay": "دستیابی دیکھیں",
+    "bookOther": "بک کریں"
   },
   "announce": {
     "label": "اعلانات",
@@ -1794,10 +1798,10 @@
     "title": "اضافی سہولیات",
     "intro": "آپ کے اکاؤنٹ میں کیا شامل ہے، آپ نے کیا استعمال کیا ہے اور آپ کیا شامل کر سکتے ہیں۔",
     "includedTitle": "شامل",
-    "includedBranches": "آپ کے ہر ریستوران برانڈ کے لیے {free} مفت شاخیں۔",
+    "includedBranches": "آپ کے ہر برانڈ کے لیے {free} مفت شاخیں۔",
     "includedExtra": "مزید شاخیں ادا شدہ اضافوں کے طور پر، ہر سال تجدید۔",
-    "includedPlace": "اس اکاؤنٹ میں ایک اور ریستوران، Vardenia ٹیم کے جائزے کے بعد۔",
-    "yoursTitle": "آپ کے ریستوران",
+    "includedPlace": "اس اکاؤنٹ میں ایک اور جگہ، Vardenia ٹیم کے جائزے کے بعد۔",
+    "yoursTitle": "آپ کی جگہیں",
     "none": "آپ نے ابھی تک کوئی شاخ شامل نہیں کی۔",
     "freeUsed": "مفت شاخیں: {free} میں سے {used} استعمال ہوئیں",
     "extraCount": "{count} اضافی شاخیں",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "ادائیگی کا انتظار"
     },
     "renews": "{date} کو تجدید",
-    "nextPaid": "اس ریستوران کی آپ کی اگلی شاخ ایک ادا شدہ اضافہ ہوگی۔",
+    "nextPaid": "اس جگہ کی آپ کی اگلی شاخ ایک ادا شدہ اضافہ ہوگی۔",
     "extraClosed": "مفت شاخیں استعمال ہو چکیں۔ مزید شامل کرنے کے لیے Vardenia ٹیم سے رابطہ کریں۔",
     "nextFree": "{left} مفت شاخیں باقی۔",
     "addBranch": "شاخ شامل کریں",
-    "placeTitle": "ایک اور ریستوران",
-    "placeText": "کوئی دوسرا ریستوران چلاتے ہیں؟ اسے نئی جگہ کے طور پر شامل کریں: ادائیگی اور Vardenia ٹیم کے جائزے کے بعد اس کا اپنا صفحہ اور اپنی مفت شاخیں ہوں گی۔",
+    "placeTitle": "ایک اور جگہ",
+    "placeText": "کوئی دوسری جگہ چلاتے ہیں؟ اسے نئی لسٹنگ کے طور پر شامل کریں: ادائیگی اور Vardenia ٹیم کے جائزے کے بعد اس کا اپنا صفحہ اور اپنی مفت شاخیں ہوں گی۔",
     "placeEmail": "فارم میں {email} استعمال کریں تاکہ نئی جگہ اس اکاؤنٹ میں شامل ہو جائے۔",
     "addPlace": "نئی جگہ شامل کریں",
     "costNote": "کسی بھی ادا شدہ اضافے کی قیمت Vardenia ٹیم کچھ وصول کرنے سے پہلے بتاتی ہے۔"

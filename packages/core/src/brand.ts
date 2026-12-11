@@ -5,9 +5,10 @@ import { LOCALE_CODES } from './locales'
 import { contactInputSchema, openingHourShape } from './place-submission'
 
 /**
- * Restaurant brands and their branches (Task 9, 21 November 2026).
+ * Brands and their branches (Task 9, 21 November 2026; every service since
+ * 11 December 2026).
  *
- * A brand groups the branches of one restaurant. Each branch is an ordinary
+ * A brand groups the branches of one place: a restaurant, a hotel, a café. Each branch is an ordinary
  * listing with its own place, hours and reservations; the brand only names
  * them together. A partner adds a branch from a restaurant they already own
  * (apps/web lib/branches); the team reviews, sets tier and contract, and
@@ -20,9 +21,22 @@ export const MAX_BRANCHES_PER_BRAND = 20
 /** Most branches one partner may add in any 24 hours. */
 export const MAX_NEW_BRANCHES_PER_DAY = 5
 
-/** Only restaurants belong to a brand. */
+/**
+ * Any listing of a kind may belong to a brand (restaurants only until 11
+ * December 2026). A listing with no kind yet may not.
+ */
 export function canHaveBrand(subcategories: readonly string[] | null | undefined): boolean {
-  return Array.isArray(subcategories) && subcategories.includes('restaurants')
+  return Array.isArray(subcategories) && subcategories.length > 0
+}
+
+/**
+ * The kind of place a brand holds: its listings' category (Stay, Eat & Drink,
+ * Experiences...). One brand holds one kind, so a group with a hotel and a
+ * restaurant has two brands, and a brand card never counts a restaurant among
+ * a hotel's branches. Null when unknown.
+ */
+export function brandKindOf(category: unknown): string | null {
+  return typeof category === 'string' && category.trim() !== '' ? category : null
 }
 
 const GOVERNORATE_SLUGS = GOVERNORATES.map((g) => g.slug) as [string, ...string[]]
