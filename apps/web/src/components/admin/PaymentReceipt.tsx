@@ -17,8 +17,16 @@ export interface StoredReceipt {
   voided?: boolean | null
 }
 
-/** The receipts of one business, newest first; empty while loading or on a failure. */
-export function useReceipts(businessId: number | string | undefined | null): StoredReceipt[] {
+/**
+ * The receipts of one business, newest first; empty while loading or on a
+ * failure. Read again whenever `version` changes: a payment recorded with its
+ * receipt from the panel's own buttons (11 December 2026), which reload the
+ * listing but not the page.
+ */
+export function useReceipts(
+  businessId: number | string | undefined | null,
+  version: string | number = 0,
+): StoredReceipt[] {
   const [receipts, setReceipts] = useState<StoredReceipt[]>([])
   useEffect(() => {
     if (businessId === undefined || businessId === null) return
@@ -35,7 +43,7 @@ export function useReceipts(businessId: number | string | undefined | null): Sto
     return () => {
       cancelled = true
     }
-  }, [businessId])
+  }, [businessId, version])
   return receipts
 }
 

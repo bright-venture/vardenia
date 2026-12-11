@@ -139,7 +139,11 @@ export function PaymentReviewPanel() {
   const [changing, setChanging] = useState(false)
   const staff = isStaffRole(user as never)
   // Read once the listing itself is loaded (and only for staff).
-  const receipts = useReceipts(staff ? doc?.id : null)
+  // And again after each payment line is added, undone or changed.
+  const receipts = useReceipts(
+    staff ? doc?.id : null,
+    JSON.stringify((doc?.submission?.payments ?? []).map((e) => [e.id, e.voided])),
+  )
 
   useEffect(() => {
     if (id === undefined || id === null || !staff) return
