@@ -41,7 +41,7 @@ export function PartnerTabs({
   statements?: string
   /** Shown only to a partner with a hotel. */
   rooms?: string
-  /** Shown only to a partner with a restaurant (Task 12a). */
+  /** Shown to a partner with a listing that can have branches (core canHaveBrand). */
   branches?: string
   /** Restaurant owners: what they can add (brands and branches PRD, 11 Dec 2026). */
   addOns?: string

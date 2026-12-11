@@ -29,7 +29,8 @@ import {
  *    the stored ones). A listing that keeps areas cannot change into a kind
  *    that has none: the areas are cleared first, which
  *    hooks/protectSeatingAreaBookings checks against upcoming bookings.
- *  - `brand`: restaurants only (core canHaveBrand, Task 9). Judged on the
+ *  - `brand`: any listing with a kind (core canHaveBrand; restaurants only
+ *    until 11 December 2026). One kind per brand: hooks/guardBrandKind. Judged on the
  *    merged data when the body sets a brand that differs from the stored one,
  *    or changes the kinds of place of a listing that keeps a brand.
  *
@@ -138,7 +139,7 @@ export const guardKindFields: CollectionBeforeValidateHook = ({ data, originalDo
     (brandChanged || subcategoriesChanged) &&
     !canHaveBrand(subcategories)
   ) {
-    errors.push({ path: 'brand', message: 'A brand is only for restaurants.' })
+    errors.push({ path: 'brand', message: 'Choose the kind of place before setting a brand.' })
   }
 
   if (!canHaveRoomTypes(subcategories)) {

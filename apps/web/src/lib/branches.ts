@@ -23,7 +23,8 @@ import { getPlaceSettings } from './place-settings'
 import { addHours } from './place-payment-rules'
 
 /**
- * A partner adds a branch of a restaurant they own (Task 9, 21 November 2026).
+ * A partner adds a branch of a place they own (Task 9, 21 November 2026;
+ * restaurants only until 11 December 2026, every service since).
  * The door is POST /partner-data/branches (app/partner-data/branches).
  *
  * `businesses.create`, `brands.create` and `business-users.businesses` are
@@ -80,7 +81,7 @@ export interface BranchPartner {
 }
 
 export type BranchRefusalCode =
-  'not-found' | 'not-restaurant' | 'brand-full' | 'daily-limit' | 'extra-closed'
+  'not-found' | 'no-kind' | 'brand-full' | 'daily-limit' | 'extra-closed'
 
 export type BranchOutcome =
   | {
@@ -117,7 +118,11 @@ const COULD_NOT_SAVE = 'We could not add that branch. Please try again.'
 
 const REFUSALS: Record<BranchRefusalCode, { status: number; message: string }> = {
   'not-found': { status: 404, message: NOT_FOUND },
-  'not-restaurant': { status: 400, message: 'Branches can only be added for restaurants.' },
+  'no-kind': {
+    status: 400,
+    message:
+      'This listing has no kind of place yet, so a branch cannot be added. Please contact the Vardenia team.',
+  },
   'brand-full': {
     status: 409,
     message: `A brand can have at most ${MAX_BRANCHES_PER_BRAND} branches. Please contact us to add more.`,
@@ -129,7 +134,7 @@ const REFUSALS: Record<BranchRefusalCode, { status: number; message: string }> =
   'extra-closed': {
     status: 409,
     message:
-      'You have used the free branches of this restaurant. To add more, please contact the Vardenia team.',
+      'You have used the free branches of this place. To add more, please contact the Vardenia team.',
   },
 }
 
@@ -427,7 +432,7 @@ async function attemptBranch(opts: {
   if ((source.submission as { status?: unknown } | null | undefined)?.status === 'rejected') {
     throw new Refusal('not-found')
   }
-  if (!canHaveBrand(source.subcategories)) throw new Refusal('not-restaurant')
+  if (!canHaveBrand(source.subcategories)) throw new Refusal('no-kind')
 
   // 3. At most so many new branches a day. A branch is told apart by what
   // this flow writes and the others never do together: a brand from birth,
@@ -468,7 +473,7 @@ async function attemptBranch(opts: {
   })
   if (recent.totalDocs >= MAX_NEW_BRANCHES_PER_DAY) throw new Refusal('daily-limit')
 
-  // 4. The brand: the source's, if it has one. A restaurant without a brand
+  // 4. The brand: the source's, if it has one. A place without a brand
   // gets one when the team publishes the branch (hooks/brandBranchOnPublish),
   // after checking no similar brand exists: never here, before any review.
   const sourceName = capName(firstText(source.name) ?? input.name)

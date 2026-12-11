@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "Ajoutez une autre succursale de votre établissement. Chaque succursale est une fiche à part : l’équipe Vardenia l’examine puis la publie.",
+    "onlyRestaurants": "Vous pourrez ajouter des succursales dès qu’une de vos fiches sera en ligne sur Vardenia.",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Succursales gratuites pour ce restaurant : {used} sur {free} utilisées.",
+    "freeUsed": "Succursales gratuites pour cet établissement : {used} sur {free} utilisées.",
     "nextPaid": "Cette succursale serait une option payante. L’équipe Vardenia vous contactera avant l’examen.",
-    "extraClosed": "Vous avez utilisé les succursales gratuites de ce restaurant. Pour en ajouter, contactez l’équipe Vardenia.",
+    "extraClosed": "Vous avez utilisé les succursales gratuites de cet établissement. Pour en ajouter, contactez l’équipe Vardenia.",
     "successPaid": "Merci. Cette succursale est une option payante : l’équipe Vardenia vous contactera, puis l’examinera et la publiera."
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "Fait partie de {name}",
     "allBranches": "{count, plural, one {1 succursale} other {# succursales}}",
     "branchIn": "Succursale à {town}",
-    "pickBranch": "Choisissez une succursale pour voir ses horaires ou réserver une table.",
-    "bookBranch": "Réserver une table"
+    "pickBranch": "Choisissez une succursale pour voir ses détails ou réserver.",
+    "bookBranch": "Réserver une table",
+    "eyebrowStay": "Groupe hôtelier",
+    "eyebrowGroup": "Groupe",
+    "bookStay": "Voir les disponibilités",
+    "bookOther": "Réserver"
   },
   "announce": {
     "label": "Annonces",
@@ -1794,10 +1798,10 @@
     "title": "Options",
     "intro": "Ce que votre compte comprend, ce que vous avez utilisé et ce que vous pouvez ajouter.",
     "includedTitle": "Inclus",
-    "includedBranches": "{free, plural, =0 {Aucune succursale gratuite} one {1 succursale gratuite} other {# succursales gratuites}} pour chaque marque de restaurant que vous gérez.",
+    "includedBranches": "{free, plural, =0 {Aucune succursale gratuite} one {1 succursale gratuite} other {# succursales gratuites}} pour chaque marque que vous gérez.",
     "includedExtra": "D’autres succursales en options payantes, renouvelées chaque année.",
-    "includedPlace": "Un autre restaurant sur ce compte, examiné par l’équipe Vardenia.",
-    "yoursTitle": "Vos restaurants",
+    "includedPlace": "Un autre établissement sur ce compte, examiné par l’équipe Vardenia.",
+    "yoursTitle": "Vos établissements",
     "none": "Vous n’avez encore ajouté aucune succursale.",
     "freeUsed": "Succursales gratuites : {used} sur {free} utilisées",
     "extraCount": "{count, plural, one {1 succursale en plus} other {# succursales en plus}}",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "En attente de paiement"
     },
     "renews": "renouvellement le {date}",
-    "nextPaid": "Votre prochaine succursale pour ce restaurant sera une option payante.",
+    "nextPaid": "Votre prochaine succursale pour cet établissement sera une option payante.",
     "extraClosed": "Succursales gratuites utilisées. Contactez l’équipe Vardenia pour en ajouter.",
     "nextFree": "{left, plural, one {1 succursale gratuite restante} other {# succursales gratuites restantes}}.",
     "addBranch": "Ajouter une succursale",
-    "placeTitle": "Un autre restaurant",
-    "placeText": "Vous gérez un autre restaurant ? Ajoutez-le comme nouveau lieu : il aura sa propre page et ses propres succursales gratuites, après paiement et examen par l’équipe Vardenia.",
+    "placeTitle": "Un autre établissement",
+    "placeText": "Vous gérez un autre établissement ? Ajoutez-le comme nouvelle fiche : il aura sa propre page et ses propres succursales gratuites, après paiement et examen par l’équipe Vardenia.",
     "placeEmail": "Utilisez {email} dans le formulaire pour que le nouveau lieu rejoigne ce compte.",
     "addPlace": "Ajouter un nouveau lieu",
     "costNote": "L’équipe Vardenia vous indique le coût de toute option payante avant tout paiement."

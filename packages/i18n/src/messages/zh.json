@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "为您的场所添加另一家分店。每家分店都是独立的条目：Vardenia 团队审核后发布。",
+    "onlyRestaurants": "当您的某个条目在 Vardenia 上线后，即可添加分店。",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "本餐厅的免费分店：已用 {used} / {free}。",
+    "freeUsed": "本场所的免费分店：已用 {used} / {free}。",
     "nextPaid": "此分店将是付费附加服务。Vardenia 团队会在审核前与您联系。",
-    "extraClosed": "本餐厅的免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
+    "extraClosed": "本场所的免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
     "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。"
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "隶属于 {name}",
     "allBranches": "{count} 家分店",
     "branchIn": "{town}分店",
-    "pickBranch": "选择一家分店，查看营业时间或预订餐桌。",
-    "bookBranch": "预订餐桌"
+    "pickBranch": "选择一家分店，查看详情或预订。",
+    "bookBranch": "预订餐桌",
+    "eyebrowStay": "酒店集团",
+    "eyebrowGroup": "集团",
+    "bookStay": "查看空房",
+    "bookOther": "预订"
   },
   "announce": {
     "label": "公告",
@@ -1794,10 +1798,10 @@
     "title": "附加服务",
     "intro": "您的账户包含的内容、已使用的内容以及可以添加的内容。",
     "includedTitle": "已包含",
-    "includedBranches": "您经营的每个餐厅品牌包含 {free} 家免费分店。",
+    "includedBranches": "您经营的每个品牌包含 {free} 家免费分店。",
     "includedExtra": "更多分店可作为付费附加服务，每年续费。",
-    "includedPlace": "在此账户下添加另一家餐厅，由 Vardenia 团队审核。",
-    "yoursTitle": "您的餐厅",
+    "includedPlace": "在此账户下添加另一个场所，由 Vardenia 团队审核。",
+    "yoursTitle": "您的场所",
     "none": "您尚未添加任何分店。",
     "freeUsed": "免费分店：已用 {used} / {free}",
     "extraCount": "{count} 家额外分店",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "待付款"
     },
     "renews": "{date} 续费",
-    "nextPaid": "本餐厅的下一家分店将是付费附加服务。",
+    "nextPaid": "本场所的下一家分店将是付费附加服务。",
     "extraClosed": "免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
     "nextFree": "还剩 {left} 家免费分店。",
     "addBranch": "添加分店",
-    "placeTitle": "另一家餐厅",
-    "placeText": "经营另一家餐厅？将其添加为新地点：付款并经 Vardenia 团队审核后，它将拥有自己的页面和免费分店。",
+    "placeTitle": "另一个场所",
+    "placeText": "经营另一个场所？将其添加为新条目：付款并经 Vardenia 团队审核后，它将拥有自己的页面和免费分店。",
     "placeEmail": "请在表单中使用 {email}，以便新地点加入此账户。",
     "addPlace": "添加新地点",
     "costNote": "任何付费附加服务的费用，Vardenia 团队都会在收费前告知您。"

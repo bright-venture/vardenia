@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "আপনার প্রতিষ্ঠানের আরেকটি শাখা যোগ করুন। প্রতিটি শাখা আলাদা লিস্টিং: Vardenia টিম পর্যালোচনা করে প্রকাশ করে।",
+    "onlyRestaurants": "আপনার কোনো লিস্টিং Vardenia-তে লাইভ হলে শাখা যোগ করতে পারবেন।",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "এই রেস্তোরাঁর বিনামূল্যের শাখা: {free}টির মধ্যে {used}টি ব্যবহৃত।",
+    "freeUsed": "এই প্রতিষ্ঠানের বিনামূল্যের শাখা: {free}টির মধ্যে {used}টি ব্যবহৃত।",
     "nextPaid": "এই শাখাটি একটি পেইড অ্যাড-অন হবে। পর্যালোচনার আগে Vardenia টিম আপনার সাথে যোগাযোগ করবে।",
-    "extraClosed": "আপনি এই রেস্তোরাঁর বিনামূল্যের শাখাগুলো ব্যবহার করেছেন। আরও যোগ করতে Vardenia টিমের সাথে যোগাযোগ করুন।",
+    "extraClosed": "আপনি এই প্রতিষ্ঠানের বিনামূল্যের শাখাগুলো ব্যবহার করেছেন। আরও যোগ করতে Vardenia টিমের সাথে যোগাযোগ করুন।",
     "successPaid": "ধন্যবাদ। এই শাখাটি একটি পেইড অ্যাড-অন: Vardenia টিম আপনার সাথে যোগাযোগ করবে, তারপর পর্যালোচনা করে প্রকাশ করবে।"
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "{name}-এর অংশ",
     "allBranches": "{count}টি শাখা",
     "branchIn": "{town}-এ শাখা",
-    "pickBranch": "সময় দেখতে বা টেবিল বুক করতে একটি শাখা বেছে নিন।",
-    "bookBranch": "টেবিল বুক করুন"
+    "pickBranch": "বিস্তারিত দেখতে বা বুক করতে একটি শাখা বেছে নিন।",
+    "bookBranch": "টেবিল বুক করুন",
+    "eyebrowStay": "হোটেল গ্রুপ",
+    "eyebrowGroup": "গ্রুপ",
+    "bookStay": "প্রাপ্যতা দেখুন",
+    "bookOther": "বুক করুন"
   },
   "announce": {
     "label": "ঘোষণা",
@@ -1794,10 +1798,10 @@
     "title": "অ্যাড-অন",
     "intro": "আপনার অ্যাকাউন্টে কী আছে, আপনি কী ব্যবহার করেছেন এবং কী যোগ করতে পারেন।",
     "includedTitle": "অন্তর্ভুক্ত",
-    "includedBranches": "আপনার প্রতিটি রেস্তোরাঁ ব্র্যান্ডের জন্য {free}টি বিনামূল্যের শাখা।",
+    "includedBranches": "আপনার প্রতিটি ব্র্যান্ডের জন্য {free}টি বিনামূল্যের শাখা।",
     "includedExtra": "আরও শাখা পেইড অ্যাড-অন হিসেবে, প্রতি বছর নবায়ন।",
-    "includedPlace": "এই অ্যাকাউন্টে আরেকটি রেস্তোরাঁ, Vardenia টিমের পর্যালোচনার পর।",
-    "yoursTitle": "আপনার রেস্তোরাঁ",
+    "includedPlace": "এই অ্যাকাউন্টে আরেকটি প্রতিষ্ঠান, Vardenia টিমের পর্যালোচনার পর।",
+    "yoursTitle": "আপনার প্রতিষ্ঠান",
     "none": "আপনি এখনও কোনো শাখা যোগ করেননি।",
     "freeUsed": "বিনামূল্যের শাখা: {free}টির মধ্যে {used}টি ব্যবহৃত",
     "extraCount": "{count}টি অতিরিক্ত শাখা",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "পেমেন্টের অপেক্ষায়"
     },
     "renews": "{date} তারিখে নবায়ন",
-    "nextPaid": "এই রেস্তোরাঁর আপনার পরবর্তী শাখাটি একটি পেইড অ্যাড-অন হবে।",
+    "nextPaid": "এই প্রতিষ্ঠানের আপনার পরবর্তী শাখাটি একটি পেইড অ্যাড-অন হবে।",
     "extraClosed": "বিনামূল্যের শাখা ব্যবহৃত। আরও যোগ করতে Vardenia টিমের সাথে যোগাযোগ করুন।",
     "nextFree": "{left}টি বিনামূল্যের শাখা বাকি।",
     "addBranch": "শাখা যোগ করুন",
-    "placeTitle": "আরেকটি রেস্তোরাঁ",
-    "placeText": "অন্য কোনো রেস্তোরাঁ চালান? এটিকে নতুন জায়গা হিসেবে যোগ করুন: পেমেন্ট ও Vardenia টিমের পর্যালোচনার পর এর নিজস্ব পেজ ও বিনামূল্যের শাখা থাকবে।",
+    "placeTitle": "আরেকটি প্রতিষ্ঠান",
+    "placeText": "অন্য কোনো প্রতিষ্ঠান চালান? এটিকে নতুন লিস্টিং হিসেবে যোগ করুন: পেমেন্ট ও Vardenia টিমের পর্যালোচনার পর এর নিজস্ব পেজ ও বিনামূল্যের শাখা থাকবে।",
     "placeEmail": "ফর্মে {email} ব্যবহার করুন যাতে নতুন জায়গাটি এই অ্যাকাউন্টে যুক্ত হয়।",
     "addPlace": "নতুন জায়গা যোগ করুন",
     "costNote": "যেকোনো পেইড অ্যাড-অনের খরচ Vardenia টিম কিছু নেওয়ার আগেই জানিয়ে দেয়।"

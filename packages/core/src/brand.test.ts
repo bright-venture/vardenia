@@ -3,6 +3,7 @@ import {
   MAX_BRANCHES_PER_BRAND,
   MAX_NEW_BRANCHES_PER_DAY,
   branchRequestSchema,
+  brandKindOf,
   canHaveBrand,
 } from './brand'
 import { PARTNER_EDITABLE_FIELDS, STAFF_ONLY_LISTING_FIELDS } from './partner-fields'
@@ -20,13 +21,23 @@ const parse = (over: Record<string, unknown> = {}) =>
   branchRequestSchema.safeParse({ ...valid, ...over })
 
 describe('canHaveBrand', () => {
-  it('is true for restaurants only', () => {
+  it('is true for any listing with a kind', () => {
     expect(canHaveBrand(['restaurants'])).toBe(true)
     expect(canHaveBrand(['restaurants', 'bars'])).toBe(true)
-    expect(canHaveBrand(['hotels'])).toBe(false)
-    expect(canHaveBrand(['cafes'])).toBe(false)
+    // Every service since 11 December 2026.
+    expect(canHaveBrand(['hotels'])).toBe(true)
+    expect(canHaveBrand(['cafes'])).toBe(true)
+    expect(canHaveBrand(['getaways'])).toBe(true)
     expect(canHaveBrand([])).toBe(false)
     expect(canHaveBrand(null)).toBe(false)
+  })
+})
+
+describe('brandKindOf', () => {
+  it('is the category, or null', () => {
+    expect(brandKindOf('hospitality')).toBe('hospitality')
+    expect(brandKindOf('')).toBeNull()
+    expect(brandKindOf(null)).toBeNull()
   })
 })
 

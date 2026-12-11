@@ -1,3 +1,4 @@
+import { guardBrandKind } from '../hooks/guardBrandKind'
 import { brandBranchOnPublish, notifyBranchPublished } from '../hooks/brandBranchOnPublish'
 import {
   CONTACT_FIELDS,
@@ -457,6 +458,8 @@ export const Businesses: CollectionConfig = {
       // A partner's branch gets its brand when it is first published (the
       // source's, a new one, or the one staff chose). See hooks/brandBranchOnPublish.
       brandBranchOnPublish,
+      // One kind of place per brand (every service has branches since 11 Dec 2026).
+      guardBrandKind,
       releaseListingNumber,
       guardPageLayout,
       syncOwnerPhoneSearch,

@@ -1611,8 +1611,8 @@
   },
   "partnerBranches": {
     "title": "Branches",
-    "intro": "Add another branch of your restaurant. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
-    "onlyRestaurants": "Branches are for restaurants, and none of your listings is a restaurant.",
+    "intro": "Add another branch of your place. Each branch is its own listing: the Vardenia team reviews it, then publishes it.",
+    "onlyRestaurants": "Branches can be added once one of your listings is live on Vardenia.",
     "yourListings": "Your listings",
     "noBrand": "Not part of a brand yet",
     "notPublished": "Not published yet",
@@ -1648,9 +1648,9 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "Free branches for this restaurant: {used} of {free} used.",
+    "freeUsed": "Free branches for this place: {used} of {free} used.",
     "nextPaid": "This branch would be a paid add-on. The Vardenia team will contact you about it before the review.",
-    "extraClosed": "You have used the free branches of this restaurant. To add more, please contact the Vardenia team.",
+    "extraClosed": "You have used the free branches of this place. To add more, please contact the Vardenia team.",
     "successPaid": "Thank you. This branch is a paid add-on: the Vardenia team will contact you about it, then review and publish it."
   },
   "listingExtras": {
@@ -1724,8 +1724,12 @@
     "partOf": "Part of {name}",
     "allBranches": "{count, plural, one {1 branch} other {# branches}}",
     "branchIn": "Branch in {town}",
-    "pickBranch": "Choose a branch to see its hours or book a table.",
-    "bookBranch": "Book a table"
+    "pickBranch": "Choose a branch to see its details or book.",
+    "bookBranch": "Book a table",
+    "eyebrowStay": "Hotel group",
+    "eyebrowGroup": "Group",
+    "bookStay": "Check availability",
+    "bookOther": "Book"
   },
   "announce": {
     "label": "Announcements",
@@ -1794,10 +1798,10 @@
     "title": "Add-ons",
     "intro": "What your account includes, what you have used, and what you can add.",
     "includedTitle": "Included",
-    "includedBranches": "{free, plural, =0 {No free branches} one {1 free branch} other {# free branches}} for each restaurant brand you run.",
+    "includedBranches": "{free, plural, =0 {No free branches} one {1 free branch} other {# free branches}} for each brand you run.",
     "includedExtra": "More branches as paid add-ons, renewed every year.",
-    "includedPlace": "Another restaurant under this account, reviewed by the Vardenia team.",
-    "yoursTitle": "Your restaurants",
+    "includedPlace": "Another place under this account, reviewed by the Vardenia team.",
+    "yoursTitle": "Your places",
     "none": "You have not added any branch yet.",
     "freeUsed": "Free branches: {used} of {free} used",
     "extraCount": "{count, plural, one {1 extra branch} other {# extra branches}}",
@@ -1809,12 +1813,12 @@
       "waiting-payment": "Waiting for payment"
     },
     "renews": "renews {date}",
-    "nextPaid": "Your next branch for this restaurant will be a paid add-on.",
+    "nextPaid": "Your next branch for this place will be a paid add-on.",
     "extraClosed": "Free branches used. Contact the Vardenia team to add more.",
     "nextFree": "{left, plural, one {1 free branch left} other {# free branches left}}.",
     "addBranch": "Add a branch",
-    "placeTitle": "Another restaurant",
-    "placeText": "Run a different restaurant? Add it as a new place: it gets its own page and its own free branches, after payment and review by the Vardenia team.",
+    "placeTitle": "Another place",
+    "placeText": "Run a different place? Add it as a new listing: it gets its own page and its own free branches, after payment and review by the Vardenia team.",
     "placeEmail": "Use {email} in the form so the new place joins this account.",
     "addPlace": "Add a new place",
     "costNote": "The Vardenia team tells you the cost of any paid add-on before anything is charged."

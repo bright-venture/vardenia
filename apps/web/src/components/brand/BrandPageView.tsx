@@ -9,7 +9,7 @@ import { ButtonLink, Eyebrow } from '../ui'
 import { ResilientPhoto } from '../ui/ResilientPhoto'
 
 /**
- * A restaurant brand's public page (Task 12, item 5): the group's name and a
+ * A brand's public page (Task 12, item 5): the group's name and a
  * plain list of its branches, each linking to its own listing page. Built
  * from what lib/brands publicBrand returns (the same data GET
  * /brand-data/<slug> serves), so it holds nothing staff-only.
@@ -25,6 +25,20 @@ import { ResilientPhoto } from '../ui/ResilientPhoto'
 export async function BrandPageView({ brand, locale }: { brand: PublicBrand; locale: Locale }) {
   const t = await getTranslations({ locale, namespace: 'brandPage' })
   const tDirectory = await getTranslations({ locale, namespace: 'directory' })
+  // Worded for the kind of place the brand holds (every service since 11
+  // December 2026): a restaurant group books a table, a hotel group a stay.
+  const eyebrow =
+    brand.kind === 'food-and-beverage'
+      ? t('eyebrow')
+      : brand.kind === 'hospitality'
+        ? t('eyebrowStay')
+        : t('eyebrowGroup')
+  const bookLabel =
+    brand.kind === 'food-and-beverage'
+      ? t('bookBranch')
+      : brand.kind === 'hospitality'
+        ? t('bookStay')
+        : t('bookOther')
 
   return (
     <main>
@@ -46,7 +60,7 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
           {tDirectory('title')}
         </Link>
 
-        <Eyebrow>{t('eyebrow')}</Eyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <div className="mt-4 flex items-center gap-5">
           {brand.logo ? (
             <div className="bg-surface-sunken relative h-16 w-16 shrink-0 overflow-hidden">
@@ -107,9 +121,9 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
                       variant="solid"
                       size="md"
                       className="mt-3"
-                      aria-label={`${t('bookBranch')}: ${branch.name}`}
+                      aria-label={`${bookLabel}: ${branch.name}`}
                     >
-                      {t('bookBranch')}
+                      {bookLabel}
                     </ButtonLink>
                   ) : null}
                 </li>

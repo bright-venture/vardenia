@@ -102,7 +102,7 @@ export const Brands: CollectionConfig = {
     defaultColumns: ['name', 'slug', 'published'],
     group: 'Directory',
     description:
-      'Restaurant brands. Each branch is a listing with its Brand set. A brand is public while one of its branches is published.',
+      'Brands of any kind of place (one kind per brand). Each branch is a listing with its Brand set. A brand is public while one of its branches is published.',
   },
   access: {
     read: brandsRead,

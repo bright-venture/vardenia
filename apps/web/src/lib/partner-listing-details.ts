@@ -92,7 +92,9 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
 })
 
 /**
- * Whether this partner owns a restaurant, for the Branches tab. Its own small
+ * Whether this partner owns a listing that can have branches (any kind of
+ * place since 11 December 2026), for the Branches and Add-ons tabs. The name
+ * is kept from when only restaurants could. Its own small
  * query (subcategories only), in the default language: names do not matter.
  */
 export const ownsRestaurant = cache(async (): Promise<boolean> => {
