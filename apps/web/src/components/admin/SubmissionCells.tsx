@@ -5,6 +5,7 @@ import { PAGE_LAYOUT_LABELS, isPageLayout, slotLabel, type Slot } from '@vardeni
 import { PHOTO_STEP_STATUSES } from '../../hooks/recordSubmissionHistory'
 import { formatMoney } from '../../lib/place-payment-rules'
 import { formatSubmissionReference } from '../../lib/submission-reference'
+import { isBranchListing, isFreeBranch } from '../../lib/branch-kind'
 import {
   STAGE_LABELS,
   STATUS_LABELS,
@@ -128,6 +129,9 @@ export function ReferenceCell(props: Props) {
   const paidWith = paidWithId(data)
   const text = reference ? (
     <span className="vd-num">{reference}</span>
+  ) : isBranchListing(data as never) ? (
+    // Added by its owner from the dashboard (11 December 2026): not a form.
+    <span>Branch</span>
   ) : paidWith !== null ? (
     <span>
       Paid on <span className="vd-num">{formatSubmissionReference(paidWith)}</span>
@@ -285,6 +289,11 @@ export function StatusCell(props: Props) {
 
 export function StageCell(props: Props) {
   const stage = row(props).submission?.payment?.stage
+  // A branch within the free allowance owes nothing (11 December 2026); a
+  // paid extra branch keeps its payment stage below.
+  if (isFreeBranch(row(props) as never) && row(props).submission?.status) {
+    return <span className={PILL.ok}>Free branch</span>
+  }
   if (!stage || !row(props).submission?.status) return null
   const tone: Tone =
     stage === 'refund_due'

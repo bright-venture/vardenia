@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { buildSlots } from '@vardenia/core'
-import { IssuePageCell, ReferenceCell } from './SubmissionCells'
+import { IssuePageCell, ReferenceCell, StageCell, StatusCell } from './SubmissionCells'
 
 const slots = buildSlots([{ layout: 'full-page' }, { layout: 'half-page' }])
 
@@ -66,5 +66,54 @@ describe('ReferenceCell', () => {
     const html = cell({ link: false, rowData: { id: 7, submission: { reference: 'VD-7' } } })
     expect(html).not.toContain('href')
     expect(html).toContain('VD-7')
+  })
+})
+
+/** 11 December 2026: a branch and a form-made location read as what they are. */
+describe('branches and locations in the list', () => {
+  const ref = (rowData: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      ReferenceCell({
+        payload: { config: { routes: { admin: '/admin' } } },
+        collectionSlug: 'businesses',
+        link: true,
+        rowData,
+      } as unknown as Parameters<typeof ReferenceCell>[0]) as React.ReactElement,
+    )
+  const stage = (rowData: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      (StageCell({ rowData } as unknown as Parameters<typeof StageCell>[0]) ?? (
+        <></>
+      )) as React.ReactElement,
+    )
+  const status = (rowData: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      (StatusCell({ rowData } as unknown as Parameters<typeof StatusCell>[0]) ?? (
+        <></>
+      )) as React.ReactElement,
+    )
+  const branch = (plan?: string) => ({
+    id: 5,
+    branchOf: 1,
+    brand: 9,
+    submission: {
+      status: 'pending',
+      ...(plan ? { plan } : {}),
+      payment: { stage: 'none' },
+    },
+  })
+
+  it('a branch is "Branch", free within the allowance, and a paid one keeps its stage', () => {
+    expect(ref(branch())).toContain('>Branch<')
+    expect(stage(branch())).toContain('Free branch')
+    expect(stage(branch('website'))).not.toContain('Free branch')
+    expect(stage(branch('website'))).toContain('Nothing paid')
+  })
+
+  it('a location a form made says which form paid for it', () => {
+    const matn = { id: 6, paidWith: 1273, brand: 9 }
+    expect(ref(matn)).toContain('VD-1273')
+    expect(ref(matn)).toContain('Paid on')
+    expect(status(matn)).toContain('Part of VD-1273')
   })
 })
