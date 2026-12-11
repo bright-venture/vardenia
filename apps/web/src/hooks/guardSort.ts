@@ -53,6 +53,8 @@ export const PROTECTED_SORT_FIELDS = [
   'importBatch',
   // Which restaurant a partner's branch came from (11 December 2026).
   'branchOf',
+  // The magazine form that paid for a location (11 December 2026).
+  'paidWith',
   // Draft / Published / Rejected / Expired: tells a reader whose contract ended.
   'state',
   'commission.rate',

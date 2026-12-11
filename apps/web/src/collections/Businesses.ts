@@ -715,6 +715,30 @@ export const Businesses: CollectionConfig = {
               },
             },
             {
+              /**
+               * The magazine form that paid for this listing (11 December
+               * 2026): set on a location a form made on its first publish
+               * (hooks/splitFormBranches). Its owner, price and payments are
+               * that form's; nothing is copied. Staff only, never changed.
+               */
+              name: 'paidWith',
+              label: 'Paid on the form of',
+              type: 'relationship',
+              relationTo: 'businesses',
+              index: true,
+              access: {
+                read: isStaffFieldLevel,
+                create: () => false,
+                update: () => false,
+              },
+              admin: {
+                readOnly: true,
+                condition: (data) => Boolean(data?.paidWith),
+                description:
+                  'This listing was paid on that magazine form, with its other locations. Its owner, price and payments are on that form.',
+              },
+            },
+            {
               name: 'tags',
               type: 'text',
               hasMany: true,

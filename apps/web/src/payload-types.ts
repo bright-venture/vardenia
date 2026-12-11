@@ -340,6 +340,10 @@ export interface Business {
    */
   branchOf?: (number | null) | Business;
   /**
+   * This listing was paid on that magazine form, with its other locations. Its owner, price and payments are on that form.
+   */
+  paidWith?: (number | null) | Business;
+  /**
    * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
    */
   tags?: string[] | null;
@@ -2425,6 +2429,7 @@ export interface BusinessesSelect<T extends boolean = true> {
   subcategories?: T;
   brand?: T;
   branchOf?: T;
+  paidWith?: T;
   tags?: T;
   governorate?: T;
   city?: T;

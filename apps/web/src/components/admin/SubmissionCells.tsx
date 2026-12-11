@@ -4,6 +4,7 @@ import type { DefaultServerCellComponentProps, Payload } from 'payload'
 import { PAGE_LAYOUT_LABELS, isPageLayout, slotLabel, type Slot } from '@vardenia/core'
 import { PHOTO_STEP_STATUSES } from '../../hooks/recordSubmissionHistory'
 import { formatMoney } from '../../lib/place-payment-rules'
+import { formatSubmissionReference } from '../../lib/submission-reference'
 import {
   STAGE_LABELS,
   STATUS_LABELS,
@@ -106,6 +107,13 @@ const issueInfo = cache(async (payload: Payload): Promise<Map<string, IssueInfo>
 
 const row = (props: Props) => (props.rowData ?? {}) as Row
 
+/** The form listing that paid for this one, if a magazine form made it. */
+const paidWithId = (data: unknown): number | null => {
+  const value = (data as { paidWith?: unknown } | null)?.paidWith
+  const id = typeof value === 'object' && value !== null ? (value as { id?: unknown }).id : value
+  return typeof id === 'number' && Number.isInteger(id) ? id : null
+}
+
 /**
  * VD-123. As the list's first column it is also the link to the listing:
  * Payload links the first column only in its own default cell, and a custom
@@ -116,7 +124,15 @@ const row = (props: Props) => (props.rowData ?? {}) as Row
 export function ReferenceCell(props: Props) {
   const data = row(props) as Row & { id?: number | string }
   const reference = data.submission?.reference
-  const text = reference ? <span className="vd-num">{reference}</span> : null
+  // A location a magazine form made (11 December 2026): paid on that form.
+  const paidWith = paidWithId(data)
+  const text = reference ? (
+    <span className="vd-num">{reference}</span>
+  ) : paidWith !== null ? (
+    <span>
+      Paid on <span className="vd-num">{formatSubmissionReference(paidWith)}</span>
+    </span>
+  ) : null
   if (!props.link || data.id === undefined || data.id === null) return text
   const href =
     props.linkURL ??
@@ -234,6 +250,10 @@ export async function IssuePageCell(props: Props) {
 export function StatusCell(props: Props) {
   const submission = row(props).submission
   const status = submission?.status
+  const paidWith = paidWithId(row(props))
+  if (!status && paidWith !== null) {
+    return <span className={PILL.plain}>Part of {formatSubmissionReference(paidWith)}</span>
+  }
   if (!status) return null
   const kind =
     status === 'rejected' && submission?.rejectionKind === 'unpaid'

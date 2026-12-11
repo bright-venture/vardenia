@@ -132,6 +132,7 @@ export const STAFF_ONLY_LISTING_FIELDS = Object.freeze([
   'city',
   'brand',
   'branchOf',
+  'paidWith',
   'state',
   'seo',
   'id',

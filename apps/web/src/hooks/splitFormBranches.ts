@@ -233,6 +233,8 @@ export const splitFormBranches: CollectionAfterChangeHook = async ({ doc, previo
         contractStartsAt: source.contractStartsAt ?? undefined,
         contractEndsAt: source.contractEndsAt ?? undefined,
         booking: { enabled: false },
+        // Paid on this form: staff see its reference, owner and payments.
+        paidWith: doc.id,
         _status: 'draft',
       } as never,
       locale: DEFAULT_LOCALE,

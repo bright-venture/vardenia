@@ -59,6 +59,77 @@ const placesIn = (value: unknown): number => {
   return Array.isArray(docs) ? docs.length : 0
 }
 
+/** The form a location was paid on (11 December 2026), as the review reads it. */
+interface PaidForm {
+  id: number
+  name: string
+  values: ReviewValues
+}
+
+interface FormDoc {
+  name?: unknown
+  submission?: {
+    status?: unknown
+    plan?: unknown
+    ownerName?: unknown
+    ownerEmail?: unknown
+    ownerPhone?: unknown
+    submittedAt?: unknown
+    reference?: unknown
+    payment?: { method?: unknown }
+    terms?: {
+      version?: unknown
+      priceAtAcceptance?: unknown
+      currency?: unknown
+      termMonths?: unknown
+      acceptedAt?: unknown
+    }
+  }
+}
+
+function usePaidForm(id: number | null): PaidForm | null {
+  const [form, setForm] = useState<PaidForm | null>(null)
+  useEffect(() => {
+    if (id === null) return
+    let cancelled = false
+    fetch(`/api/businesses/${id}?depth=0&draft=true`, { credentials: 'same-origin' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((doc: FormDoc | null) => {
+        if (cancelled || !doc) return
+        const sub = doc.submission ?? {}
+        setForm({
+          id,
+          name: typeof doc.name === 'string' ? doc.name : '',
+          values: {
+            status: sub.status,
+            plan: sub.plan,
+            ownerName: sub.ownerName,
+            ownerEmail: sub.ownerEmail,
+            ownerPhone: sub.ownerPhone,
+            payMethod: sub.payment?.method,
+            submittedAt: sub.submittedAt,
+            reference: sub.reference,
+            termsVersion: sub.terms?.version,
+            priceAtAcceptance: sub.terms?.priceAtAcceptance,
+            currency: sub.terms?.currency,
+            termMonths: sub.terms?.termMonths,
+            termsAcceptedAt: sub.terms?.acceptedAt,
+          },
+        })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+  return id !== null && form?.id === id ? form : null
+}
+
+const idOf = (value: unknown): number | null => {
+  const id = typeof value === 'object' && value !== null ? (value as { id?: unknown }).id : value
+  return typeof id === 'number' && Number.isInteger(id) ? id : null
+}
+
 export function SubmissionReview() {
   const values = useFormFields(([fields]): ReviewValues & { hero: unknown; logo: unknown } => ({
     status: fields?.['submission.status']?.value,
@@ -81,9 +152,15 @@ export function SubmissionReview() {
     hero: fields?.heroImage?.value,
     logo: fields?.logo?.value,
   }))
+  // A location a magazine form made: the owner, terms and price are that
+  // form's, read from it (never copied); the places and photos are its own.
+  const paidWithId = idOf(useFormFields(([fields]) => fields?.paidWith?.value))
+  const paidForm = usePaidForm(values.reference ? null : paidWithId)
   const hero = usePhoto(mediaId(values.hero))
   const logo = usePhoto(mediaId(values.logo))
-  const rows = reviewRows(values)
+  const rows = reviewRows(
+    paidForm ? { ...paidForm.values, placesCount: values.placesCount } : values,
+  )
   // Sent with "I'll add photos later" and a photo still missing.
   const missing = [
     ...(mediaId(values.logo) === null ? ['Logo'] : []),
@@ -110,6 +187,17 @@ export function SubmissionReview() {
 
   return (
     <section style={styles.wrap} aria-label="Submission review">
+      {paidWithId !== null && !values.reference ? (
+        <p style={{ margin: '0 0 1rem' }} data-paid-with>
+          Paid on the form{' '}
+          <a href={`/admin/collections/businesses/${paidWithId}`}>
+            <strong>{`VD-${paidWithId}`}</strong>
+            {paidForm?.name ? ` (${paidForm.name})` : ''}
+          </a>
+          , together with its other locations. The owner, price and payments below are that
+          form&apos;s; change them there.
+        </p>
+      ) : null}
       <dl style={styles.list}>
         {rows.map(([label, value]) => (
           <div key={label} style={styles.row}>
