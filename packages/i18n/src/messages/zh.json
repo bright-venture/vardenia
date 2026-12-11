@@ -489,7 +489,8 @@
     "sortLatest": "最晚的在前",
     "sortReceived": "最新请求在前",
     "statusLabel": "状态",
-    "tabAddOns": "附加服务"
+    "tabAddOns": "附加服务",
+    "places": "您的场所"
   },
   "bookingStatus": {
     "pending": "等待确认",
@@ -1614,7 +1615,7 @@
     "intro": "为您的场所添加另一家分店。每家分店都是独立的条目：Vardenia 团队审核后发布。",
     "onlyRestaurants": "当您的某个条目在 Vardenia 上线后，即可添加分店。",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Vardenia 团队发布后将为其创建品牌。",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1649,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "本场所的免费分店：已用 {used} / {free}。",
+    "freeUsed": "除您的场所外的免费分店：已用 {used} / {free}。",
     "nextPaid": "此分店将是付费附加服务。Vardenia 团队会在审核前与您联系。",
     "extraClosed": "本场所的免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
-    "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。"
+    "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。",
+    "mainPlace": "主场所",
+    "branchLabel": "分店",
+    "otherTitle": "不同的业务？",
+    "otherText": "分店是同一业务的另一个地点。如果是不同的业务，请添加新场所：它将拥有自己的品牌、页面和免费分店。",
+    "otherLink": "添加新场所"
   },
   "listingExtras": {
     "contactTitle": "联系方式",
@@ -1798,7 +1804,7 @@
     "title": "附加服务",
     "intro": "您的账户包含的内容、已使用的内容以及可以添加的内容。",
     "includedTitle": "已包含",
-    "includedBranches": "您经营的每个品牌包含 {free} 家免费分店。",
+    "includedBranches": "每个品牌包含您的场所以及 {free} 家免费分店。",
     "includedExtra": "更多分店可作为付费附加服务，每年续费。",
     "includedPlace": "在此账户下添加另一个场所，由 Vardenia 团队审核。",
     "yoursTitle": "您的场所",

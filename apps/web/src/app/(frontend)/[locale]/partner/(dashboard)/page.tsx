@@ -1,4 +1,5 @@
 import { BookingRefine } from '../../../../../components/partner/BookingRefine'
+import { placeIds, placeListings } from '../../../../../lib/partner-place'
 import { AccountEmptyState } from '../../../../../components/account/AccountEmptyState'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
@@ -14,7 +15,7 @@ import {
 } from '@vardenia/core'
 import { Link, redirect } from '../../../../../i18n/routing'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
-import { currentOwner, ownerBookings, ownerListings } from '../../../../../lib/session'
+import { currentOwner, ownerBookings } from '../../../../../lib/session'
 import {
   BOOKING_WINDOWS,
   bookingFilterQuery,
@@ -107,7 +108,8 @@ export default async function PartnerPage({ params, searchParams }: Props) {
 
   // No Bookings tab (a restaurant-only owner with booking off, lib/partner-tabs):
   // the dashboard opens on the Business profile instead of an empty book.
-  const listings = await ownerListings()
+  // The chosen place only (lib/partner-place), for an owner with several.
+  const [listings, places] = await Promise.all([placeListings(), placeIds()])
   if (!bookingTabs(listings).bookings) redirect({ href: '/partner/listing', locale })
 
   const query = await searchParams
@@ -116,6 +118,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
     filter,
     100,
     Number(query.page) || 1,
+    places,
   )
 
   /**

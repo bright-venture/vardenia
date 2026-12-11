@@ -5,7 +5,8 @@ import { brandBranchOnPublish } from './brandBranchOnPublish'
 
 /**
  * The brand of a partner's branch is chosen when the team publishes it
- * (brands and branches PRD, step 1, 11 December 2026).
+ * (brands and branches PRD, step 1, 11 December 2026), and every new place
+ * gets its own brand on first publish.
  */
 
 const restaurant = (over: Partial<Row> = {}): Row => ({
@@ -84,10 +85,43 @@ describe('brandBranchOnPublish', () => {
     expect(payload.db.brands).toHaveLength(1)
   })
 
-  it('leaves listings that are not branches, and later saves, alone', async () => {
+  it('gives a new place its own brand on first publish, without the town', async () => {
+    const { payload, publish } = setup({ businesses: [] })
+    const place: Row = {
+      id: 30,
+      name: 'Cedar House Batroun',
+      slug: 'cedar-house-batroun',
+      subcategories: ['restaurants'],
+      city: 'batroun',
+      _status: 'draft',
+    }
+    payload.db.businesses!.push(place)
+    const out = await publish(place)
+    expect(payload.db.brands).toHaveLength(1)
+    expect(payload.db.brands![0]).toMatchObject({ name: 'Cedar House', slug: 'cedar-house' })
+    expect(out.brand).toBe(payload.db.brands![0]!.id)
+  })
+
+  it('stops a new place whose name matches an existing brand (franchise)', async () => {
+    const { payload, publish } = setup({
+      businesses: [],
+      brands: [{ id: 4, name: 'Burger King', slug: 'burger-king', published: true }],
+    })
+    const place: Row = {
+      id: 31,
+      name: 'Burger King Jounieh',
+      slug: 'burger-king-jounieh',
+      subcategories: ['restaurants'],
+      _status: 'draft',
+    }
+    await expect(publish(place)).rejects.toThrow(/Burger King/)
+    expect(payload.db.brands).toHaveLength(1)
+  })
+
+  it('leaves listings with no kind, and later saves, alone', async () => {
     const { payload, publish } = setup()
-    const plain = branch({ branchOf: undefined })
-    expect(await publish(plain)).toEqual({ _status: 'published' })
+    const noKind = branch({ branchOf: undefined, subcategories: [] })
+    expect(await publish(noKind)).toEqual({ _status: 'published' })
     const live = branch({ _status: 'published' })
     expect(await publish(live, { name: 'x' })).toEqual({ name: 'x' })
     expect(payload.db.brands ?? []).toHaveLength(0)

@@ -489,7 +489,8 @@
     "sortLatest": "सबसे पहले बाद वाली",
     "sortReceived": "सबसे नए अनुरोध पहले",
     "statusLabel": "स्थिति",
-    "tabAddOns": "ऐड-ऑन"
+    "tabAddOns": "ऐड-ऑन",
+    "places": "आपके स्थान"
   },
   "bookingStatus": {
     "pending": "पुष्टि की प्रतीक्षा में",
@@ -1614,7 +1615,7 @@
     "intro": "अपने स्थान की एक और शाखा जोड़ें। हर शाखा अपनी अलग लिस्टिंग है: Vardenia टीम इसकी समीक्षा करके इसे प्रकाशित करती है।",
     "onlyRestaurants": "जब आपकी कोई लिस्टिंग Vardenia पर लाइव हो जाएगी, तब आप शाखाएँ जोड़ सकेंगे।",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Vardenia टीम के प्रकाशित करने पर इसका ब्रांड बनाया जाता है।",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1649,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "इस स्थान की मुफ़्त शाखाएँ: {free} में से {used} उपयोग की गईं।",
+    "freeUsed": "आपके स्थान के अलावा मुफ़्त शाखाएँ: {free} में से {used} उपयोग की गईं।",
     "nextPaid": "यह शाखा एक सशुल्क ऐड-ऑन होगी। समीक्षा से पहले Vardenia टीम आपसे संपर्क करेगी।",
     "extraClosed": "आपने इस स्थान की मुफ़्त शाखाएँ उपयोग कर ली हैं। और जोड़ने के लिए Vardenia टीम से संपर्क करें।",
-    "successPaid": "धन्यवाद। यह शाखा एक सशुल्क ऐड-ऑन है: Vardenia टीम आपसे संपर्क करेगी, फिर इसकी समीक्षा करके इसे प्रकाशित करेगी।"
+    "successPaid": "धन्यवाद। यह शाखा एक सशुल्क ऐड-ऑन है: Vardenia टीम आपसे संपर्क करेगी, फिर इसकी समीक्षा करके इसे प्रकाशित करेगी।",
+    "mainPlace": "मुख्य स्थान",
+    "branchLabel": "शाखा",
+    "otherTitle": "कोई अलग व्यवसाय?",
+    "otherText": "शाखा उसी व्यवसाय का एक और स्थान है। अलग व्यवसाय के लिए नया स्थान जोड़ें: उसका अपना ब्रांड, अपना पेज और अपनी मुफ़्त शाखाएँ होंगी।",
+    "otherLink": "नया स्थान जोड़ें"
   },
   "listingExtras": {
     "contactTitle": "संपर्क",
@@ -1798,7 +1804,7 @@
     "title": "ऐड-ऑन",
     "intro": "आपके खाते में क्या शामिल है, आपने क्या उपयोग किया है और आप क्या जोड़ सकते हैं।",
     "includedTitle": "शामिल",
-    "includedBranches": "आपके हर ब्रांड के लिए {free} मुफ़्त शाखाएँ।",
+    "includedBranches": "हर ब्रांड में आपका स्थान और {free} मुफ़्त शाखाएँ शामिल हैं।",
     "includedExtra": "और शाखाएँ सशुल्क ऐड-ऑन के रूप में, हर साल नवीनीकृत।",
     "includedPlace": "इस खाते में एक और स्थान, Vardenia टीम की समीक्षा के बाद।",
     "yoursTitle": "आपके स्थान",

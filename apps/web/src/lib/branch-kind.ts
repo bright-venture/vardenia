@@ -77,3 +77,24 @@ export function isSimilarBrand(brandName: string, restaurantName: string): boole
   if (brand.length < 3 || restaurant.length < 3) return false
   return restaurant.startsWith(brand) || brand.startsWith(restaurant)
 }
+
+/**
+ * The brand a place gets on its first publish (11 December 2026: every place
+ * is the first branch of its own brand): its name without a trailing town, so
+ * "Cedar House Batroun" makes the brand "Cedar House" and its next branch in
+ * Jbeil reads right under it. `towns` are the place's city and region names;
+ * a name that is only a town is kept whole.
+ */
+export function brandNameFor(name: string, towns: readonly string[]): string {
+  const full = name.trim().replace(/\s+/g, ' ')
+  let out = full
+  for (const town of towns) {
+    const t = town.trim()
+    if (!t) continue
+    const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const re = new RegExp(`[\\s,|\\-\u2013]+${escaped}$`, 'iu')
+    const cut = out.replace(re, '').trim()
+    if (cut && cut !== out) out = cut
+  }
+  return out || full
+}

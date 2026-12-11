@@ -489,7 +489,8 @@
     "sortLatest": "সবচেয়ে পরেরটি আগে",
     "sortReceived": "নতুন অনুরোধ আগে",
     "statusLabel": "অবস্থা",
-    "tabAddOns": "অ্যাড-অন"
+    "tabAddOns": "অ্যাড-অন",
+    "places": "আপনার প্রতিষ্ঠান"
   },
   "bookingStatus": {
     "pending": "নিশ্চিতকরণের অপেক্ষায়",
@@ -1614,7 +1615,7 @@
     "intro": "আপনার প্রতিষ্ঠানের আরেকটি শাখা যোগ করুন। প্রতিটি শাখা আলাদা লিস্টিং: Vardenia টিম পর্যালোচনা করে প্রকাশ করে।",
     "onlyRestaurants": "আপনার কোনো লিস্টিং Vardenia-তে লাইভ হলে শাখা যোগ করতে পারবেন।",
     "yourListings": "Your listings",
-    "noBrand": "Not part of a brand yet",
+    "noBrand": "Vardenia টিম প্রকাশ করলে এর ব্র্যান্ড তৈরি হয়।",
     "notPublished": "Not published yet",
     "addTitle": "Add a branch",
     "limits": "A brand can have up to {brand} listings, and you can add up to {day} branches a day.",
@@ -1648,10 +1649,15 @@
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
     "errInvalid": "Please check this.",
-    "freeUsed": "এই প্রতিষ্ঠানের বিনামূল্যের শাখা: {free}টির মধ্যে {used}টি ব্যবহৃত।",
+    "freeUsed": "আপনার প্রতিষ্ঠান ছাড়া বিনামূল্যের শাখা: {free}টির মধ্যে {used}টি ব্যবহৃত।",
     "nextPaid": "এই শাখাটি একটি পেইড অ্যাড-অন হবে। পর্যালোচনার আগে Vardenia টিম আপনার সাথে যোগাযোগ করবে।",
     "extraClosed": "আপনি এই প্রতিষ্ঠানের বিনামূল্যের শাখাগুলো ব্যবহার করেছেন। আরও যোগ করতে Vardenia টিমের সাথে যোগাযোগ করুন।",
-    "successPaid": "ধন্যবাদ। এই শাখাটি একটি পেইড অ্যাড-অন: Vardenia টিম আপনার সাথে যোগাযোগ করবে, তারপর পর্যালোচনা করে প্রকাশ করবে।"
+    "successPaid": "ধন্যবাদ। এই শাখাটি একটি পেইড অ্যাড-অন: Vardenia টিম আপনার সাথে যোগাযোগ করবে, তারপর পর্যালোচনা করে প্রকাশ করবে।",
+    "mainPlace": "মূল প্রতিষ্ঠান",
+    "branchLabel": "শাখা",
+    "otherTitle": "ভিন্ন কোনো ব্যবসা?",
+    "otherText": "শাখা মানে একই ব্যবসার আরেকটি অবস্থান। ভিন্ন ব্যবসার জন্য নতুন প্রতিষ্ঠান যোগ করুন: এর নিজস্ব ব্র্যান্ড, পেজ ও বিনামূল্যের শাখা থাকবে।",
+    "otherLink": "নতুন প্রতিষ্ঠান যোগ করুন"
   },
   "listingExtras": {
     "contactTitle": "যোগাযোগ",
@@ -1798,7 +1804,7 @@
     "title": "অ্যাড-অন",
     "intro": "আপনার অ্যাকাউন্টে কী আছে, আপনি কী ব্যবহার করেছেন এবং কী যোগ করতে পারেন।",
     "includedTitle": "অন্তর্ভুক্ত",
-    "includedBranches": "আপনার প্রতিটি ব্র্যান্ডের জন্য {free}টি বিনামূল্যের শাখা।",
+    "includedBranches": "প্রতিটি ব্র্যান্ডে আপনার প্রতিষ্ঠান ও {free}টি বিনামূল্যের শাখা অন্তর্ভুক্ত।",
     "includedExtra": "আরও শাখা পেইড অ্যাড-অন হিসেবে, প্রতি বছর নবায়ন।",
     "includedPlace": "এই অ্যাকাউন্টে আরেকটি প্রতিষ্ঠান, Vardenia টিমের পর্যালোচনার পর।",
     "yoursTitle": "আপনার প্রতিষ্ঠান",

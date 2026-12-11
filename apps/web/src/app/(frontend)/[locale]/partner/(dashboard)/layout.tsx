@@ -5,6 +5,8 @@ import { Link } from '../../../../../i18n/routing'
 import { currentOwner, ownerListings } from '../../../../../lib/session'
 import { SignOutButton } from '../../../../../components/SignOutButton'
 import { PartnerTabs } from '../../../../../components/PartnerTabs'
+import { PlaceTabs } from '../../../../../components/PlaceTabs'
+import { placeIds, placeListings, selectedPlaceId } from '../../../../../lib/partner-place'
 import { ownsRestaurant } from '../../../../../lib/partner-listing-details'
 import { listingsNeedingPhotos } from '../../../../../lib/partner-photos'
 import { PhotosStep } from '../../../../../components/partner/PhotosStep'
@@ -58,13 +60,16 @@ export default async function DashboardLayout({
    */
   if (!owner) return children
 
-  const [listings, restaurant, photoGaps] = await Promise.all([
+  const [allListings, listings, selected, restaurant, photoGaps] = await Promise.all([
     ownerListings(),
+    // The chosen place (lib/partner-place): the tabs below show only it.
+    placeListings(),
+    selectedPlaceId(),
     ownsRestaurant(),
     // Listings published without their photos (8 December 2026): the step
     // below asks for them. Never stops the dashboard if it fails.
     getPayload({ config })
-      .then((payload) => listingsNeedingPhotos(payload, owner.businessIds))
+      .then(async (payload) => listingsNeedingPhotos(payload, await placeIds()))
       .catch(() => []),
   ])
 
@@ -80,8 +85,8 @@ export default async function DashboardLayout({
         It said `owner.email` here, which tells a restaurant owner what they
         typed to get in rather than whose book they are reading. The email sits
         under it, small, where it belongs: it identifies the session, not the
-        page. Several listings are joined rather than switched between - a
-        switcher is worth building when somebody actually has six.
+        page. With several places it names the one chosen in the place tabs
+        below (lib/partner-place, 11 December 2026).
       */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
@@ -109,6 +114,14 @@ export default async function DashboardLayout({
       {/* Bookings is left out for an owner whose every listing is a restaurant
           with booking off (lib/partner-tabs); /partner then opens on the
           Business profile. Statements always shows. */}
+      {allListings.length > 1 ? (
+        <PlaceTabs
+          places={allListings.map((listing) => ({ id: listing.id, name: listing.name }))}
+          selected={selected}
+          label={t('places')}
+        />
+      ) : null}
+
       <PartnerTabs
         listing={t('tabListing')}
         scans={t('tabScans')}

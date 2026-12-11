@@ -1,11 +1,12 @@
 import { AccountEmptyState } from '../../../../../../components/account/AccountEmptyState'
+import { placeIds, placeListings } from '../../../../../../lib/partner-place'
 import { PageHero } from '../../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link, redirect } from '../../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../../lib/session'
+import { currentOwner } from '../../../../../../lib/session'
 import { bookingTabs } from '../../../../../../lib/partner-tabs'
 import { ownerStatements } from '../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../lib/statement-format'
@@ -52,11 +53,12 @@ export default async function PartnerStatementsPage({ params }: Props) {
 
   // No Statements tab (a restaurant-only owner with booking off, lib/partner-tabs):
   // the dashboard opens on the Business profile instead.
-  if (!bookingTabs(await ownerListings()).statements) {
+  if (!bookingTabs(await placeListings()).statements) {
     redirect({ href: '/partner/listing', locale })
   }
 
-  const statements = await ownerStatements()
+  // The chosen place only (lib/partner-place), for an owner with several.
+  const statements = await ownerStatements(await placeIds())
 
   return (
     <>

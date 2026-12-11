@@ -2,7 +2,8 @@ import { APIError } from 'payload'
 import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequest } from 'payload'
 import { MAX_BRANCHES_PER_BRAND, brandKindOf, canHaveBrand } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
-import { isBranchListing, isSimilarBrand } from '../lib/branch-kind'
+import { brandNameFor, isBranchListing, isSimilarBrand } from '../lib/branch-kind'
+import { cityLabel, governorateLabel } from '../lib/labels'
 import { branchLiveEmail } from '../lib/branch-email'
 import { capName, freeSlug, slugBase } from '../lib/branches'
 import { siteOrigin } from '../lib/auth-email'
@@ -10,6 +11,11 @@ import { afterCommit } from '../lib/after-commit'
 import { reportError } from '../lib/report'
 
 /**
+ * Every place belongs to a brand from its first publish (11 December 2026): a
+ * place sent through a public form is the first branch of a new brand named
+ * after it (without a trailing town), and the branches its owner adds join
+ * that brand. A new brand only ever comes from a new place.
+ *
  * The brand of a partner's branch is decided when the team publishes it
  * (brands and branches PRD, step 1, 11 December 2026), never when the owner
  * sends it, so a franchisee's first branch cannot make a second "Burger King".
@@ -34,6 +40,12 @@ const idOf = (value: unknown): number | null => {
   const n = Number(raw)
   return raw !== null && raw !== undefined && raw !== '' && Number.isFinite(n) ? n : null
 }
+
+/** A listing's city and region, in English: the town a brand name drops. */
+const townsOf = (listing: { city?: unknown; governorate?: unknown }): string[] => [
+  cityLabel(typeof listing.city === 'string' ? listing.city : null, 'en'),
+  governorateLabel(typeof listing.governorate === 'string' ? listing.governorate : null, 'en'),
+]
 
 const firstText = (value: unknown): string => {
   if (typeof value === 'string') return value.trim()
@@ -110,32 +122,40 @@ export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
 }) => {
   if (data?._status !== 'published' || originalDoc?._status === 'published') return data
   const merged = { ...(originalDoc ?? {}), ...data }
-  const sourceId = idOf(merged.branchOf)
-  if (sourceId === null) return data
   if (!canHaveBrand((merged.subcategories as string[] | undefined) ?? [])) return data
+  const sourceId = idOf(merged.branchOf)
 
-  const source = (await req.payload
-    .findByID({
-      collection: 'businesses',
-      id: sourceId,
-      depth: 0,
-      locale: DEFAULT_LOCALE,
-      overrideAccess: true,
-      req,
-    })
-    .catch(() => null)) as { id: number; name?: unknown; brand?: unknown } | null
+  const source =
+    sourceId === null
+      ? null
+      : ((await req.payload
+          .findByID({
+            collection: 'businesses',
+            id: sourceId,
+            depth: 0,
+            locale: DEFAULT_LOCALE,
+            overrideAccess: true,
+            req,
+          })
+          .catch(() => null)) as {
+          id: number
+          name?: unknown
+          brand?: unknown
+          city?: unknown
+          governorate?: unknown
+        } | null)
 
   let brandId = idOf(merged.brand)
   if (brandId === null) brandId = idOf(source?.brand)
   if (brandId === null) {
-    const name = capName(firstText(source?.name) || firstText(merged.name))
+    // A new place (no source) names its own brand; a branch whose source has
+    // none names it after the source. Either way without a trailing town.
+    const from = source ?? merged
+    const name = capName(
+      brandNameFor(firstText(from.name) || firstText(merged.name), townsOf(from)),
+    )
     if (!name) {
-      throw new APIError(
-        'Set Brand on the General tab before publishing this branch.',
-        400,
-        null,
-        true,
-      )
+      throw new APIError('Set Brand on the General tab before publishing.', 400, null, true)
     }
     const similar = await similarBrands(req, name, brandKindOf(merged.category))
     if (similar.length > 0) {

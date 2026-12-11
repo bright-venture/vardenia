@@ -6,7 +6,7 @@ import {
 } from '@vardenia/core'
 import { cache } from 'react'
 import { headers as nextHeaders } from 'next/headers'
-import { getPayload, type TypedUser } from 'payload'
+import { getPayload, type TypedUser, type Where } from 'payload'
 import config from '../payload.config'
 import { BUSINESS_USER_COLLECTION, CUSTOMER_COLLECTION, ownedBusinessIds } from '../access/index'
 import {
@@ -310,8 +310,10 @@ export interface OwnerListing {
   code: string
   /** A hotel: it can have room types (17 November 2026; hotels only since Task 6). */
   hasRooms: boolean
-  /** The restaurant brand this listing is a branch of, if any (Task 9). */
+  /** The brand this listing belongs to, if any (Task 9; every place on publish since 11 Dec 2026). */
   brandId: number | null
+  /** The listing it was added from as a branch, or null for a main place. */
+  branchOf: number | null
   /** A restaurant with no rooms and no whole-property stay (lib/partner-tabs restaurantOnly). */
   restaurant: boolean
   /** A guest house booked whole, for which dashboard tabs show (lib/partner-tabs). */
@@ -341,6 +343,7 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       qrCode: true,
       subcategories: true,
       brand: true,
+      branchOf: true,
       booking: true,
     },
   })
@@ -390,6 +393,7 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       code: codeId === null ? '' : (codes.get(String(codeId)) ?? ''),
       hasRooms: canHaveRoomTypes((doc as { subcategories?: string[] | null }).subcategories ?? []),
       brandId: brandIdOf((doc as { brand?: unknown }).brand),
+      branchOf: brandIdOf((doc as { branchOf?: unknown }).branchOf),
       restaurant: restaurantOnly((doc as { subcategories?: string[] | null }).subcategories ?? []),
       guestHouse: isWholePropertyStay(
         (doc as { subcategories?: string[] | null }).subcategories ?? [],
@@ -625,10 +629,19 @@ export interface OwnerBookingsResult {
   totalPages: number
 }
 
+/**
+ * A where narrowed to some listings. Access control still applies on top
+ * (overrideAccess false), so this can only ever narrow an owner's own rows.
+ */
+const inPlaces = (where: Where, places?: readonly (string | number)[]): Where =>
+  places && places.length > 0 ? { and: [where, { business: { in: [...places] } }] } : where
+
 export async function ownerBookings(
   filter: BookingFilter = DEFAULT_FILTER,
   limit = 100,
   page = 1,
+  /** Only these listings (the dashboard's chosen place, lib/partner-place). */
+  places?: readonly (string | number)[],
 ): Promise<OwnerBookingsResult> {
   const empty = { docs: [], totalDocs: 0, awaiting: 0, page: 1, totalPages: 1 }
   const payload = await getPayload({ config })
@@ -644,7 +657,7 @@ export async function ownerBookings(
 
   const result = await payload.find({
     collection: 'bookings',
-    where: bookingFilterWhere(filter, { customerIds }),
+    where: inPlaces(bookingFilterWhere(filter, { customerIds }), places),
     depth: 1,
     limit,
     // A venue with more than a page of bookings could not reach the rest: the
@@ -672,7 +685,10 @@ export async function ownerBookings(
      * count and the banner and sat in "Past" for ever, the guest never told.
      * The page lists those separately so they can be closed.
      */
-    where: bookingFilterWhere({ ...DEFAULT_FILTER, status: 'pending', window: 'all' }),
+    where: inPlaces(
+      bookingFilterWhere({ ...DEFAULT_FILTER, status: 'pending', window: 'all' }),
+      places,
+    ),
     limit: 0,
     depth: 0,
     overrideAccess: false,

@@ -134,12 +134,16 @@ async function ownerUser() {
   return { payload, user }
 }
 
-export async function ownerStatements(): Promise<OwnerStatement[]> {
+export async function ownerStatements(
+  /** Only these listings (the dashboard's chosen place, lib/partner-place). */
+  places?: readonly (string | number)[],
+): Promise<OwnerStatement[]> {
   const session = await ownerUser()
   if (!session) return []
 
   const result = await session.payload.find({
     collection: 'statements',
+    ...(places && places.length > 0 ? { where: { business: { in: [...places] } } } : {}),
     depth: 1,
     limit: 60,
     sort: '-period',

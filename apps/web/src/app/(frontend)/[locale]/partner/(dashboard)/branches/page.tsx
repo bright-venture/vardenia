@@ -7,6 +7,9 @@ import { currentOwner, ownerBrandGroups } from '../../../../../../lib/session'
 import { ownerEditableListings } from '../../../../../../lib/partner-listing-details'
 import { BranchForm } from '../../../../../../components/partner/BranchForm'
 import { ownerAddOns } from '../../../../../../lib/owner-addons'
+import { placeGroups } from '../../../../../../lib/owner-place-groups'
+import { Link } from '../../../../../../i18n/routing'
+import { SECONDARY_BUTTON } from '../../../../../../components/formStyles'
 
 /**
  * Where a partner sees their places by brand and adds a branch (Task 12a,
@@ -85,19 +88,27 @@ export default async function PartnerBranchesPage({ params }: Props) {
             >
               {t('yourListings')}
             </h3>
-            {groups.map((group) => (
-              <div key={group.brand?.id ?? 'none'} className="mt-4">
-                <p className="text-ink-900 text-sm font-semibold">
-                  {group.brand?.name || t('noBrand')}
+            {placeGroups(groups).map((group) => (
+              <div key={group.listings[0]?.id ?? group.title} className="mt-4">
+                <p className="text-ink-900 text-sm font-semibold" dir="auto">
+                  {group.title}
                 </p>
+                {/* Only before the first publish: an older live place without a
+                    brand gets one from the team (lib/brand-backfill). */}
+                {group.pending && !group.listings[0]?.published ? (
+                  <p className="text-ink-500 mt-0.5 text-xs">{t('noBrand')}</p>
+                ) : null}
                 <ul className="border-ink-100 mt-2 divide-y rounded-md border">
                   {group.listings.map((listing) => (
                     <li
                       key={listing.id}
                       className="text-ink-900 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm"
                     >
-                      <span dir="auto" className="min-w-0">
-                        {listing.name}
+                      <span className="min-w-0">
+                        <span dir="auto">{listing.name}</span>
+                        <span className="text-ink-500 ms-2 text-xs">
+                          {listing.branchOf === null ? t('mainPlace') : t('branchLabel')}
+                        </span>
                       </span>
                       {listing.published ? null : (
                         <span className="text-ink-500 text-xs">{t('notPublished')}</span>
@@ -122,6 +133,25 @@ export default async function PartnerBranchesPage({ params }: Props) {
               limits={{ brand: MAX_BRANCHES_PER_BRAND, day: MAX_NEW_BRANCHES_PER_DAY }}
               extraOpen={addOns?.extraOpen ?? false}
             />
+          </section>
+
+          {/* A branch is the same business; a different business is a new
+              place with its own brand (11 December 2026). Said here, where
+              the owner would otherwise add it as a branch. */}
+          <section className="border-ink-100 mt-10 border-t pt-8" aria-labelledby="other-place">
+            <h3
+              id="other-place"
+              className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]"
+            >
+              {t('otherTitle')}
+            </h3>
+            <p className="text-ink-700 mt-3 max-w-prose text-sm">{t('otherText')}</p>
+            <Link
+              href="/website-listing"
+              className={`${SECONDARY_BUTTON} mt-4 inline-flex px-4 py-2`}
+            >
+              {t('otherLink')}
+            </Link>
           </section>
         </>
       )}

@@ -1,10 +1,11 @@
 import { PageHero } from '../../../../../../components/editorial/PageHero'
+import { placeListings } from '../../../../../../lib/partner-place'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../../lib/session'
+import { currentOwner } from '../../../../../../lib/session'
 import { LINK } from '../../../../../../components/formStyles'
 import { QrCodePanel } from '../../../../../../components/QrCodePanel'
 
@@ -52,7 +53,7 @@ export default async function PartnerListingPage({ params }: Props) {
     )
   }
 
-  const listings = await ownerListings()
+  const listings = await placeListings()
 
   /** Only a published listing has a public page to send anybody to. */
   const published = listings.filter((listing) => listing.published && listing.slug)
