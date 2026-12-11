@@ -52,7 +52,62 @@ describe('an owner changing their booking settings', () => {
       'minPartySize',
       'maxPartySize',
       'maxAdvanceDays',
+      'checkInTime',
+      'checkOutTime',
+      'maxDurationMinutes',
     ])
+  })
+
+  // The longest stay (10 December 2026): whole nights, 1 to 365, or empty.
+  it('lets a guest-house owner set the longest stay in whole nights', async () => {
+    const saved = { id: 10, subcategories: ['getaways'] }
+    for (const value of [1440 * 14, null]) {
+      const ok = run({ user: owner, saved, data: { booking: { maxDurationMinutes: value } } })
+      await expect(ok.promise, String(value)).resolves.toBe(ok.args)
+    }
+    for (const value of [240, 1440 * 366, 0]) {
+      const bad = run({ user: owner, saved, data: { booking: { maxDurationMinutes: value } } })
+      await expect(bad.promise, String(value)).rejects.toThrow(/whole nights/)
+    }
+  })
+
+  // Check-in and check-out (10 December 2026).
+  it('lets a hotel or guest-house owner set check-in and check-out', async () => {
+    for (const saved of [hotel, { id: 10, subcategories: ['getaways'] }]) {
+      const data = { booking: { checkInTime: '14:00', checkOutTime: '10:30' } }
+      const ok = run({ user: owner, saved, data })
+      await expect(ok.promise, saved.subcategories.join()).resolves.toBe(ok.args)
+      const cleared = run({ user: owner, saved, data: { booking: { checkInTime: null } } })
+      await expect(cleared.promise).resolves.toBe(cleared.args)
+    }
+  })
+
+  it('refuses check-in times from a restaurant owner', async () => {
+    await expect(
+      run({ user: owner, saved: restaurant, data: { booking: { checkInTime: '14:00' } } }).promise,
+    ).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('refuses a time that is not HH:MM, and check-out after check-in', async () => {
+    for (const booking of [
+      { checkInTime: '3pm' },
+      { checkOutTime: '25:00' },
+      { checkInTime: '10:00', checkOutTime: '12:00' },
+    ]) {
+      await expect(
+        run({ user: owner, saved: hotel, data: { booking } }).promise,
+        JSON.stringify(booking),
+      ).rejects.toMatchObject({ status: 400 })
+    }
+  })
+
+  it('judges the order against the saved time that was not sent', async () => {
+    const saved = { ...hotel, booking: { checkInTime: '13:00' } }
+    await expect(
+      run({ user: owner, saved, data: { booking: { checkOutTime: '14:00' } } }).promise,
+    ).rejects.toMatchObject({ status: 400 })
+    const ok = run({ user: owner, saved, data: { booking: { checkOutTime: '12:00' } } })
+    await expect(ok.promise).resolves.toBe(ok.args)
   })
 
   // Group sizes and how far ahead (9 December 2026).
@@ -348,13 +403,19 @@ describe('the booking fields in the config', () => {
       'enabled',
       'capacity',
       'minDurationMinutes',
-      'maxDurationMinutes',
       'roomTypes',
-      'checkInTime',
-      'checkOutTime',
       'cancellationPolicy',
     ]) {
       expect(canUpdate(name, owner), name).toBe(false)
+      expect(canUpdate(name, staff), name).toBe(true)
+    }
+  })
+
+  // 10 December 2026: the owner sets check-in and check-out (the guard keeps
+  // them to hotels and guest houses).
+  it('lets the owner and staff update check-in and check-out', () => {
+    for (const name of ['checkInTime', 'checkOutTime', 'maxDurationMinutes']) {
+      expect(canUpdate(name, owner), name).toBe(true)
       expect(canUpdate(name, staff), name).toBe(true)
     }
   })

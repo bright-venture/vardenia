@@ -194,16 +194,12 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
     let heldFor: '2h' | 'open' | undefined
     const businessId = idOf(current.business)
     const wantsAvailability = String(current.availabilityToday ?? '').trim() !== ''
-    if (
-      (outcome === 'completed' || outcome === 'confirmed' || wantsAvailability) &&
-      businessId !== null
-    ) {
+    // Read for every answer since 10 December 2026: each email names the place.
+    if (businessId !== null) {
       const business = await req.payload
         .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: true })
         .catch(() => null)
-      if (outcome === 'completed') {
-        businessName = String((business as { name?: unknown } | null)?.name ?? '') || undefined
-      }
+      businessName = String((business as { name?: unknown } | null)?.name ?? '') || undefined
       /**
        * Restaurants only. The field is open to any owner through the API, and
        * "what the restaurant can offer today" in a hotel's email would be wrong.
@@ -246,6 +242,7 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
       }
     }
 
+    const storedTotal = (current as unknown as { price?: { total?: unknown } | null }).price?.total
     await sendBookingOutcome({
       payload: req.payload,
       to: email,
@@ -256,6 +253,8 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
       end,
       partySize: Number(current.partySize ?? 1),
       businessName,
+      // The stored quote, on an accepted booking (10 December 2026).
+      ...(typeof storedTotal === 'number' ? { total: storedTotal } : {}),
       // Captured when they booked. See the field on the Bookings collection.
       // Any language the site has, not just Arabic: this read `=== 'ar' ? 'ar'
       // : 'en'`, so the answer to a French booking would have come in English.
@@ -272,6 +271,10 @@ export const notifyBookingStatus: CollectionAfterChangeHook = async ({
       cancelUntil,
       cancelWording,
       heldFor,
+      // Declined after the guest house answer window, not at check-in.
+      ...(expired && typeof context?.answerWindowHours === 'number'
+        ? { expiredWindowHours: context.answerWindowHours }
+        : {}),
     })
   } catch (error) {
     await reportError(error, {
@@ -332,6 +335,10 @@ async function notifyVenue(booking: BookingDoc, from: BookingStatus, req: Payloa
       guestName: String((customer as { name?: unknown } | null)?.name ?? ''),
       reference: String(booking.reference ?? ''),
       start,
+      // A stay shows its check-in, check-out and nights (10 December 2026).
+      ...(Number.isNaN(new Date(String(booking.end)).getTime())
+        ? {}
+        : { end: new Date(String(booking.end)) }),
       partySize: Number(booking.partySize ?? 1),
       // A confirmed booking freed a table. A pending one was only a request.
       wasConfirmed: from === 'confirmed',

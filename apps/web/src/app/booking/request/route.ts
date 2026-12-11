@@ -161,6 +161,8 @@ export const POST = withRateLimit(
         end: new Date(outcome.end ?? parsed.data.end ?? parsed.data.start),
         partySize: parsed.data.partySize,
         locale: parsed.data.locale ?? 'en',
+        // Named in the email (10 December 2026), not "the business".
+        ...(outcome.businessName ? { businessName: outcome.businessName } : {}),
         ...(outcome.roomType ? { roomType: outcome.roomType } : {}),
         // The server's own quote, as stored (Task 7); never the client's.
         ...(outcome.total !== undefined ? { total: outcome.total } : {}),
@@ -174,6 +176,8 @@ export const POST = withRateLimit(
           : {}),
         // How long a restaurant table is held (PRD B3, final review).
         ...(outcome.durationMode ? { heldFor: outcome.durationMode } : {}),
+        // A guest house request's answer window (10 December 2026).
+        ...(outcome.answerWithinHours ? { answerWithinHours: outcome.answerWithinHours } : {}),
       }).catch(async (error) => {
         /**
          * The most consequential silent failure in the product. The booking is real
@@ -207,6 +211,7 @@ export const POST = withRateLimit(
         confirmed: outcome.status === 'confirmed',
         // A table shows the venue no end (PRD §7, final review).
         restaurant: outcome.durationMode !== undefined,
+        ...(outcome.answerWithinHours ? { answerWithinHours: outcome.answerWithinHours } : {}),
       })
     }
 

@@ -238,3 +238,30 @@ describe('stayConfigOf and loadStayConfig (for Task 7)', () => {
     })
   })
 })
+
+// 10 December 2026: cleaning nights before and after each stay.
+describe('checkStayRequest with cleaning nights', () => {
+  // An existing stay on nights day(10) and day(11), leaving on day(12).
+  const existing = [{ ...interval(10, 2), status: 'confirmed' as const }]
+  const withCleaning = (nights: number) => ({ ...stay, minNights: 1, cleaningNights: nights })
+
+  it('allows back-to-back stays with no cleaning nights, as before', () => {
+    expect(check({ interval: interval(12, 2), existing, stay: withCleaning(0) }).ok).toBe(true)
+    expect(check({ interval: interval(8, 2), existing, stay: withCleaning(0) }).ok).toBe(true)
+  })
+
+  it('refuses arriving on check-out day with 1 cleaning night, and allows the day after', () => {
+    expect(check({ interval: interval(12, 2), existing, stay: withCleaning(1) }).ok).toBe(false)
+    expect(check({ interval: interval(13, 2), existing, stay: withCleaning(1) }).ok).toBe(true)
+  })
+
+  it('refuses leaving on the other stay’s check-in day with 1 cleaning night', () => {
+    expect(check({ interval: interval(8, 2), existing, stay: withCleaning(1) }).ok).toBe(false)
+    expect(check({ interval: interval(7, 2), existing, stay: withCleaning(1) }).ok).toBe(true)
+  })
+
+  it('keeps 2 nights free with 2 cleaning nights', () => {
+    expect(check({ interval: interval(13, 1), existing, stay: withCleaning(2) }).ok).toBe(false)
+    expect(check({ interval: interval(14, 1), existing, stay: withCleaning(2) }).ok).toBe(true)
+  })
+})

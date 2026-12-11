@@ -58,6 +58,10 @@ export interface BookingConfirmationArgs {
    * Stated on a confirmed booking only; absent for every other kind of place.
    */
   heldFor?: DurationMode
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
+  /** The listing's name, shown as the place and in a request's first sentence. */
+  businessName?: string
   /** The clock the cut-off is compared with; now unless a test fixes it. */
   now?: Date
 }
@@ -197,6 +201,9 @@ const HELD_FOR: Record<DurationMode, Record<Locale, string>> = {
 
 const BEIRUT = 'Asia/Beirut'
 
+/** The Beirut calendar date, YYYY-MM-DD. */
+const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
+
 /**
  * Formatted in Beirut, always.
  *
@@ -225,6 +232,82 @@ function formatTime(date: Date, locale: Locale): string {
     minute: '2-digit',
     hour12: false,
   }).format(date)
+}
+
+/** A day without a time, in Beirut: "Monday 21 December". */
+function formatDay(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: BEIRUT,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(date)
+}
+
+/**
+ * A stay rather than a sitting (10 December 2026): it ends on a later Beirut
+ * day and lasts at least 18 hours. A hotel or guest house stay runs from 15:00
+ * to 11:00 the next morning at the shortest; a restaurant table, even an open
+ * one past midnight, never lasts that long.
+ */
+const STAY_MIN_MS = 18 * 60 * 60 * 1000
+function stayNightsOf(start: Date, end: Date): number | null {
+  if (end.getTime() - start.getTime() < STAY_MIN_MS) return null
+  const nights = Math.round(
+    (Date.parse(`${beirutDay(end)}T00:00:00Z`) - Date.parse(`${beirutDay(start)}T00:00:00Z`)) /
+      86_400_000,
+  )
+  return nights >= 1 ? nights : null
+}
+
+/** The rows a stay shows instead of "When" and "Until" (10 December 2026). */
+const STAY_LABELS: Record<
+  Locale,
+  { place: string; checkIn: string; checkOut: string; nights: string }
+> = {
+  en: { place: 'Place', checkIn: 'Check-in', checkOut: 'Check-out', nights: 'Nights' },
+  ar: {
+    place: 'المكان',
+    checkIn: 'تسجيل الوصول',
+    checkOut: 'تسجيل المغادرة',
+    nights: 'عدد الليالي',
+  },
+  fr: { place: 'Lieu', checkIn: 'Arrivée', checkOut: 'Départ', nights: 'Nuits' },
+  es: { place: 'Lugar', checkIn: 'Entrada', checkOut: 'Salida', nights: 'Noches' },
+  pt: { place: 'Local', checkIn: 'Check-in', checkOut: 'Check-out', nights: 'Noites' },
+  ru: { place: 'Место', checkIn: 'Заезд', checkOut: 'Выезд', nights: 'Ночей' },
+  zh: { place: '地点', checkIn: '入住', checkOut: '退房', nights: '晚数' },
+  hi: { place: 'जगह', checkIn: 'चेक-इन', checkOut: 'चेक-आउट', nights: 'रातें' },
+  bn: { place: 'স্থান', checkIn: 'চেক-ইন', checkOut: 'চেক-আউট', nights: 'রাত' },
+  ur: { place: 'جگہ', checkIn: 'چیک اِن', checkOut: 'چیک آؤٹ', nights: 'راتیں' },
+}
+
+/** "from 15:00" and "by 11:00", after the day. */
+const STAY_TIMES: Record<Locale, { from: string; by: string }> = {
+  en: { from: 'from {time}', by: 'by {time}' },
+  ar: { from: 'من الساعة {time}', by: 'حتى الساعة {time}' },
+  fr: { from: 'à partir de {time}', by: 'avant {time}' },
+  es: { from: 'desde las {time}', by: 'hasta las {time}' },
+  pt: { from: 'a partir das {time}', by: 'até às {time}' },
+  ru: { from: 'с {time}', by: 'до {time}' },
+  zh: { from: '{time} 起', by: '{time} 前' },
+  hi: { from: '{time} से', by: '{time} तक' },
+  bn: { from: '{time} থেকে', by: '{time} এর মধ্যে' },
+  ur: { from: '{time} سے', by: '{time} تک' },
+}
+
+/** A request's first sentence naming the place (10 December 2026). */
+const PENDING_INTRO_NAMED: Record<Locale, string> = {
+  en: 'We have passed your request to {business} and will write again as soon as they confirm. Nothing is reserved yet.',
+  ar: 'أرسلنا طلبك إلى {business} وسنعاود الكتابة إليك فور تأكيده. لم يتم حجز أي شيء بعد.',
+  fr: "Nous avons transmis votre demande à {business} et vous écrirons dès la confirmation. Rien n'est encore réservé.",
+  es: 'Hemos enviado tu solicitud a {business} y te escribiremos en cuanto la confirme. Todavía no hay nada reservado.',
+  pt: 'Enviámos o seu pedido a {business} e voltaremos a escrever assim que for confirmado. Ainda nada está reservado.',
+  ru: 'Мы передали ваш запрос в {business} и напишем, как только его подтвердят. Пока ничего не забронировано.',
+  zh: '我们已将您的请求转给 {business}，对方确认后会再次写信给您。目前尚未为您预留任何内容。',
+  hi: 'हमने आपका अनुरोध {business} को भेज दिया है और पुष्टि होते ही फिर लिखेंगे। अभी कुछ भी आरक्षित नहीं है।',
+  bn: 'আমরা আপনার অনুরোধ {business}-এ পাঠিয়েছি এবং নিশ্চিত হলেই আবার লিখব। এখনও কিছু সংরক্ষিত হয়নি।',
+  ur: 'ہم نے آپ کی درخواست {business} کو بھیج دی ہے اور تصدیق ہوتے ہی دوبارہ لکھیں گے۔ ابھی کچھ بھی محفوظ نہیں ہوا۔',
 }
 
 interface Copy {
@@ -507,6 +590,20 @@ const REASON_LABEL: Record<Locale, string> = {
   ur: 'مقام نے کہا:',
 }
 
+/** The same line naming the place (10 December 2026). */
+const REASON_LABEL_NAMED: Record<Locale, string> = {
+  en: '{business} said:',
+  ar: 'قال {business}:',
+  fr: '{business} a précisé :',
+  es: '{business} dijo:',
+  pt: '{business} disse:',
+  ru: '{business} сообщает:',
+  zh: '{business} 留言：',
+  hi: '{business} ने कहा:',
+  bn: '{business} জানিয়েছে:',
+  ur: '{business} نے کہا:',
+}
+
 /**
  * "What the restaurant can offer today: {text}", printed under the reason on a
  * restaurant's decline (Task 5, 4 December 2026). The text is the restaurant's
@@ -549,13 +646,22 @@ export function bookingConfirmationContent({
   cancelUntil,
   cancelWording,
   heldFor,
+  answerWithinHours,
+  businessName,
   now,
 }: Omit<BookingConfirmationArgs, 'payload' | 'to'>): BookingEmailContent | null {
-  const copy = copyFor(status, locale)
-  if (!copy) return null
+  const base = copyFor(status, locale)
+  if (!base) return null
+  const place = businessName?.trim()
+  // A request names the place it went to (10 December 2026), not "the business".
+  const copy =
+    status === 'pending' && place
+      ? { ...base, intro: PENDING_INTRO_NAMED[locale].replaceAll('{business}', () => place) }
+      : base
 
   return renderBookingEmail({
     copy,
+    ...(place ? { placeName: place } : {}),
     name,
     reference,
     start,
@@ -568,6 +674,7 @@ export function bookingConfirmationContent({
     cancelUntil: status === 'confirmed' ? cancelUntil : undefined,
     cancelWording,
     heldFor: status === 'confirmed' ? heldFor : undefined,
+    answerWithinHours: status === 'pending' ? answerWithinHours : undefined,
     now,
   })
 }
@@ -595,9 +702,13 @@ function renderBookingEmail({
   cancelUntil,
   cancelWording,
   heldFor,
+  answerWithinHours,
+  placeName,
   now = new Date(),
 }: {
   copy: Copy
+  /** The listing's name, the first row (10 December 2026). */
+  placeName?: string
   name: string
   reference: string
   start: Date
@@ -616,6 +727,8 @@ function renderBookingEmail({
   cancelWording?: CancelNoticeWording
   /** A restaurant table's duration tag. See `HELD_FOR`. */
   heldFor?: DurationMode
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
   /** Compared with the cut-off: a passed one is worded as closed (`CANCEL_CLOSED`). */
   now?: Date
 }): BookingEmailContent {
@@ -632,18 +745,51 @@ function renderBookingEmail({
           )
       : null
   const held = heldFor ? (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null) : null
-  const after = [held, notice].filter((line): line is string => Boolean(line))
+  const answer = answerWithinHours
+    ? (ANSWER_WITHIN[locale] ?? ANSWER_WITHIN.en).replace('{hours}', String(answerWithinHours))
+    : null
+  const after = [answer, held, notice].filter((line): line is string => Boolean(line))
   const until = formatTime(end, locale)
   const said = (reason ?? '').trim()
   const offer = (availability ?? '').trim()
   const venueLines = [
-    ...(said ? [`${REASON_LABEL[locale]} ${said}`] : []),
+    ...(said
+      ? [
+          `${
+            placeName
+              ? REASON_LABEL_NAMED[locale].replaceAll('{business}', () => placeName)
+              : REASON_LABEL[locale]
+          } ${said}`,
+        ]
+      : []),
     ...(offer ? [`${AVAILABILITY_LABEL[locale]} ${offer}`] : []),
   ]
 
+  const labels = STAY_LABELS[locale] ?? STAY_LABELS.en
+  const times = STAY_TIMES[locale] ?? STAY_TIMES.en
+  const nights = stayNightsOf(start, end)
+  // A stay reads as check-in and check-out days with their times (10 December
+  // 2026); a table keeps "When" and "Until".
+  const timeRows: [string, string][] =
+    nights !== null
+      ? [
+          [
+            labels.checkIn,
+            `${formatDay(start, locale)}, ${times.from.replace('{time}', () => formatTime(start, locale))}`,
+          ],
+          [
+            labels.checkOut,
+            `${formatDay(end, locale)}, ${times.by.replace('{time}', () => until)}`,
+          ],
+          [labels.nights, String(nights)],
+        ]
+      : [
+          [copy.whenLabel, when],
+          [copy.untilLabel, until],
+        ]
   const rows: [string, string][] = [
-    [copy.whenLabel, when],
-    [copy.untilLabel, until],
+    ...(placeName ? ([[labels.place, placeName]] as [string, string][]) : []),
+    ...timeRows,
     [copy.partyLabel, String(partySize)],
     ...(roomType
       ? ([[ROOMS_LABEL[locale] ?? ROOMS_LABEL.en, roomType]] as [string, string][])
@@ -753,6 +899,71 @@ export type BookingOutcomeKind = 'confirmed' | 'declined' | 'cancelled' | 'expir
  */
 
 type CopiedKind = Exclude<BookingOutcomeKind, 'expired' | 'completed'>
+/**
+ * The answer's first sentence naming the place (10 December 2026), in place
+ * of "the business". Used when the listing's name could be read.
+ */
+const OUTCOME_INTRO_NAMED: Record<Locale, { confirmed: string; declined: string }> = {
+  en: {
+    confirmed:
+      'Good news - {business} has confirmed your booking. Please quote this reference if you need to change anything.',
+    declined:
+      '{business} was not able to take this booking, so nothing has been reserved. Another time may well be free, and other places nearby are on Vardenia.',
+  },
+  ar: {
+    confirmed: 'خبر سار - أكّد {business} حجزك. يرجى ذكر هذا الرقم عند الحاجة إلى أي تعديل.',
+    declined:
+      'لم يتمكّن {business} من قبول هذا الحجز، لذا لم يتم حجز أي شيء. قد يكون موعد آخر متاحًا، وهناك أماكن أخرى قريبة على فاردينيا.',
+  },
+  fr: {
+    confirmed:
+      'Bonne nouvelle : {business} a confirmé votre réservation. Indiquez cette référence si vous devez modifier quoi que ce soit.',
+    declined:
+      "{business} n'a pas pu accepter cette réservation, rien n'a donc été réservé. Une autre date est peut-être libre, et d'autres adresses proches sont sur Vardenia.",
+  },
+  es: {
+    confirmed:
+      'Buenas noticias: {business} ha confirmado tu reserva. Indica esta referencia si necesitas cambiar algo.',
+    declined:
+      '{business} no ha podido aceptar esta reserva, así que no se ha reservado nada. Puede que otra fecha esté libre, y hay otros lugares cercanos en Vardenia.',
+  },
+  pt: {
+    confirmed:
+      'Boas notícias: {business} confirmou a sua reserva. Indique esta referência se precisar de mudar alguma coisa.',
+    declined:
+      '{business} não conseguiu aceitar esta reserva, por isso nada foi reservado. Outra data pode estar livre, e há outros locais próximos na Vardenia.',
+  },
+  ru: {
+    confirmed:
+      'Хорошие новости: {business} подтвердил ваше бронирование. Если нужно что-то изменить, укажите этот номер.',
+    declined:
+      '{business} не смог принять это бронирование, поэтому ничего не забронировано. Возможно, свободна другая дата, а на Vardenia есть и другие места поблизости.',
+  },
+  zh: {
+    confirmed: '好消息：{business} 已确认您的预订。如需更改，请提供此预订编号。',
+    declined:
+      '{business} 无法接受此预订，因此未为您预留任何内容。其他时间可能有空位，Vardenia 上也有附近的其他地点。',
+  },
+  hi: {
+    confirmed:
+      'अच्छी ख़बर - {business} ने आपकी बुकिंग की पुष्टि कर दी है। कुछ भी बदलना हो तो यह रेफ़रेंस नंबर बताएँ।',
+    declined:
+      '{business} यह बुकिंग स्वीकार नहीं कर सका, इसलिए कुछ भी आरक्षित नहीं हुआ। कोई और समय खाली हो सकता है, और आसपास की दूसरी जगहें Vardenia पर हैं।',
+  },
+  bn: {
+    confirmed:
+      'সুখবর - {business} আপনার বুকিং নিশ্চিত করেছে। কিছু পরিবর্তন করতে চাইলে এই রেফারেন্সটি উল্লেখ করুন।',
+    declined:
+      '{business} এই বুকিং নিতে পারেনি, তাই কিছুই সংরক্ষিত হয়নি। অন্য সময় খালি থাকতে পারে, এবং কাছাকাছি অন্যান্য জায়গা Vardenia-তে আছে।',
+  },
+  ur: {
+    confirmed:
+      'خوشخبری - {business} نے آپ کی بکنگ کی تصدیق کر دی ہے۔ کچھ بھی تبدیل کرنا ہو تو یہ ریفرنس بتائیں۔',
+    declined:
+      '{business} یہ بکنگ قبول نہیں کر سکا، اس لیے کچھ بھی محفوظ نہیں ہوا۔ کوئی اور وقت خالی ہو سکتا ہے، اور قریب کی دوسری جگہیں Vardenia پر ہیں۔',
+  },
+}
+
 const OUTCOME_COPY: Record<Locale, Record<CopiedKind, Copy>> = {
   en: {
     confirmed: {
@@ -1109,6 +1320,37 @@ const OUTCOME_COPY: Record<Locale, Record<CopiedKind, Copy>> = {
  * the venue did not refuse, it did not reply, and the guest should not read
  * that as a verdict on their evening.
  */
+/**
+ * A guest house request the owner did not answer in time (10 December 2026):
+ * declined after the answer window, like Airbnb and Vrbo, so the dates do not
+ * stay held until check-in. Every language but English needs a native review.
+ */
+const ANSWER_WITHIN: Record<Locale, string> = {
+  en: 'The owner has {hours} hours to answer. If they do not, the request is declined automatically and the dates are free again.',
+  ar: 'لدى المالك {hours} ساعة للرد. إذا لم يرد، يُرفض الطلب تلقائيًا وتصبح التواريخ متاحة مجددًا.',
+  fr: 'Le propriétaire a {hours} heures pour répondre. Sans réponse, la demande est refusée automatiquement et les dates sont de nouveau libres.',
+  es: 'El propietario tiene {hours} horas para responder. Si no lo hace, la solicitud se rechaza automáticamente y las fechas quedan libres.',
+  pt: 'O proprietário tem {hours} horas para responder. Se não responder, o pedido é recusado automaticamente e as datas ficam livres.',
+  ru: 'У владельца есть {hours} часа, чтобы ответить. Если ответа не будет, запрос отклоняется автоматически и даты снова свободны.',
+  zh: '房东有 {hours} 小时回复。如未回复，请求将被自动拒绝，日期重新开放。',
+  hi: 'मालिक के पास जवाब देने के लिए {hours} घंटे हैं। जवाब न मिलने पर अनुरोध अपने-आप अस्वीकार हो जाएगा और तारीखें फिर से खाली होंगी।',
+  bn: 'মালিকের উত্তর দেওয়ার জন্য {hours} ঘণ্টা আছে। উত্তর না দিলে অনুরোধটি স্বয়ংক্রিয়ভাবে বাতিল হবে এবং তারিখগুলো আবার খালি হবে।',
+  ur: 'مالک کے پاس جواب دینے کے لیے {hours} گھنٹے ہیں۔ جواب نہ ملنے پر درخواست خود بخود مسترد ہو جائے گی اور تاریخیں دوبارہ خالی ہوں گی۔',
+}
+
+const EXPIRED_WINDOW_INTRO: Record<Locale, string> = {
+  en: 'The owner did not answer your request within {hours} hours, so it was declined automatically and nothing has been reserved. The dates are free again; you can ask once more or choose another place on Vardenia.',
+  ar: 'لم يرد المالك على طلبك خلال {hours} ساعة، لذلك رُفض تلقائيًا ولم يتم حجز أي شيء. التواريخ متاحة مجددًا؛ يمكنك الطلب مرة أخرى أو اختيار مكان آخر على فاردينيا.',
+  fr: "Le propriétaire n'a pas répondu à votre demande dans les {hours} heures, elle a donc été refusée automatiquement et rien n'a été réservé. Les dates sont de nouveau libres ; vous pouvez redemander ou choisir un autre lieu sur Vardenia.",
+  es: 'El propietario no respondió a tu solicitud en {hours} horas, así que se rechazó automáticamente y no se ha reservado nada. Las fechas vuelven a estar libres; puedes volver a pedirlo o elegir otro lugar en Vardenia.',
+  pt: 'O proprietário não respondeu ao seu pedido em {hours} horas, por isso foi recusado automaticamente e nada foi reservado. As datas estão livres de novo; pode pedir outra vez ou escolher outro lugar na Vardenia.',
+  ru: 'Владелец не ответил на ваш запрос в течение {hours} часов, поэтому он отклонён автоматически и ничего не забронировано. Даты снова свободны; можно отправить запрос ещё раз или выбрать другое место на Vardenia.',
+  zh: '房东未在 {hours} 小时内回复您的请求，因此已被自动拒绝，未预订任何内容。日期已重新开放；您可以再次申请，或在 Vardenia 上选择其他地方。',
+  hi: 'मालिक ने {hours} घंटे में आपके अनुरोध का जवाब नहीं दिया, इसलिए वह अपने-आप अस्वीकार हो गया और कुछ भी बुक नहीं हुआ। तारीखें फिर से खाली हैं; आप दोबारा अनुरोध कर सकते हैं या Vardenia पर कोई और जगह चुन सकते हैं।',
+  bn: 'মালিক {hours} ঘণ্টার মধ্যে আপনার অনুরোধের উত্তর দেননি, তাই এটি স্বয়ংক্রিয়ভাবে বাতিল হয়েছে এবং কিছুই বুক হয়নি। তারিখগুলো আবার খালি; আপনি আবার অনুরোধ করতে পারেন বা Vardenia-তে অন্য জায়গা বেছে নিতে পারেন।',
+  ur: 'مالک نے {hours} گھنٹوں میں آپ کی درخواست کا جواب نہیں دیا، اس لیے وہ خود بخود مسترد ہو گئی اور کچھ بھی بُک نہیں ہوا۔ تاریخیں دوبارہ خالی ہیں؛ آپ دوبارہ درخواست کر سکتے ہیں یا Vardenia پر کوئی اور جگہ چن سکتے ہیں۔',
+}
+
 const EXPIRED_COPY: Record<Locale, Pick<Copy, 'subject' | 'heading' | 'intro'>> = {
   en: {
     subject: 'Your booking request was not answered',
@@ -1308,6 +1550,8 @@ export interface BookingOutcomeArgs {
   end: Date
   partySize: number
   locale: Locale
+  /** The quoted total in USD, shown on an accepted booking (10 December 2026). */
+  total?: number
   /**
    * What the venue said, when they wrote anything. Optional and usually absent:
    * a restaurant answering thirty requests at the end of a shift is not going to
@@ -1324,6 +1568,8 @@ export interface BookingOutcomeArgs {
   cancelWording?: CancelNoticeWording
   /** A restaurant table's duration tag; stated on `confirmed` only (PRD B3). */
   heldFor?: DurationMode
+  /** `expired` because the owner did not answer within the window, not at the start. */
+  expiredWindowHours?: number
   /** The clock the cut-off is compared with; now unless a test fixes it. */
   now?: Date
 }
@@ -1356,17 +1602,35 @@ export function bookingOutcomeContent({
   reason,
   availability,
   businessName,
+  total,
   cancelUntil,
   cancelWording,
   heldFor,
+  expiredWindowHours,
   now,
 }: Omit<BookingOutcomeArgs, 'payload' | 'to'>): BookingEmailContent {
-  const copy =
-    outcome === 'expired'
-      ? { ...OUTCOME_COPY[locale].declined, ...EXPIRED_COPY[locale] }
-      : outcome === 'completed'
-        ? completedCopy(locale, businessName)
-        : OUTCOME_COPY[locale][outcome]
+  const place = businessName?.trim()
+  const chosen =
+    outcome === 'expired' && expiredWindowHours
+      ? {
+          ...OUTCOME_COPY[locale].declined,
+          ...EXPIRED_COPY[locale],
+          intro: (EXPIRED_WINDOW_INTRO[locale] ?? EXPIRED_WINDOW_INTRO.en).replace(
+            '{hours}',
+            String(expiredWindowHours),
+          ),
+        }
+      : outcome === 'expired'
+        ? { ...OUTCOME_COPY[locale].declined, ...EXPIRED_COPY[locale] }
+        : outcome === 'completed'
+          ? completedCopy(locale, businessName)
+          : OUTCOME_COPY[locale][outcome]
+  // The answer names the place (10 December 2026), not "the business".
+  const named =
+    place && (outcome === 'confirmed' || outcome === 'declined')
+      ? OUTCOME_INTRO_NAMED[locale][outcome].replaceAll('{business}', () => place)
+      : null
+  const copy = named ? { ...chosen, intro: named } : chosen
   return renderBookingEmail({
     copy,
     name,
@@ -1375,6 +1639,8 @@ export function bookingOutcomeContent({
     end,
     partySize,
     locale,
+    ...(place ? { placeName: place } : {}),
+    ...(outcome === 'confirmed' && hasTotal(total) ? { total } : {}),
     /**
      * Only on the bad news. `confirmed` carries no reason today, and if a venue
      * ever leaves one on a booking they then accept, "the business said: we are
@@ -1442,6 +1708,41 @@ export async function sendBookingOutcome({
  * person who runs the restaurant. We have never asked a partner what they read,
  * so both go in one message rather than one being guessed.
  */
+/**
+ * A stay's facts for the owner's emails (10 December 2026): check-in and
+ * check-out days with their times and the nights, in English rows and labelled
+ * Arabic lines. Null when the booking is not a stay (see stayNightsOf).
+ */
+function venueStayFacts(
+  start: Date,
+  end: Date | undefined,
+): { rows: [string, string][]; ar: string[] } | null {
+  if (!end) return null
+  const nights = stayNightsOf(start, end)
+  if (nights === null) return null
+  const en = STAY_TIMES.en
+  const ar = STAY_TIMES.ar
+  const labelsAr = STAY_LABELS.ar
+  return {
+    rows: [
+      [
+        'Check-in',
+        `${formatDay(start, 'en')}, ${en.from.replace('{time}', () => formatTime(start, 'en'))}`,
+      ],
+      [
+        'Check-out',
+        `${formatDay(end, 'en')}, ${en.by.replace('{time}', () => formatTime(end, 'en'))}`,
+      ],
+      ['Nights', String(nights)],
+    ],
+    ar: [
+      `${labelsAr.checkIn}: ${formatDay(start, 'ar')}، ${ar.from.replace('{time}', () => formatTime(start, 'ar'))}`,
+      `${labelsAr.checkOut}: ${formatDay(end, 'ar')}، ${ar.by.replace('{time}', () => formatTime(end, 'ar'))}`,
+      `${labelsAr.nights}: ${nights}`,
+    ],
+  }
+}
+
 export interface VenueCancellationArgs {
   payload: Payload
   to: string
@@ -1449,6 +1750,8 @@ export interface VenueCancellationArgs {
   guestName: string
   reference: string
   start: Date
+  /** The booking's end: a stay shows check-in, check-out and nights (10 December 2026). */
+  end?: Date
   partySize: number
   /** True when the booking had been confirmed, so the table was genuinely held. */
   wasConfirmed: boolean
@@ -1459,24 +1762,35 @@ export function venueCancellationContent({
   guestName,
   reference,
   start,
+  end,
   partySize,
   wasConfirmed,
 }: Omit<VenueCancellationArgs, 'payload' | 'to'>): BookingEmailContent {
   const whenEn = formatWhen(start, 'en')
   const whenAr = formatWhen(start, 'ar')
+  const stay = venueStayFacts(start, end)
 
   /**
    * A confirmed booking freed a table; a pending one was only ever a request.
    * Saying "a table is now free" about something the venue never accepted would
    * be telling them about a table they did not know they had lost.
    */
+  // A stay frees its dates, a restaurant its table (10 December 2026).
   const leadEn = wasConfirmed
-    ? `A confirmed booking at ${businessName} has been cancelled, so that table is free again.`
-    : `A booking request at ${businessName} has been withdrawn. There is nothing to answer.`
+    ? stay
+      ? `A confirmed booking at ${businessName} has been cancelled by the guest, so those dates are free again.`
+      : `A confirmed booking at ${businessName} has been cancelled, so that table is free again.`
+    : stay
+      ? `A booking request at ${businessName} has been withdrawn by the guest. There is nothing to answer, and the dates are free again.`
+      : `A booking request at ${businessName} has been withdrawn. There is nothing to answer.`
 
   const leadAr = wasConfirmed
-    ? `تم إلغاء حجز مؤكّد في ${businessName}، والطاولة متاحة الآن.`
-    : `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه.`
+    ? stay
+      ? `ألغى الضيف حجزًا مؤكّدًا في ${businessName}، وأصبحت هذه التواريخ متاحة مجددًا.`
+      : `تم إلغاء حجز مؤكّد في ${businessName}، والطاولة متاحة الآن.`
+    : stay
+      ? `سحب الضيف طلب حجز في ${businessName}. لا حاجة للرد عليه، وأصبحت التواريخ متاحة مجددًا.`
+      : `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه.`
 
   const subject = wasConfirmed
     ? `Booking cancelled - ${reference}`
@@ -1489,11 +1803,13 @@ export function venueCancellationContent({
     leadAr,
     rows: [
       ['Guest', guestName || 'Guest'],
-      ['When', whenEn],
+      ...(stay ? stay.rows : ([['When', whenEn]] as [string, string][])),
       ['People', String(partySize)],
       ['Reference', reference],
     ],
-    detailAr: [`${whenAr} - ${partySize}`, reference],
+    detailAr: stay
+      ? [...stay.ar, `عدد الأشخاص: ${partySize}`, `رقم الحجز: ${reference}`]
+      : [`${whenAr} - ${partySize}`, reference],
     link: `${siteOrigin()}/partner`,
   })
 }
@@ -1621,9 +1937,9 @@ export interface VenueRequestArgs {
    * end, even for an 'open' table that runs past midnight.
    */
   restaurant?: boolean
+  /** A guest house request (10 December 2026): hours the owner has to answer. */
+  answerWithinHours?: number
 }
-
-const beirutDay = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: BEIRUT })
 
 export function venueRequestContent({
   businessName,
@@ -1636,25 +1952,41 @@ export function venueRequestContent({
   total,
   confirmed,
   restaurant = false,
+  answerWithinHours,
 }: VenueRequestArgs): BookingEmailContent {
   const whenAr = formatWhen(start, 'ar')
 
   // A request needs an answer; an automatic confirmation is only news.
+  // A guest house request has an answer window (10 December 2026).
+  const windowEn =
+    !confirmed && answerWithinHours
+      ? ` Please answer within ${answerWithinHours} hours: after that it is declined automatically and the dates are free again.`
+      : ''
+  const windowAr =
+    !confirmed && answerWithinHours
+      ? ` يرجى الرد خلال ${answerWithinHours} ساعة: بعد ذلك يُرفض الطلب تلقائيًا وتصبح التواريخ متاحة مجددًا.`
+      : ''
   const leadEn = confirmed
     ? `New booking at ${businessName}. It was confirmed automatically, so the guest already has their confirmation.`
-    : `New booking request at ${businessName}. The guest is waiting for your answer: accept or decline it from your bookings.`
+    : `New booking request at ${businessName}. The guest is waiting for your answer: accept or decline it from your bookings.${windowEn}`
   const leadAr = confirmed
     ? `حجز جديد في ${businessName}. تم تأكيده تلقائيًا وقد استلم الضيف التأكيد.`
-    : `طلب حجز جديد في ${businessName}. الضيف بانتظار ردّك: اقبله أو ارفضه من صفحة حجوزاتك.`
+    : `طلب حجز جديد في ${businessName}. الضيف بانتظار ردّك: اقبله أو ارفضه من صفحة حجوزاتك.${windowAr}`
 
+  // A hotel or guest house stay: check-in, check-out and nights (10 December 2026).
+  const stay = restaurant ? null : venueStayFacts(start, end)
   const rows: [string, string][] = [
     ['Guest', guestName || 'Guest'],
-    ['When', formatWhen(start, 'en')],
-    // A stay or a rental runs over several days; a table never shows "until"
-    // (PRD §7), not even an 'open' one past midnight.
-    ...(!restaurant && beirutDay(end) !== beirutDay(start)
-      ? ([['Until', formatWhen(end, 'en')]] as [string, string][])
-      : []),
+    ...(stay
+      ? stay.rows
+      : ([
+          ['When', formatWhen(start, 'en')],
+          // A rental over several days; a table never shows "until" (PRD §7),
+          // not even an 'open' one past midnight.
+          ...(!restaurant && beirutDay(end) !== beirutDay(start)
+            ? ([['Until', formatWhen(end, 'en')]] as [string, string][])
+            : []),
+        ] as [string, string][])),
     ['People', String(partySize)],
     ...(roomType ? ([['Room', roomType]] as [string, string][]) : []),
     ...(hasTotal(total) ? ([['Total', formatUsd(total)]] as [string, string][]) : []),
@@ -1667,7 +1999,9 @@ export function venueRequestContent({
     leadEn,
     leadAr,
     rows,
-    detailAr: [`${whenAr} - ${partySize}`, reference],
+    detailAr: stay
+      ? [...stay.ar, `عدد الأشخاص: ${partySize}`, `رقم الحجز: ${reference}`]
+      : [`${whenAr} - ${partySize}`, reference],
     // Straight to the requests waiting for an answer.
     link: confirmed
       ? `${siteOrigin()}/partner`
@@ -1713,6 +2047,90 @@ export async function notifyVenueOfBooking({
   } catch (error) {
     await reportError(error, {
       source: 'booking.venue-request',
+      extra: { reference: rest.reference },
+    })
+    return 0
+  }
+}
+
+/**
+ * The reminder a venue gets when a hotel or guest-house request has waited
+ * 24 hours (lib/stay-requests). Same two languages and layout as the request
+ * email; says when the request will be released if nobody answers.
+ */
+export interface VenueReminderArgs {
+  businessName: string
+  guestName: string
+  reference: string
+  start: Date
+  end: Date
+  partySize: number
+  roomType?: string
+  /** When the request is declined for lack of an answer. */
+  releaseAt: Date
+}
+
+export function venueReminderContent({
+  businessName,
+  guestName,
+  reference,
+  start,
+  end,
+  partySize,
+  roomType,
+  releaseAt,
+}: VenueReminderArgs): BookingEmailContent {
+  const releaseEn = formatWhen(releaseAt, 'en')
+  const releaseAr = formatWhen(releaseAt, 'ar')
+  return venueEmail({
+    subject: `Still waiting for your answer - ${reference}`,
+    heading: 'A booking request is waiting for you',
+    leadEn: `A guest asked to stay at ${businessName} and has not had an answer yet. The rooms are held for them. Accept or decline from your bookings; if nobody answers, the request is declined on ${releaseEn} and the rooms go back on sale.`,
+    leadAr: `طلب ضيف الإقامة في ${businessName} وما زال بانتظار ردّك. الغرف محجوزة له. اقبل الطلب أو ارفضه من صفحة حجوزاتك؛ وإن لم يتم الرد، يُرفض الطلب في ${releaseAr} وتعود الغرف للبيع.`,
+    rows: [
+      ['Guest', guestName || 'Guest'],
+      ['Arrival', formatWhen(start, 'en')],
+      ['Departure', formatWhen(end, 'en')],
+      ['People', String(partySize)],
+      ...(roomType ? ([['Room', roomType]] as [string, string][]) : []),
+      ['Reference', reference],
+    ],
+    detailAr: [`${formatWhen(start, 'ar')} - ${partySize}`, reference],
+    link: `${siteOrigin()}/partner?status=pending&window=all`,
+  })
+}
+
+/** Emails every partner of the listing the reminder. Never throws; returns how many went out. */
+export async function remindVenueOfRequest({
+  payload,
+  businessId,
+  ...rest
+}: VenueReminderArgs & { payload: Payload; businessId: number | string }): Promise<number> {
+  try {
+    const recipients = await venueOwnerEmails(payload, businessId)
+    if (recipients.length === 0) return 0
+    const content = venueReminderContent(rest)
+    let sent = 0
+    for (const to of recipients) {
+      try {
+        await payload.sendEmail({
+          to,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+        })
+        sent += 1
+      } catch (error) {
+        await reportError(error, {
+          source: 'booking.venue-reminder',
+          extra: { reference: rest.reference },
+        })
+      }
+    }
+    return sent
+  } catch (error) {
+    await reportError(error, {
+      source: 'booking.venue-reminder',
       extra: { reference: rest.reference },
     })
     return 0

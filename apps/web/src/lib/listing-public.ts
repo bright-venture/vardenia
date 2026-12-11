@@ -1,3 +1,4 @@
+import type { StayLimits } from './stay-choices'
 import {
   CONTACT_FIELDS,
   HOTEL_FACILITIES,
@@ -10,6 +11,7 @@ import {
   isWholePropertyStay,
   seatingAreasOf,
   stayHasContent,
+  stayCleaningNights,
   stayMinNights,
   type ContactField,
   type SeatingAreaKey,
@@ -17,6 +19,7 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
+import { beirutDate } from './beirut'
 
 /**
  * What the public listing page shows of the fields Tasks 2 to 8 added: contact
@@ -132,10 +135,26 @@ export interface StayPackageView {
   description: string | null
   price: number
   unit: StayPackageUnit
+  /** Rules (10 December 2026); null means no rule. 0 Sunday ... 6 Saturday. */
+  nights: number | null
+  arrivalDay: number | null
+  availableFrom: string | null
+  availableTo: string | null
 }
 
-/** The packages a guest can pick: active, named, priced. */
-export function stayPackagesOf(stay: unknown): StayPackageView[] {
+const isoDayOf = (value: unknown): string | null => {
+  const day = typeof value === 'string' ? value.slice(0, 10) : ''
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
+}
+
+/**
+ * The packages a guest can pick: active, named, priced, and not past their
+ * last offered date.
+ */
+export function stayPackagesOf(
+  stay: unknown,
+  today: string = beirutDate(new Date()),
+): StayPackageView[] {
   if (!isRecord(stay) || !Array.isArray(stay.packages)) return []
   const out: StayPackageView[] = []
   for (const raw of stay.packages) {
@@ -147,7 +166,25 @@ export function stayPackagesOf(stay: unknown): StayPackageView[] {
     const unit = (STAY_PACKAGE_UNITS as readonly string[]).includes(String(raw.unit))
       ? (raw.unit as StayPackageUnit)
       : 'per-stay'
-    out.push({ id, label, description: text(raw.description), price, unit })
+    const nights = num(raw.nights)
+    const arrivalDay = num(raw.arrivalDay)
+    const availableFrom = isoDayOf(raw.availableFrom)
+    const availableTo = isoDayOf(raw.availableTo)
+    if (availableTo !== null && availableTo < today) continue
+    out.push({
+      id,
+      label,
+      description: text(raw.description),
+      price,
+      unit,
+      nights: nights !== null && nights >= 1 ? Math.floor(nights) : null,
+      arrivalDay:
+        arrivalDay !== null && Number.isInteger(arrivalDay) && arrivalDay >= 0 && arrivalDay <= 6
+          ? arrivalDay
+          : null,
+      availableFrom,
+      availableTo,
+    })
   }
   return out
 }
@@ -159,8 +196,23 @@ export interface StayFactsView {
   maxGuests: number | null
   minNights: number | null
   childrenCountAsGuests: boolean
+  /** Weekend price, cleaning fee and nights, seasons (10 December 2026). */
+  weekendPrice: number | null
+  cleaningFee: number | null
+  cleaningNights: number
+  /** Seasons that have not ended, in the owner's order. */
+  seasons: StaySeasonView[]
   packages: StayPackageView[]
   features: StayFeature[]
+}
+
+export interface StaySeasonView {
+  id: string
+  label: string
+  startsOn: string
+  endsOn: string
+  nightlyPrice: number
+  weekendPrice: number | null
 }
 
 /**
@@ -168,11 +220,14 @@ export interface StayFactsView {
  * nothing to say. Only for Getaways: the `stay` group is only valid there, so
  * anything on another kind of listing is stale and is not shown.
  */
-export function stayFactsView(listing: {
-  subcategories?: unknown
-  stay?: unknown
-  features?: unknown
-}): StayFactsView | null {
+export function stayFactsView(
+  listing: {
+    subcategories?: unknown
+    stay?: unknown
+    features?: unknown
+  },
+  today: string = beirutDate(new Date()),
+): StayFactsView | null {
   if (!isWholePropertyStay(strings(listing.subcategories))) return null
   const stay = isRecord(listing.stay) ? listing.stay : null
   const features = isRecord(listing.features) ? listing.features : null
@@ -188,13 +243,37 @@ export function stayFactsView(listing: {
     maxGuests: num(stay?.maxGuests),
     minNights: minNights > 1 ? minNights : null,
     childrenCountAsGuests: stay?.childrenCountAsGuests !== false,
+    weekendPrice: num(stay?.weekendPrice),
+    cleaningFee: (() => {
+      const cleaning = num(stay?.cleaningFee)
+      return cleaning !== null && cleaning > 0 ? cleaning : null
+    })(),
+    cleaningNights: stayCleaningNights(stay as never),
+    seasons: (Array.isArray(stay?.seasons) ? stay.seasons : []).flatMap((raw, index) => {
+      if (!isRecord(raw)) return []
+      const startsOn = String(raw.startsOn ?? '').slice(0, 10)
+      const endsOn = String(raw.endsOn ?? '').slice(0, 10)
+      const nightly = num(raw.nightlyPrice)
+      if (!startsOn || !endsOn || nightly === null || endsOn < today) return []
+      return [
+        {
+          id: typeof raw.id === 'string' && raw.id ? raw.id : `season-${index}`,
+          label: String(raw.label ?? '').trim(),
+          startsOn,
+          endsOn,
+          nightlyPrice: nightly,
+          weekendPrice: num(raw.weekendPrice),
+        },
+      ]
+    }),
     packages: stayPackagesOf(stay),
     features: ticked,
   }
 }
 
 export interface SeatingAreaView {
-  key: SeatingAreaKey
+  key: string
+  kind: SeatingAreaKey
   setting: 'indoor' | 'outdoor'
   smoking: boolean
   /** The owner's own name for the area, in the page language, when given. */
@@ -211,6 +290,7 @@ export function seatingAreaViews(listing: {
     seatingAreas: Array.isArray(listing.seatingAreas) ? listing.seatingAreas : null,
   }).map((area) => ({
     key: area.key,
+    kind: area.kind,
     setting: area.setting,
     smoking: area.smoking,
     label: area.label,
@@ -221,6 +301,8 @@ export function seatingAreaViews(listing: {
 export interface BookingExtrasConfig {
   areas: SeatingAreaView[]
   packages: StayPackageView[]
+  /** A guest house's minimum stay and most guests, so the form offers only those (10 December 2026). */
+  limits?: StayLimits
 }
 
 export function bookingExtrasOf(listing: {
@@ -233,5 +315,12 @@ export function bookingExtrasOf(listing: {
   const packages = wholeProperty ? stayPackagesOf(listing.stay) : []
   // A guest house always gets the panel's total (the quote says when there is
   // no price); a restaurant only when it has areas to choose from.
-  return areas.length > 0 || wholeProperty ? { areas, packages } : null
+  if (!wholeProperty) return areas.length > 0 ? { areas, packages } : null
+  const stay = isRecord(listing.stay) ? listing.stay : {}
+  const whole = (value: number | null) => (value !== null && value >= 1 ? Math.floor(value) : null)
+  return {
+    areas,
+    packages,
+    limits: { minNights: whole(num(stay.minNights)), maxGuests: whole(num(stay.maxGuests)) },
+  }
 }

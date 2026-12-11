@@ -5,8 +5,11 @@ import { useTranslations } from 'next-intl'
 import { formatUsd } from '@vardenia/core/price-quote'
 import type { SeatingAreaKey } from '@vardenia/core/seating'
 import type { Locale } from '@vardenia/i18n'
+import { dateLocale } from '../../lib/beirut'
 import type { BookingExtrasConfig } from '../../lib/listing-public'
+import type { StayBreakdown } from '../../lib/stay-breakdown'
 import { HINT, INPUT, LABEL } from '../formStyles'
+import { PackageRules } from '../listing/PackageRules'
 
 /**
  * The booking form's additions (Task 12): a restaurant's seating area, a guest
@@ -23,7 +26,7 @@ import { HINT, INPUT, LABEL } from '../formStyles'
  */
 
 export interface BookingExtrasValue {
-  area: SeatingAreaKey | ''
+  area: string
   packageId: string
 }
 
@@ -31,6 +34,8 @@ interface Answer {
   question: string
   total: number | null
   nights: number | null
+  /** A guest house's price line by line (10 December 2026), when priced. */
+  breakdown: StayBreakdown | null
   message: string | null
   full: Set<string>
 }
@@ -58,6 +63,7 @@ export function BookingExtras({
   partySize,
   value,
   onChange,
+  packageAbove = false,
 }: {
   businessId: number
   config: BookingExtrasConfig
@@ -67,6 +73,8 @@ export function BookingExtras({
   partySize: number
   value: BookingExtrasValue
   onChange: (next: BookingExtrasValue) => void
+  /** The form shows the package choice itself, above the dates (guest houses). */
+  packageAbove?: boolean
 }) {
   const t = useTranslations('listingExtras')
   const te = useTranslations('bookingExtras')
@@ -104,6 +112,7 @@ export function BookingExtras({
             quote?:
               | { ok: true; total: number; nights: number }
               | { ok: false; reason: string; message: string }
+            breakdown?: StayBreakdown
             areas?: { area: string; ok: boolean; reason?: string }[]
           }) =>
             setAnswer({
@@ -113,6 +122,8 @@ export function BookingExtras({
               // the refusal, in the guest's language, instead.
               total: body.ok !== false && body.quote?.ok ? body.quote.total : null,
               nights: body.ok !== false && body.quote?.ok ? body.quote.nights : null,
+              breakdown:
+                body.ok !== false && body.quote?.ok && body.breakdown ? body.breakdown : null,
               // 'no-price' is not a refusal worth saying: the place sets no price.
               message:
                 body.ok === false
@@ -131,7 +142,14 @@ export function BookingExtras({
           // Aborted: a newer question took over. Anything else (offline, a
           // proxy's HTML error page) shows nothing rather than "checking" forever.
           if ((error as { name?: string })?.name === 'AbortError') return
-          setAnswer({ question, total: null, nights: null, message: null, full: new Set() })
+          setAnswer({
+            question,
+            total: null,
+            nights: null,
+            breakdown: null,
+            message: null,
+            full: new Set(),
+          })
         })
     }, 350)
     return () => {
@@ -140,8 +158,21 @@ export function BookingExtras({
     }
   }, [question])
 
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(dateLocale(locale), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T00:00:00Z`))
+  const usd = (amount: number) => isolate(formatUsd(amount))
+  const breakdown = current?.breakdown ?? null
+  const chosenPackage = breakdown?.package
+    ? config.packages.find((pack) => pack.id === breakdown.package?.id)
+    : undefined
+
   const areaName = (area: BookingExtrasConfig['areas'][number]) =>
-    area.label ? `${area.label} (${t(AREA_KEY[area.key])})` : t(AREA_KEY[area.key])
+    area.label ? `${area.label} (${t(AREA_KEY[area.kind])})` : t(AREA_KEY[area.kind])
 
   return (
     <>
@@ -153,7 +184,7 @@ export function BookingExtras({
           <select
             id={`${ids}-area`}
             value={value.area}
-            onChange={(event) => onChange({ ...value, area: event.target.value as SeatingAreaKey })}
+            onChange={(event) => onChange({ ...value, area: event.target.value })}
             className={`mt-1.5 ${INPUT}`}
           >
             {config.areas.map((area) => (
@@ -167,39 +198,8 @@ export function BookingExtras({
         </div>
       ) : null}
 
-      {config.packages.length > 0 ? (
-        <div>
-          <label className={LABEL} htmlFor={`${ids}-package`}>
-            {te('package')}
-          </label>
-          <select
-            id={`${ids}-package`}
-            value={value.packageId}
-            onChange={(event) => onChange({ ...value, packageId: event.target.value })}
-            className={`mt-1.5 ${INPUT}`}
-            aria-describedby={value.packageId ? `${ids}-package-hint` : undefined}
-          >
-            <option value="">{te('packageNone')}</option>
-            {config.packages.map((pack) => (
-              <option key={pack.id} value={pack.id}>
-                {pack.label}
-                {' · '}
-                {t('packagePrice', {
-                  price: isolate(formatUsd(pack.price)),
-                  unit: t(UNIT_KEY[pack.unit]),
-                })}
-              </option>
-            ))}
-          </select>
-          {(() => {
-            const chosen = config.packages.find((pack) => pack.id === value.packageId)
-            return chosen?.description ? (
-              <p id={`${ids}-package-hint`} dir="auto" className={HINT}>
-                {chosen.description}
-              </p>
-            ) : null
-          })()}
-        </div>
+      {config.packages.length > 0 && !packageAbove ? (
+        <PackagePicker config={config} value={value} onChange={onChange} />
       ) : null}
 
       {/* The total only where a price can exist: a guest house (packages or
@@ -214,6 +214,58 @@ export function BookingExtras({
             <p className="text-ink-900 mt-1 text-2xl font-semibold tabular-nums">
               <bdi dir="ltr">{formatUsd(current.total)}</bdi>
             </p>
+            {breakdown ? (
+              <ul className="border-ink-100 divide-ink-100 mt-3 divide-y border-t text-sm">
+                {breakdown.nights.map((night) => (
+                  <li key={night.day} className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">
+                      {day(night.day)}
+                      <span dir="auto" className="text-ink-500">
+                        {' · '}
+                        {night.rate === 'weekend'
+                          ? te('lineWeekend')
+                          : night.rate === 'season'
+                            ? night.seasonLabel || te('lineSeason')
+                            : te('lineNormal')}
+                      </span>
+                    </span>
+                    <span className="text-ink-900 tabular-nums">{usd(night.price)}</span>
+                  </li>
+                ))}
+                {breakdown.package ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span dir="auto" className="text-ink-900">
+                      {chosenPackage?.label ?? te('package')}
+                    </span>
+                    <span className="text-ink-900 tabular-nums">
+                      {usd(breakdown.package.amount)}
+                    </span>
+                  </li>
+                ) : null}
+                {breakdown.extra ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">
+                      {te('lineExtra', {
+                        guests: breakdown.extra.guests,
+                        nights: breakdown.extra.nights,
+                        fee: usd(breakdown.extra.fee),
+                      })}
+                    </span>
+                    <span className="text-ink-900 tabular-nums">{usd(breakdown.extra.amount)}</span>
+                  </li>
+                ) : null}
+                {breakdown.cleaningFee !== null ? (
+                  <li className="flex items-baseline justify-between gap-4 py-2">
+                    <span className="text-ink-900">{te('lineCleaning')}</span>
+                    <span className="text-ink-900 tabular-nums">{usd(breakdown.cleaningFee)}</span>
+                  </li>
+                ) : null}
+                <li className="flex items-baseline justify-between gap-4 py-2 font-semibold">
+                  <span className="text-ink-900">{te('lineTotal')}</span>
+                  <span className="text-ink-900 tabular-nums">{usd(breakdown.total)}</span>
+                </li>
+              </ul>
+            ) : null}
             <p className={HINT}>{te('note')}</p>
           </div>
         ) : current?.message ? (
@@ -221,5 +273,63 @@ export function BookingExtras({
         ) : null}
       </div>
     </>
+  )
+}
+
+/**
+ * The package choice with its conditions and description (10 December 2026:
+ * a guest house shows it above the dates, so the dates and nights it allows
+ * can follow it).
+ */
+export function PackagePicker({
+  config,
+  value,
+  onChange,
+}: {
+  config: BookingExtrasConfig
+  value: BookingExtrasValue
+  onChange: (next: BookingExtrasValue) => void
+}) {
+  const t = useTranslations('listingExtras')
+  const te = useTranslations('bookingExtras')
+  const ids = useId()
+  return (
+    <div>
+      <label className={LABEL} htmlFor={`${ids}-package`}>
+        {te('package')}
+      </label>
+      <select
+        id={`${ids}-package`}
+        value={value.packageId}
+        onChange={(event) => onChange({ ...value, packageId: event.target.value })}
+        className={`mt-1.5 ${INPUT}`}
+        aria-describedby={value.packageId ? `${ids}-package-hint` : undefined}
+      >
+        <option value="">{te('packageNone')}</option>
+        {config.packages.map((pack) => (
+          <option key={pack.id} value={pack.id}>
+            {pack.label}
+            {' · '}
+            {t('packagePrice', {
+              price: isolate(formatUsd(pack.price)),
+              unit: t(UNIT_KEY[pack.unit]),
+            })}
+          </option>
+        ))}
+      </select>
+      {(() => {
+        const chosen = config.packages.find((pack) => pack.id === value.packageId)
+        return chosen ? (
+          <div id={`${ids}-package-hint`}>
+            <PackageRules rules={chosen} className="text-ink-700 mt-1.5 text-xs font-medium" />
+            {chosen.description ? (
+              <p dir="auto" className={HINT}>
+                {chosen.description}
+              </p>
+            ) : null}
+          </div>
+        ) : null
+      })()}
+    </div>
   )
 }

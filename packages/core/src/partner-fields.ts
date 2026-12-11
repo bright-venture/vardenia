@@ -74,9 +74,23 @@ export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
   'minPartySize',
   'maxPartySize',
   'maxAdvanceDays',
+  // 10 December 2026: a hotel's or guest house's check-in and check-out
+  // times (STAY_ONLY_BOOKING_KEYS); format checked in the partner guard.
+  'checkInTime',
+  'checkOutTime',
+  // 10 December 2026: a guest house's longest stay, in whole days of
+  // minutes, set next to its minimum nights; range checked in the guard.
+  'maxDurationMinutes',
 ] as const)
 
 export type PartnerEditableBookingKey = (typeof PARTNER_EDITABLE_BOOKING_KEYS)[number]
+
+/** The booking keys only a hotel's or guest house's owner may send (10 December 2026). */
+export const STAY_ONLY_BOOKING_KEYS = Object.freeze([
+  'checkInTime',
+  'checkOutTime',
+  'maxDurationMinutes',
+] as const)
 
 /** The booking keys only a restaurant's owner may send (Task 12b). */
 export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze([

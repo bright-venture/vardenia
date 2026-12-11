@@ -63,6 +63,22 @@ describe('an unanswered request declined automatically', () => {
     expect(sendVenueCancellation).not.toHaveBeenCalled()
   })
 
+  // 10 December 2026: a guest house request declined after 24 hours.
+  it('passes the answer window on to the expired email', async () => {
+    await run({ autoDeclined: true, answerWindowHours: 24 })
+    expect(sendBookingOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'expired', expiredWindowHours: 24 }),
+    )
+    expect(sendVenueCancellation).not.toHaveBeenCalled()
+  })
+
+  it('leaves the window out for a request declined at its start', async () => {
+    await run({ autoDeclined: true })
+    expect(sendBookingOutcome).toHaveBeenCalledWith(
+      expect.not.objectContaining({ expiredWindowHours: expect.anything() }),
+    )
+  })
+
   it('still treats a decline by staff as a decline, and tells the venue', async () => {
     await run({}, { id: 1, collection: 'users' })
     expect(sendBookingOutcome).toHaveBeenCalledWith(

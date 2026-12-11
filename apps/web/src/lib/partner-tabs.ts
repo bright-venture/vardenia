@@ -6,13 +6,17 @@ import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
  * The Bookings and Statements tabs are hidden for an owner whose every listing
  * is a restaurant and none of them has booking switched on (9 December 2026):
  * such an owner has no reservation book to read and no commission to be billed.
- * Hotels and guest houses are unchanged, and so is an owner who mixes kinds,
- * because the other kind still has bookings. When the admin switches booking
- * on, both tabs come back.
+ * Guest houses follow the same rule since 10 December 2026: an owner whose
+ * every listing is a restaurant or a guest house, none with booking on, sees
+ * neither tab. Hotels are unchanged, and so is an owner with a hotel among their
+ * listings, because it still has bookings. When the admin switches booking on,
+ * both tabs come back.
  */
 export interface TabListing {
   /** A restaurant and nothing with rooms or a whole-property stay: see restaurantOnly. */
   restaurant: boolean
+  /** A guest house booked whole (core isWholePropertyStay), 10 December 2026. */
+  guestHouse?: boolean
   /** The listing's `booking.enabled`. */
   bookingEnabled: boolean
 }
@@ -28,8 +32,8 @@ export function restaurantOnly(subcategories: readonly (string | null | undefine
 }
 
 /**
- * The booking tabs to show. An owner whose every listing is a restaurant with
- * booking off (the admin's switch) has neither tab, open bookings or not: the
+ * The booking tabs to show. An owner whose every listing is a restaurant or a
+ * guest house with booking off (the admin's switch) has neither tab, open bookings or not: the
  * team handles those, and any statement, from the admin. Everyone else sees
  * both.
  */
@@ -39,7 +43,7 @@ export function bookingTabs(listings: readonly TabListing[]): {
 } {
   const hidden =
     listings.length > 0 &&
-    listings.every((l) => l.restaurant) &&
+    listings.every((l) => l.restaurant || l.guestHouse === true) &&
     !listings.some((l) => l.bookingEnabled)
   return { bookings: !hidden, statements: !hidden }
 }

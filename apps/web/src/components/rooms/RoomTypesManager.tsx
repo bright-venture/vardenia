@@ -52,6 +52,16 @@ export interface ManagedRoomType {
   order: number
   /** Nights opened for sale, from today on. See the Room dates collection. */
   periods: { id: number; startsOn: string; endsOn: string; rooms: number }[]
+  /** Rooms the hotel blocked for bookings made elsewhere. See the Room blocks collection. */
+  blocks: {
+    id: number
+    startsOn: string
+    endsOn: string
+    rooms: number
+    note: string
+    /** Rooms Vardenia had already sold on top of the block; 0 when it fits. */
+    oversold: number
+  }[]
 }
 
 export interface ManagedHotel {
@@ -113,6 +123,7 @@ export function RoomTypesManager({
       active: true,
       order: 0,
       periods: [],
+      blocks: [],
     })
   }
 
@@ -332,6 +343,14 @@ export function RoomTypesManager({
                       roomTypeId={room.id}
                       total={room.rooms}
                       periods={room.periods}
+                      today={today}
+                    />
+                  ) : null}
+                  {room.id ? (
+                    <BlockedRooms
+                      roomTypeId={room.id}
+                      total={room.rooms}
+                      blocks={room.blocks}
                       today={today}
                     />
                   ) : null}
@@ -878,6 +897,164 @@ function OpenDates({
         </button>
       </div>
       <p className={HINT}>{t('openDatesHint')}</p>
+      {error ? <p className={`${NOTICE_ERROR} mt-2`}>{error}</p> : null}
+    </div>
+  )
+}
+
+/**
+ * Rooms the hotel took off sale itself, for a booking made outside Vardenia (a
+ * phone call, a walk-in). Taken off every night they cover; removing the block
+ * gives them back. Not a booking: no guest, no email.
+ */
+function BlockedRooms({
+  roomTypeId,
+  total,
+  blocks,
+  today,
+}: {
+  roomTypeId: number
+  total: number
+  blocks: ManagedRoomType['blocks']
+  today: string
+}) {
+  const t = useTranslations('partnerRooms')
+  const router = useRouter()
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [rooms, setRooms] = useState(1)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function add() {
+    if (!from || !to) return
+    setBusy(true)
+    setError(null)
+    const response = await fetch('/api/room-blocks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        roomType: roomTypeId,
+        startsOn: from,
+        endsOn: to,
+        rooms,
+        ...(note.trim() ? { note: note.trim() } : {}),
+      }),
+    }).catch(() => null)
+    setBusy(false)
+    if (!response?.ok) {
+      const json = (await response?.json().catch(() => null)) as {
+        errors?: { message?: string }[]
+      } | null
+      setError(json?.errors?.[0]?.message ?? t('error'))
+      return
+    }
+    setFrom('')
+    setTo('')
+    setRooms(1)
+    setNote('')
+    router.refresh()
+  }
+
+  async function remove(id: number) {
+    const response = await fetch(`/api/room-blocks/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    }).catch(() => null)
+    if (response?.ok) router.refresh()
+    else setError(t('error'))
+  }
+
+  return (
+    <div className="bg-surface-raised mt-3 p-3">
+      <p className={LABEL}>{t('blockedTitle')}</p>
+      <p className={HINT}>{t('blockedHint')}</p>
+      {blocks.length === 0 ? null : (
+        <ul className="mt-2 space-y-2 text-sm">
+          {blocks.map((block) => (
+            <li key={block.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-ink-900" dir="ltr">
+                  {block.startsOn} → {block.endsOn}
+                </span>
+                <span className="text-ink-700">
+                  {t('blockedRoomsLine', { rooms: block.rooms })}
+                </span>
+                <button
+                  type="button"
+                  className="text-state-danger min-h-[44px] px-2"
+                  onClick={() => remove(block.id)}
+                >
+                  {t('unblock')}
+                </button>
+              </div>
+              {block.note ? (
+                <p dir="auto" className="text-ink-500">
+                  {block.note}
+                </p>
+              ) : null}
+              {block.oversold > 0 ? (
+                <p className={NOTICE_ERROR}>{t('blockedOversold', { count: block.oversold })}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_7rem] sm:items-end">
+        <label className="block">
+          <span className={LABEL}>{t('firstNight')}</span>
+          <input
+            type="date"
+            min={today}
+            className={`${INPUT} mt-1`}
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          <span className={LABEL}>{t('lastNight')}</span>
+          <input
+            type="date"
+            min={from || today}
+            className={`${INPUT} mt-1`}
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          <span className={LABEL}>{t('roomsBlocked')}</span>
+          <input
+            type="number"
+            min={1}
+            max={total}
+            className={`${INPUT} mt-1`}
+            value={rooms}
+            onChange={(e) => setRooms(Number(e.target.value))}
+          />
+        </label>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label className="block">
+          <span className={LABEL}>{t('blockedNote')}</span>
+          <input
+            type="text"
+            maxLength={200}
+            className={`${INPUT} mt-1`}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className={SECONDARY_BUTTON}
+          disabled={busy || !from || !to}
+          onClick={add}
+        >
+          {t('blockThese')}
+        </button>
+      </div>
       {error ? <p className={`${NOTICE_ERROR} mt-2`}>{error}</p> : null}
     </div>
   )

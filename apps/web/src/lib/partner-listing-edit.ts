@@ -41,6 +41,25 @@ export interface PackageRow {
   price: string
   unit: StayPackageUnit
   active: boolean
+  /** Rules (10 December 2026); '' means no rule. */
+  nights: string
+  /** '' or '0' (Sunday) to '6' (Saturday). */
+  arrivalDay: string
+  availableFrom: string
+  availableTo: string
+}
+
+/** A season as the form holds it (10 December 2026). */
+export interface SeasonRow {
+  /** React's key only. Never sent. */
+  key: string
+  id: string | null
+  label: string
+  /** YYYY-MM-DD, from a date input. */
+  startsOn: string
+  endsOn: string
+  nightlyPrice: string
+  weekendPrice: string
 }
 
 export interface SeatingRow {
@@ -70,6 +89,14 @@ export interface BookingDraft {
   maxPartySize: number | null
   /** Days ahead the calendar is open, 1 to 730 (all three services). */
   maxAdvanceDays: number | null
+  /** Hotels and guest houses: 24-hour "HH:MM"; empty means 15:00 / 11:00. */
+  checkInTime: string
+  checkOutTime: string
+  /**
+   * A guest house's longest stay in nights, 1 to 365 (10 December 2026),
+   * stored as booking.maxDurationMinutes; empty for the default (30 nights).
+   */
+  maxNights: string
 }
 
 /**
@@ -90,6 +117,12 @@ export interface StayDraft {
   extraGuestFee: string
   childrenCountAsGuests: boolean
   minNights: string
+  /** Weekend price, cleaning fee, cleaning nights, seasons (10 December 2026). */
+  weekendPrice: string
+  cleaningFee: string
+  /** '0', '1' or '2'. */
+  cleaningNights: string
+  seasons: SeasonRow[]
   packages: PackageRow[]
 }
 
@@ -145,6 +178,10 @@ export function emptyDraft(): ListingDraft {
       extraGuestFee: '',
       childrenCountAsGuests: true,
       minNights: '',
+      weekendPrice: '',
+      cleaningFee: '',
+      cleaningNights: '0',
+      seasons: [],
       packages: [],
     },
     features: Object.fromEntries(STAY_FEATURES.map((feature) => [feature, false])) as Record<
@@ -161,6 +198,9 @@ export function emptyDraft(): ListingDraft {
       minPartySize: 1,
       maxPartySize: 20,
       maxAdvanceDays: 365,
+      checkInTime: '',
+      checkOutTime: '',
+      maxNights: '',
     },
     menu: null,
     priceRange: '',
@@ -245,7 +285,7 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number'
+export type DraftProblem = 'number' | 'time' | 'order'
 
 const text = (value: string): string | null => {
   const trimmed = value.trim()
@@ -287,7 +327,55 @@ function wholeAt(
   return value
 }
 
+/**
+ * The longest stay in minutes (10 December 2026): null when empty, else whole
+ * nights from 1 to 365 and not fewer than the minimum nights.
+ */
+function longestStayAt(d: ListingDraft, problems: Record<string, DraftProblem>): number | null {
+  const raw = d.booking.maxNights.trim()
+  if (raw === '') return null
+  const nights = Number(raw)
+  const min = Number(d.stay.minNights.trim() || '1')
+  if (
+    !Number.isInteger(nights) ||
+    nights < 1 ||
+    nights > 365 ||
+    (Number.isFinite(min) && nights < min)
+  ) {
+    problems['booking.maxNights'] = 'number'
+    return null
+  }
+  return nights * 1440
+}
+
 /** The two group sizes, the smallest never above the largest. */
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/**
+ * Check-in and check-out (10 December 2026): empty is null (the 15:00 and
+ * 11:00 defaults), otherwise a 24-hour time. Check-out later than check-in is
+ * a problem on check-out, as the guard refuses it: back-to-back stays would
+ * overlap.
+ */
+function checkTimesAt(booking: BookingDraft, problems: Record<string, DraftProblem>) {
+  const read = (value: string, key: string): string | null => {
+    const trimmed = value.trim()
+    if (trimmed === '') return null
+    if (!CLOCK.test(trimmed)) problems[key] = 'time'
+    return trimmed
+  }
+  const checkInTime = read(booking.checkInTime, 'booking.checkInTime')
+  const checkOutTime = read(booking.checkOutTime, 'booking.checkOutTime')
+  if (
+    !problems['booking.checkInTime'] &&
+    !problems['booking.checkOutTime'] &&
+    (checkOutTime ?? '11:00') > (checkInTime ?? '15:00')
+  ) {
+    problems['booking.checkOutTime'] = 'order'
+  }
+  return { checkInTime, checkOutTime }
+}
+
 function partyAt(booking: BookingDraft, problems: Record<string, DraftProblem>) {
   const low = wholeAt(booking.minPartySize, 'booking.minPartySize', 1, 100, problems)
   const high = wholeAt(booking.maxPartySize, 'booking.maxPartySize', 1, 100, problems)
@@ -362,6 +450,17 @@ function builders(
         extraGuestFee: numberAt(d.stay.extraGuestFee, 'stay.extraGuestFee', problems),
         childrenCountAsGuests: d.stay.childrenCountAsGuests,
         minNights: numberAt(d.stay.minNights, 'stay.minNights', problems),
+        weekendPrice: numberAt(d.stay.weekendPrice, 'stay.weekendPrice', problems),
+        cleaningFee: numberAt(d.stay.cleaningFee, 'stay.cleaningFee', problems),
+        cleaningNights: numberAt(d.stay.cleaningNights, 'stay.cleaningNights', problems) ?? 0,
+        seasons: d.stay.seasons.map((row, index) => ({
+          ...(row.id ? { id: row.id } : {}),
+          label: text(row.label),
+          startsOn: row.startsOn.trim(),
+          endsOn: row.endsOn.trim(),
+          nightlyPrice: numberAt(row.nightlyPrice, `stay.seasons.${index}.nightlyPrice`, problems),
+          weekendPrice: numberAt(row.weekendPrice, `stay.seasons.${index}.weekendPrice`, problems),
+        })),
         packages: d.stay.packages.map((row, index) => ({
           ...(row.id ? { id: row.id } : {}),
           label: row.label.trim(),
@@ -369,6 +468,10 @@ function builders(
           price: numberAt(row.price, `stay.packages.${index}.price`, problems),
           unit: row.unit,
           active: row.active,
+          nights: numberAt(row.nights, `stay.packages.${index}.nights`, problems),
+          arrivalDay: row.arrivalDay === '' ? null : Number(row.arrivalDay),
+          availableFrom: row.availableFrom.trim() || null,
+          availableTo: row.availableTo.trim() || null,
         })),
       },
     })
@@ -422,6 +525,9 @@ function builders(
     // guard refuses `enabled` and `durationMode` from these owners.
     out.booking = (d) => ({
       value: {
+        ...checkTimesAt(d.booking, problems),
+        // Guest houses only: hotels sell rooms, with no longest stay to set here.
+        ...(kinds.getaway ? { maxDurationMinutes: longestStayAt(d, problems) } : {}),
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
         maxAdvanceDays: wholeAt(
@@ -555,12 +661,14 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
       : []
   const saved = isRecord(doc) ? doc : {}
   const packageIds = ids(isRecord(saved.stay) ? saved.stay.packages : undefined)
+  const seasonIds = ids(isRecord(saved.stay) ? saved.stay.seasons : undefined)
   const areaIds = ids(saved.seatingAreas)
   return {
     ...draft,
     stay: {
       ...draft.stay,
       packages: draft.stay.packages.map((row, i) => ({ ...row, id: packageIds[i] ?? row.id })),
+      seasons: draft.stay.seasons.map((row, i) => ({ ...row, id: seasonIds[i] ?? row.id })),
     },
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
   }
@@ -585,14 +693,17 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)
   if (kinds.getaway) {
     out.push(
-      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages))?$/,
+      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages|weekendPrice|cleaningFee|cleaningNights|seasons))?$/,
       /^stay\.packages\.\d+\.(label|description|price|unit|active)$/,
+      /^stay\.seasons\.\d+(\.(label|startsOn|endsOn|nightlyPrice|weekendPrice))?$/,
       /^features(\.\w+)?$/,
     )
   }
   if ((kinds.hotel || kinds.getaway) && !kinds.seating) {
     // The notice only (Task 12b); the restaurant block below covers all three.
-    out.push(/^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays))?$/)
+    out.push(
+      /^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays|checkInTime|checkOutTime))?$/,
+    )
   }
   if (kinds.seating) {
     out.push(

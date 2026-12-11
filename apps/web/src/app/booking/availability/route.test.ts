@@ -96,8 +96,22 @@ describe('availability per seating area', () => {
     ])
     expect(body.ok).toBe(true)
     expect(body.areas).toEqual([
-      { area: 'indoor', setting: 'indoor', smoking: false, label: 'Hall', ok: true },
-      { area: 'outdoor-smoking', setting: 'outdoor', smoking: true, label: null, ok: true },
+      {
+        area: 'indoor',
+        kind: 'indoor',
+        setting: 'indoor',
+        smoking: false,
+        label: 'Hall',
+        ok: true,
+      },
+      {
+        area: 'outdoor-smoking',
+        kind: 'outdoor-smoking',
+        setting: 'outdoor',
+        smoking: true,
+        label: null,
+        ok: true,
+      },
     ])
   })
 
@@ -128,9 +142,9 @@ describe('availability per seating area', () => {
     expect(busy.body.areas).toBeUndefined()
   })
 
-  it('refuses an area key that is not one of the four', async () => {
-    const { status } = await ask(restaurant(twoAreas), [], { area: 'rooftop' })
-    expect(status).toBe(400)
+  it('answers an area key the listing does not have as unavailable', async () => {
+    const { body } = await ask(restaurant(twoAreas), [], { area: 'rooftop' })
+    expect(body.ok).toBe(false)
   })
 })
 

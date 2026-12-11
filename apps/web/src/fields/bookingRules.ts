@@ -208,7 +208,9 @@ export const bookingRulesField: Field = {
         {
           name: 'maxDurationMinutes',
           type: 'number',
-          access: staffOnly,
+          // A guest house owner sets it as "Longest stay" since 10 December
+          // 2026 (core STAY_ONLY_BOOKING_KEYS); checked in the partner guard.
+          access: staffOrOwner,
           min: 1,
           defaultValue: 240,
           admin: {
@@ -290,7 +292,10 @@ export const bookingRulesField: Field = {
           name: 'checkInTime',
           label: 'Check-in from',
           type: 'text',
-          access: staffOnly,
+          // The owner may set it too since 10 December 2026 (core
+          // STAY_ONLY_BOOKING_KEYS); hotels and guest houses only, checked in
+          // hooks/guardPartnerListingWrite.
+          access: staffOrOwner,
           defaultValue: '15:00',
           validate: (value: unknown) =>
             !value || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))
@@ -301,7 +306,7 @@ export const bookingRulesField: Field = {
           name: 'checkOutTime',
           label: 'Check-out until',
           type: 'text',
-          access: staffOnly,
+          access: staffOrOwner,
           defaultValue: '11:00',
           validate: (value: unknown) =>
             !value || /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))

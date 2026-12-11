@@ -65,14 +65,14 @@ export function checkSeatingRequest({
     rules: { ...(rules ?? {}), capacity: chosen.tables },
     hours,
     closures,
-    existing: inArea(existing, chosen.key),
+    existing: inArea(existing, chosen.kind),
     request,
     now,
   })
 }
 
 export interface AreaAvailability {
-  area: SeatingAreaKey
+  area: string
   setting: SeatingArea['setting']
   smoking: boolean
   label: string | null
@@ -91,7 +91,7 @@ export interface AreaAvailability {
 export function areaAvailability(check: SeatingCheck): AreaAvailability[] {
   return check.areas.map((area) => {
     const verdict = checkSeatingRequest({ ...check, area: area.key })
-    const taken = inArea(check.existing, area.key).filter(
+    const taken = inArea(check.existing, area.kind).filter(
       (booking) =>
         booking.id !== check.request.excludeBookingId &&
         occupiesCapacity(booking.status) &&

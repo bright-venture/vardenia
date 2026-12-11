@@ -20,6 +20,7 @@ import { Reviews } from './collections/Reviews'
 import { Closures } from './collections/Closures'
 import { RoomTypes } from './collections/RoomTypes'
 import { RoomAvailability } from './collections/RoomAvailability'
+import { RoomBlocks } from './collections/RoomBlocks'
 import { StaffRequests } from './collections/StaffRequests'
 import { GuestQuestions } from './collections/GuestQuestions'
 import { Media } from './collections/Media'
@@ -232,6 +233,7 @@ export default buildConfig({
     Closures,
     RoomTypes,
     RoomAvailability,
+    RoomBlocks,
     StaffRequests,
     GuestQuestions,
     Articles,

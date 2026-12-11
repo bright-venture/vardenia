@@ -48,9 +48,9 @@ const sub = (parent: Loose, name: string) => all(parent.fields ?? []).find((f) =
 describe('the seatingAreas field', () => {
   const field = all(top).find((f) => f.name === 'seatingAreas')!
 
-  it('is a public array of up to 8 areas', () => {
+  it('is a public array of up to 20 areas', () => {
     expect(field.type).toBe('array')
-    expect(field.maxRows).toBe(8)
+    expect(field.maxRows).toBe(20)
     expect(field.access?.read).toBeUndefined()
     const values = (sub(field, 'setting').options ?? []).map((o) =>
       typeof o === 'string' ? o : o.value,
@@ -129,15 +129,12 @@ describe('restaurants only (guardKindFields)', () => {
     expect(patch).toBeInstanceOf(ValidationError)
   })
 
-  it('refuses the same area twice with a readable message', async () => {
+  it('accepts the same kind of area twice', async () => {
     const error = await run({
       subcategories: ['restaurants'],
       seatingAreas: [areas[1], { ...areas[1], id: 'a3', tables: 1 }],
     }).catch((e) => e)
-    expect(error).toBeInstanceOf(ValidationError)
-    expect((error as ValidationError).data.errors[0]!.message).toMatch(
-      /"Outdoor, smoking" is listed twice/,
-    )
+    expect(error).not.toBeInstanceOf(ValidationError)
   })
 
   it('refuses turning a restaurant with areas into another kind while it keeps them', async () => {

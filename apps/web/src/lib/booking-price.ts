@@ -11,6 +11,7 @@ import {
 import type { Locale } from '@vardenia/i18n'
 import { unavailableMessage, type UnavailableReason } from './availability'
 import { optionLabel, type RoomLine, type RoomTypeInventory } from './room-availability'
+import { stayBreakdown, type StayBreakdown } from './stay-breakdown'
 
 /**
  * The price of a booking at a hotel or a guest house, from what the server
@@ -56,12 +57,15 @@ export function stayQuote({
   partySize,
   children,
   packageId,
+  checkIn,
 }: {
   stay: StayConfig | null | undefined
   nights: number
   partySize: number
   children?: number | null
   packageId?: string | null
+  /** The first night, YYYY-MM-DD, for weekend and season prices (10 December 2026). */
+  checkIn?: string | null
 }): PriceQuote {
   const party = splitParty(partySize, children)
   return stayPriceQuote(
@@ -71,9 +75,42 @@ export function stayQuote({
       children: party.children,
       stay,
       packageId: packageId ?? undefined,
+      checkIn: checkIn ?? undefined,
     }),
     stay,
   )
+}
+
+/**
+ * A guest house quote line by line for the guest's booking box (10 December
+ * 2026): each night with its rate, the package, extra guests and cleaning.
+ * Null when the stay cannot be priced (the quote then says why).
+ */
+export function stayBreakdownFor({
+  stay,
+  nights,
+  partySize,
+  children,
+  packageId,
+  checkIn,
+}: {
+  stay: StayConfig | null | undefined
+  nights: number
+  partySize: number
+  children?: number | null
+  packageId?: string | null
+  checkIn: string
+}): StayBreakdown | null {
+  const party = splitParty(partySize, children)
+  const quote = quoteStay({
+    nights,
+    adults: party.adults,
+    children: party.children,
+    stay,
+    packageId: packageId ?? undefined,
+    checkIn,
+  })
+  return quote.ok ? stayBreakdown(stay, quote, checkIn) : null
 }
 
 /** The `price` group of a booking: a plain copy of the quote, and when. */
@@ -97,6 +134,9 @@ const REFUSAL_WORDING: Record<QuoteRefusal, UnavailableReason> = {
   'above-max-guests': 'party-too-large',
   'unknown-package': 'unknown-package',
   'inactive-package': 'inactive-package',
+  'package-nights': 'package-nights',
+  'package-arrival-day': 'package-arrival-day',
+  'package-dates': 'package-dates',
   'no-price': 'no-price',
 }
 

@@ -22,6 +22,7 @@ import {
   resolveSeatingArea,
   seatingAreasOf,
   splitParty,
+  STAY_ANSWER_HOURS,
   type BookingStatus,
   type CancelNoticeWording,
   type DurationMode,
@@ -37,7 +38,13 @@ import {
 } from './room-availability'
 import { roomBookingsFor, roomTypesFor } from './room-booking'
 import { beirutDate } from './beirut'
-import { checkStayRequest, isWholeProperty, stayConfigOf, stayInterval } from './stay-booking'
+import {
+  CLEANING_QUERY_MARGIN_MS,
+  checkStayRequest,
+  isWholeProperty,
+  stayConfigOf,
+  stayInterval,
+} from './stay-booking'
 import { priceSnapshotData, quoteRefusalMessage, roomQuote, stayQuote } from './booking-price'
 
 /**
@@ -95,6 +102,8 @@ export type BookingOutcome =
        * no end (PRD §7). Absent for every other kind of booking.
        */
       durationMode?: DurationMode
+      /** A pending guest house request: hours the owner has to answer (core STAY_ANSWER_HOURS). */
+      answerWithinHours?: number
     }
   | {
       ok: false
@@ -656,7 +665,7 @@ export async function createBooking({
     request: { interval: { start, end }, partySize: request.partySize },
   })
   const seated = resolveSeatingArea(areas, request.area)
-  const area = seated.ok && seated.area ? seated.area.key : undefined
+  const area = seated.ok && seated.area ? seated.area : undefined
 
   if (!verdict.ok) {
     return {
@@ -692,7 +701,7 @@ export async function createBooking({
         end: end.toISOString(),
         partySize: request.partySize,
         ...(roomType ? { roomType } : {}),
-        ...(area ? { area } : {}),
+        ...(area ? { area: area.kind, areaId: area.key } : {}),
         ...(request.notes ? { notes: request.notes } : {}),
 
         /**
@@ -810,7 +819,7 @@ async function createRestaurantBooking({
   }
   const { interval } = verdict
   const seated = resolveSeatingArea(areas, request.area)
-  const area = seated.ok && seated.area ? seated.area.key : undefined
+  const area = seated.ok && seated.area ? seated.area : undefined
 
   const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
@@ -824,7 +833,7 @@ async function createRestaurantBooking({
         start: interval.start.toISOString(),
         end: interval.end.toISOString(),
         partySize: request.partySize,
-        ...(area ? { area } : {}),
+        ...(area ? { area: area.kind, areaId: area.key } : {}),
         // The duration tag it was made with, for "Did you go?" timing (Task 8).
         durationMode: mode ?? '2h',
         ...(request.notes ? { notes: request.notes } : {}),
@@ -1038,7 +1047,13 @@ async function createStayBooking({
   const { children } = splitParty(request.partySize, request.children)
   const businessId = Number(business.id)
   const [existing, closures] = await Promise.all([
-    overlappingBookings(payload, businessId, interval.start, interval.end),
+    // Widened so stays whose cleaning nights reach this one are read too.
+    overlappingBookings(
+      payload,
+      businessId,
+      new Date(interval.start.getTime() - CLEANING_QUERY_MARGIN_MS),
+      new Date(interval.end.getTime() + CLEANING_QUERY_MARGIN_MS),
+    ),
     closedPeriods(payload, businessId, interval.start, interval.end),
   ])
 
@@ -1067,6 +1082,8 @@ async function createStayBooking({
     partySize: request.partySize,
     children,
     packageId: request.packageId,
+    // Weekend and season prices (10 December 2026).
+    checkIn: beirutDate(interval.start),
   })
   if (!quote.ok && quote.reason !== 'no-price') {
     const limit = quote.reason === 'below-min-nights' || quote.reason === 'above-max-guests'
@@ -1113,6 +1130,9 @@ async function createStayBooking({
       end: interval.end.toISOString(),
       ...(price ? { total: price.total } : {}),
       ...stayNoticeFields(business as { subcategories?: unknown }, rules, false),
+      ...((booking as { status: BookingStatus }).status === 'pending'
+        ? { answerWithinHours: STAY_ANSWER_HOURS }
+        : {}),
     }
   } catch (error) {
     if (request.requestId) {

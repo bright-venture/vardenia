@@ -24,7 +24,12 @@ import { checkAvailability, unavailableMessage, type ExistingBooking } from '../
 import { closedPeriods } from '../lib/booking-service'
 import { checkRoomRequest } from '../lib/room-availability'
 import { roomBookingsFor, roomTypesFor } from '../lib/room-booking'
-import { checkStayRequest, isWholeProperty, stayConfigOf } from '../lib/stay-booking'
+import {
+  CLEANING_QUERY_MARGIN_MS,
+  checkStayRequest,
+  isWholeProperty,
+  stayConfigOf,
+} from '../lib/stay-booking'
 import { transactionDb } from '../lib/transaction-db'
 import { lockBookingSlots } from '../lib/booking-lock'
 import { checkSeatingRequest } from '../lib/seating-booking'
@@ -122,6 +127,7 @@ function movesSlot(data: Record<string, unknown>, before: Record<string, unknown
   if (data.end !== undefined && time(data.end) !== time(before.end)) return true
   // A restaurant seating area (Task 8) is a capacity of its own.
   if (data.area !== undefined && (data.area ?? null) !== (before.area ?? null)) return true
+  if (data.areaId !== undefined && (data.areaId ?? null) !== (before.areaId ?? null)) return true
   return data.partySize !== undefined && Number(data.partySize) !== Number(before.partySize)
 }
 
@@ -740,19 +746,31 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
    */
   const wholeProperty = isWholeProperty(business)
   let areas = wholeProperty ? [] : seatingAreasOf(business as never)
-  const requestedArea = (data.area !== undefined ? data.area : originalDoc?.area) as
-    string | null | undefined
+  const requestedArea = (
+    data.areaId !== undefined
+      ? data.areaId
+      : data.area !== undefined
+        ? data.area
+        : (originalDoc?.areaId ?? originalDoc?.area)
+  ) as string | null | undefined
+  const areaTouched = operation === 'create' || data.area !== undefined || data.areaId !== undefined
   if (areas.length === 0) {
     // On update too: an area on a listing without areas would be refused by
     // the trigger and is meaningless to the venue.
-    if (operation === 'create' || data.area !== undefined) data.area = null
+    if (areaTouched) {
+      data.area = null
+      data.areaId = null
+    }
   } else {
     /*
      * An area booking stays an area booking: clearing it would turn it into
      * a booking judged only against the listing's capacity. Staff move it to
      * another area instead.
      */
-    if (originalDoc?.area && data.area !== undefined && !data.area) {
+    if (
+      originalDoc?.area &&
+      ((data.area !== undefined && !data.area) || (data.areaId !== undefined && !data.areaId))
+    ) {
       throw new APIError(
         'A booking at a restaurant with seating areas keeps a seating area. Choose another area instead of clearing it.',
         400,
@@ -771,7 +789,10 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     if (!fresh) throw new APIError('That business does not exist.', 400)
     areas = seatingAreasOf(fresh as never)
     // Every area removed meanwhile: the listing books as one without areas.
-    if (areas.length === 0) data.area = null
+    if (areas.length === 0) {
+      data.area = null
+      data.areaId = null
+    }
   }
 
   /*
@@ -799,7 +820,10 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
     if (areas.length > 0 && !legacy) {
       const resolved = resolveSeatingArea(areas, requestedArea)
-      if (resolved.ok && resolved.area) data.area = resolved.area.key
+      if (resolved.ok && resolved.area && areaTouched) {
+        data.area = resolved.area.kind
+        data.areaId = resolved.area.key
+      }
     }
     decideStatus()
     return data
@@ -826,8 +850,21 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
       and: [
         { business: { equals: businessId } },
         { status: { in: [...OCCUPYING_STATUSES] } },
-        { start: { less_than: end.toISOString() } },
-        { end: { greater_than: start.toISOString() } },
+        // A guest house reads a little wider: cleaning nights (lib/stay-booking).
+        {
+          start: {
+            less_than: new Date(
+              end.getTime() + (wholeProperty ? CLEANING_QUERY_MARGIN_MS : 0),
+            ).toISOString(),
+          },
+        },
+        {
+          end: {
+            greater_than: new Date(
+              start.getTime() - (wholeProperty ? CLEANING_QUERY_MARGIN_MS : 0),
+            ).toISOString(),
+          },
+        },
         // As the database trigger counts: room bookings (room_count > 0) are
         // counted against room types, not the listing's capacity. A guest house
         // keeps counting every booking, as it always has.
@@ -926,7 +963,10 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
 
   if (areas.length > 0 && !legacyAtAreas) {
     const resolved = resolveSeatingArea(areas, requestedArea)
-    if (resolved.ok && resolved.area) data.area = resolved.area.key
+    if (resolved.ok && resolved.area && areaTouched) {
+      data.area = resolved.area.kind
+      data.areaId = resolved.area.key
+    }
   }
 
   /**

@@ -29,7 +29,7 @@ export const seatingAreasField: Field = {
   labels: { singular: 'Seating area', plural: 'Seating areas' },
   admin: {
     description:
-      'Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).',
+      'Optional. When set, guests choose an area when they book. As many areas as you need, including several indoor or several outdoor ones; give each a name.',
   },
   fields: [
     {

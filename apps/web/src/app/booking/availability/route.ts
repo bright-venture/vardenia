@@ -10,12 +10,19 @@ import {
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import config from '../../../payload.config'
 import { checkAvailability, unavailableMessage } from '../../../lib/availability'
-import { parseRoomsParam, quoteJson, roomQuote, stayQuote } from '../../../lib/booking-price'
+import {
+  parseRoomsParam,
+  quoteJson,
+  roomQuote,
+  stayBreakdownFor,
+  stayQuote,
+} from '../../../lib/booking-price'
 import { beirutDate } from '../../../lib/beirut'
 import { checkRoomRequest, roomStayInterval, stayNights } from '../../../lib/room-availability'
 import { roomBookingsFor, roomTypesFor } from '../../../lib/room-booking'
 import { closedPeriods, overlappingBookings } from '../../../lib/booking-service'
 import {
+  CLEANING_QUERY_MARGIN_MS,
   checkStayRequest,
   isWholeProperty,
   stayConfigOf,
@@ -121,7 +128,17 @@ export const GET = withRateLimit(async (request: Request) => {
   const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
   const atRestaurant = !wholeProperty && isRestaurantListing(subcategoriesOf)
   const [existing, closures] = await Promise.all([
-    atRestaurant ? Promise.resolve([]) : overlappingBookings(payload, business.id, start, end),
+    atRestaurant
+      ? Promise.resolve([])
+      : wholeProperty
+        ? // Wider, for the owner's cleaning nights (lib/stay-booking).
+          overlappingBookings(
+            payload,
+            business.id,
+            new Date(start.getTime() - CLEANING_QUERY_MARGIN_MS),
+            new Date(end.getTime() + CLEANING_QUERY_MARGIN_MS),
+          )
+        : overlappingBookings(payload, business.id, start, end),
     closedPeriods(payload, business.id, start, end),
   ])
 
@@ -170,6 +187,7 @@ export const GET = withRateLimit(async (request: Request) => {
               const verdict = restaurantCheck(area.key, true)
               return {
                 area: area.key,
+                kind: area.kind,
                 setting: area.setting,
                 smoking: area.smoking,
                 label: area.label,
@@ -273,17 +291,19 @@ export const GET = withRateLimit(async (request: Request) => {
   // A guest house without a stay interval (no nights, or a stored check-in or
   // check-out time that is not a time) is refused by the booking service, so
   // it gets no price on the raw dates.
+  // A guest house's price line by line, for the guest's booking box.
+  let breakdown: ReturnType<typeof stayBreakdownFor> = null
   if (wholeProperty && stayHasInterval) {
-    quote = quoteJson(
-      stayQuote({
-        stay: stayConfigOf(business),
-        nights: stayNights(start, end).length,
-        partySize,
-        children: parsed.data.children,
-        packageId: parsed.data.packageId,
-      }),
-      locale,
-    )
+    const stayArgs = {
+      stay: stayConfigOf(business),
+      nights: stayNights(start, end).length,
+      partySize,
+      children: parsed.data.children,
+      packageId: parsed.data.packageId,
+      checkIn: beirutDate(start),
+    }
+    quote = quoteJson(stayQuote(stayArgs), locale)
+    breakdown = stayBreakdownFor(stayArgs)
   } else if (
     !wholeProperty &&
     canHaveRoomTypes(subcategories) &&
@@ -310,7 +330,7 @@ export const GET = withRateLimit(async (request: Request) => {
       )
     }
   }
-  const priced = quote ? { quote } : {}
+  const priced = quote ? { quote, ...(breakdown ? { breakdown } : {}) } : {}
 
   if (verdict.ok) return json({ ok: true, ...priced, ...perArea })
 

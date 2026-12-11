@@ -153,6 +153,18 @@ export function toEditable(
         extraGuestFee: num(stay.extraGuestFee),
         childrenCountAsGuests: stay.childrenCountAsGuests !== false,
         minNights: num(stay.minNights),
+        weekendPrice: num(stay.weekendPrice),
+        cleaningFee: num(stay.cleaningFee),
+        cleaningNights: num(stay.cleaningNights) || '0',
+        seasons: rows(stay.seasons).map((row, index) => ({
+          key: `season-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          label: str(row.label),
+          startsOn: str(row.startsOn).slice(0, 10),
+          endsOn: str(row.endsOn).slice(0, 10),
+          nightlyPrice: num(row.nightlyPrice),
+          weekendPrice: num(row.weekendPrice),
+        })),
         packages: rows(stay.packages).map((row, index) => ({
           key: `package-${String(row.id ?? index)}`,
           id: typeof row.id === 'string' && row.id ? row.id : null,
@@ -165,6 +177,13 @@ export function toEditable(
             ? (row.unit as StayPackageUnit)
             : 'per-stay',
           active: row.active !== false,
+          nights: num(row.nights),
+          arrivalDay:
+            typeof row.arrivalDay === 'number' && row.arrivalDay >= 0 && row.arrivalDay <= 6
+              ? String(row.arrivalDay)
+              : '',
+          availableFrom: str(row.availableFrom).slice(0, 10),
+          availableTo: str(row.availableTo).slice(0, 10),
         })),
       },
       features: Object.fromEntries(
@@ -204,6 +223,15 @@ export function toEditable(
         minPartySize: positiveOr(booking.minPartySize, 1),
         maxPartySize: positiveOr(booking.maxPartySize, 20),
         maxAdvanceDays: positiveOr(booking.maxAdvanceDays, 365),
+        checkInTime: typeof booking.checkInTime === 'string' ? booking.checkInTime : '',
+        checkOutTime: typeof booking.checkOutTime === 'string' ? booking.checkOutTime : '',
+        // Whole nights only; anything else reads as not set (10 December 2026).
+        maxNights:
+          typeof booking.maxDurationMinutes === 'number' &&
+          booking.maxDurationMinutes >= 1440 &&
+          booking.maxDurationMinutes % 1440 === 0
+            ? String(booking.maxDurationMinutes / 1440)
+            : '',
       },
       menu: menuDraft(doc.menu),
       priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))

@@ -177,8 +177,10 @@ describe('nightChoices', () => {
     expect(nightChoices(1440, 600)).toEqual([1])
   })
 
-  it('caps a year-long maximum', () => {
-    expect(nightChoices(1440, 1440 * 365).length).toBeLessThanOrEqual(12)
+  // 10 December 2026: every night up to the longest stay, a year at most.
+  it('lists every night up to the longest stay', () => {
+    expect(nightChoices(1440, 1440 * 14)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1))
+    expect(nightChoices(1440, 1440 * 400)).toHaveLength(365)
   })
 })
 

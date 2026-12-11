@@ -49,6 +49,20 @@ export interface OpenPeriod {
   rooms: number
 }
 
+/**
+ * Rooms the hotel took off sale itself, for a booking made outside Vardenia
+ * (a phone call, a walk-in). See the Room blocks collection. Inclusive nights,
+ * like OpenPeriod; blocks add up, and each takes its rooms off every night it
+ * covers.
+ */
+export interface BlockedRooms {
+  id?: number
+  startsOn: string
+  endsOn: string
+  rooms: number
+  note?: string | null
+}
+
 export interface RoomTypeInventory {
   id: number
   name?: string | null
@@ -60,6 +74,8 @@ export interface RoomTypeInventory {
    * only for callers that do not load periods, never for a booking.
    */
   periods?: OpenPeriod[]
+  /** Rooms the hotel blocked for bookings made elsewhere; undefined means none. */
+  blocks?: BlockedRooms[]
   sleepsAdults: number
   sleepsChildren?: number | null
   active?: boolean | null
@@ -173,6 +189,42 @@ export function roomsOnNight(type: RoomTypeInventory, night: string): number {
   return best ? Math.max(0, Math.min(Math.floor(best.rooms), Math.floor(type.rooms))) : 0
 }
 
+/** Rooms of this type the hotel blocked on one night (all blocks covering it add up). */
+export function roomsBlockedOnNight(type: RoomTypeInventory, night: string): number {
+  let blocked = 0
+  for (const block of type.blocks ?? []) {
+    if (block.startsOn <= night && block.endsOn >= night) {
+      blocked += Math.max(0, Math.floor(block.rooms))
+    }
+  }
+  return blocked
+}
+
+/**
+ * How many rooms short the hotel is on the nights from `first` to `last`
+ * (Beirut days, inclusive): the most, over those nights, that the guests'
+ * bookings plus the hotel's own blocks pass the rooms open. 0 when it fits.
+ * Used to warn a hotel that a block came after Vardenia had already sold the
+ * rooms. At most 366 nights are looked at.
+ */
+export function roomsOversold(
+  type: RoomTypeInventory,
+  existing: readonly ExistingRoomBooking[],
+  first: string,
+  last: string,
+): number {
+  const nights: string[] = []
+  for (let day = first; day <= last && nights.length < 366; day = addDays(day, 1)) nights.push(day)
+  const taken = roomsTakenByNight(type.id, existing, nights)
+  let worst = 0
+  for (const night of nights) {
+    const short =
+      (taken.get(night) ?? 0) + roomsBlockedOnNight(type, night) - roomsOnNight(type, night)
+    if (short > worst) worst = short
+  }
+  return worst
+}
+
 /** Free rooms of this type on each night of the stay. */
 export function nightlyFree(
   type: RoomTypeInventory,
@@ -185,7 +237,10 @@ export function nightlyFree(
   const taken = roomsTakenByNight(type.id, existing, nights, excludeBookingId)
   return nights.map((night) => ({
     night,
-    free: Math.max(0, roomsOnNight(type, night) - (taken.get(night) ?? 0)),
+    free: Math.max(
+      0,
+      roomsOnNight(type, night) - roomsBlockedOnNight(type, night) - (taken.get(night) ?? 0),
+    ),
   }))
 }
 

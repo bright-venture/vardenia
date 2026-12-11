@@ -3,8 +3,10 @@ import {
   PARTNER_EDITABLE_BOOKING_KEYS,
   PARTNER_EDITABLE_FIELDS,
   RESTAURANT_ONLY_BOOKING_KEYS,
+  STAY_ONLY_BOOKING_KEYS,
   isRestaurantListing,
   isServiceListing,
+  isWholePropertyStay,
 } from '@vardenia/core'
 import { BUSINESS_USER_COLLECTION, ownedBusinessIds } from '../access/index'
 import { ShapeProblem, checkAllowedBody, mediaIdsIn } from '../lib/field-shape'
@@ -117,6 +119,19 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
         throw new APIError(`"booking.${key}" can only be set on a restaurant.`, 400, null, true)
       }
     }
+    // Check-in and check-out (10 December 2026): a hotel's or guest house's.
+    {
+      const sent = Object.keys((data as { booking: object }).booking)
+      const key = STAY_ONLY_BOOKING_KEYS.find((name) => sent.includes(name))
+      if (key && !takesCheckInTimes(subcategories)) {
+        throw new APIError(
+          `"booking.${key}" can only be set on a hotel or guest house.`,
+          400,
+          null,
+          true,
+        )
+      }
+    }
     /*
      * The notice's range, checked here (Task 12b fix). The field's own 0-72
      * validate does not run on an owner's save: its admin condition sees only
@@ -188,6 +203,51 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
         )
       }
     }
+    /*
+     * Check-in and check-out: 24-hour "HH:MM", or null to fall back to 15:00 and
+     * 11:00. Check-out may not be later than check-in, judged with the saved
+     * value for whichever is not sent: otherwise one guest's last morning
+     * overlaps the next guest's arrival and back-to-back stays are refused.
+     */
+    for (const key of ['checkInTime', 'checkOutTime'] as const) {
+      if (Object.hasOwn(booking, key) && !isClockOrEmpty(booking[key])) {
+        throw new APIError(
+          `"booking.${key}" must be a 24-hour time like 15:00, or empty.`,
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    if (Object.hasOwn(booking, 'checkInTime') || Object.hasOwn(booking, 'checkOutTime')) {
+      const stored = ((saved as { booking?: Record<string, unknown> } | null)?.booking ??
+        {}) as Record<string, unknown>
+      const pick = (key: string, fallback: string) => {
+        const value = Object.hasOwn(booking, key) ? booking[key] : stored[key]
+        return typeof value === 'string' && value ? value : fallback
+      }
+      if (pick('checkOutTime', '11:00') > pick('checkInTime', '15:00')) {
+        throw new APIError(
+          '"booking.checkOutTime" cannot be later than "booking.checkInTime".',
+          400,
+          null,
+          true,
+        )
+      }
+    }
+    // The longest stay (10 December 2026): whole nights, 1 to 365, or empty
+    // for the default.
+    if (Object.hasOwn(booking, 'maxDurationMinutes')) {
+      const value = booking.maxDurationMinutes
+      if (value !== null && !(whole(value, 1440, 1440 * 365) && (value as number) % 1440 === 0)) {
+        throw new APIError(
+          '"booking.maxDurationMinutes" must be whole nights (1440 minutes each), 1 to 365 nights, or empty.',
+          400,
+          null,
+          true,
+        )
+      }
+    }
     if (Object.hasOwn(booking, 'maxAdvanceDays') && !whole(booking.maxAdvanceDays, 1, 730)) {
       throw new APIError(
         '"booking.maxAdvanceDays" must be a whole number of days from 1 to 730.',
@@ -228,4 +288,15 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
   }
 
   return args
+}
+
+/** A 24-hour "HH:MM", or nothing (the 15:00 / 11:00 defaults). */
+function isClockOrEmpty(value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return true
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+}
+
+/** A hotel or a guest house: the listings that have check-in times. */
+function takesCheckInTimes(subcategories: readonly string[]): boolean {
+  return isWholePropertyStay(subcategories) || subcategories.includes('hotels')
 }

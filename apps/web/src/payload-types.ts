@@ -79,6 +79,7 @@ export interface Config {
     closures: Closure;
     'room-types': RoomType;
     'room-availability': RoomAvailability;
+    'room-blocks': RoomBlock;
     'staff-requests': StaffRequest;
     'guest-questions': GuestQuestion;
     articles: Article;
@@ -122,6 +123,7 @@ export interface Config {
     closures: ClosuresSelect<false> | ClosuresSelect<true>;
     'room-types': RoomTypesSelect<false> | RoomTypesSelect<true>;
     'room-availability': RoomAvailabilitySelect<false> | RoomAvailabilitySelect<true>;
+    'room-blocks': RoomBlocksSelect<false> | RoomBlocksSelect<true>;
     'staff-requests': StaffRequestsSelect<false> | StaffRequestsSelect<true>;
     'guest-questions': GuestQuestionsSelect<false> | GuestQuestionsSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
@@ -600,9 +602,37 @@ export interface Business {
     maxGuests?: number | null;
     minNights?: number | null;
     /**
+     * Friday and Saturday nights. Empty: the price per night.
+     */
+    weekendPrice?: number | null;
+    /**
+     * Once per stay, on top.
+     */
+    cleaningFee?: number | null;
+    /**
+     * Nights kept free before and after each stay.
+     */
+    cleaningNights?: number | null;
+    /**
      * On: children count toward the guests included and the most guests. Off: only adults count.
      */
     childrenCountAsGuests?: boolean | null;
+    /**
+     * Dated prices that replace the price per night, e.g. ski season. The first season that covers a night wins. Up to 10.
+     */
+    seasons?:
+      | {
+          label?: string | null;
+          startsOn: string;
+          endsOn: string;
+          nightlyPrice: number;
+          /**
+           * Optional.
+           */
+          weekendPrice?: number | null;
+          id?: string | null;
+        }[]
+      | null;
     /**
      * Optional offers that replace the nightly price, e.g. "Weekend with breakfast". The extra guest fee still applies. Up to 10.
      */
@@ -616,6 +646,22 @@ export interface Business {
            * Off hides it from guests.
            */
           active?: boolean | null;
+          /**
+           * Optional.
+           */
+          nights?: number | null;
+          /**
+           * Optional.
+           */
+          arrivalDay?: number | null;
+          /**
+           * Optional.
+           */
+          availableFrom?: string | null;
+          /**
+           * Optional.
+           */
+          availableTo?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -632,7 +678,7 @@ export interface Business {
     pool?: boolean | null;
   };
   /**
-   * Optional. When set, guests choose an area when they book. One row per area (indoor, indoor smoking, outdoor, outdoor smoking).
+   * Optional. When set, guests choose an area when they book. As many areas as you need, including several indoor or several outdoor ones; give each a name.
    */
   seatingAreas?:
     | {
@@ -1582,6 +1628,7 @@ export interface Booking {
   end: string;
   partySize: number;
   children?: number | null;
+  areaId?: string | null;
   area?: ('indoor' | 'indoor-smoking' | 'outdoor' | 'outdoor-smoking') | null;
   /**
    * The room or unit type requested, for a stay. Empty for a table booking.
@@ -1633,6 +1680,10 @@ export interface Booking {
    * When the venue first confirmed or declined it. Set automatically.
    */
   answeredAt?: string | null;
+  /**
+   * When the venue was reminded about this waiting request. Set automatically.
+   */
+  ownerRemindedAt?: string | null;
   /**
    * Set automatically when a restaurant booking is made.
    */
@@ -1815,6 +1866,29 @@ export interface Closure {
   endsOn: string;
   /**
    * Why. Not shown to guests.
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Rooms the hotel took off sale for bookings made outside Vardenia (a phone call, a walk-in).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "room-blocks".
+ */
+export interface RoomBlock {
+  id: number;
+  roomType: number | RoomType;
+  business?: (number | null) | Business;
+  startsOn: string;
+  /**
+   * Inclusive. The guest leaves the next morning.
+   */
+  endsOn: string;
+  rooms: number;
+  /**
+   * For the hotel only, for example "phone booking, Mr Haddad".
    */
   note?: string | null;
   updatedAt: string;
@@ -2130,6 +2204,10 @@ export interface PayloadLockedDocument {
         value: number | RoomAvailability;
       } | null)
     | ({
+        relationTo: 'room-blocks';
+        value: number | RoomBlock;
+      } | null)
+    | ({
         relationTo: 'staff-requests';
         value: number | StaffRequest;
       } | null)
@@ -2337,7 +2415,20 @@ export interface BusinessesSelect<T extends boolean = true> {
         includedGuests?: T;
         maxGuests?: T;
         minNights?: T;
+        weekendPrice?: T;
+        cleaningFee?: T;
+        cleaningNights?: T;
         childrenCountAsGuests?: T;
+        seasons?:
+          | T
+          | {
+              label?: T;
+              startsOn?: T;
+              endsOn?: T;
+              nightlyPrice?: T;
+              weekendPrice?: T;
+              id?: T;
+            };
         packages?:
           | T
           | {
@@ -2346,6 +2437,10 @@ export interface BusinessesSelect<T extends boolean = true> {
               price?: T;
               unit?: T;
               active?: T;
+              nights?: T;
+              arrivalDay?: T;
+              availableFrom?: T;
+              availableTo?: T;
               id?: T;
             };
       };
@@ -2559,6 +2654,7 @@ export interface BookingsSelect<T extends boolean = true> {
   end?: T;
   partySize?: T;
   children?: T;
+  areaId?: T;
   area?: T;
   roomType?: T;
   rooms?:
@@ -2591,6 +2687,7 @@ export interface BookingsSelect<T extends boolean = true> {
   notes?: T;
   locale?: T;
   answeredAt?: T;
+  ownerRemindedAt?: T;
   durationMode?: T;
   declineReason?: T;
   availabilityToday?: T;
@@ -2738,6 +2835,20 @@ export interface RoomAvailabilitySelect<T extends boolean = true> {
   startsOn?: T;
   endsOn?: T;
   rooms?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "room-blocks_select".
+ */
+export interface RoomBlocksSelect<T extends boolean = true> {
+  roomType?: T;
+  business?: T;
+  startsOn?: T;
+  endsOn?: T;
+  rooms?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

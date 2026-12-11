@@ -857,7 +857,10 @@ describe('venueRequestContent', () => {
       roomType: 'Sea-view suite',
       confirmed: false,
     })
-    expect(stay.text).toContain('Until:')
+    // A stay shows check-in, check-out and nights (10 December 2026).
+    expect(stay.text).toContain('Check-out:')
+    expect(stay.text).toContain('Nights: 3')
+    expect(stay.text).not.toContain('Until:')
     expect(stay.text).toContain('Room: Sea-view suite')
   })
 
@@ -986,5 +989,182 @@ describe('the total, when a price was quoted', () => {
     }
     expect(venueRequestContent({ ...base, total: 300 }).text).toContain('Total: $300')
     expect(venueRequestContent(base).text).not.toContain('Total')
+  })
+})
+
+// 10 December 2026: a guest house owner has 24 hours to answer.
+describe('the guest house answer window', () => {
+  const VENUE = {
+    businessName: 'Aiden Chalets Faraya',
+    guestName: 'Sami',
+    reference: '7VTXR24B',
+    start: BASE.start,
+    end: new Date('2027-03-03T09:00:00.000Z'),
+    partySize: 4,
+    confirmed: false,
+  }
+
+  it('tells the guest the owner has 24 hours, on a request only', () => {
+    const pending = bookingConfirmationContent({
+      ...BASE,
+      status: 'pending',
+      answerWithinHours: 24,
+    })!
+    expect(pending.text).toContain('The owner has 24 hours to answer')
+    expect(pending.html).toContain('The owner has 24 hours to answer')
+    const confirmed = bookingConfirmationContent({
+      ...BASE,
+      status: 'confirmed',
+      answerWithinHours: 24,
+    })!
+    expect(confirmed.text).not.toContain('24 hours to answer')
+  })
+
+  it('says it in Arabic too', () => {
+    const ar = bookingConfirmationContent({
+      ...BASE,
+      locale: 'ar',
+      status: 'pending',
+      answerWithinHours: 24,
+    })!
+    expect(ar.text).toContain('لدى المالك 24 ساعة للرد')
+  })
+
+  it('leaves restaurant and hotel requests without it', () => {
+    const plain = bookingConfirmationContent({ ...BASE, status: 'pending' })!
+    expect(plain.text).not.toContain('hours to answer')
+  })
+
+  it('asks the owner to answer within 24 hours', () => {
+    const owner = venueRequestContent({ ...VENUE, answerWithinHours: 24 })
+    expect(owner.text).toContain('Please answer within 24 hours')
+    expect(venueRequestContent(VENUE).text).not.toContain('Please answer within')
+  })
+
+  it('words the expired email as no answer within 24 hours', () => {
+    const late = bookingOutcomeContent({ ...BASE, outcome: 'expired', expiredWindowHours: 24 })
+    expect(late.text).toContain('did not answer your request within 24 hours')
+    expect(late.text).toContain('The dates are free again')
+    const atStart = bookingOutcomeContent({ ...BASE, outcome: 'expired' })
+    expect(atStart.text).toContain('before the time you asked for')
+  })
+})
+
+describe('a guest house stay in the guest email (10 December 2026)', () => {
+  const stay = {
+    name: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    // Monday 21 December 15:00 to Wednesday 23 December 11:00, Beirut (UTC+2).
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+    locale: 'en' as const,
+    total: 440,
+    businessName: 'Aiden Chalets Faraya',
+  }
+
+  it('names the place in the request and as a row', () => {
+    const content = bookingConfirmationContent({ ...stay, status: 'pending' })!
+    expect(content.text).toContain('We have passed your request to Aiden Chalets Faraya')
+    expect(content.text).not.toContain('to the business')
+    expect(content.text).toContain('Place: Aiden Chalets Faraya')
+  })
+
+  it('shows check-in and check-out days with their times, and the nights', () => {
+    const content = bookingConfirmationContent({ ...stay, status: 'pending' })!
+    expect(content.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(content.text).toContain('Check-out: Wednesday 23 December, by 11:00')
+    expect(content.text).toContain('Nights: 2')
+    expect(content.text).not.toContain('Until:')
+  })
+
+  it('keeps When and Until for a restaurant table, even past midnight', () => {
+    const content = bookingConfirmationContent({
+      ...stay,
+      status: 'pending',
+      start: new Date('2026-12-21T20:00:00Z'),
+      end: new Date('2026-12-22T00:30:00Z'),
+    })!
+    expect(content.text).toContain('Until:')
+    expect(content.text).not.toContain('Check-in')
+  })
+
+  it('falls back to the old sentence without a name', () => {
+    const content = bookingConfirmationContent({ ...stay, businessName: '', status: 'pending' })!
+    expect(content.text).toContain('to the business')
+    expect(content.text).not.toContain('Place:')
+  })
+})
+
+describe('the answer to a guest house stay (10 December 2026)', () => {
+  const answer = {
+    name: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+    locale: 'en' as const,
+    businessName: 'Aiden Chalets Faraya',
+    total: 440,
+  }
+
+  it('names the place when it accepts, with the stay rows and the total', () => {
+    const content = bookingOutcomeContent({ ...answer, outcome: 'confirmed' })
+    expect(content.text).toContain('Good news - Aiden Chalets Faraya has confirmed your booking')
+    expect(content.text).not.toContain('the business')
+    expect(content.text).toContain('Place: Aiden Chalets Faraya')
+    expect(content.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(content.text).toContain('Total: $440')
+  })
+
+  it('names the place when it declines, without a total', () => {
+    const content = bookingOutcomeContent({ ...answer, outcome: 'declined' })
+    expect(content.text).toContain('Aiden Chalets Faraya was not able to take this booking')
+    const withReason = bookingOutcomeContent({ ...answer, outcome: 'declined', reason: 'Closed' })
+    expect(withReason.text).toContain('Aiden Chalets Faraya said: Closed')
+    expect(content.text).not.toContain('Total:')
+  })
+
+  it('keeps the old sentence without a name', () => {
+    const content = bookingOutcomeContent({ ...answer, businessName: '', outcome: 'confirmed' })
+    expect(content.text).toContain('the business has confirmed')
+  })
+})
+
+describe('the owner hears a guest cancelled a stay (10 December 2026)', () => {
+  const base = {
+    businessName: 'Aiden Chalets Faraya',
+    guestName: 'Rania Hadad',
+    reference: 'DBBJTG6N',
+    start: new Date('2026-12-21T13:00:00Z'),
+    end: new Date('2026-12-23T09:00:00Z'),
+    partySize: 2,
+  }
+
+  it('frees the dates, not a table, with check-in, check-out and nights', () => {
+    const mail = venueCancellationContent({ ...base, wasConfirmed: true })
+    expect(mail.text).toContain('cancelled by the guest, so those dates are free again')
+    expect(mail.text).not.toContain('table')
+    expect(mail.text).toContain('Check-in: Monday 21 December, from 15:00')
+    expect(mail.text).toContain('Check-out: Wednesday 23 December, by 11:00')
+    expect(mail.text).toContain('Nights: 2')
+    expect(mail.text).not.toContain('الطاولة')
+    expect(mail.text).toContain('رقم الحجز: DBBJTG6N')
+  })
+
+  it('says a withdrawn request needs no answer', () => {
+    const mail = venueCancellationContent({ ...base, wasConfirmed: false })
+    expect(mail.text).toContain('withdrawn by the guest. There is nothing to answer')
+  })
+
+  it('keeps the table wording for a restaurant sitting', () => {
+    const mail = venueCancellationContent({
+      ...base,
+      start: new Date('2026-12-21T18:00:00Z'),
+      end: new Date('2026-12-21T20:00:00Z'),
+      wasConfirmed: true,
+    })
+    expect(mail.text).toContain('that table is free again')
+    expect(mail.text).toContain('When:')
   })
 })

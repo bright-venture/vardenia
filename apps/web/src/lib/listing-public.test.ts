@@ -131,6 +131,33 @@ describe('stayPackagesOf', () => {
       }).map((p) => p.id),
     ).toEqual(['1'])
   })
+  it('carries the rules and hides a package past its last date', () => {
+    const packs = stayPackagesOf(
+      {
+        packages: [
+          {
+            id: 'w',
+            label: 'Weekend',
+            price: 500,
+            nights: 2,
+            arrivalDay: 5,
+            availableTo: '2027-03-15',
+          },
+          { id: 'old', label: 'Summer', price: 400, availableTo: '2026-09-30' },
+          { id: 'bad', label: 'Odd', price: 1, arrivalDay: 9 },
+        ],
+      },
+      '2026-12-10',
+    )
+    expect(packs.map((p) => p.id)).toEqual(['w', 'bad'])
+    expect(packs[0]).toMatchObject({
+      nights: 2,
+      arrivalDay: 5,
+      availableFrom: null,
+      availableTo: '2027-03-15',
+    })
+    expect(packs[1]?.arrivalDay).toBeNull()
+  })
 })
 
 describe('seating areas and booking extras', () => {
@@ -162,7 +189,16 @@ describe('seating areas and booking extras', () => {
       })?.packages,
     ).toHaveLength(1)
     // A guest house with no packages still gets the total.
-    expect(bookingExtrasOf({ subcategories: ['getaways'] })).toEqual({ areas: [], packages: [] })
+    expect(bookingExtrasOf({ subcategories: ['getaways'] })).toEqual({
+      areas: [],
+      packages: [],
+      limits: { minNights: null, maxGuests: null },
+    })
+    // The owner's minimum stay and most guests, for the form (10 December 2026).
+    expect(
+      bookingExtrasOf({ subcategories: ['getaways'], stay: { minNights: 2, maxGuests: 8 } })
+        ?.limits,
+    ).toEqual({ minNights: 2, maxGuests: 8 })
     expect(bookingExtrasOf({ subcategories: ['hotels'] })).toBeNull()
   })
 })

@@ -52,9 +52,27 @@ const extrasProps = {
   value: { area: 'outdoor' as const, packageId: 'p1' },
   onChange: () => {},
   config: {
-    areas: [{ key: 'outdoor' as const, setting: 'outdoor' as const, smoking: false, label: null }],
+    areas: [
+      {
+        key: 'outdoor' as const,
+        kind: 'outdoor' as const,
+        setting: 'outdoor' as const,
+        smoking: false,
+        label: null,
+      },
+    ],
     packages: [
-      { id: 'p1', label: 'Weekend', description: null, price: 300, unit: 'per-stay' as const },
+      {
+        id: 'p1',
+        label: 'Weekend',
+        description: null,
+        price: 300,
+        unit: 'per-stay' as const,
+        nights: null,
+        arrivalDay: null,
+        availableFrom: null,
+        availableTo: null,
+      },
     ],
   },
 }

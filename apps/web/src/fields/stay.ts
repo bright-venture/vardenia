@@ -1,5 +1,11 @@
 import type { Field } from 'payload'
-import { MAX_STAY_PACKAGES, STAY_PACKAGE_UNITS, validPrice } from '@vardenia/core'
+import {
+  MAX_STAY_PACKAGES,
+  MAX_STAY_SEASONS,
+  STAY_MAX_CLEANING_NIGHTS,
+  STAY_PACKAGE_UNITS,
+  validPrice,
+} from '@vardenia/core'
 
 /**
  * A guest house, sold as a whole property (Task 6, 20 November 2026).
@@ -22,6 +28,14 @@ const wholeNumber =
       : message
 
 const money = (value: unknown): true | string => validPrice(value)
+
+/** A Beirut day, YYYY-MM-DD, as Closures store theirs. */
+const isoDay = (value: unknown): true | string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+    ? true
+    : 'Use a date like 2027-01-15.'
 
 export const stayField: Field = {
   name: 'stay',
@@ -108,6 +122,53 @@ export const stayField: Field = {
         },
       ],
     },
+    // Weekend price, cleaning fee and cleaning nights (10 December 2026).
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'weekendPrice',
+          label: 'Weekend price per night (USD)',
+          type: 'number',
+          min: 0,
+          validate: money,
+          admin: {
+            width: '33%',
+            step: 0.01,
+            description: 'Friday and Saturday nights. Empty: the price per night.',
+          },
+        },
+        {
+          name: 'cleaningFee',
+          label: 'Cleaning fee (USD)',
+          type: 'number',
+          min: 0,
+          validate: money,
+          admin: { width: '33%', step: 0.01, description: 'Once per stay, on top.' },
+        },
+        {
+          name: 'cleaningNights',
+          label: 'Cleaning nights',
+          type: 'number',
+          min: 0,
+          max: STAY_MAX_CLEANING_NIGHTS,
+          defaultValue: 0,
+          validate: (value: unknown) =>
+            value === null ||
+            value === undefined ||
+            (Number.isInteger(value) &&
+              (value as number) >= 0 &&
+              (value as number) <= STAY_MAX_CLEANING_NIGHTS)
+              ? true
+              : `Cleaning nights are 0, 1 or ${STAY_MAX_CLEANING_NIGHTS}.`,
+          admin: {
+            width: '34%',
+            step: 1,
+            description: 'Nights kept free before and after each stay.',
+          },
+        },
+      ],
+    },
     {
       name: 'childrenCountAsGuests',
       label: 'Children count as guests',
@@ -117,6 +178,69 @@ export const stayField: Field = {
         description:
           'On: children count toward the guests included and the most guests. Off: only adults count.',
       },
+    },
+    {
+      name: 'seasons',
+      label: 'Seasons',
+      type: 'array',
+      maxRows: MAX_STAY_SEASONS,
+      labels: { singular: 'Season', plural: 'Seasons' },
+      admin: {
+        description:
+          'Dated prices that replace the price per night, e.g. ski season. The first season that covers a night wins. Up to 10.',
+      },
+      fields: [
+        { name: 'label', label: 'Name', type: 'text', maxLength: 60 },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'startsOn',
+              label: 'First night',
+              type: 'text',
+              required: true,
+              validate: isoDay,
+              admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
+            },
+            {
+              name: 'endsOn',
+              label: 'Last night',
+              type: 'text',
+              required: true,
+              validate: (
+                value: unknown,
+                { siblingData }: { siblingData?: Record<string, unknown> },
+              ) => {
+                const day = isoDay(value)
+                if (day !== true) return day
+                const from = siblingData?.startsOn
+                return typeof from === 'string' && (value as string) < from
+                  ? 'A season cannot end before it starts.'
+                  : true
+              },
+              admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
+            },
+            {
+              name: 'nightlyPrice',
+              label: 'Price per night (USD)',
+              type: 'number',
+              required: true,
+              min: 0,
+              validate: (value: unknown) =>
+                value === null || value === undefined ? 'Give the season a price.' : money(value),
+              admin: { width: '25%', step: 0.01 },
+            },
+            {
+              name: 'weekendPrice',
+              label: 'Weekend price (USD)',
+              type: 'number',
+              min: 0,
+              validate: money,
+              admin: { width: '25%', step: 0.01, description: 'Optional.' },
+            },
+          ],
+        },
+      ],
     },
     {
       name: 'packages',
@@ -165,6 +289,43 @@ export const stayField: Field = {
               type: 'checkbox',
               defaultValue: true,
               admin: { width: '33%', description: 'Off hides it from guests.' },
+            },
+          ],
+        },
+        // Rules (10 December 2026), each optional; empty means no rule.
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'nights',
+              label: 'Exactly this many nights',
+              type: 'number',
+              min: 1,
+              admin: { width: '25%', step: 1, description: 'Optional.' },
+            },
+            {
+              name: 'arrivalDay',
+              label: 'Arrival day (0 Sunday to 6 Saturday)',
+              type: 'number',
+              min: 0,
+              max: 6,
+              admin: { width: '25%', step: 1, description: 'Optional.' },
+            },
+            {
+              name: 'availableFrom',
+              label: 'Offered from (YYYY-MM-DD)',
+              type: 'text',
+              validate: (value: unknown) =>
+                value === null || value === undefined || value === '' ? true : isoDay(value),
+              admin: { width: '25%', description: 'Optional.' },
+            },
+            {
+              name: 'availableTo',
+              label: 'Offered until (YYYY-MM-DD)',
+              type: 'text',
+              validate: (value: unknown) =>
+                value === null || value === undefined || value === '' ? true : isoDay(value),
+              admin: { width: '25%', description: 'Optional.' },
             },
           ],
         },

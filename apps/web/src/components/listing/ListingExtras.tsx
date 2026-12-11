@@ -6,6 +6,8 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
+import { dateLocale } from '../../lib/beirut'
+import { PackageRules } from './PackageRules'
 import {
   contactLinks,
   hotelFacilitiesView,
@@ -72,6 +74,14 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
   // A price is a number and a symbol: isolated left to right so it keeps its
   // shape inside Arabic text (a bidi isolate, not markup, so it fits a message).
   const price = (value: number) => `\u2066${formatUsd(value)}\u2069`
+  // A season's first and last night, e.g. "15 January 2027".
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(dateLocale(locale), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T00:00:00Z`))
 
   return (
     <div>
@@ -176,6 +186,11 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                 {t('pricePerNight', { price: price(stay.nightlyPrice) })}
               </li>
             ) : null}
+            {stay.weekendPrice !== null ? (
+              <li className="text-ink-900 font-medium">
+                {t('weekendPricePerNight', { price: price(stay.weekendPrice) })}
+              </li>
+            ) : null}
             {stay.includedGuests !== null ? (
               <li>{t('includedGuests', { count: stay.includedGuests })}</li>
             ) : null}
@@ -185,7 +200,39 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
             {stay.maxGuests !== null ? <li>{t('maxGuests', { count: stay.maxGuests })}</li> : null}
             {stay.minNights !== null ? <li>{t('minStay', { count: stay.minNights })}</li> : null}
             {!stay.childrenCountAsGuests ? <li>{t('childrenNotCounted')}</li> : null}
+            {stay.cleaningFee !== null ? (
+              <li>{t('cleaningFee', { price: price(stay.cleaningFee) })}</li>
+            ) : null}
+            {stay.cleaningNights > 0 ? (
+              <li>{t('cleaningNights', { count: stay.cleaningNights })}</li>
+            ) : null}
           </ul>
+
+          {stay.seasons.length > 0 ? (
+            <div className="mt-8">
+              <h3 className={HEADING}>{t('seasonsTitle')}</h3>
+              <ul className="border-ink-100 divide-ink-100 mt-4 divide-y border-y">
+                {stay.seasons.map((season) => (
+                  <li key={season.id} className="py-4">
+                    {season.label ? (
+                      <p dir="auto" className="text-ink-900 text-sm font-medium">
+                        {season.label}
+                      </p>
+                    ) : null}
+                    <p className="text-ink-700 mt-1 text-sm">
+                      {t('seasonDates', { from: day(season.startsOn), to: day(season.endsOn) })}
+                    </p>
+                    <p className="text-ink-700 mt-1 text-sm">
+                      {t('pricePerNight', { price: price(season.nightlyPrice) })}
+                      {season.weekendPrice !== null
+                        ? ` · ${t('weekendPricePerNight', { price: price(season.weekendPrice) })}`
+                        : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           {stay.packages.length > 0 ? (
             <div className="mt-8">
@@ -202,6 +249,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                         unit: t(UNIT_KEY[pack.unit]),
                       })}
                     </p>
+                    <PackageRules rules={pack} className="text-ink-700 mt-1 text-sm font-medium" />
                     {pack.description ? (
                       <p dir="auto" className="text-ink-500 mt-1 text-sm">
                         {pack.description}
@@ -237,7 +285,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
             {areas.map((area) => (
               <li key={area.key} className={CHIP} dir="auto">
                 {area.label ? `${area.label} · ` : ''}
-                {t(AREA_KEY[area.key])}
+                {t(AREA_KEY[area.kind])}
               </li>
             ))}
           </ul>

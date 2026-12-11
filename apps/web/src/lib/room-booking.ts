@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { OCCUPYING_STATUSES, type BookingStatus } from '@vardenia/core'
 import type {
+  BlockedRooms,
   ExistingRoomBooking,
   OpenPeriod,
   RoomLine,
@@ -70,6 +71,11 @@ export async function roomTypesFor(
     result.docs.map((doc) => Number(doc.id)),
     req,
   )
+  const blocksBy = await roomBlocksFor(
+    payload,
+    result.docs.map((doc) => Number(doc.id)),
+    req,
+  )
   for (const doc of result.docs) {
     const business = idOf((doc as { business?: unknown }).business)
     if (business === null) continue
@@ -77,6 +83,7 @@ export async function roomTypesFor(
     list.push({
       ...toInventory(doc as unknown as Record<string, unknown>),
       periods: periodsBy.get(Number(doc.id)) ?? [],
+      blocks: blocksBy.get(Number(doc.id)) ?? [],
     })
     out.set(business, list)
   }
@@ -118,6 +125,51 @@ export async function openPeriodsFor(
       startsOn: String((doc as { startsOn?: unknown }).startsOn ?? ''),
       endsOn: String((doc as { endsOn?: unknown }).endsOn ?? ''),
       rooms: Number((doc as { rooms?: unknown }).rooms ?? 0),
+    })
+    out.set(roomType, list)
+  }
+  return out
+}
+
+/**
+ * The rooms each room type's hotel blocked for bookings made elsewhere (Room
+ * blocks), from a year back like the open dates.
+ */
+export async function roomBlocksFor(
+  payload: Payload,
+  roomTypeIds: readonly number[],
+  req?: PayloadRequest,
+): Promise<Map<number, BlockedRooms[]>> {
+  const out = new Map<number, BlockedRooms[]>()
+  if (roomTypeIds.length === 0) return out
+  const result = await payload.find({
+    collection: 'room-blocks',
+    depth: 0,
+    limit: 5000,
+    pagination: false,
+    overrideAccess: true,
+    sort: 'id',
+    ...(req ? { req } : {}),
+    where: {
+      and: [
+        { roomType: { in: [...roomTypeIds] } },
+        { endsOn: { greater_than_equal: addDays(beirutDate(), -366) } },
+      ],
+    },
+  })
+  for (const doc of result.docs) {
+    const roomType = idOf((doc as { roomType?: unknown }).roomType)
+    if (roomType === null) continue
+    const list = out.get(roomType) ?? []
+    list.push({
+      id: Number(doc.id),
+      startsOn: String((doc as { startsOn?: unknown }).startsOn ?? ''),
+      endsOn: String((doc as { endsOn?: unknown }).endsOn ?? ''),
+      rooms: Number((doc as { rooms?: unknown }).rooms ?? 0),
+      note:
+        typeof (doc as { note?: unknown }).note === 'string'
+          ? (doc as { note: string }).note
+          : null,
     })
     out.set(roomType, list)
   }

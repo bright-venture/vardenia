@@ -227,3 +227,30 @@ describe('formatUsd', () => {
     expect(formatUsd(value)).toBe(text)
   })
 })
+
+// 10 December 2026: weekend, season and cleaning lines.
+describe('stayPriceQuote: weekend, season and cleaning labels', () => {
+  it('names each kind of line', () => {
+    const stay = {
+      nightlyPrice: 200,
+      weekendPrice: 260,
+      cleaningFee: 40,
+      seasons: [
+        { label: 'Ski season', startsOn: '2027-01-02', endsOn: '2027-01-31', nightlyPrice: 300 },
+      ],
+    }
+    // Thursday 31 December 2026: Thu (plain), Fri (weekend), Sat (season).
+    const quote = stayPriceQuote(
+      quoteStay({ nights: 3, adults: 2, stay, checkIn: '2026-12-31' }),
+      stay,
+    )
+    expect(quote).toMatchObject({ ok: true, total: 800 })
+    if (!quote.ok) return
+    expect(quote.lines.map((line) => line.label)).toEqual([
+      'Nightly price, 1 night at $200',
+      'Weekend nights, 1 night at $260',
+      'Ski season, 1 night at $300',
+      'Cleaning fee, per stay',
+    ])
+  })
+})

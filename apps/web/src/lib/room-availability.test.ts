@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkRoomRequest,
+  roomsBlockedOnNight,
+  roomsOversold,
   hotelHasSpace,
   nightlyFree,
   roomStayInterval,
@@ -310,5 +312,67 @@ describe('adults and children (18 November 2026)', () => {
 
   it('takes four adults in two of them', () => {
     expect(hotelHasSpace([family], [], interval, { guests: 4, adults: 4, rooms: 2 })).toBe(true)
+  })
+})
+
+describe('rooms the hotel blocked for bookings made elsewhere', () => {
+  const open = { startsOn: '2026-12-01', endsOn: '2026-12-31', rooms: 5 }
+  const withBlocks = (blocks: { startsOn: string; endsOn: string; rooms: number }[]) => ({
+    ...twin,
+    rooms: 5,
+    periods: [open],
+    blocks,
+  })
+  const ask = (
+    type: ReturnType<typeof withBlocks>,
+    rooms: number,
+    existing: ExistingRoomBooking[] = [],
+  ) =>
+    checkRoomRequest({
+      rules: RULES,
+      types: [type],
+      existing,
+      request: {
+        interval: stay('2026-12-10', 2),
+        guests: 2 * rooms,
+        lines: [{ roomType: 1, count: rooms }],
+      },
+      now: NOW,
+    })
+
+  it('takes the blocked rooms off every night they cover', () => {
+    const type = withBlocks([{ startsOn: '2026-12-10', endsOn: '2026-12-11', rooms: 2 }])
+    expect(roomsBlockedOnNight(type, '2026-12-10')).toBe(2)
+    expect(roomsBlockedOnNight(type, '2026-12-12')).toBe(0)
+    expect(roomsLeft(type, [], stay('2026-12-10', 2))).toBe(3)
+    expect(ask(type, 3)).toEqual({ ok: true })
+    expect(ask(type, 4)).toMatchObject({ ok: false, reason: 'rooms-full', detail: { left: 3 } })
+  })
+
+  it('adds blocks up, and counts them with the guests bookings', () => {
+    const type = withBlocks([
+      { startsOn: '2026-12-10', endsOn: '2026-12-10', rooms: 1 },
+      { startsOn: '2026-12-10', endsOn: '2026-12-11', rooms: 1 },
+    ])
+    expect(
+      roomsLeft(
+        type,
+        [booked('2026-12-10', 2, [{ roomType: 1, count: 1 }])],
+        stay('2026-12-10', 2),
+      ),
+    ).toBe(2)
+  })
+
+  it('does not hold a night the block does not cover', () => {
+    const type = withBlocks([{ startsOn: '2026-12-10', endsOn: '2026-12-10', rooms: 5 }])
+    expect(roomsLeft(type, [], stay('2026-12-11', 1))).toBe(5)
+    expect(roomsLeft(type, [], stay('2026-12-10', 1))).toBe(0)
+  })
+
+  it('says how many rooms the hotel is over-sold by', () => {
+    const type = withBlocks([{ startsOn: '2026-12-10', endsOn: '2026-12-11', rooms: 2 }])
+    const sold = [booked('2026-12-10', 2, [{ roomType: 1, count: 4 }])]
+    expect(roomsOversold(type, sold, '2026-12-10', '2026-12-11')).toBe(1)
+    expect(roomsOversold(type, [], '2026-12-10', '2026-12-11')).toBe(0)
   })
 })
