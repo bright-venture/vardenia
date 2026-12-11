@@ -30,12 +30,9 @@
  * mail and the mail pretending to be ours.
  */
 
-import { emailPalette } from './email-palette'
 import { CONTACT } from './contact'
+import type { EmailParagraph } from './email-content'
 import { renderMagazineEmail, renderSimpleEmail } from './magazine-email'
-
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /**
  * Where the links point.
@@ -103,7 +100,8 @@ const RESET: Copy = {
   ignoreAr: 'إذا لم تطلب ذلك، تجاهل هذه الرسالة ولن يتغير شيء.',
 }
 
-function render(copy: Copy, url: string): AuthEmailContent {
+/** `later`: extra closing lines, after the Arabic (the partner sign-in address). */
+function render(copy: Copy, url: string, later: EmailParagraph[] = []): AuthEmailContent {
   const text = [
     copy.heading,
     '',
@@ -131,7 +129,13 @@ function render(copy: Copy, url: string): AuthEmailContent {
     heading: copy.heading,
     paragraphs: [copy.en],
     link: { href: url, label: copy.action },
-    after: [url, copy.ignoreEn, { text: copy.ar, dir: 'rtl' }, { text: copy.ignoreAr, dir: 'rtl' }],
+    after: [
+      url,
+      copy.ignoreEn,
+      { text: copy.ar, dir: 'rtl' },
+      { text: copy.ignoreAr, dir: 'rtl' },
+      ...later,
+    ],
   })
 
   return { subject: copy.subject, html, text }
@@ -216,24 +220,24 @@ export function partnerResetEmail(
   origin = siteOrigin(),
   { invite = false }: { invite?: boolean } = {},
 ): AuthEmailContent {
-  const mail = render(invite ? PARTNER_INVITE : PARTNER_RESET, partnerResetUrl(token, origin))
   const login = partnerLoginUrl(origin)
 
   /**
-   * The dashboard address, appended to both parts.
+   * The dashboard address, in both parts, after everything else.
    *
    * Not a second button. The reset link is the one thing to click now, and a
    * message with two calls to action is a message where half the readers pick
    * the wrong one.
+   *
+   * Passed to the layout as closing lines (11 December 2026). It used to be
+   * spliced into the finished HTML before a closing `</div>` that the Tourism
+   * Magazine layout no longer has, so the designed email never showed it.
    */
-  return {
-    ...mail,
-    text: `${mail.text}\n\nSign in later at: ${login}\nللدخول لاحقًا: ${login}`,
-    html: mail.html.replace(
-      '</div>\n</body>',
-      `  <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid ${emailPalette.edge};font-size:13px;color:${emailPalette.quiet};">Sign in later at <a href="${escapeHtml(login)}" style="color:${emailPalette.accent};">${escapeHtml(login)}</a></p>\n  </div>\n</body>`,
-    ),
-  }
+  const mail = render(invite ? PARTNER_INVITE : PARTNER_RESET, partnerResetUrl(token, origin), [
+    { text: `Sign in later at ${login}`, link: { href: login, word: login }, dir: 'ltr' },
+    { text: `للدخول لاحقًا: ${login}`, link: { href: login, word: login }, dir: 'rtl' },
+  ])
+  return { ...mail, text: `${mail.text}\n\nSign in later at: ${login}\nللدخول لاحقًا: ${login}` }
 }
 
 /** The bilingual setup invitation sent when a magazine listing creates a partner account. */

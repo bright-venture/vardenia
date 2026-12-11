@@ -651,13 +651,13 @@ export const migrations = [
     name: '20261211_120000_brands_and_branches',
   },
   {
-    up: migration_20261211_150000_magazine_places_branches.up,
-    down: migration_20261211_150000_magazine_places_branches.down,
-    name: '20261211_150000_magazine_places_branches',
-  },
-  {
     up: migration_20261211_140000_place_payment_receipts.up,
     down: migration_20261211_140000_place_payment_receipts.down,
     name: '20261211_140000_place_payment_receipts',
+  },
+  {
+    up: migration_20261211_150000_magazine_places_branches.up,
+    down: migration_20261211_150000_magazine_places_branches.down,
+    name: '20261211_150000_magazine_places_branches',
   },
 ]

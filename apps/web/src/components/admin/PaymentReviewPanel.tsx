@@ -44,7 +44,7 @@ import {
 } from '../../lib/payment-panel'
 import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
-import { ReceiptCell, sendReceipt, useReceipts } from './PaymentReceipt'
+import { ReceiptCell, useReceipts } from './PaymentReceipt'
 import { isFreeBranch } from '../../lib/branch-kind'
 import { resendLabel, type ResendEvent } from '../../lib/payment-resend'
 
@@ -79,14 +79,30 @@ const WEBSITE_HISTORY_LABELS: Record<string, string> = {
   downpayment_waived: 'Payment waived',
 }
 
-async function post(path: string, body: Record<string, unknown>): Promise<string | null> {
+async function post(
+  path: string,
+  body: Record<string, unknown>,
+  file?: File | null,
+): Promise<string | null> {
   try {
-    const response = await fetch(`/api${path}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
+    // With a receipt the fields travel as a form, the file beside them.
+    let init: RequestInit
+    if (file) {
+      const form = new FormData()
+      for (const [key, value] of Object.entries(body)) {
+        if (value !== undefined && value !== null) form.set(key, String(value))
+      }
+      form.set('file', file)
+      init = { method: 'POST', credentials: 'same-origin', body: form }
+    } else {
+      init = {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }
+    }
+    const response = await fetch(`/api${path}`, init)
     if (response.ok) return null
     return refusalWords(await response.json().catch(() => null), response.status)
   } catch {
@@ -98,10 +114,10 @@ async function post(path: string, body: Record<string, unknown>): Promise<string
 function useAction() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const send = async (path: string, body: Record<string, unknown>) => {
+  const send = async (path: string, body: Record<string, unknown>, file?: File | null) => {
     setBusy(true)
     setError(null)
-    const refused = await post(path, body)
+    const refused = await post(path, body, file)
     if (refused === null) {
       window.location.reload()
       return
@@ -541,40 +557,14 @@ function MoneyAction({
   const title =
     kind === 'downpayment' && isWebsiteForm(doc) ? 'Record the full payment' : MONEY_TITLES[kind]
 
-  // An optional receipt, emailed to the owner once the payment is recorded.
+  // An optional receipt, attached to the email the payment sends the owner.
   const [file, setFile] = useState<File | null>(null)
-  const [working, setWorking] = useState(false)
-  const [recorded, setRecorded] = useState(false)
-  const [receiptError, setReceiptError] = useState<string | null>(null)
   const canAttach = kind === 'downpayment' || kind === 'balance'
 
-  const submit = async () => {
-    if (missing || busy || working || recorded) return
-    if (!file || !canAttach) {
-      void send(MONEY_PATHS[kind], moneyBody(doc.id, form))
-      return
+  const submit = () => {
+    if (!missing && !busy) {
+      void send(MONEY_PATHS[kind], moneyBody(doc.id, form), canAttach ? file : null)
     }
-    setWorking(true)
-    setReceiptError(null)
-    const refused = await post(MONEY_PATHS[kind], moneyBody(doc.id, form))
-    if (refused !== null) {
-      setReceiptError(refused)
-      setWorking(false)
-      return
-    }
-    setRecorded(true)
-    const entryId = await newestEntryId(doc.id, kind)
-    const failed = entryId
-      ? await sendReceipt(doc.id, entryId, file)
-      : 'The payment line could not be found.'
-    if (failed) {
-      setReceiptError(
-        `The payment is recorded, but the receipt was not sent: ${failed} Reload the page and add the receipt on the payment line.`,
-      )
-      setWorking(false)
-      return
-    }
-    window.location.reload()
   }
 
   return (
@@ -582,7 +572,7 @@ function MoneyAction({
       style={styles.form}
       role="group"
       aria-label={title}
-      onKeyDown={(event) => submitOnEnter(event, () => void submit())}
+      onKeyDown={(event) => submitOnEnter(event, submit)}
     >
       <h4 style={styles.formTitle}>{title}</h4>
       <label style={styles.field}>
@@ -647,55 +637,36 @@ function MoneyAction({
       </label>
       {canAttach ? (
         <label style={styles.field}>
-          <span>Receipt (optional: a PDF or photo, emailed to the owner)</span>
+          <span>
+            Receipt (optional: a PDF or photo, attached to the email the owner gets about this
+            payment)
+          </span>
           <input
             name="receipt"
             type="file"
             accept="application/pdf,image/jpeg,image/png,image/webp"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            disabled={busy || working || recorded}
+            disabled={busy}
           />
         </label>
       ) : null}
-      {error || receiptError ? (
+      {error ? (
         <p role="alert" style={styles.error}>
-          {error ?? receiptError}
+          {error}
         </p>
       ) : missing && form.amount ? (
         <p style={styles.muted}>{missing}</p>
       ) : null}
       <p style={styles.buttons}>
-        <button
-          type="button"
-          onClick={() => void submit()}
-          disabled={busy || working || recorded || missing !== null}
-        >
-          {busy || working ? 'Saving...' : `Record: ${title.toLowerCase()}`}
+        <button type="button" onClick={submit} disabled={busy || missing !== null}>
+          {busy ? 'Saving...' : `Record: ${title.toLowerCase()}`}
         </button>
-        <button type="button" onClick={onCancel} disabled={busy || working}>
+        <button type="button" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
       </p>
     </div>
   )
-}
-
-/** The id of the newest live money line of a kind, read after recording it. */
-async function newestEntryId(businessId: number | string, kind: MoneyKind): Promise<string | null> {
-  try {
-    const response = await fetch(
-      `/api/businesses/${encodeURIComponent(String(businessId))}?depth=0&draft=true`,
-      { credentials: 'same-origin' },
-    )
-    if (!response.ok) return null
-    const body = (await response.json()) as PanelDoc
-    const lines = (body.submission?.payments ?? []).filter(
-      (e) => e.type === kind && e.voided !== true && e.id,
-    )
-    return lines[lines.length - 1]?.id ?? null
-  } catch {
-    return null
-  }
 }
 
 function ConfirmAction({

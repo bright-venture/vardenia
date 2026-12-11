@@ -50,7 +50,7 @@ import { mergeBrandEndpoint } from './submissions/merge-brand-endpoint'
 import {
   paymentEndpoints,
   resendPaymentEmailEndpoint,
-  sendPaymentReceiptEndpoint,
+  addPaymentReceiptEndpoint,
   resendPhotoLinkEndpoint,
 } from './submissions/payment-endpoints'
 import { allowedOrigins } from './lib/origins'
@@ -221,7 +221,7 @@ export default buildConfig({
     mergeBrandEndpoint,
     ...paymentEndpoints,
     resendPaymentEmailEndpoint,
-    sendPaymentReceiptEndpoint,
+    addPaymentReceiptEndpoint,
     resendPhotoLinkEndpoint,
   ],
 

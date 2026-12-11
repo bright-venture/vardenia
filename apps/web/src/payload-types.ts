@@ -1558,6 +1558,15 @@ export interface MagazinePlace {
    */
   writeDescription?: boolean | null;
   /**
+   * Ticked: on publish this place becomes its own branch, with its own listing and QR code, in the same brand.
+   */
+  newBranch?: boolean | null;
+  /**
+   * The position of an earlier place of this form that is the same branch.
+   */
+  samePlaceAs?: number | null;
+  address?: string | null;
+  /**
    * Leave empty to print the listing's main photo.
    */
   photo?: (number | null) | Media;
@@ -3100,6 +3109,9 @@ export interface MagazinePlacesSelect<T extends boolean = true> {
   position?: T;
   description?: T;
   writeDescription?: T;
+  newBranch?: T;
+  samePlaceAs?: T;
+  address?: T;
   photo?: T;
   updatedAt?: T;
   createdAt?: T;

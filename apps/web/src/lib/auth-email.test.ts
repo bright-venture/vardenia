@@ -147,6 +147,19 @@ describe('partner set-password links', () => {
     expect(mail.text).not.toContain('days')
   })
 
+  it('shows the sign-in address in the designed email, as a link, for both kinds', () => {
+    // It was spliced in before a `</div>` the layout no longer has, so the
+    // HTML (the only part Payload sends for a reset) never showed it.
+    for (const invite of [true, false]) {
+      const mail = partnerResetEmail('tok123', 'https://vardenia.com', { invite })
+      expect(mail.html).toContain('Sign in later at')
+      expect(mail.html).toContain('للدخول لاحقًا')
+      expect(mail.html).toContain('href="https://vardenia.com/partner"')
+      expect(mail.html.indexOf('Sign in later at')).toBeGreaterThan(mail.html.indexOf('tok123'))
+      expect(mail.text).toContain('Sign in later at: https://vardenia.com/partner')
+    }
+  })
+
   it('makes "forgot password" send the ordinary 1 hour reset email', async () => {
     const { BusinessUsers } = await import('../collections/BusinessUsers')
     const fp = (
