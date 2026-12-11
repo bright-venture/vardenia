@@ -1,18 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link } from '../../i18n/routing'
 
-/**
- * A small magazine you can page through (the homepage and the magazine page).
- *
- * The pages are the All Lebanon issue's own (designer, 29 Nov 2026), from
- * public/magazine-pages/all-lebanon - the same files the issue viewer at
- * /magazine-places/view draws. The cover, the first eight pages, the back
- * cover. To show other pages, change the numbers below; keep an even count.
- */
 const ISSUE = '/magazine-pages/all-lebanon/'
 const PAGES: { src: string | null; alt: string }[] = [
   { src: ISSUE + '001.webp', alt: 'All Lebanon, the cover' },
@@ -23,11 +14,9 @@ const PAGES: { src: string | null; alt: string }[] = [
   { src: ISSUE + '200.webp', alt: 'All Lebanon, the back cover' },
 ]
 
-/** Two pages per leaf: the front shows on the right, the back on the left once turned. */
-const LEAVES = Array.from({ length: Math.ceil(PAGES.length / 2) }, (_, i) => ({
-  front: PAGES[i * 2],
-  back: PAGES[i * 2 + 1],
-  number: i * 2 + 1,
+const BOOKLET_PAGES = Array.from({ length: 20 }, (_, i) => ({
+  src: `/booklet/${String(i + 1).padStart(2, '0')}.webp`,
+  alt: '',
 }))
 
 function Page({ page, number }: { page?: { src: string | null; alt: string }; number: number }) {
@@ -56,23 +45,34 @@ function Page({ page, number }: { page?: { src: string | null; alt: string }; nu
   )
 }
 
-export function MagazineSpread({
-  title,
-  desktopIssueHref,
-}: {
-  title: string
-  /** Undefined keeps the existing layout. Null shows the desktop caption without a link. */
-  desktopIssueHref?: string | null
-}) {
+export function MagazineSpread({ title, booklet = false }: { title: string; booklet?: boolean }) {
   const t = useTranslations()
-  const featured = desktopIssueHref !== undefined
-  const spreadTitle = featured ? 'All Lebanon' : title
-  // How many leaves have been turned: 0 = closed on the cover, LEAVES.length = closed on the back.
+  const pages = booklet ? BOOKLET_PAGES : PAGES
+  // Start on the front cover. Each turn reveals the back of one leaf and the front of the next.
   const [turned, setTurned] = useState(0)
-  const last = LEAVES.length
+  const [requested, setRequested] = useState(0)
+  const book = useRef<HTMLDivElement>(null)
+  const last = Math.ceil(pages.length / 2)
   const state = turned === 0 ? 'front' : turned === last ? 'back' : 'open'
 
-  const go = (step: number) => setTurned((t) => Math.min(last, Math.max(0, t + step)))
+  // Honor repeated taps in order, allowing the current sheet to settle first.
+  useEffect(() => {
+    if (!booklet || requested === turned || !book.current) return
+    let cancelled = false
+    const transitions = book.current.getAnimations({ subtree: true })
+    Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
+      if (!cancelled) setTurned(turned + Math.sign(requested - turned))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [booklet, requested, turned])
+
+  const position = booklet ? requested : turned
+  const go = (step: number) => {
+    const update = booklet ? setRequested : setTurned
+    update((position) => Math.min(last, Math.max(0, position + step)))
+  }
 
   const showing =
     state === 'front'
@@ -84,32 +84,34 @@ export function MagazineSpread({
   return (
     <figure
       className="vd-magazine-spread-frame vd-flipbook"
-      data-featured-spread={featured || undefined}
+      data-featured-spread={booklet || undefined}
     >
       <div className="vd-flip-stage" dir="ltr" data-state={state}>
-        <div
-          className="vd-flip-book"
-          role="group"
-          aria-roledescription="magazine"
-          aria-label={spreadTitle}
-        >
-          {LEAVES.map((leaf, i) => {
+        <div ref={book} className="vd-flip-book" role="group" aria-label={title}>
+          {Array.from({ length: last }, (_, i) => {
+            const front = i * 2
             const isTurned = i < turned
             return (
               <div
-                key={leaf.number}
+                key={front}
                 className="vd-flip-leaf"
                 data-turned={isTurned || undefined}
                 // Unturned leaves stack with the first on top; turned ones with the last on top.
-                style={{ zIndex: isTurned ? i + 1 : last - i }}
+                style={
+                  {
+                    ...(booklet
+                      ? { '--right-depth': last - i - 1, '--left-depth': i }
+                      : { zIndex: isTurned ? i + 1 : last - i }),
+                  } as CSSProperties
+                }
                 onClick={() => go(isTurned ? -1 : 1)}
                 aria-hidden="true"
               >
                 <div className="vd-flip-face vd-flip-front">
-                  <Page page={leaf.front} number={leaf.number} />
+                  <Page page={pages[front]} number={front + 1} />
                 </div>
                 <div className="vd-flip-face vd-flip-back">
-                  <Page page={leaf.back} number={leaf.number + 1} />
+                  <Page page={pages[front + 1]} number={front + 2} />
                 </div>
               </div>
             )
@@ -121,7 +123,7 @@ export function MagazineSpread({
           type="button"
           aria-label={t('magazineViewer.prev')}
           onClick={() => go(-1)}
-          disabled={turned === 0}
+          disabled={position === 0}
         >
           <ChevronLeft aria-hidden size={20} />
         </button>
@@ -130,14 +132,14 @@ export function MagazineSpread({
           type="button"
           aria-label={t('magazineViewer.next')}
           onClick={() => go(1)}
-          disabled={turned === last}
+          disabled={position === last}
         >
           <ChevronRight aria-hidden size={20} />
         </button>
       </div>
-      {featured && desktopIssueHref ? (
+      {booklet ? (
         <figcaption className="vd-flip-caption">
-          <Link href={desktopIssueHref}>{t('homeFinish.openIssue')}</Link>
+          <a href="/booklet/vardenia-a4.pdf">{t('homeFinish.openIssue')}</a>
         </figcaption>
       ) : null}
     </figure>

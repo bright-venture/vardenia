@@ -84,7 +84,6 @@ describe('every indexable public page declares its alternates', () => {
     'directory/page.tsx',
     'magazine/page.tsx',
     'magazine/articles/page.tsx',
-    'magazine/issues/page.tsx',
     'legal/terms/page.tsx',
     'legal/privacy/page.tsx',
     'about/page.tsx',

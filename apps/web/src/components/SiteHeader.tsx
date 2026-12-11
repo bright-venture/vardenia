@@ -66,10 +66,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   // "Coming soon" sections go to the end of the list, on every screen
   // (designer, 1 Dec 2026). A stable sort keeps the rest in their order.
   sectionItems.sort((a, b) => Number(Boolean(a.badge)) - Number(Boolean(b.badge)))
-  // Phone menu order (designer, 1 Dec 2026): the ready sections, then
-  // Magazine and Business, then the "Coming soon" sections, About last.
-  const readySections = sectionItems.filter((item) => !item.badge)
-  const soonSections = sectionItems.filter((item) => item.badge)
   const directoryShown = shown('directory')
   const sectionMenu = (
     <DiscoveryMenu
@@ -91,8 +87,11 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
   // spread moved to the Request a place page.
   const magazineItems = withoutHidden(
     [
-      { href: '/magazine', name: t('nav.magazine'), description: t('nav.magazineNote') },
-      { href: '/magazine/issues', name: t('footer.issues'), description: t('nav.issuesNote') },
+      {
+        href: '/magazine',
+        name: t('nav.magazine'),
+        description: shown('magazine-issues') ? t('nav.issuesNote') : t('nav.magazineNote'),
+      },
       {
         href: '/magazine/articles',
         name: t('footer.articles'),
@@ -188,6 +187,16 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
     />
   )
 
+  const mobileGroups: {
+    label: string
+    items: { href: string; name: string; badge?: string; solid?: boolean }[]
+  }[] = [
+    { label: t('nav.discover'), items: sectionItems },
+    { label: t('nav.magazine'), items: magazineItems },
+    { label: t('nav.business'), items: businessItems },
+    { label: t('nav.about'), items: aboutItems },
+  ]
+
   const language = (
     <Suspense fallback={<LanguageSwitcherLinks current={locale} search="" />}>
       <LanguageSwitcher current={locale} />
@@ -276,141 +285,36 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
         {/* Phone only: the account button beside the menu (home-finish.css). */}
         {showAccount ? <AccountIconLink /> : null}
         <MobileMenu label={t('nav.menu')}>
-          {/*
-           * The phone menu, rebuilt on 10 November 2026 after the pattern the
-           * editorial and luxury travel sites share: a full-screen sheet, the
-           * search first, the places as large serif names with a line each, the
-           * magazine and the company folded away until asked for, and the small
-           * utilities (saved, account, language) together at the foot. It used
-           * to be one long list of icon tiles, a different language from the
-           * desktop panels.
-           */}
           <nav aria-label={t('nav.directory')} className="vd-mobile-sheet">
             <Link href="/search" className="vd-mobile-search">
               <SEARCH_ICON aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
-              <span>{t('home.searchPlaceholder')}</span>
+              <span>{t('nav.search')}</span>
             </Link>
             <Link href="/" prefetch={false} className="vd-mobile-link">
               <strong>{t('nav.homepage')}</strong>
               <LinkArrow />
             </Link>
 
-            {readySections.length > 0 ? (
-              <section className="vd-mobile-group" aria-labelledby="vd-mobile-discover">
-                <h2 id="vd-mobile-discover" className="vd-mobile-eyebrow">
-                  {t('nav.discover')}
-                </h2>
-                {readySections.length > 0 ? (
+            {mobileGroups
+              .filter(({ items }) => items.length > 0)
+              .map(({ label, items }) => (
+                <details key={label} name="vd-mobile-sections" className="vd-mobile-fold">
+                  <summary>
+                    {label}
+                    <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
+                  </summary>
                   <ul className="vd-mobile-list">
-                    {readySections.map((item) => (
-                      <li key={item.href}>
-                        <Link href={item.href} className="vd-mobile-link">
-                          <span>
-                            <strong>
-                              {item.name}
-                              {item.badge ? (
-                                <span className="vd-soon-badge">{item.badge}</span>
-                              ) : null}
-                            </strong>
-                            <span>{item.description}</span>
-                          </span>
-                          <LinkArrow />
+                    {items.map((item) => (
+                      <li key={item.href} data-solid={item.solid || undefined}>
+                        <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
+                          <span>{item.name}</span>
+                          {item.badge ? <span className="vd-soon-badge">{item.badge}</span> : null}
                         </Link>
                       </li>
                     ))}
                   </ul>
-                ) : null}
-              </section>
-            ) : null}
-
-            {magazineItems.length > 0 ? (
-              <details className="vd-mobile-fold">
-                <summary>
-                  {t('nav.magazine')}
-                  <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
-                </summary>
-                <ul className="vd-mobile-list">
-                  {magazineItems.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
-                        <span>
-                          <strong>{item.name}</strong>
-                          <span>{item.description}</span>
-                        </span>
-                        <LinkArrow />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-
-            {businessItems.length > 0 ? (
-              <details className="vd-mobile-fold">
-                <summary>
-                  {t('nav.business')}
-                  <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
-                </summary>
-                <ul className="vd-mobile-list">
-                  {businessItems.map((item) => (
-                    <li key={item.href} data-solid={('solid' in item && item.solid) || undefined}>
-                      <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
-                        <span>
-                          <strong>{item.name}</strong>
-                          <span>{item.description}</span>
-                        </span>
-                        <LinkArrow />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
-            {/* The "Coming soon" sections, drawn like the others with their
-                badge, then the whole directory, as on the desktop menu. */}
-            {soonSections.length > 0 ? (
-              <section className="vd-mobile-group" aria-label={t('nav.discover')}>
-                {soonSections.length > 0 ? (
-                  <ul className="vd-mobile-list">
-                    {soonSections.map((item) => (
-                      <li key={item.href}>
-                        <Link href={item.href} className="vd-mobile-link">
-                          <span>
-                            <strong>
-                              {item.name}
-                              <span className="vd-soon-badge">{item.badge}</span>
-                            </strong>
-                            <span>{item.description}</span>
-                          </span>
-                          <LinkArrow />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </section>
-            ) : null}
-            {aboutItems.length > 0 ? (
-              <details className="vd-mobile-fold">
-                <summary>
-                  {t('nav.about')}
-                  <ChevronDown aria-hidden className="vd-mobile-chevron" strokeWidth={1.5} />
-                </summary>
-                <ul className="vd-mobile-list">
-                  {aboutItems.map((item) => (
-                    <li key={item.href}>
-                      <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
-                        <span>
-                          <strong>{item.name}</strong>
-                          <span>{item.description}</span>
-                        </span>
-                        <LinkArrow />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ) : null}
+                </details>
+              ))}
             {/* The whole directory closes the list, under About (designer,
                 1 Dec 2026). */}
             {directoryShown ? (

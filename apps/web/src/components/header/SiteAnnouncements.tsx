@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { hiddenPages } from '../../lib/hidden-pages'
 import { LINKTREE_URL } from '../../lib/contact'
 import { AnnouncementBar, type Announcement } from './AnnouncementBar'
 
@@ -12,7 +13,9 @@ export async function SiteAnnouncements() {
   const items: Announcement[] = [
     { text: t('followUs'), href: LINKTREE_URL, external: true },
     { text: t('allLinks'), href: LINKTREE_URL, external: true },
-    { text: t('newIssue'), href: '/magazine/issues' },
+    ...((await hiddenPages()).includes('magazine-issues')
+      ? []
+      : [{ text: t('newIssue'), href: '/magazine#archive' }]),
   ]
   return (
     <AnnouncementBar

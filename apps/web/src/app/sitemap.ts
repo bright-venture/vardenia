@@ -148,7 +148,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   push('/magazine', CHANGE_FREQUENCY.index, 0.9)
   if (!hidden.includes('magazine')) push('/magazine/in-one-breath', CHANGE_FREQUENCY.article, 0.5)
   push('/magazine/articles', CHANGE_FREQUENCY.index, 0.7)
-  push('/magazine/issues', CHANGE_FREQUENCY.index, 0.7)
 
   /**
    * The standing pages. Low priority next to a listing, but they have to be in

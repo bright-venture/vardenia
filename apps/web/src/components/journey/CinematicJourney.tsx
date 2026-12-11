@@ -60,21 +60,14 @@ export function CinematicJourney({
   locale,
   directory,
   connection,
-  magazine,
+  booklet,
   directoryShown = true,
-  magazineShown = true,
 }: {
   locale: Locale
   directory: ReactNode
   connection: ReactNode
-  magazine: ReactNode
-  /**
-   * Whether the admin has the directory and the magazine page showing
-   * (lib/hidden-pages). A hidden page is never linked to: its buttons go, and
-   * a place's name stays as plain text.
-   */
+  booklet: ReactNode
   directoryShown?: boolean
-  magazineShown?: boolean
 }) {
   const t = useTranslations('journey'),
     root = useRef<HTMLDivElement>(null),
@@ -1152,22 +1145,7 @@ export function CinematicJourney({
       </section>
       {directory}
       {connection}
-      <section className="vd-magazine" id="magazine">
-        <div className="vd-magazine-copy">
-          <h2 data-vd-reveal>
-            {t('magazineA')}
-            <br />
-            {t('magazineB')}
-          </h2>
-          <p data-vd-reveal>{t('magazineBody')}</p>
-          {magazineShown ? (
-            <Link className="vd-button vd-button-light" href="/magazine">
-              {t('readMagazine')} <LinkArrow />
-            </Link>
-          ) : null}
-        </div>
-        {magazine}
-      </section>
+      {booklet}
     </div>
   )
 }

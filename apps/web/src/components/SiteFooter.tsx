@@ -12,7 +12,6 @@ import {
   BUSINESS_ICON,
   CONTACT_ICON,
   HELP_ICON,
-  ISSUE_ICON,
   MAGAZINE_ICON,
   SECTION_ICONS,
   EVENT_STAFF_ICON,
@@ -118,7 +117,6 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
 
   const read: FooterLink[] = [
     { href: '/magazine', label: t('nav.magazine'), icon: MAGAZINE_ICON },
-    { href: '/magazine/issues', label: t('footer.issues'), icon: ISSUE_ICON },
     { href: '/magazine/articles', label: t('footer.articles'), icon: ARTICLE_ICON },
     { ...directory, directorySlot: locale === 'en' ? 'standard' : undefined },
   ]
