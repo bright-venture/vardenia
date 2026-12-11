@@ -105,6 +105,7 @@ import * as migration_20261210_120000_pending_reminder from './20261210_120000_p
 import * as migration_20261210_125000_stay_package_rules from './20261210_125000_stay_package_rules'
 import * as migration_20261210_130000_booking_area_id from './20261210_130000_booking_area_id'
 import * as migration_20261211_120000_brands_and_branches from './20261211_120000_brands_and_branches'
+import * as migration_20261211_140000_place_payment_receipts from './20261211_140000_place_payment_receipts'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 export const migrations = [
@@ -647,5 +648,10 @@ export const migrations = [
     up: migration_20261211_120000_brands_and_branches.up,
     down: migration_20261211_120000_brands_and_branches.down,
     name: '20261211_120000_brands_and_branches',
+  },
+  {
+    up: migration_20261211_140000_place_payment_receipts.up,
+    down: migration_20261211_140000_place_payment_receipts.down,
+    name: '20261211_140000_place_payment_receipts',
   },
 ]

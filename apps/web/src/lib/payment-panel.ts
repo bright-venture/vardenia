@@ -792,6 +792,8 @@ export interface MoneyRow {
   /** "Undone ..." or "Kept (did not pay the rest)", or empty. */
   mark: string
   voided: boolean
+  /** The kind of line, for the receipt column (only a downpayment or the rest has one). */
+  kind: string
 }
 
 export function moneyRows(doc: PanelDoc): MoneyRow[] {
@@ -812,6 +814,7 @@ export function moneyRows(doc: PanelDoc): MoneyRow[] {
         : ''
     return {
       id: e.id ?? `row-${i}`,
+      kind: e.type,
       type: TYPE_WORDS[e.type] ?? e.type,
       amount: formatMoney(e.amount, e.currency ?? currency),
       method: METHOD_WORDS[e.method ?? 'whish'] ?? '',

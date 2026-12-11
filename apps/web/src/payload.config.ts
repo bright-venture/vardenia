@@ -25,6 +25,7 @@ import { StaffRequests } from './collections/StaffRequests'
 import { GuestQuestions } from './collections/GuestQuestions'
 import { Media } from './collections/Media'
 import { Receipts } from './collections/Receipts'
+import { PlacePaymentReceipts } from './collections/PlacePaymentReceipts'
 import { Businesses } from './collections/Businesses'
 import { Brands } from './collections/Brands'
 import { Articles } from './collections/Articles'
@@ -49,6 +50,7 @@ import { mergeBrandEndpoint } from './submissions/merge-brand-endpoint'
 import {
   paymentEndpoints,
   resendPaymentEmailEndpoint,
+  sendPaymentReceiptEndpoint,
   resendPhotoLinkEndpoint,
 } from './submissions/payment-endpoints'
 import { allowedOrigins } from './lib/origins'
@@ -219,6 +221,7 @@ export default buildConfig({
     mergeBrandEndpoint,
     ...paymentEndpoints,
     resendPaymentEmailEndpoint,
+    sendPaymentReceiptEndpoint,
     resendPhotoLinkEndpoint,
   ],
 
@@ -231,6 +234,7 @@ export default buildConfig({
     Reviews,
     Bookings,
     Receipts,
+    PlacePaymentReceipts,
     Statements,
     Closures,
     RoomTypes,
@@ -516,7 +520,12 @@ export default buildConfig({
         ...(receiptsBucket
           ? [
               s3Storage({
-                collections: { receipts: true },
+                collections: {
+                  receipts: true,
+                  // Staff-only receipts of the business form's payments, in the
+                  // same private bucket under their own prefix.
+                  'place-payment-receipts': { prefix: 'place-payment-receipts' },
+                },
                 bucket: receiptsBucket,
                 config: s3Client,
               }),
