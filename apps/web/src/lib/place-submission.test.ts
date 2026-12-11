@@ -451,6 +451,8 @@ describe('startPlaceSubmission', () => {
       position: 1,
       description: 'First line.\n\nSecond line.',
       writeDescription: false,
+      newBranch: false,
+      address: 'Hamra St',
     })
     // The follow-up write must not touch the layout (it is set once).
     expect(s.update.mock.calls[0]![0].data).not.toHaveProperty('pageLayout')

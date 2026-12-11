@@ -66,6 +66,25 @@ export interface PanelPlace {
   description?: string | null
   /** The business ticked "Have Vardenia write my listing description". */
   writeDescription?: boolean | null
+  /** Another branch, made on the first publish (11 December 2026). */
+  newBranch?: boolean | null
+  /** The same place as this earlier position. */
+  samePlaceAs?: number | null
+  address?: string | null
+}
+
+/**
+ * Which listing a place prints (11 December 2026), for staff: the business,
+ * a new branch made on publish, or the same place as an earlier one.
+ */
+export function placeBranchLine(place: PanelPlace): string {
+  const at = place.position ?? 1
+  if (at <= 1) return 'Main place'
+  if (place.newBranch) {
+    return `Another branch: its own listing and QR code on publish${place.address ? ` (${place.address})` : ''}`
+  }
+  if (place.samePlaceAs && place.samePlaceAs > 1) return `Same place as no. ${place.samePlaceAs}`
+  return 'Same place as no. 1 (main place)'
 }
 
 export interface PanelDoc {

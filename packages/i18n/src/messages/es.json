@@ -1376,6 +1376,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "Dirección (opcional)",
+      "addressHint": "Puedes añadir o cambiar las direcciones más tarde desde tu panel.",
+      "intro": "Cada espacio reservado imprime {name}. Dinos a qué sucursal corresponde cada uno.",
+      "main": "Tu negocio principal",
+      "which": "¿Para qué sucursal es esta página?",
+      "sameAs": "El mismo lugar que el n.º {n}",
+      "new": "Otra sucursal (su propia página y código QR)"
     }
   },
   "partnerDetails": {

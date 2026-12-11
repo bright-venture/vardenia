@@ -47,6 +47,7 @@ import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
+import { linkFormBranches, splitFormBranches } from '../hooks/splitFormBranches'
 import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
@@ -470,10 +471,16 @@ export const Businesses: CollectionConfig = {
       // get them again on a re-open), in the same transaction. First, so a
       // refusal (a number taken since) rolls everything back before any email.
       syncMagazinePlaces,
+      // A magazine form's other branches become listings of their own on the
+      // first publish, and take their places. Before the QR codes learn where
+      // they print. See hooks/splitFormBranches.
+      splitFormBranches,
       ensureQrCode,
       // Its QR code is printed in every issue it holds a place in.
       syncQrPrintedIssues,
       linkPartnerOnPublish,
+      // Those branches join the owner's partner account.
+      linkFormBranches,
       autoTranslateListing,
       // A partner's photo becomes public once it is on a listing. See
       // hooks/markMediaAttached and access mediaRead.

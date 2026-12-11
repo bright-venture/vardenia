@@ -29,6 +29,7 @@ import {
   panelActions,
   panelPlaces,
   panelView,
+  placeBranchLine,
   placeLine,
   publishHint,
   refusalWords,
@@ -249,6 +250,9 @@ export function PaymentReviewPanel() {
                   {typeof place.price === 'number' ? (
                     <span style={styles.muted}> · {money(place.price)}</span>
                   ) : null}
+                </div>
+                <div style={styles.muted} data-place-branch>
+                  {placeBranchLine(place)}
                 </div>
                 {place.writeDescription ? (
                   // The business asked us to write it (2 December 2026): shown

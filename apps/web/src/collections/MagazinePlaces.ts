@@ -167,6 +167,41 @@ export const MagazinePlaces: CollectionConfig = {
       admin: { description: 'The business asked for the description to be written for it.' },
     },
     {
+      // Which listing prints this place (11 December 2026). Ticked: another
+      // branch of the business's brand, made on the first publish with its
+      // own listing and QR code (hooks/splitFormBranches). Otherwise the
+      // place of "Same place as", or the business itself.
+      name: 'newBranch',
+      label: 'Another branch',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
+      admin: {
+        description:
+          'Ticked: on publish this place becomes its own branch, with its own listing and QR code, in the same brand.',
+      },
+    },
+    {
+      // The number (position) of an earlier place of the same form this one
+      // prints with. Empty: the business itself, or its own branch if ticked.
+      name: 'samePlaceAs',
+      label: 'Same place as place no.',
+      type: 'number',
+      min: 1,
+      access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
+      admin: {
+        description: 'The position of an earlier place of this form that is the same branch.',
+      },
+    },
+    {
+      // The branch's address, from the form (optional).
+      name: 'address',
+      label: 'Branch address',
+      type: 'textarea',
+      maxLength: 300,
+      access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
+    },
+    {
       // A photo for this place only. Empty prints the listing's main photo.
       name: 'photo',
       label: 'Printed photo',

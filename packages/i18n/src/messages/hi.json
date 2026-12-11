@@ -1376,6 +1376,15 @@
       "payOnlyIf": "Pay the full price ({amount}) by Whish within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment by Whish to the number it was paid from.",
       "payOnlyIfCash": "Pay the full price ({amount}) in cash at our office or at the kiosk within {unit, select, days {{days, plural, one {# day} other {# days}}} hours {{hours, plural, one {# hour} other {# hours}}} other {{minutes, plural, one {# minute} other {# minutes}}}} of sending this form. Then we review your business and contact you. If we do not accept it, we return the payment in cash at our office.",
       "thanks": "Thank you. Check your email to pay the full amount. Then we review your business and contact you."
+    },
+    "branches": {
+      "address": "पता (वैकल्पिक)",
+      "addressHint": "आप पते बाद में अपने डैशबोर्ड से जोड़ या बदल सकते हैं।",
+      "intro": "आपके आरक्षित हर स्थान पर {name} छपता है। बताइए कि हर एक किस शाखा के लिए है।",
+      "main": "आपका मुख्य स्थान",
+      "which": "यह पेज किस शाखा के लिए है?",
+      "sameAs": "नंबर {n} वाला ही स्थान",
+      "new": "एक और शाखा (अपना पेज और QR कोड)"
     }
   },
   "partnerDetails": {
