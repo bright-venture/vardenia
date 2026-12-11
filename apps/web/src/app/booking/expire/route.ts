@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         extra: { ...result },
       })
     }
-    // Hotels and guest houses: a reminder at 24 hours, a release at 48 (lib/stay-requests).
+    // Hotels: a reminder at 24 hours, a release at 48 (lib/stay-requests). Guest houses are declined at 24 hours above.
     const stays = await chaseStayRequests(payload).catch(async (error) => {
       await reportError(error, { source: 'booking.stay-requests', level: 'warning' })
       return null

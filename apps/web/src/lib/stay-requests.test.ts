@@ -56,18 +56,28 @@ describe('chaseStayRequests', () => {
     expect(STAY_RELEASE_HOURS).toBe(48)
   })
 
-  it('does nothing when there are no hotels or guest houses', async () => {
+  it('does nothing when there are no hotels', async () => {
     const h = harness({ hotels: [] })
     expect(await chaseStayRequests(h.payload, NOW)).toEqual({ reminded: 0, released: 0, failed: 0 })
     expect(h.finds).toHaveLength(1)
   })
 
-  it('only looks at hotels and guest houses, and only at requests whose start is ahead', async () => {
+  it('leaves guest houses to their own 24-hour decline', async () => {
+    const h = harness({
+      hotels: [
+        { id: 8, name: 'Hotel and chalets', subcategories: ['hotels', 'getaways'] },
+      ] as never,
+    })
+    expect(await chaseStayRequests(h.payload, NOW)).toEqual({ reminded: 0, released: 0, failed: 0 })
+    expect(h.finds).toHaveLength(1)
+  })
+
+  it('only looks at hotels, and only at requests whose start is ahead', async () => {
     const h = harness()
     await chaseStayRequests(h.payload, NOW)
     expect(h.finds[0]).toMatchObject({
       collection: 'businesses',
-      where: { subcategories: { in: ['hotels', 'getaways'] } },
+      where: { subcategories: { in: ['hotels'] } },
     })
     const where = JSON.stringify(h.finds[1]?.where)
     expect(where).toContain('"status":{"equals":"pending"}')

@@ -1,19 +1,25 @@
 import type { Payload, Where } from 'payload'
+import { isWholePropertyStay } from '@vardenia/core'
 import { remindVenueOfRequest } from './booking-email'
 import { reportError } from './report'
 
 /**
- * Hotel and guest-house requests nobody answers (10 December 2026).
+ * Hotel requests nobody answers (10 December 2026).
  *
  * A pending request holds its rooms (core OCCUPYING_STATUSES) for as long as it
  * stays pending, so a slow owner can keep nights off sale for weeks. So, for
- * hotels and guest houses only:
+ * hotels only:
  *
  *  - 24 hours after the request, the venue is reminded once by email
  *    (`bookings.ownerRemindedAt` records it);
  *  - 48 hours after the request, it is declined for lack of an answer, with
  *    the same "no answer from the venue" email to the guest that an expired
  *    request gets (`context.autoDeclined`), and the rooms go back on sale.
+ *
+ * Guest houses are not chased here (11 December 2026, owner's decision): they
+ * keep their own 24-hour decline with no reminder (core STAY_ANSWER_HOURS,
+ * lib/booking-expiry), which would always come first. A hotel also filed as a
+ * guest house is booked as a whole property, so it follows that rule too.
  *
  * The existing rule is untouched and still the last stop: any pending request
  * is declined once its start has passed (lib/booking-expiry). Restaurants and
@@ -27,7 +33,7 @@ export const STAY_RELEASE_HOURS = 48
 export const STAY_BATCH = 20
 
 const HOUR_MS = 60 * 60 * 1000
-const STAY_KINDS = ['hotels', 'getaways']
+const STAY_KINDS = ['hotels']
 
 export interface StayChaseResult {
   reminded: number
@@ -54,9 +60,18 @@ export async function chaseStayRequests(
     pagination: false,
     depth: 0,
     overrideAccess: true,
-    select: { name: true },
+    select: { name: true, subcategories: true },
   })
-  const names = new Map(stays.docs.map((doc) => [Number(doc.id), String(doc.name ?? '')]))
+  const names = new Map(
+    stays.docs
+      .filter(
+        (doc) =>
+          !isWholePropertyStay(
+            ((doc as { subcategories?: unknown }).subcategories as string[] | undefined) ?? [],
+          ),
+      )
+      .map((doc) => [Number(doc.id), String(doc.name ?? '')]),
+  )
   if (names.size === 0) return result
   const businesses = [...names.keys()]
 
