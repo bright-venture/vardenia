@@ -5,6 +5,7 @@ import { useFormFields } from '@payloadcms/ui'
 import { PHOTO_STEP_STATUSES } from '../../hooks/recordSubmissionHistory'
 import { reviewRows, type ReviewValues } from '../../lib/submission-review'
 import { PhotoFollowUp } from './PhotoFollowUp'
+import { isFreeBranch } from '../../lib/branch-kind'
 
 /**
  * Everything staff need to review a submitted business, in one place at the top
@@ -92,6 +93,20 @@ export function SubmissionReview() {
     missing.length > 0 &&
     typeof values.status === 'string' &&
     PHOTO_STEP_STATUSES.has(values.status)
+  const branchOf = useFormFields(([fields]) => fields?.branchOf?.value)
+  const brand = useFormFields(([fields]) => fields?.brand?.value)
+  const issue = useFormFields(([fields]) => fields?.issue?.value)
+  // A free branch has its own review (BranchReview): no form, terms or payment.
+  if (
+    isFreeBranch({
+      branchOf,
+      brand,
+      issue,
+      submission: { plan: values.plan, submittedAt: values.submittedAt },
+    })
+  ) {
+    return null
+  }
 
   return (
     <section style={styles.wrap} aria-label="Submission review">

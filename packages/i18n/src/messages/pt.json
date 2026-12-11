@@ -488,7 +488,8 @@
     "sortSoonest": "As mais próximas primeiro",
     "sortLatest": "As mais distantes primeiro",
     "sortReceived": "Pedidos mais recentes primeiro",
-    "statusLabel": "Estado"
+    "statusLabel": "Estado",
+    "tabAddOns": "Extras"
   },
   "bookingStatus": {
     "pending": "Aguardando confirmação",
@@ -1646,7 +1647,11 @@
     "errPhone": "Use 6 to 20 characters: digits, spaces, +, - and parentheses.",
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
-    "errInvalid": "Please check this."
+    "errInvalid": "Please check this.",
+    "freeUsed": "Filiais gratuitas deste restaurante: {used} de {free} usadas.",
+    "nextPaid": "Esta filial seria um extra pago. A equipa Vardenia entrará em contacto antes da revisão.",
+    "extraClosed": "Já usou as filiais gratuitas deste restaurante. Para adicionar mais, contacte a equipa Vardenia.",
+    "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la."
   },
   "listingExtras": {
     "contactTitle": "Contacto",
@@ -1715,7 +1720,12 @@
     "branches": "Filiais",
     "viewBranch": "Ver esta filial",
     "takesBookings": "Aceita reservas pela Vardenia",
-    "description": "Todas as filiais de {name} que listamos no Líbano."
+    "description": "Todas as filiais de {name} que listamos no Líbano.",
+    "partOf": "Parte de {name}",
+    "allBranches": "{count, plural, one {1 filial} other {# filiais}}",
+    "branchIn": "Filial em {town}",
+    "pickBranch": "Escolha uma filial para ver o horário ou reservar mesa.",
+    "bookBranch": "Reservar mesa"
   },
   "announce": {
     "label": "Avisos",
@@ -1779,5 +1789,34 @@
     "between": "De {from} a {to}",
     "from": "A partir de {from}",
     "until": "Até {to}"
+  },
+  "partnerAddOns": {
+    "title": "Extras",
+    "intro": "O que a sua conta inclui, o que já usou e o que pode adicionar.",
+    "includedTitle": "Incluído",
+    "includedBranches": "{free, plural, =0 {Nenhuma filial gratuita} one {1 filial gratuita} other {# filiais gratuitas}} por cada marca de restaurante que gere.",
+    "includedExtra": "Mais filiais como extras pagos, renovados todos os anos.",
+    "includedPlace": "Outro restaurante nesta conta, revisto pela equipa Vardenia.",
+    "yoursTitle": "Os seus restaurantes",
+    "none": "Ainda não adicionou nenhuma filial.",
+    "freeUsed": "Filiais gratuitas: {used} de {free} usadas",
+    "extraCount": "{count, plural, one {1 filial extra} other {# filiais extra}}",
+    "paidBranch": "Extra pago",
+    "freeBranch": "Gratuita",
+    "state": {
+      "live": "Publicada",
+      "in-review": "Em revisão",
+      "waiting-payment": "A aguardar pagamento"
+    },
+    "renews": "renova a {date}",
+    "nextPaid": "A sua próxima filial deste restaurante será um extra pago.",
+    "extraClosed": "Filiais gratuitas usadas. Contacte a equipa Vardenia para adicionar mais.",
+    "nextFree": "{left, plural, one {Resta 1 filial gratuita} other {Restam # filiais gratuitas}}.",
+    "addBranch": "Adicionar uma filial",
+    "placeTitle": "Outro restaurante",
+    "placeText": "Gere outro restaurante? Adicione-o como um novo local: terá a sua própria página e as suas filiais gratuitas, após pagamento e revisão da equipa Vardenia.",
+    "placeEmail": "Use {email} no formulário para que o novo local se junte a esta conta.",
+    "addPlace": "Adicionar um novo local",
+    "costNote": "A equipa Vardenia indica-lhe o custo de qualquer extra pago antes de qualquer cobrança."
   }
 }

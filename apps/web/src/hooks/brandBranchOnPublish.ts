@@ -1,0 +1,216 @@
+import { APIError } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequest } from 'payload'
+import { MAX_BRANCHES_PER_BRAND, canHaveBrand } from '@vardenia/core'
+import { DEFAULT_LOCALE } from '@vardenia/i18n'
+import { isBranchListing, isSimilarBrand } from '../lib/branch-kind'
+import { branchLiveEmail } from '../lib/branch-email'
+import { capName, freeSlug, slugBase } from '../lib/branches'
+import { siteOrigin } from '../lib/auth-email'
+import { afterCommit } from '../lib/after-commit'
+import { reportError } from '../lib/report'
+
+/**
+ * The brand of a partner's branch is decided when the team publishes it
+ * (brands and branches PRD, step 1, 11 December 2026), never when the owner
+ * sends it, so a franchisee's first branch cannot make a second "Burger King".
+ *
+ * On the first publish of a listing that carries `branchOf`:
+ *
+ *  - Brand already set (by staff, or the source's when it was sent): kept.
+ *  - Else the source's brand, if it has one.
+ *  - Else a brand made from the source's name, unless a brand with a similar
+ *    name exists (lib/branch-kind isSimilarBrand): then the publish stops and
+ *    names it, so staff set Brand to it, or make and set another one.
+ *
+ * A source with no brand joins the branch's, so both show under one brand. A
+ * source already in another brand is left alone (staff chose otherwise). The
+ * brand's listing cap still applies.
+ */
+
+const CONTEXT = { skipQrGeneration: true, skipAutoTranslate: true }
+
+const idOf = (value: unknown): number | null => {
+  const raw = typeof value === 'object' && value !== null ? (value as { id?: unknown }).id : value
+  const n = Number(raw)
+  return raw !== null && raw !== undefined && raw !== '' && Number.isFinite(n) ? n : null
+}
+
+const firstText = (value: unknown): string => {
+  if (typeof value === 'string') return value.trim()
+  if (value && typeof value === 'object') {
+    const map = value as Record<string, unknown>
+    const own = map[DEFAULT_LOCALE]
+    if (typeof own === 'string' && own.trim()) return own.trim()
+    const any = Object.values(map).find((v) => typeof v === 'string' && v.trim())
+    return typeof any === 'string' ? any.trim() : ''
+  }
+  return ''
+}
+
+/** Brands whose name (in any language) looks like `name`. */
+export async function similarBrands(
+  req: PayloadRequest,
+  name: string,
+): Promise<{ id: number; name: string }[]> {
+  const found = await req.payload.find({
+    collection: 'brands',
+    limit: 1000,
+    pagination: false,
+    depth: 0,
+    locale: 'all',
+    select: { name: true },
+    overrideAccess: true,
+    req,
+  })
+  const out: { id: number; name: string }[] = []
+  for (const doc of found.docs as { id: number; name?: unknown }[]) {
+    const names =
+      doc.name && typeof doc.name === 'object'
+        ? Object.values(doc.name as Record<string, unknown>).filter(
+            (v): v is string => typeof v === 'string',
+          )
+        : typeof doc.name === 'string'
+          ? [doc.name]
+          : []
+    if (names.some((brandName) => isSimilarBrand(brandName, name))) {
+      out.push({ id: Number(doc.id), name: firstText(doc.name) })
+    }
+  }
+  return out
+}
+
+export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (data?._status !== 'published' || originalDoc?._status === 'published') return data
+  const merged = { ...(originalDoc ?? {}), ...data }
+  const sourceId = idOf(merged.branchOf)
+  if (sourceId === null) return data
+  if (!canHaveBrand((merged.subcategories as string[] | undefined) ?? [])) return data
+
+  const source = (await req.payload
+    .findByID({
+      collection: 'businesses',
+      id: sourceId,
+      depth: 0,
+      locale: DEFAULT_LOCALE,
+      overrideAccess: true,
+      req,
+    })
+    .catch(() => null)) as { id: number; name?: unknown; brand?: unknown } | null
+
+  let brandId = idOf(merged.brand)
+  if (brandId === null) brandId = idOf(source?.brand)
+  if (brandId === null) {
+    const name = capName(firstText(source?.name) || firstText(merged.name))
+    if (!name) {
+      throw new APIError(
+        'Set Brand on the General tab before publishing this branch.',
+        400,
+        null,
+        true,
+      )
+    }
+    const similar = await similarBrands(req, name)
+    if (similar.length > 0) {
+      throw new APIError(
+        `A brand like this already exists: ${similar.map((b) => b.name).join(', ')}. Set Brand (General tab) to it, or create another brand in Directory > Brands and set that, then publish.`,
+        400,
+        null,
+        true,
+      )
+    }
+    const base = slugBase(name, 'brand')
+    const slug = await freeSlug(req, 'brands', [base, `${base}-2`, `${base}-3`])
+    const brand = await req.payload.create({
+      collection: 'brands',
+      data: { name, slug } as never,
+      locale: DEFAULT_LOCALE,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    brandId = Number(brand.id)
+  }
+
+  const members = await req.payload.count({
+    collection: 'businesses',
+    where: {
+      and: [
+        { brand: { equals: brandId } },
+        ...(originalDoc?.id !== undefined ? [{ id: { not_equals: originalDoc.id } }] : []),
+      ],
+    },
+    overrideAccess: true,
+    req,
+  })
+  if (members.totalDocs >= MAX_BRANCHES_PER_BRAND) {
+    throw new APIError(
+      `This brand already has ${MAX_BRANCHES_PER_BRAND} listings, the most one brand can hold.`,
+      400,
+      null,
+      true,
+    )
+  }
+
+  if (source && idOf(source.brand) === null) {
+    await req.payload.update({
+      collection: 'businesses',
+      id: source.id,
+      data: { brand: brandId } as never,
+      locale: DEFAULT_LOCALE,
+      depth: 0,
+      overrideAccess: true,
+      context: CONTEXT,
+      req,
+    })
+  }
+  return { ...data, brand: brandId }
+}
+
+const ARABIC = /[؀-ۿ]/
+
+/** Emails the owner once their branch is live, after the publish commits. */
+export const notifyBranchPublished: CollectionAfterChangeHook = ({ doc, previousDoc, req }) => {
+  try {
+    if (previousDoc?._status === 'published' || doc?._status !== 'published') return doc
+    if (!isBranchListing(doc)) return doc
+    const submission = (doc.submission ?? {}) as { ownerEmail?: unknown; ownerName?: unknown }
+    const to = typeof submission.ownerEmail === 'string' ? submission.ownerEmail : ''
+    if (!to) return doc
+    const { payload } = req
+    const id = Number(doc.id)
+    afterCommit(req, async () => {
+      try {
+        const fresh = (await payload
+          .findByID({ collection: 'businesses', id, depth: 1, overrideAccess: true })
+          .catch(() => null)) as {
+          _status?: unknown
+          name?: unknown
+          slug?: unknown
+          brand?: { name?: unknown } | number | null
+        } | null
+        if (fresh?._status !== 'published') return
+        const partnerName = String(submission.ownerName ?? '')
+        const locale = ARABIC.test(partnerName) ? 'ar' : 'en'
+        const brandName =
+          fresh.brand && typeof fresh.brand === 'object' ? firstText(fresh.brand.name) : ''
+        const email = branchLiveEmail({
+          branchName: firstText(fresh.name),
+          brandName: brandName || null,
+          partnerName,
+          locale,
+          url: `${siteOrigin()}/${locale}/directory/${encodeURIComponent(String(fresh.slug ?? ''))}`,
+        })
+        await payload.sendEmail({ to, subject: email.subject, html: email.html })
+      } catch (error) {
+        await reportError(error, { source: 'branch.live-email', extra: { listingId: id } })
+      }
+    })
+  } catch {
+    // An email never stops a publish.
+  }
+  return doc
+}

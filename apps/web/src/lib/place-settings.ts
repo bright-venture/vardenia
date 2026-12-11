@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import type { Payload, PayloadRequest } from 'payload'
 
 /**
@@ -39,6 +40,17 @@ export interface PlaceSettings {
    * downpayment hours no longer apply to it.
    */
   websitePaymentHours: number
+  /**
+   * Branches an owner adds free for each brand (Settings, Branches tab, 11
+   * December 2026; brands and branches PRD). 2 unless set.
+   */
+  freeBranches: number
+  /**
+   * One extra branch for one year, beyond the free ones. Null while unset:
+   * owners are then told to contact the team for more branches. Never shown
+   * to owners on the site.
+   */
+  extraBranchPrice: number | null
 }
 
 export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
@@ -54,6 +66,8 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   termsVersion: '2026-11-24',
   websitePrice: null,
   websitePaymentHours: 72,
+  freeBranches: 2,
+  extraBranchPrice: null,
 }
 
 const positiveInt = (value: unknown, fallback: number) =>
@@ -88,6 +102,25 @@ function websitePaymentHoursFrom(raw: unknown): number {
   const hours = (raw as { websiteListing?: { paymentHours?: unknown } } | null)?.websiteListing
     ?.paymentHours
   return positiveInt(hours, DEFAULT_PLACE_SETTINGS.websitePaymentHours)
+}
+
+/** The branch add-on settings: the free count (0 to 20) and the extra branch price. */
+function branchSettingsFrom(
+  raw: unknown,
+): Pick<PlaceSettings, 'freeBranches' | 'extraBranchPrice'> {
+  const g = (
+    raw as { branchAddOns?: { freeBranches?: unknown; extraBranchPrice?: unknown } } | null
+  )?.branchAddOns
+  const free = g?.freeBranches
+  const price = g?.extraBranchPrice
+  return {
+    freeBranches:
+      typeof free === 'number' && Number.isInteger(free) && free >= 0 && free <= 20
+        ? free
+        : DEFAULT_PLACE_SETTINGS.freeBranches,
+    extraBranchPrice:
+      typeof price === 'number' && Number.isFinite(price) && price >= 1 ? price : null,
+  }
 }
 
 /**
@@ -135,6 +168,7 @@ export function placeSettingsFrom(raw: unknown): PlaceSettings {
     termsVersion: text(g.termsVersion, d.termsVersion),
     websitePrice: websitePriceFrom(raw),
     websitePaymentHours: websitePaymentHoursFrom(raw),
+    ...branchSettingsFrom(raw),
   }
 }
 
@@ -147,7 +181,15 @@ export async function getPlaceSettings(
   req?: PayloadRequest,
 ): Promise<PlaceSettings> {
   const raw = await payload
-    .findGlobal({ slug: 'settings', depth: 0, overrideAccess: true, ...(req ? { req } : {}) })
+    // A named locale: inside a request read with locale 'all' (lib/branches)
+    // the global would otherwise come back with every language.
+    .findGlobal({
+      slug: 'settings',
+      depth: 0,
+      overrideAccess: true,
+      locale: DEFAULT_LOCALE,
+      ...(req ? { req } : {}),
+    })
     .catch(() => null)
   return placeSettingsFrom(raw)
 }

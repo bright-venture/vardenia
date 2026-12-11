@@ -656,3 +656,48 @@ describe('linkPartnerOnPublish: the invitation knows about missing photos (8 Dec
     })
   })
 })
+
+describe('a free branch publishes without payment or contract (11 December 2026)', () => {
+  const hook =
+    (fn: unknown) => (data: Record<string, unknown>, originalDoc: Record<string, unknown>) =>
+      (fn as CollectionBeforeValidateHook)({ data, originalDoc, operation: 'update' } as never)
+  const freeBranch = {
+    _status: 'draft',
+    branchOf: 10,
+    submission: { status: 'pending', ownerEmail: 'owner@example.com', submittedAt: '2026-12-11' },
+  }
+  // Sent before branchOf existed (bella-ashrafie): a brand, a date, no plan, no issue.
+  const legacyBranch = {
+    _status: 'draft',
+    brand: 4,
+    submission: { status: 'pending', ownerEmail: 'owner@example.com', submittedAt: '2026-12-01' },
+  }
+
+  it.each([
+    ['a branch with Branch of', freeBranch],
+    ['a branch sent before Branch of existed', legacyBranch],
+  ])('lets %s through both checks', (_label, doc) => {
+    const data = { _status: 'published' }
+    expect(hook(refusePublishingUnfinished)(data, doc)).toBe(data)
+    expect(hook(requireContractToPublish)(data, doc)).toBe(data)
+  })
+
+  it('still asks for payment on a paid extra branch', () => {
+    const paid = {
+      ...freeBranch,
+      submission: { ...freeBranch.submission, status: 'awaiting_downpayment', plan: 'website' },
+    }
+    expect(() => hook(refusePublishingUnfinished)({ _status: 'published' }, paid)).toThrow(APIError)
+  })
+
+  it('still asks for payment on a website listing that only has a brand', () => {
+    const website = {
+      _status: 'draft',
+      brand: 4,
+      submission: { status: 'pending', plan: 'website', submittedAt: '2026-12-01' },
+    }
+    expect(() => hook(refusePublishingUnfinished)({ _status: 'published' }, website)).toThrow(
+      APIError,
+    )
+  })
+})

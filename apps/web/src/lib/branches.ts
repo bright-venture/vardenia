@@ -18,6 +18,9 @@ import { slugify } from '../fields/slug'
 import { uniqueViolation } from './db-errors'
 import { reportError } from './report'
 import { advisoryLock, partnerLockKey } from './partner-lock'
+import { allowanceFor, familyKey, type OwnedListing } from './branch-allowance'
+import { getPlaceSettings } from './place-settings'
+import { addHours } from './place-payment-rules'
 
 /**
  * A partner adds a branch of a restaurant they own (Task 9, 21 November 2026).
@@ -76,16 +79,22 @@ export interface BranchPartner {
   phone?: string | null
 }
 
-export type BranchRefusalCode = 'not-found' | 'not-restaurant' | 'brand-full' | 'daily-limit'
+export type BranchRefusalCode =
+  'not-found' | 'not-restaurant' | 'brand-full' | 'daily-limit' | 'extra-closed'
 
 export type BranchOutcome =
   | {
       ok: true
       listingId: number
-      brandId: number
-      brandCreated: boolean
-      brandName: string
+      /** The source's brand, which the branch will join; null when it has none yet. */
+      brandId: number | null
+      brandName: string | null
       sourceName: string
+      /** A paid add-on (beyond the free branches of this brand). */
+      paid: boolean
+      /** Free branches of this brand used, this one included, and the allowance. */
+      freeUsed: number
+      free: number
     }
   | { ok: false; code: BranchRefusalCode | 'error'; status: number; message: string }
 
@@ -116,6 +125,11 @@ const REFUSALS: Record<BranchRefusalCode, { status: number; message: string }> =
   'daily-limit': {
     status: 429,
     message: `You can add at most ${MAX_NEW_BRANCHES_PER_DAY} branches a day. Please try again tomorrow.`,
+  },
+  'extra-closed': {
+    status: 409,
+    message:
+      'You have used the free branches of this restaurant. To add more, please contact the Vardenia team.',
   },
 }
 
@@ -296,13 +310,13 @@ export function capName(name: string): string {
  */
 const SLUG_BASE_MAX = 120
 
-function slugBase(name: string, fallback: string): string {
+export function slugBase(name: string, fallback: string): string {
   const slug = slugify(name).slice(0, SLUG_BASE_MAX).replace(/-+$/, '')
   return slug || fallback
 }
 
 /** The first candidate no row of the collection holds (trashed rows included). */
-async function freeSlug(
+export async function freeSlug(
   req: TxRequest,
   collection: 'businesses' | 'brands',
   candidates: string[],
@@ -432,9 +446,19 @@ async function attemptBranch(opts: {
       and: [
         { id: { in: owned } },
         { createdAt: { greater_than: new Date(now.getTime() - DAY_MS).toISOString() } },
-        { brand: { exists: true } },
-        { issue: { exists: false } },
-        { 'submission.submittedAt': { exists: true } },
+        {
+          or: [
+            // Since 11 December 2026 a branch carries branchOf.
+            { branchOf: { exists: true } },
+            {
+              and: [
+                { brand: { exists: true } },
+                { issue: { exists: false } },
+                { 'submission.submittedAt': { exists: true } },
+              ],
+            },
+          ],
+        },
       ],
     },
     trash: true,
@@ -444,11 +468,12 @@ async function attemptBranch(opts: {
   })
   if (recent.totalDocs >= MAX_NEW_BRANCHES_PER_DAY) throw new Refusal('daily-limit')
 
-  // 4. The brand: the source's, or a new one named after it.
+  // 4. The brand: the source's, if it has one. A restaurant without a brand
+  // gets one when the team publishes the branch (hooks/brandBranchOnPublish),
+  // after checking no similar brand exists: never here, before any review.
   const sourceName = capName(firstText(source.name) ?? input.name)
-  let brandId = idOf(source.brand)
-  let brandCreated = false
-  let brandName = sourceName
+  const brandId = idOf(source.brand)
+  let brandName: string | null = null
   if (brandId !== null) {
     const brands = await payload.find({
       collection: 'brands',
@@ -461,43 +486,43 @@ async function attemptBranch(opts: {
       req,
     })
     brandName = firstText((brands.docs[0] as { name?: unknown } | undefined)?.name) ?? sourceName
-  } else {
-    const base = slugBase(sourceName, 'brand')
-    const slug = await freeSlug(req, 'brands', [base, `${base}-${hex()}`, `${base}-${hex()}`])
-    const brand = await payload.create({
-      collection: 'brands',
-      data: { name: sourceName, slug } as never,
-      locale: DEFAULT_LOCALE,
-      depth: 0,
-      overrideAccess: true,
-      req,
-    })
-    assertLive(req)
-    brandId = brand.id as number
-    brandCreated = true
-    await payload.update({
+
+    // 5. At most so many listings per brand.
+    await lock(req, `vardenia.branches.brand:${brandId}`)
+    const members = await payload.count({
       collection: 'businesses',
-      id: source.id,
-      data: { brand: brandId } as never,
+      where: { brand: { equals: brandId } },
       locale: DEFAULT_LOCALE,
-      depth: 0,
       overrideAccess: true,
-      context: CONTEXT,
       req,
     })
-    assertLive(req)
+    if (members.totalDocs >= MAX_BRANCHES_PER_BRAND) throw new Refusal('brand-full')
   }
 
-  // 5. At most so many listings per brand.
-  await lock(req, `vardenia.branches.brand:${brandId}`)
-  const members = await payload.count({
+  // 5b. Free or paid: the owner's branches of this brand so far (lib/branch-allowance).
+  const settings = await getPlaceSettings(payload, req)
+  const mine = await payload.find({
     collection: 'businesses',
-    where: { brand: { equals: brandId } },
+    where: { id: { in: owned } },
+    select: { brand: true, branchOf: true, submission: true },
+    limit: 1000,
+    pagination: false,
+    depth: 0,
     locale: DEFAULT_LOCALE,
     overrideAccess: true,
     req,
   })
-  if (members.totalDocs >= MAX_BRANCHES_PER_BRAND) throw new Refusal('brand-full')
+  const ownedListings = mine.docs as unknown as OwnedListing[]
+  const byId = new Map(ownedListings.map((listing) => [String(listing.id), listing]))
+  const sourceRow: OwnedListing = { id: source.id, brand: source.brand }
+  byId.set(String(source.id), sourceRow)
+  const allowance = allowanceFor(
+    ownedListings,
+    familyKey(byId.get(String(source.id)) ?? sourceRow, byId),
+    settings.freeBranches,
+  )
+  const paid = allowance.nextIsPaid
+  if (paid && settings.extraBranchPrice === null) throw new Refusal('extra-closed')
 
   // 6. The branch: the allow-listed copy plus the new place.
   const base = slugBase(input.name, 'branch')
@@ -543,16 +568,47 @@ async function attemptBranch(opts: {
       closes: row.closes,
       closed: row.closed,
     })),
-    brand: brandId,
+    ...(brandId !== null ? { brand: brandId } : {}),
+    branchOf: source.id,
     booking: { enabled: false },
     _status: 'draft',
-    submission: {
-      status: 'pending',
-      ownerName: partner.name || partner.email,
-      ownerEmail: partner.email,
-      ownerPhone: partner.phone ?? undefined,
-      submittedAt: now.toISOString(),
-    },
+    submission: paid
+      ? // An extra branch is paid like a website-only listing: the Settings
+        // extra branch price in one payment, within the website hours, then
+        // reviewed (the payment panel handles it unchanged).
+        {
+          status: 'awaiting_downpayment',
+          plan: 'website',
+          ownerName: partner.name || partner.email,
+          ownerEmail: partner.email,
+          ownerPhone: partner.phone ?? undefined,
+          submittedAt: now.toISOString(),
+          terms: {
+            priceAtAcceptance: settings.extraBranchPrice,
+            currency: settings.currency,
+            termMonths: 12,
+            acceptedAt: now.toISOString(),
+          },
+          payments: [],
+          payment: {
+            stage: 'none',
+            price: settings.extraBranchPrice,
+            downpaymentAmount: settings.extraBranchPrice,
+            currency: settings.currency,
+            received: 0,
+            refunded: 0,
+            stillToPay: settings.extraBranchPrice,
+            downpaymentDueAt: addHours(now, settings.websitePaymentHours).toISOString(),
+            balanceDeadlineDays: settings.balanceDeadlineDays,
+          },
+        }
+      : {
+          status: 'pending',
+          ownerName: partner.name || partner.email,
+          ownerEmail: partner.email,
+          ownerPhone: partner.phone ?? undefined,
+          submittedAt: now.toISOString(),
+        },
   }
   for (const key of Object.keys(data)) if (data[key] === undefined) delete data[key]
 
@@ -637,5 +693,15 @@ async function attemptBranch(opts: {
   })
   assertLive(req)
 
-  return { ok: true, listingId, brandId: brandId as number, brandCreated, brandName, sourceName }
+  const brandNumber = brandId === null ? null : Number(brandId)
+  return {
+    ok: true,
+    listingId,
+    brandId: brandNumber,
+    brandName,
+    sourceName,
+    paid,
+    freeUsed: Math.min(allowance.branches.length + 1, settings.freeBranches),
+    free: settings.freeBranches,
+  }
 }

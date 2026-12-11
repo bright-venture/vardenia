@@ -194,24 +194,29 @@ const newListings = (payload: MemoryPayload) =>
   )
 
 describe('createBranch: the first branch', () => {
-  it('creates the brand from the source, links the source, and drafts the branch', async () => {
+  it('drafts the branch with Branch of set, and makes no brand before review', async () => {
     const { payload, run } = setup()
     const outcome = await run()
-    expect(outcome).toMatchObject({ ok: true, brandCreated: true })
+    expect(outcome).toMatchObject({
+      ok: true,
+      brandId: null,
+      brandName: null,
+      paid: false,
+      freeUsed: 1,
+      free: 2,
+    })
     if (!outcome.ok) return
 
-    const brands = payload.db.brands!
-    expect(brands).toHaveLength(1)
-    expect(brands[0]).toMatchObject({ name: 'Cafe Nour', id: outcome.brandId })
-    expect(brands[0]!.published).toBeUndefined()
-
+    // The brand is decided when the team publishes (hooks/brandBranchOnPublish).
+    expect(payload.db.brands ?? []).toHaveLength(0)
     const src = payload.db.businesses!.find((r) => r.id === 10)!
-    expect(src.brand).toBe(outcome.brandId)
+    expect(src.brand).toBeUndefined()
 
     const branch = payload.db.businesses!.find((r) => r.id === outcome.listingId)!
+    expect(branch.brand).toBeUndefined()
     expect(branch).toMatchObject({
       name: 'Cafe Nour Jounieh',
-      brand: outcome.brandId,
+      branchOf: 10,
       _status: 'draft',
       governorate: 'keserwan',
       city: 'jounieh',
@@ -313,8 +318,9 @@ describe('createBranch: the first branch', () => {
     expect(branch).toMatchObject({
       _status: 'draft',
       booking: { enabled: false },
-      brand: outcome.brandId,
+      branchOf: 10,
     })
+    expect(branch.brand).toBeUndefined()
     expect(branch.tier).toBeUndefined()
     expect(branch.verified).toBeUndefined()
     expect(branch.qrCode).toBeUndefined()
@@ -394,49 +400,115 @@ describe('createBranch: the first branch', () => {
     })
   })
 
-  it('takes the locks partner, source, brand, in that order', async () => {
-    const { run, locks } = setup()
-    const outcome = await run()
-    if (!outcome.ok) throw new Error('expected ok')
-    expect(locks).toEqual([
+  it('takes the locks partner, source, then brand when the source has one', async () => {
+    const plain = setup()
+    expect((await plain.run()).ok).toBe(true)
+    expect(plain.locks).toEqual(['vardenia.branches.partner:3', 'vardenia.branches.source:10'])
+
+    const branded = setup({
+      businesses: [source({ brand: 7 })],
+      brands: [{ id: 7, name: 'Cafe Nour', slug: 'cafe-nour', published: true }],
+    })
+    expect((await branded.run()).ok).toBe(true)
+    expect(branded.locks).toEqual([
       'vardenia.branches.partner:3',
       'vardenia.branches.source:10',
-      `vardenia.branches.brand:${outcome.brandId}`,
+      'vardenia.branches.brand:7',
     ])
   })
 })
 
-describe('createBranch: the brand is made once', () => {
-  it('reuses the brand on a second branch', async () => {
+describe('createBranch: the brand and the free branches', () => {
+  it('joins the source brand when it has one', async () => {
+    const { payload, run } = setup({
+      businesses: [source({ brand: 7 })],
+      brands: [{ id: 7, name: 'Cafe Nour', slug: 'cafe-nour', published: true }],
+    })
+    const outcome = await run()
+    expect(outcome).toMatchObject({ ok: true, brandId: 7, brandName: 'Cafe Nour' })
+    if (!outcome.ok) return
+    const branch = payload.db.businesses!.find((r) => r.id === outcome.listingId)!
+    expect(branch).toMatchObject({ brand: 7, branchOf: 10 })
+    expect(payload.db.brands).toHaveLength(1)
+  })
+
+  it('makes the first two branches free, then a paid extra like a website listing', async () => {
     const { payload, run } = setup()
+    payload.db['$global:settings'] = [
+      {
+        branchAddOns: { freeBranches: 2, extraBranchPrice: 150 },
+        websiteListing: { paymentHours: 48 },
+      },
+    ] as never
     const first = await run()
     const second = await run(
       input({ name: 'Cafe Nour Batroun', governorate: 'north-lebanon', city: 'batroun' }),
     )
-    expect(first).toMatchObject({ ok: true, brandCreated: true })
-    expect(second).toMatchObject({ ok: true, brandCreated: false })
-    if (!first.ok || !second.ok) return
-    expect(second.brandId).toBe(first.brandId)
-    expect(payload.db.brands).toHaveLength(1)
-    expect(
-      payload.calls.filter((c) => c.op === 'create' && c.args.collection === 'brands'),
-    ).toHaveLength(1)
+    const third = await run(
+      input({ name: 'Cafe Nour Tyre', governorate: 'south-lebanon', city: 'tyre' }),
+    )
+    expect(first).toMatchObject({ ok: true, paid: false, freeUsed: 1 })
+    expect(second).toMatchObject({ ok: true, paid: false, freeUsed: 2 })
+    expect(third).toMatchObject({ ok: true, paid: true, freeUsed: 2 })
+    if (!third.ok || !second.ok) return
+
+    const free = payload.db.businesses!.find((r) => r.id === second.listingId)!
+    expect((free.submission as { status: string }).status).toBe('pending')
+    expect((free.submission as { plan?: string }).plan).toBeUndefined()
+
+    const paid = payload.db.businesses!.find((r) => r.id === third.listingId)!
+    expect(paid.submission).toMatchObject({
+      status: 'awaiting_downpayment',
+      plan: 'website',
+      ownerEmail: 'owner@example.com',
+      terms: { priceAtAcceptance: 150, termMonths: 12 },
+      payment: { stage: 'none', price: 150, downpaymentAmount: 150, stillToPay: 150, received: 0 },
+    })
     expect(payload.db['business-users']![0]!.businesses).toEqual([
       10,
       30,
-      first.listingId,
+      first.ok ? first.listingId : 0,
       second.listingId,
+      third.listingId,
     ])
   })
 
-  it('gives the brand a free slug when the name is taken by another brand', async () => {
-    const { payload, run } = setup({
-      brands: [{ id: 1, name: 'Cafe Nour', slug: 'cafe-nour', published: true }],
+  it('refuses a branch beyond the free ones while no extra price is set', async () => {
+    const { payload, run } = setup()
+    expect((await run()).ok).toBe(true)
+    expect(
+      (
+        await run(
+          input({ name: 'Cafe Nour Batroun', city: 'batroun', governorate: 'north-lebanon' }),
+        )
+      ).ok,
+    ).toBe(true)
+    const before = newListings(payload).length
+    const third = await run(
+      input({ name: 'Cafe Nour Tyre', city: 'tyre', governorate: 'south-lebanon' }),
+    )
+    expect(third).toMatchObject({ ok: false, code: 'extra-closed', status: 409 })
+    expect(newListings(payload)).toHaveLength(before)
+  })
+
+  it('does not count a rejected branch against the free ones', async () => {
+    const { run } = setup({
+      businesses: [
+        source(),
+        {
+          id: 31,
+          name: 'Old try',
+          slug: 'old-try',
+          subcategories: ['restaurants'],
+          branchOf: 10,
+          _status: 'draft',
+          submission: { status: 'rejected', submittedAt: hoursAgo(500) },
+          createdAt: hoursAgo(500),
+        },
+      ],
+      partner: partnerRow([10, 31]),
     })
-    const outcome = await run()
-    expect(outcome.ok).toBe(true)
-    const made = payload.db.brands!.find((b) => b.id !== 1)!
-    expect(made.slug).toMatch(/^cafe-nour-[a-z0-9-]+$/)
+    expect(await run()).toMatchObject({ ok: true, paid: false, freeUsed: 1 })
   })
 })
 
@@ -612,8 +684,8 @@ describe('createBranch: slugs', () => {
       return undefined
     })
     const outcome = await run()
-    expect(outcome).toMatchObject({ ok: true, brandCreated: true })
-    expect(payload.db.brands).toHaveLength(1)
+    expect(outcome).toMatchObject({ ok: true, brandId: null })
+    expect(payload.db.brands ?? []).toHaveLength(0)
     expect(newListings(payload)).toHaveLength(1)
   })
 
@@ -688,32 +760,30 @@ describe('createBranch: long names', () => {
   // when transliterated, so the plain slug would be about 600 characters.
   const longArabic = Array.from({ length: 60 }, () => '\u062e\u0634\u062e\u0634\u062e').join(' ')
 
-  it('cuts the brand name to 160 at a word boundary and keeps slugs within the public lookup', async () => {
+  // The brand name is capped where the brand is now made, on publish
+  // (hooks/brandBranchOnPublish, with capName below); here only the listing.
+  it('keeps the listing slug within the public lookup', async () => {
     const { payload, run } = setup({ businesses: [source({ name: { en: longArabic } })] })
     const outcome = await run(input({ name: longArabic.slice(0, 160) }))
     expect(outcome).toMatchObject({ ok: true })
-    const brand = payload.calls.find((c) => c.op === 'create' && c.args.collection === 'brands')!
-    const data = brand.args.data as { name: string; slug: string }
-    expect(Array.from(data.name).length).toBeLessThanOrEqual(160)
-    expect(data.name.endsWith(' ')).toBe(false)
-    expect(longArabic.startsWith(data.name)).toBe(true)
-    expect(longArabic.charAt(data.name.length)).toBe(' ')
-    expect(data.slug).toMatch(/^[a-z0-9-]{1,200}$/)
-    expect(data.slug.endsWith('-')).toBe(false)
+    expect(payload.calls.some((c) => c.op === 'create' && c.args.collection === 'brands')).toBe(
+      false,
+    )
     const listing = payload.calls.find(
       (c) => c.op === 'create' && c.args.collection === 'businesses',
     )!
-    expect((listing.args.data as { slug: string }).slug).toMatch(/^[a-z0-9-]{1,200}$/)
+    const slug = (listing.args.data as { slug: string }).slug
+    expect(slug).toMatch(/^[a-z0-9-]{1,200}$/)
+    expect(slug.endsWith('-')).toBe(false)
   })
 
-  it('hard-cuts a name with no space in reach, never splitting a character', async () => {
+  it('names the outcome after the source, capped like a brand name', async () => {
     const solid = '\u{1F600}'.repeat(200)
-    const { payload, run } = setup({ businesses: [source({ name: { en: solid } })] })
-    expect(await run()).toMatchObject({ ok: true })
-    const brand = payload.calls.find((c) => c.op === 'create' && c.args.collection === 'brands')!
-    const name = (brand.args.data as { name: string }).name
+    const { run } = setup({ businesses: [source({ name: { en: solid } })] })
+    const outcome = await run()
+    if (!outcome.ok) throw new Error('expected ok')
     // 160 is Payload's maxLength, counted in UTF-16 units: 80 emoji.
-    expect(name).toBe('\u{1F600}'.repeat(80))
+    expect(outcome.sourceName).toBe('\u{1F600}'.repeat(80))
   })
 })
 
@@ -853,6 +923,9 @@ describe("createBranch: the partner's listings are re-read before the write", ()
   it('keeps a listing appended to the partner while the branch was being made', async () => {
     let shared: MemoryPayload | null = null
     const { payload, run } = setup({
+      // A source with a brand, so the brand lock is taken (after the reads).
+      businesses: [source({ brand: 7 })],
+      brands: [{ id: 7, name: 'Cafe Nour', slug: 'cafe-nour', published: true }],
       lock: async (_req, key) => {
         // Another save (staff in the admin, a publish) appends listing 55
         // after this request read the partner row. Not journaled: not ours.

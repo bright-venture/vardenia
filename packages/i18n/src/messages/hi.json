@@ -488,7 +488,8 @@
     "sortSoonest": "सबसे पहले नज़दीकी",
     "sortLatest": "सबसे पहले बाद वाली",
     "sortReceived": "सबसे नए अनुरोध पहले",
-    "statusLabel": "स्थिति"
+    "statusLabel": "स्थिति",
+    "tabAddOns": "ऐड-ऑन"
   },
   "bookingStatus": {
     "pending": "पुष्टि की प्रतीक्षा में",
@@ -1646,7 +1647,11 @@
     "errPhone": "Use 6 to 20 characters: digits, spaces, +, - and parentheses.",
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
-    "errInvalid": "Please check this."
+    "errInvalid": "Please check this.",
+    "freeUsed": "इस रेस्टोरेंट की मुफ़्त शाखाएँ: {free} में से {used} उपयोग की गईं।",
+    "nextPaid": "यह शाखा एक सशुल्क ऐड-ऑन होगी। समीक्षा से पहले Vardenia टीम आपसे संपर्क करेगी।",
+    "extraClosed": "आपने इस रेस्टोरेंट की मुफ़्त शाखाएँ उपयोग कर ली हैं। और जोड़ने के लिए Vardenia टीम से संपर्क करें।",
+    "successPaid": "धन्यवाद। यह शाखा एक सशुल्क ऐड-ऑन है: Vardenia टीम आपसे संपर्क करेगी, फिर इसकी समीक्षा करके इसे प्रकाशित करेगी।"
   },
   "listingExtras": {
     "contactTitle": "संपर्क",
@@ -1715,7 +1720,12 @@
     "branches": "शाखाएँ",
     "viewBranch": "यह शाखा देखें",
     "takesBookings": "Vardenia से बुकिंग लेता है",
-    "description": "लेबनान में हमारी सूची में शामिल {name} की सभी शाखाएँ।"
+    "description": "लेबनान में हमारी सूची में शामिल {name} की सभी शाखाएँ।",
+    "partOf": "{name} का हिस्सा",
+    "allBranches": "{count, plural, one {1 शाखा} other {# शाखाएँ}}",
+    "branchIn": "{town} में शाखा",
+    "pickBranch": "समय देखने या टेबल बुक करने के लिए एक शाखा चुनें।",
+    "bookBranch": "टेबल बुक करें"
   },
   "announce": {
     "label": "घोषणाएँ",
@@ -1779,5 +1789,34 @@
     "between": "{from} से {to} तक",
     "from": "{from} से",
     "until": "{to} तक"
+  },
+  "partnerAddOns": {
+    "title": "ऐड-ऑन",
+    "intro": "आपके खाते में क्या शामिल है, आपने क्या उपयोग किया है और आप क्या जोड़ सकते हैं।",
+    "includedTitle": "शामिल",
+    "includedBranches": "आपके हर रेस्टोरेंट ब्रांड के लिए {free} मुफ़्त शाखाएँ।",
+    "includedExtra": "और शाखाएँ सशुल्क ऐड-ऑन के रूप में, हर साल नवीनीकृत।",
+    "includedPlace": "इस खाते में एक और रेस्टोरेंट, Vardenia टीम की समीक्षा के बाद।",
+    "yoursTitle": "आपके रेस्टोरेंट",
+    "none": "आपने अभी तक कोई शाखा नहीं जोड़ी है।",
+    "freeUsed": "मुफ़्त शाखाएँ: {free} में से {used} उपयोग की गईं",
+    "extraCount": "{count} अतिरिक्त शाखाएँ",
+    "paidBranch": "सशुल्क ऐड-ऑन",
+    "freeBranch": "मुफ़्त",
+    "state": {
+      "live": "लाइव",
+      "in-review": "समीक्षा में",
+      "waiting-payment": "भुगतान की प्रतीक्षा"
+    },
+    "renews": "{date} को नवीनीकरण",
+    "nextPaid": "इस रेस्टोरेंट की आपकी अगली शाखा एक सशुल्क ऐड-ऑन होगी।",
+    "extraClosed": "मुफ़्त शाखाएँ उपयोग हो चुकी हैं। और जोड़ने के लिए Vardenia टीम से संपर्क करें।",
+    "nextFree": "{left} मुफ़्त शाखाएँ बाकी।",
+    "addBranch": "शाखा जोड़ें",
+    "placeTitle": "दूसरा रेस्टोरेंट",
+    "placeText": "कोई दूसरा रेस्टोरेंट चलाते हैं? इसे नए स्थान के रूप में जोड़ें: भुगतान और Vardenia टीम की समीक्षा के बाद इसका अपना पेज और अपनी मुफ़्त शाखाएँ होंगी।",
+    "placeEmail": "फ़ॉर्म में {email} का उपयोग करें ताकि नया स्थान इस खाते से जुड़ जाए।",
+    "addPlace": "नया स्थान जोड़ें",
+    "costNote": "किसी भी सशुल्क ऐड-ऑन की कीमत Vardenia टीम कुछ भी लेने से पहले बताती है।"
   }
 }

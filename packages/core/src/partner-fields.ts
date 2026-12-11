@@ -131,6 +131,7 @@ export const STAFF_ONLY_LISTING_FIELDS = Object.freeze([
   'governorate',
   'city',
   'brand',
+  'branchOf',
   'state',
   'seo',
   'id',

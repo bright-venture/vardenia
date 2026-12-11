@@ -6,6 +6,7 @@ import type {
   CollectionBeforeValidateHook,
 } from 'payload'
 import { reportError } from '../lib/report'
+import { isFreeBranch } from '../lib/branch-kind'
 import { afterCommit } from '../lib/after-commit'
 import { advisoryLock, partnerLockKey } from '../lib/partner-lock'
 import { notifyAfterChange } from '../lib/place-payment-notify'
@@ -136,6 +137,9 @@ export const refusePublishingUnfinished: CollectionBeforeValidateHook = ({ data,
 
   const publishing = data?._status === 'published' && originalDoc?._status !== 'published'
   if (!publishing) return data
+  // A free branch (lib/branch-kind) is not a paid form: nothing to pay, and
+  // the team adds its photos (brands and branches PRD, 11 December 2026).
+  if (isFreeBranch({ ...(originalDoc ?? {}), ...data })) return data
   const merged = mergedSubmission(data, originalDoc)
   const status = merged.status
   if (status === 'incomplete' || status === 'abandoned' || status === 'lapsed') {
@@ -192,6 +196,8 @@ export const requireContractToPublish: CollectionBeforeValidateHook = ({ data, o
   // The first publish of a paid submission sets the dates itself
   // (approveSubmissionOnPublish); only a renewal needs them from staff.
   if (isFirstPublishOfSubmission(data, originalDoc)) return data
+  // A free branch has no contract: it lives as long as its restaurant's account.
+  if (isFreeBranch({ ...(originalDoc ?? {}), ...data })) return data
   const submission = {
     ...((originalDoc?.submission as Submission | undefined) ?? {}),
     ...((data?.submission as Submission | undefined) ?? {}),

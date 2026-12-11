@@ -170,6 +170,29 @@ export default async function ListingPage({ params }: Params) {
   if (!listing) notFound()
 
   const t = await getTranslations('directory')
+  const tBrand = await getTranslations('brandPage')
+  // A branch of a restaurant brand: "Part of <brand>", linking to the brand
+  // page where the guest picks any branch (brands and branches PRD, step 3).
+  const brandRef =
+    listing.brand && typeof listing.brand === 'object'
+      ? (listing.brand as { id?: unknown; name?: unknown; slug?: unknown })
+      : null
+  const brandLink =
+    brandRef && typeof brandRef.slug === 'string' && brandRef.slug
+      ? {
+          name: String(brandRef.name ?? ''),
+          slug: brandRef.slug,
+          branches: (
+            await (
+              await getPayload({ config })
+            ).count({
+              collection: 'businesses',
+              where: { brand: { equals: brandRef.id } },
+              overrideAccess: false,
+            })
+          ).totalDocs,
+        }
+      : null
   const tReview = await getTranslations('review')
   /**
    * A real photograph, or nothing.
@@ -455,6 +478,18 @@ export default async function ListingPage({ params }: Params) {
               >
                 {editorial?.name ?? listing.name}
               </h1>
+              {brandLink && brandLink.branches > 1 ? (
+                <Link
+                  href={`/brands/${brandLink.slug}`}
+                  className="vd-listing-brand text-cedar-100/90 hover:text-surface-base mt-3 inline-flex min-h-[44px] items-center gap-2 text-sm underline-offset-4 hover:underline"
+                >
+                  <span dir="auto">{tBrand('partOf', { name: brandLink.name })}</span>
+                  <span aria-hidden className="text-cedar-100/60">
+                    ·
+                  </span>
+                  <span>{tBrand('allBranches', { count: brandLink.branches })}</span>
+                </Link>
+              ) : null}
               {editorial && (
                 <p className="text-surface-base mt-4 max-w-prose text-lg leading-relaxed">
                   {editorial.intro}

@@ -150,6 +150,11 @@ export function memoryPayload(
       const limited = opts.limit ? list.slice(0, opts.limit) : list
       return { docs: structuredClone(limited), totalDocs: list.length }
     },
+    /** A global, seeded as the one row of `$global:<slug>` (empty when unseeded). */
+    async findGlobal(opts: { slug: string; locale?: string }) {
+      calls.push({ op: 'findGlobal', args: opts as never })
+      return structuredClone(db[`$global:${opts.slug}`]?.[0] ?? {})
+    },
     async count(opts: Options) {
       calls.push({ op: 'count', args: opts as never })
       return { totalDocs: (await visible(opts)).length }

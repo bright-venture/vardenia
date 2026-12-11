@@ -488,7 +488,8 @@
     "sortSoonest": "最近的在前",
     "sortLatest": "最晚的在前",
     "sortReceived": "最新请求在前",
-    "statusLabel": "状态"
+    "statusLabel": "状态",
+    "tabAddOns": "附加服务"
   },
   "bookingStatus": {
     "pending": "等待确认",
@@ -1646,7 +1647,11 @@
     "errPhone": "Use 6 to 20 characters: digits, spaces, +, - and parentheses.",
     "errEmail": "Enter a valid email address.",
     "errLink": "Enter an https:// link on that network, or just the handle.",
-    "errInvalid": "Please check this."
+    "errInvalid": "Please check this.",
+    "freeUsed": "本餐厅的免费分店：已用 {used} / {free}。",
+    "nextPaid": "此分店将是付费附加服务。Vardenia 团队会在审核前与您联系。",
+    "extraClosed": "本餐厅的免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
+    "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。"
   },
   "listingExtras": {
     "contactTitle": "联系方式",
@@ -1715,7 +1720,12 @@
     "branches": "分店",
     "viewBranch": "查看此分店",
     "takesBookings": "支持通过 Vardenia 预订",
-    "description": "我们收录的 {name} 在黎巴嫩的所有分店。"
+    "description": "我们收录的 {name} 在黎巴嫩的所有分店。",
+    "partOf": "隶属于 {name}",
+    "allBranches": "{count} 家分店",
+    "branchIn": "{town}分店",
+    "pickBranch": "选择一家分店，查看营业时间或预订餐桌。",
+    "bookBranch": "预订餐桌"
   },
   "announce": {
     "label": "公告",
@@ -1779,5 +1789,34 @@
     "between": "{from} 至 {to}",
     "from": "自 {from} 起",
     "until": "至 {to}"
+  },
+  "partnerAddOns": {
+    "title": "附加服务",
+    "intro": "您的账户包含的内容、已使用的内容以及可以添加的内容。",
+    "includedTitle": "已包含",
+    "includedBranches": "您经营的每个餐厅品牌包含 {free} 家免费分店。",
+    "includedExtra": "更多分店可作为付费附加服务，每年续费。",
+    "includedPlace": "在此账户下添加另一家餐厅，由 Vardenia 团队审核。",
+    "yoursTitle": "您的餐厅",
+    "none": "您尚未添加任何分店。",
+    "freeUsed": "免费分店：已用 {used} / {free}",
+    "extraCount": "{count} 家额外分店",
+    "paidBranch": "付费附加服务",
+    "freeBranch": "免费",
+    "state": {
+      "live": "已上线",
+      "in-review": "审核中",
+      "waiting-payment": "待付款"
+    },
+    "renews": "{date} 续费",
+    "nextPaid": "本餐厅的下一家分店将是付费附加服务。",
+    "extraClosed": "免费分店已用完。如需添加更多，请联系 Vardenia 团队。",
+    "nextFree": "还剩 {left} 家免费分店。",
+    "addBranch": "添加分店",
+    "placeTitle": "另一家餐厅",
+    "placeText": "经营另一家餐厅？将其添加为新地点：付款并经 Vardenia 团队审核后，它将拥有自己的页面和免费分店。",
+    "placeEmail": "请在表单中使用 {email}，以便新地点加入此账户。",
+    "addPlace": "添加新地点",
+    "costNote": "任何付费附加服务的费用，Vardenia 团队都会在收费前告知您。"
   }
 }

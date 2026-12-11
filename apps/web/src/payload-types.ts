@@ -334,6 +334,10 @@ export interface Business {
    */
   brand?: (number | null) | Brand;
   /**
+   * The restaurant this branch was added from, by its owner. Set when the branch is sent; never changed.
+   */
+  branchOf?: (number | null) | Business;
+  /**
    * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
    */
   tags?: string[] | null;
@@ -1056,6 +1060,15 @@ export interface Brand {
    * Set automatically: on while one of its branches is published.
    */
   published?: boolean | null;
+  /**
+   * Old addresses of brands merged into this one. They forward here.
+   */
+  formerSlugs?:
+    | {
+        slug: string;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2361,6 +2374,7 @@ export interface BusinessesSelect<T extends boolean = true> {
   category?: T;
   subcategories?: T;
   brand?: T;
+  branchOf?: T;
   tags?: T;
   governorate?: T;
   city?: T;
@@ -2603,6 +2617,12 @@ export interface BrandsSelect<T extends boolean = true> {
   logo?: T;
   description?: T;
   published?: T;
+  formerSlugs?:
+    | T
+    | {
+        slug?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3410,6 +3430,16 @@ export interface Setting {
      */
     paymentHours?: number | null;
   };
+  branchAddOns?: {
+    /**
+     * Branches an owner adds free for each brand, besides their first listing. 2 means the third added branch is paid.
+     */
+    freeBranches?: number | null;
+    /**
+     * The price of one extra branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches beyond the free ones (they are told to contact the team).
+     */
+    extraBranchPrice?: number | null;
+  };
   /**
    * Ticked: nobody can create an account, and the sign-up page says so. A booking needs an account, so new readers cannot book until this is unticked. Takes effect at once.
    */
@@ -3446,6 +3476,12 @@ export interface SettingsSelect<T extends boolean = true> {
     | {
         price?: T;
         paymentHours?: T;
+      };
+  branchAddOns?:
+    | T
+    | {
+        freeBranches?: T;
+        extraBranchPrice?: T;
       };
   signupsPaused?: T;
   updatedAt?: T;

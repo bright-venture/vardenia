@@ -22,6 +22,8 @@ describe('placeSettingsFrom', () => {
       termsVersion: '2026-11-24',
       websitePrice: null,
       websitePaymentHours: 72,
+      freeBranches: 2,
+      extraBranchPrice: null,
     })
   })
 
@@ -60,6 +62,8 @@ describe('placeSettingsFrom', () => {
       termsVersion: '2027-01',
       websitePrice: null,
       websitePaymentHours: 72,
+      freeBranches: 2,
+      extraBranchPrice: null,
     })
   })
 
@@ -69,6 +73,16 @@ describe('placeSettingsFrom', () => {
     expect(placeSettingsFrom({ websiteListing: { price: null } }).websitePrice).toBeNull()
     expect(placeSettingsFrom({ websiteListing: { price: '120' } }).websitePrice).toBeNull()
     expect(placeSettingsFrom(null).websitePrice).toBeNull()
+  })
+
+  it('reads the branch add-ons (11 December 2026), with safe defaults', () => {
+    const saved = placeSettingsFrom({ branchAddOns: { freeBranches: 3, extraBranchPrice: 150 } })
+    expect(saved.freeBranches).toBe(3)
+    expect(saved.extraBranchPrice).toBe(150)
+    expect(placeSettingsFrom({ branchAddOns: { freeBranches: 0 } }).freeBranches).toBe(0)
+    expect(placeSettingsFrom({ branchAddOns: { freeBranches: -1 } }).freeBranches).toBe(2)
+    expect(placeSettingsFrom({ branchAddOns: { extraBranchPrice: 0 } }).extraBranchPrice).toBeNull()
+    expect(placeSettingsFrom(null).extraBranchPrice).toBeNull()
   })
 
   it('never reads a free year (price below 1 falls back), and ignores unusable numbers', () => {

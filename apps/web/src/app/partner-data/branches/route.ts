@@ -128,7 +128,7 @@ export const POST = withRateLimit(
       branchName: input.name,
       sourceName: outcome.sourceName,
       brandName: outcome.brandName,
-      brandCreated: outcome.brandCreated,
+      paid: outcome.paid,
       governorate: input.governorate,
       city: input.city,
       address: input.address,
@@ -158,7 +158,17 @@ export const POST = withRateLimit(
       }
     }
 
-    return json({ ok: true, listingId: outcome.listingId, brandId: outcome.brandId }, 201)
+    return json(
+      {
+        ok: true,
+        listingId: outcome.listingId,
+        brandId: outcome.brandId,
+        paid: outcome.paid,
+        freeUsed: outcome.freeUsed,
+        free: outcome.free,
+      },
+      201,
+    )
   },
   BRANCH_REQUESTS_PER_WINDOW,
   { shared: true },

@@ -43,6 +43,7 @@ import {
 } from '../../lib/payment-panel'
 import { ChangePlaces } from './ChangePlaces'
 import { RejectSubmission } from './RejectSubmission'
+import { isFreeBranch } from '../../lib/branch-kind'
 import { resendLabel, type ResendEvent } from '../../lib/payment-resend'
 
 /**
@@ -179,6 +180,8 @@ export function PaymentReviewPanel() {
     )
   }
   if (!doc.submission?.status) return null
+  // A free branch is reviewed in BranchReview: nothing to pay here.
+  if (isFreeBranch(doc as never)) return null
 
   const view = panelView(doc)
   const facts = moneyFacts(doc, now, percent)

@@ -1,5 +1,6 @@
 import type { Locale } from '@vardenia/i18n'
 import type { ListingSummary } from '../lib/listings'
+import type { BrandCard } from '../lib/brand-collapse'
 import { ListingCard } from './ListingCard'
 import { bookingFormModel } from '../lib/booking-form'
 import type { BookingRules } from '../lib/availability'
@@ -77,9 +78,12 @@ const GRIDS: Record<GridKind, string> = {
     with a landscape photo (see all-screens.css) so a card is not a whole
     screen tall. Two columns from `sm`, three on wide screens, as before.
   */
-  directory: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3 xl:gap-x-8',
-  editorial: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8',
-  related: 'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-8',
+  directory:
+    'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 xl:grid-cols-3 xl:gap-x-8',
+  editorial:
+    'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-8',
+  related:
+    'grid grid-cols-1 gap-y-8 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-8',
 }
 /**
  * How wide a card's photo is in each grid, matching GRIDS above, so a phone
@@ -111,8 +115,11 @@ export function ListingGrid({
   trip,
   verdicts,
   distances,
+  townFilter = null,
 }: {
   listings: ListingSummary[]
+  /** The town filter in use, in the page's language, for brand cards. */
+  townFilter?: string | null
   locale: Locale
   /** What to say when the filter matches nothing. */
   empty: string
@@ -163,6 +170,8 @@ export function ListingGrid({
                 ? bookingFormModel(listing.booking as BookingRules | null).mode === 'nights'
                 : false
             }
+            brandCard={(listing as { brandCard?: BrandCard }).brandCard ?? null}
+            townFilter={townFilter}
             locale={locale}
           />
         </div>

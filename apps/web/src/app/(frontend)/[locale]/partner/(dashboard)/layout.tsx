@@ -116,7 +116,7 @@ export default async function DashboardLayout({
         {...(shown.statements ? { statements: t('tabStatements') } : {})}
         {...(listings.length > 0 ? { details: t('tabDetails') } : {})}
         {...(listings.some((listing) => listing.hasRooms) ? { rooms: t('tabRooms') } : {})}
-        {...(restaurant ? { branches: t('tabBranches') } : {})}
+        {...(restaurant ? { branches: t('tabBranches'), addOns: t('tabAddOns') } : {})}
       />
 
       {/* An account staff have not yet attached a listing to. It authenticates

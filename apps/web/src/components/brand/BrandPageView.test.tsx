@@ -68,17 +68,20 @@ describe('BrandPageView', () => {
       expect(root.querySelectorAll('h1')).toHaveLength(1)
       expect(root.querySelector('h1')?.textContent).toBe('Café Nour')
       const hrefs = [...root.querySelectorAll('ul a')].map((a) => a.getAttribute('href'))
-      expect(hrefs).toHaveLength(2)
+      // Each branch name, plus "Book a table" for the one that takes bookings,
+      // opening on that branch's own form (11 December 2026).
+      expect(hrefs).toHaveLength(3)
       expect(hrefs[0]).toMatch(/\/directory\/cafe-nour-hamra$/)
-      expect(hrefs[1]).toMatch(/\/directory\/cafe-nour-jounieh$/)
+      expect(hrefs[1]).toMatch(/\/directory\/cafe-nour-hamra#book$/)
+      expect(hrefs[2]).toMatch(/\/directory\/cafe-nour-jounieh$/)
     })
   }
 
-  it('says bookings only for the branch that takes them, and shows the address', async () => {
+  it('offers a table only at the branch that takes them, and shows the address', async () => {
     const root = await render('en')
     const items = root.querySelectorAll('ul > li')
-    expect(items[0]!.textContent).toContain('Takes bookings')
+    expect(items[0]!.textContent).toContain('Book a table')
     expect(items[0]!.textContent).toContain('Hamra Street')
-    expect(items[1]!.textContent).not.toContain('Takes bookings')
+    expect(items[1]!.textContent).not.toContain('Book a table')
   })
 })

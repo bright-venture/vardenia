@@ -51,6 +51,8 @@ export const PROTECTED_SORT_FIELDS = [
   'salesOwner',
   'internalNotes',
   'importBatch',
+  // Which restaurant a partner's branch came from (11 December 2026).
+  'branchOf',
   // Draft / Published / Rejected / Expired: tells a reader whose contract ended.
   'state',
   'commission.rate',
