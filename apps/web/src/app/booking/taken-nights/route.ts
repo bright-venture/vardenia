@@ -1,15 +1,17 @@
 import { getPayload } from 'payload'
 import config from '../../../payload.config'
-import { stayCleaningNights } from '@vardenia/core'
+import { canHaveRoomTypes, isRestaurantListing, stayCleaningNights } from '@vardenia/core'
 import { isWholeProperty, stayConfigOf } from '../../../lib/stay-booking'
-import { takenNights } from '../../../lib/taken-nights'
+import type { OpeningHour } from '../../../lib/hours'
+import { hotelFullNights, restaurantClosedDays, takenNights } from '../../../lib/taken-nights'
 import { withRateLimit } from '../../../lib/rate-limit'
 
 /**
  * The nights a guest house is taken, for the calendar on its listing page
- * (10 December 2026, lib/taken-nights). Guest houses only: a restaurant or
- * hotel calendar would say more about a business than its guests need, and
- * the availability route still answers those one slot at a time.
+ * (10 December 2026, lib/taken-nights). Since 14 December 2026 also a hotel
+ * (nights with no room left, or closed) and a restaurant (closed days, from
+ * its hours and holidays): only whole days, never how full a time is. The
+ * availability and rooms routes still answer one request at a time.
  *
  * Read-only and rate-limited like /booking/availability. A draft listing, a
  * listing that is not a guest house, and one with booking off all answer as a
@@ -42,19 +44,40 @@ export const GET = withRateLimit(async (request: Request) => {
   if (
     !business ||
     (business as { _status?: string })._status === 'draft' ||
-    !isWholeProperty(business) ||
     (business as { booking?: { enabled?: unknown } | null }).booking?.enabled !== true
   ) {
     return json({ ok: false, reason: 'not-found' }, 404)
   }
 
-  return json({
-    ok: true,
-    ...(await takenNights(
-      payload,
-      business.id,
-      new Date(),
-      stayCleaningNights(stayConfigOf(business)),
-    )),
-  })
+  const subcategories = (business as { subcategories?: string[] | null }).subcategories ?? []
+  // The same order the booking service decides in: a guest house is booked
+  // whole first, even one also filed as a hotel or a restaurant.
+  if (isWholeProperty(business)) {
+    return json({
+      ok: true,
+      kind: 'stay',
+      ...(await takenNights(
+        payload,
+        business.id,
+        new Date(),
+        stayCleaningNights(stayConfigOf(business)),
+      )),
+    })
+  }
+  if (canHaveRoomTypes(subcategories)) {
+    return json({
+      ok: true,
+      kind: 'hotel',
+      ...(await hotelFullNights(payload, Number(business.id))),
+    })
+  }
+  if (isRestaurantListing(subcategories)) {
+    const hours = (business as { openingHours?: OpeningHour[] | null }).openingHours
+    return json({
+      ok: true,
+      kind: 'restaurant',
+      ...(await restaurantClosedDays(payload, business.id, hours)),
+    })
+  }
+  return json({ ok: false, reason: 'not-found' }, 404)
 })

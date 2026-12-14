@@ -226,7 +226,12 @@
     "calendarYourStay": "आपका ठहराव",
     "calendarPrevious": "पिछला महीना",
     "calendarNext": "अगला महीना",
-    "calendarClash": "इनमें से एक या अधिक रातें बुक हैं। कृपया दूसरी तारीखें चुनें।"
+    "calendarClash": "इनमें से एक या अधिक रातें बुक हैं। कृपया दूसरी तारीखें चुनें।",
+    "calendarFull": "पूरी तरह बुक",
+    "calendarClosed": "बंद",
+    "calendarYourDate": "आपकी तारीख",
+    "calendarClashFull": "इनमें से एक या अधिक रातें पूरी तरह बुक हैं। कृपया दूसरी तारीखें चुनें।",
+    "calendarClashClosed": "यह दिन बंद है। कृपया कोई दूसरा दिन चुनें।"
   },
   "account": {
     "title": "आपका खाता",

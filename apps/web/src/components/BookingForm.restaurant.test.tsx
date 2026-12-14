@@ -50,8 +50,13 @@ async function submit() {
   })
 }
 
+// The booking POST, not the calendar's closed-days GET (14 December 2026).
 const sent = (fetchMock: ReturnType<typeof vi.fn>) =>
-  JSON.parse(fetchMock.mock.calls[0]?.[1].body) as Record<string, unknown>
+  JSON.parse(
+    fetchMock.mock.calls.find(
+      (call) => (call[1] as { method?: string } | undefined)?.method === 'POST',
+    )?.[1].body,
+  ) as Record<string, unknown>
 
 afterEach(async () => {
   await act(async () => root?.unmount())

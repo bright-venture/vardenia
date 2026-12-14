@@ -9,6 +9,7 @@ import type { Locale } from '@vardenia/i18n'
 import { Link, usePathname } from '../../i18n/routing'
 import { trackEvent } from '../../lib/analytics'
 import { newAttemptId } from '../../lib/booking-form'
+import { StayCalendar } from '../booking/StayCalendar'
 import { beirutInstant, addDays } from '../../lib/beirut'
 import type { RoomTypeView } from '../../lib/room-display'
 import {
@@ -388,6 +389,20 @@ export function RoomsSection({
             />
           </label>
         </div>
+      </div>
+
+      {/* Which nights have no room left (14 December 2026), as on a guest
+          house. Tapping a day sets the check-in above. */}
+      <div className="mt-4">
+        <StayCalendar
+          businessId={businessId}
+          locale={locale}
+          earliestDate={earliestDate}
+          latestDate={latestDate}
+          checkIn={date}
+          nights={nights}
+          onPick={setDate}
+        />
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">

@@ -512,16 +512,20 @@ function BookingFormFields({
         )}
       </div>
 
-      {model.mode === 'nights' && wholeProperty ? (
+      {/* A guest house, and since 14 December 2026 a hotel booked without
+          room types and a restaurant (one day). The route answers 404 for any
+          other kind, and the calendar then shows nothing. */}
+      {model.mode === 'nights' || model.restaurant ? (
         <StayCalendar
           businessId={businessId}
           locale={locale}
           earliestDate={model.earliestDate}
           latestDate={model.latestDate}
           checkIn={date}
-          nights={stayNights}
+          nights={model.mode === 'nights' ? stayNights : 1}
           onPick={setDate}
-          allowArrival={allowArrival}
+          allowArrival={wholeProperty ? allowArrival : undefined}
+          single={model.restaurant}
           // A package can move the date to another month: start the calendar there.
           key={extra.packageId}
         />

@@ -226,7 +226,12 @@
     "calendarYourStay": "آپ کا قیام",
     "calendarPrevious": "پچھلا مہینہ",
     "calendarNext": "اگلا مہینہ",
-    "calendarClash": "ان میں سے ایک یا زیادہ راتیں بُک ہیں۔ براہ کرم دوسری تاریخیں چنیں۔"
+    "calendarClash": "ان میں سے ایک یا زیادہ راتیں بُک ہیں۔ براہ کرم دوسری تاریخیں چنیں۔",
+    "calendarFull": "مکمل بُک",
+    "calendarClosed": "بند",
+    "calendarYourDate": "آپ کی تاریخ",
+    "calendarClashFull": "ان میں سے ایک یا زیادہ راتیں مکمل بُک ہیں۔ براہ کرم دوسری تاریخیں چنیں۔",
+    "calendarClashClosed": "یہ دن بند ہے۔ براہ کرم کوئی اور دن چنیں۔"
   },
   "account": {
     "title": "آپ کا اکاؤنٹ",

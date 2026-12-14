@@ -226,7 +226,12 @@
     "calendarYourStay": "আপনার থাকা",
     "calendarPrevious": "আগের মাস",
     "calendarNext": "পরের মাস",
-    "calendarClash": "এই রাতগুলোর এক বা একাধিক বুক করা আছে। অনুগ্রহ করে অন্য তারিখ বেছে নিন।"
+    "calendarClash": "এই রাতগুলোর এক বা একাধিক বুক করা আছে। অনুগ্রহ করে অন্য তারিখ বেছে নিন।",
+    "calendarFull": "সম্পূর্ণ বুকড",
+    "calendarClosed": "বন্ধ",
+    "calendarYourDate": "আপনার তারিখ",
+    "calendarClashFull": "এই রাতগুলোর এক বা একাধিক সম্পূর্ণ বুকড। অনুগ্রহ করে অন্য তারিখ বেছে নিন।",
+    "calendarClashClosed": "এই দিনটি বন্ধ। অনুগ্রহ করে অন্য দিন বেছে নিন।"
   },
   "account": {
     "title": "আপনার অ্যাকাউন্ট",

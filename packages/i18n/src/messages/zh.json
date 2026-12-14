@@ -226,7 +226,12 @@
     "calendarYourStay": "您的入住",
     "calendarPrevious": "上个月",
     "calendarNext": "下个月",
-    "calendarClash": "所选日期中有已被预订的晚上，请选择其他日期。"
+    "calendarClash": "所选日期中有已被预订的晚上，请选择其他日期。",
+    "calendarFull": "已订满",
+    "calendarClosed": "休息",
+    "calendarYourDate": "您的日期",
+    "calendarClashFull": "其中一晚或多晚已订满，请选择其他日期。",
+    "calendarClashClosed": "这一天不营业，请选择其他日期。"
   },
   "account": {
     "title": "您的账户",

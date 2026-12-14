@@ -226,7 +226,12 @@
     "calendarYourStay": "A sua estadia",
     "calendarPrevious": "Mês anterior",
     "calendarNext": "Mês seguinte",
-    "calendarClash": "Uma ou mais destas noites estão ocupadas. Escolha outras datas."
+    "calendarClash": "Uma ou mais destas noites estão ocupadas. Escolha outras datas.",
+    "calendarFull": "Esgotado",
+    "calendarClosed": "Fechado",
+    "calendarYourDate": "A sua data",
+    "calendarClashFull": "Uma ou mais destas noites estão esgotadas. Escolha outras datas.",
+    "calendarClashClosed": "Este dia está fechado. Escolha outro dia."
   },
   "account": {
     "title": "Sua conta",

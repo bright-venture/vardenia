@@ -226,7 +226,12 @@
     "calendarYourStay": "Your stay",
     "calendarPrevious": "Previous month",
     "calendarNext": "Next month",
-    "calendarClash": "One or more of these nights is taken. Please choose other dates."
+    "calendarClash": "One or more of these nights is taken. Please choose other dates.",
+    "calendarFull": "Fully booked",
+    "calendarClosed": "Closed",
+    "calendarYourDate": "Your date",
+    "calendarClashFull": "One or more of these nights is fully booked. Please choose other dates.",
+    "calendarClashClosed": "This day is closed. Please choose another day."
   },
   "account": {
     "title": "Your account",

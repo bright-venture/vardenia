@@ -226,7 +226,12 @@
     "calendarYourStay": "إقامتك",
     "calendarPrevious": "الشهر السابق",
     "calendarNext": "الشهر التالي",
-    "calendarClash": "ليلة أو أكثر من هذه الليالي محجوزة. يرجى اختيار تواريخ أخرى."
+    "calendarClash": "ليلة أو أكثر من هذه الليالي محجوزة. يرجى اختيار تواريخ أخرى.",
+    "calendarFull": "محجوز بالكامل",
+    "calendarClosed": "مغلق",
+    "calendarYourDate": "تاريخك",
+    "calendarClashFull": "ليلة أو أكثر من هذه الليالي محجوزة بالكامل. يرجى اختيار تواريخ أخرى.",
+    "calendarClashClosed": "هذا اليوم مغلق. يرجى اختيار يوم آخر."
   },
   "account": {
     "title": "حسابك",
