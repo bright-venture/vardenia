@@ -580,7 +580,15 @@ export default async function ListingPage({ params }: Params) {
               href="#book"
               className="bg-cedar-900 text-surface-base hover:bg-cedar-700 inline-flex min-h-11 shrink-0 items-center rounded-md px-6 text-sm font-medium"
             >
-              {tBooking(isWholeProperty(listing) ? 'headingStay' : 'heading')}
+              {/* A hotel books a stay too (14 December 2026), not a table. */}
+              {tBooking(
+                isWholeProperty(listing) ||
+                  canHaveRoomTypes(
+                    (listing as { subcategories?: string[] | null }).subcategories ?? [],
+                  )
+                  ? 'headingStay'
+                  : 'heading',
+              )}
             </a>
           </div>
         ) : null}
