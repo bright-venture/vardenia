@@ -40,7 +40,7 @@
   #
   # `next build` sets NODE_ENV=production itself, so the second command is
   # already safe.
-  command = "bash scripts/deploy-migrate.sh && NODE_ENV=production pnpm --filter @vardenia/web generate:types && pnpm turbo run build --filter=@vardenia/web"
+  command = "bash scripts/deploy-migrate.sh && bash scripts/check-pending-migrations.sh && NODE_ENV=production pnpm --filter @vardenia/web generate:types && pnpm turbo run build --filter=@vardenia/web"
   publish = "apps/web/.next"
 
   # Skips the deploy when a push changes nothing the site is built from.
@@ -52,7 +52,7 @@
   # the last deploy, so the site is built; and it fails (so builds) whenever
   # it cannot tell, such as a first deploy with no previous commit to compare.
   # `:/` makes every path relative to the repository root.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ':/apps/web' ':/packages' ':/package.json' ':/pnpm-lock.yaml' ':/pnpm-workspace.yaml' ':/turbo.json' ':/netlify.toml' ':/netlify' ':/scripts/deploy-migrate.sh' ':(exclude,top)apps/web/src/backup' ':(exclude,top,glob)**/*.test.ts' ':(exclude,top,glob)**/*.test.tsx' ':(exclude,top,glob)**/*.md'"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ':/apps/web' ':/packages' ':/package.json' ':/pnpm-lock.yaml' ':/pnpm-workspace.yaml' ':/turbo.json' ':/netlify.toml' ':/netlify' ':/scripts/deploy-migrate.sh' ':/scripts/check-pending-migrations.sh' ':(exclude,top)apps/web/src/backup' ':(exclude,top,glob)**/*.test.ts' ':(exclude,top,glob)**/*.test.tsx' ':(exclude,top,glob)**/*.md'"
 
 [build.environment]
   # Matches engines (>=20.9.0) and the version CI runs on, so a build that

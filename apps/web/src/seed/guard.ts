@@ -202,20 +202,23 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 /**
  * Whether Payload may push its schema to this database.
  *
- * Push makes the tables match the collections on every start, which is what
- * development wants and exactly what production must never get: it also turns
- * row level security off on every table, because RLS is not part of the
- * collection definitions. It used to be gated on NODE_ENV alone, and a local
- * run leaves NODE_ENV unset whatever DATABASE_URL points at. On 9 September
- * 2026 that was production, and RLS went from on to off on every table there.
+ * Only a database on this machine, which is CI's throwaway one or a local
+ * scratch database. Never a remote one, the shared development database
+ * included: push makes the tables match the collections on every start, which
+ * skips the migrations, so a shared database drifted from them (missing unique
+ * rules and indexes, row level security off, columns the migrations never
+ * created) and bugs that only a migration-built database shows, such as
+ * production, went unseen. It also turns row level security off on every
+ * table, which on 9 September 2026 happened to production because the gate was
+ * NODE_ENV alone.
  *
- * So the target decides, not the environment: a database on this machine (CI's
- * throwaway one), or the one development database named in SEED_ALLOWED_DB.
- * Anything else, production included, is left alone. A development run pointed
- * at production then simply uses the schema that is there, and a query that
- * needs a newer column fails loudly instead of the schema being rewritten.
+ * Remote databases change only through migrations: `pnpm dev` applies the
+ * pending ones to the database named in SEED_ALLOWED_DB (scripts/dev-migrate),
+ * staging has `pnpm migrate:staging`, and production migrates on deploy
+ * (scripts/deploy-migrate.sh). The target decides, not the environment: a
+ * development run pointed at production simply uses the schema that is there.
  */
-export function mayPushSchema({ connectionString, allowed, nodeEnv }: SeedTargetInput): boolean {
+export function mayPushSchema({ connectionString, nodeEnv }: SeedTargetInput): boolean {
   if (nodeEnv === 'production' || !connectionString) return false
 
   let host = ''
@@ -224,7 +227,5 @@ export function mayPushSchema({ connectionString, allowed, nodeEnv }: SeedTarget
   } catch {
     return false
   }
-  if (LOCAL_HOSTS.has(host)) return true
-
-  return checkSeedTarget({ connectionString, allowed, nodeEnv }).ok
+  return LOCAL_HOSTS.has(host)
 }

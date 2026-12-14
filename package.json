@@ -12,6 +12,8 @@
     "dev:mobile": "turbo run dev --filter=@vardenia/mobile",
     "dev:all": "turbo run dev",
     "build": "turbo run build",
+    "migrate:staging": "bash scripts/migrate-staging.sh",
+    "migrate:staging:status": "bash scripts/migrate-staging.sh --status",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
