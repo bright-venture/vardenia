@@ -31,8 +31,8 @@ import { ArticleCard } from '../../../../../../components/ArticleCard'
  * on the cover lands.
  */
 
-// Cached for an hour and regenerated in the background. See magazine/page.tsx.
-export const revalidate = 3600
+// Cached for a day and regenerated in the background. See magazine/page.tsx.
+export const revalidate = 86400
 
 interface Params {
   params: Promise<{ locale: string; slug: string }>

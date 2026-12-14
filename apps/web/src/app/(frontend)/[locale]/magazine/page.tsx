@@ -50,8 +50,19 @@ import { ButtonLink } from '../../../../components/ui'
  * broken filter. That clears the cached queries immediately, whatever this says.
  * The window is the ceiling for a change made behind Payload's back, straight in
  * the database.
+ *
+ * # A day since 14 December 2026
+ *
+ * "It costs the reader nothing" was not quite true on Netlify: serving the stale
+ * copy still goes through the server, and on a quiet site an expired page met a
+ * server that had gone to sleep. Real visitors waited 4 to 7 s on about one
+ * visit in twenty (Sentry). Kept a day, a page rarely expires between edits.
+ * Edits clear it as before (businesses, issues, media, QR codes, reviews, room
+ * types, Settings, and articles since the same day), and "Open now" is decided
+ * in the browser (components/OpenNow), so nothing on these pages goes stale with
+ * the clock.
  */
-export const revalidate = 3600
+export const revalidate = 86400
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -116,7 +127,6 @@ export default async function MagazinePage({ params }: Props) {
           {t('nav.beInMagazine')}
         </ButtonLink>
       </section>
-
     </main>
   )
 }

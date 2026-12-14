@@ -167,7 +167,9 @@ export interface ListingQuery {
  * produce an identical page. That is the cost this removes; freshness was never
  * what the sixty seconds was buying.
  */
-const LISTINGS_TTL = 60 * 60
+// A day since 14 December 2026, with the pages (see magazine/page.tsx): edits
+// clear these by tag, so the window only bounds an unchanged page's rebuilds.
+const LISTINGS_TTL = 60 * 60 * 24
 
 /**
  * Cached across requests, and this is the one that mattered most.

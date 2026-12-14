@@ -36,7 +36,8 @@ import {
   placeLabel,
   subcategoryLabel,
 } from '../../../../../lib/labels'
-import { isOpenNow } from '../../../../../lib/hours'
+import type { OpeningHour } from '../../../../../lib/hours'
+import { OpenNow } from '../../../../../components/OpenNow'
 import { Link } from '../../../../../i18n/routing'
 import { ActionBar } from '../../../../../components/ActionBar'
 import { ListingMap } from '../../../../../components/ListingMap'
@@ -95,8 +96,8 @@ import { bookingExtrasOf } from '../../../../../lib/listing-public'
  * the page stays prerendered. `/g/[code]` puts it there; see lib/qr-destination.
  */
 
-// Cached for an hour and regenerated in the background. See magazine/page.tsx.
-export const revalidate = 3600
+// Cached for a day and regenerated in the background. See magazine/page.tsx.
+export const revalidate = 86400
 
 interface Params {
   params: Promise<{ locale: string; slug: string }>
@@ -226,7 +227,10 @@ export default async function ListingPage({ params }: Params) {
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
   const publicHours = editorial ? null : listing.openingHours
-  const open = isOpenNow(publicHours as never)
+  // Whether to show the Open now / Closed now line at all: only with hours.
+  // Open or closed is decided in the browser (components/OpenNow), because
+  // this page is saved for up to a day.
+  const hasHours = Array.isArray(publicHours) && publicHours.length > 0
 
   const point =
     !editorial && Array.isArray(listing.location) ? (listing.location as [number, number]) : null
@@ -506,16 +510,13 @@ export default async function ListingPage({ params }: Params) {
               The dot is aria-hidden because the word beside it already says
               it. Colour is never the only signal here.
             */}
-                {open !== null && realRooms.length === 0 ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        open ? 'bg-state-success' : 'bg-cedar-100/50'
-                      }`}
-                    />
-                    {open ? t('openNow') : t('closedNow')}
-                  </span>
+                {hasHours && realRooms.length === 0 ? (
+                  <OpenNow
+                    hours={publicHours as OpeningHour[]}
+                    openLabel={t('openNow')}
+                    closedLabel={t('closedNow')}
+                    variant="page"
+                  />
                 ) : null}
 
                 {/*

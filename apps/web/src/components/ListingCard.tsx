@@ -4,7 +4,8 @@ import { Link } from '../i18n/routing'
 import type { MediaField } from '../lib/media'
 import { categoryLabel, placeLabel } from '../lib/labels'
 import { SHOW_LOCATION } from '../lib/location-display'
-import { isOpenNow } from '../lib/hours'
+import type { OpeningHour } from '../lib/hours'
+import { OpenNow } from './OpenNow'
 import { tripDayLabel, tripQuery, TRIP_DEFAULT_TIME, type Trip } from '../lib/trip'
 import type { TripVerdict } from '../lib/trip-availability'
 import { Plate, Tier } from './ui'
@@ -120,12 +121,10 @@ export function ListingCard({
   const booking = useTranslations('booking')
   // Hidden for now; see lib/location-display.
   const place = SHOW_LOCATION ? placeLabel(governorate, city, locale) : null
-  // Only ever shown when confidently open. `null` (no hours) and `false`
-  // (closed) both render nothing: a grid of "Closed" badges is noise, and a card
-  // is a reason to visit, not a warning off. Computed at render, so it carries
-  // the same up-to-an-hour staleness the listing page's badge does on a cached
-  // page - the accepted trade there, and the same one here.
-  const open = isOpenNow(openingHours as never) === true
+  // "Open now" is only ever shown when confidently open. `null` (no hours) and
+  // closed both render nothing: a grid of "Closed" badges is noise, and a card
+  // is a reason to visit, not a warning off. Decided in the browser (OpenNow),
+  // because the pages holding these cards are saved for up to a day.
 
   return (
     // `relative` is the containing block for the stretched link below: the anchor
@@ -244,12 +243,11 @@ export function ListingCard({
         <div className="text-ink-500 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {/* A status, so it takes the semantic green rather than a brand
               colour - the same call the listing page makes. */}
-          {open ? (
-            <span className="text-state-success inline-flex items-center gap-1.5 font-medium">
-              <span aria-hidden className="bg-state-success size-1.5 rounded-full" />
-              {t('openNow')}
-            </span>
-          ) : null}
+          <OpenNow
+            hours={openingHours as OpeningHour[] | null | undefined}
+            openLabel={t('openNow')}
+            variant="card"
+          />
         </div>
 
         {/*

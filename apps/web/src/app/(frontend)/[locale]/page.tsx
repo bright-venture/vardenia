@@ -16,7 +16,7 @@ import { HomeSelection } from '../../../components/home/HomeSelection'
 import { Manifesto } from '../../../components/home/Manifesto'
 import { hiddenPages } from '../../../lib/hidden-pages'
 
-export const revalidate = 3600
+export const revalidate = 86400
 export async function generateMetadata({
   params,
 }: {
