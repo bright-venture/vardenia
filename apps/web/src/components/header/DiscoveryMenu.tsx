@@ -1,7 +1,7 @@
 'use client'
 import { LinkArrow } from '../LinkArrow'
 import Image from 'next/image'
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { useLocale } from 'next-intl'
 import { Link, usePathname } from '../../i18n/routing'
 import { useDesktopEdition } from '../editorial/useDesktopEdition'
@@ -70,8 +70,8 @@ export function DiscoveryMenu({
   const currentState = (href: string) =>
     href === current ? (pathname === href.split('#')[0] ? 'page' : 'location') : undefined
   const [active, setActive] = useState<number | null>(null)
-  // Designer, 29 Nov 2026: in the link menus, ready sections sit in the left
-  // column and "Coming soon" ones in the right.
+  // In the link menus with a "Coming soon" section: two even columns, filled top
+  // to bottom, Coming soon last (14 Dec 2026; app/home-finish.css).
   const split = desktop && layout === 'links' && items.some((e) => e.badge)
   // Three of these sit in the header at once, so the heading id is per menu.
   const headingId = useId()
@@ -92,7 +92,15 @@ export function DiscoveryMenu({
       </header>
       <div className="vd-discovery-composition">
         <nav aria-labelledby={headingId}>
-          <ul data-split={split || undefined} onPointerLeave={() => setActive(null)}>
+          <ul
+            data-split={split || undefined}
+            style={
+              split
+                ? ({ '--vd-menu-rows': Math.ceil(items.length / 2) } as CSSProperties)
+                : undefined
+            }
+            onPointerLeave={() => setActive(null)}
+          >
             {items.map((entry, index) => (
               // Highlighted only while pointed at or focused, never by default.
               <li

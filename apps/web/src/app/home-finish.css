@@ -110,14 +110,16 @@
 .vd-discovery-composition li[data-active='true'] {
   background: var(--vd-stone, #eeeae2);
 }
-/* Ready sections in the left column, "Coming soon" in the right (29 Nov 2026).
-   The !important beats the per-count column rules in the scoped sheets. */
+/* Two even columns, filled top to bottom, "Coming soon" sections last (sorted
+   in SiteHeader) so they close the right column (14 Dec 2026; was ready on the
+   left and Coming soon on the right, which left one item alone once the other
+   sections opened). DiscoveryMenu sets --vd-menu-rows to half the items. The
+   !important beats the per-count column rules in the scoped sheets. */
 .vd-header .vd-discovery-menu ul[data-split] {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-flow: row dense;
+  grid-template-rows: repeat(var(--vd-menu-rows, 4), auto);
+  grid-auto-flow: column;
 }
-.vd-header .vd-discovery-menu ul[data-split] > li { grid-column: 1; }
-.vd-header .vd-discovery-menu ul[data-split] > li[data-soon] { grid-column: 2; }
 .vd-discovery-composition li a {
   display: flex;
   justify-content: space-between;
