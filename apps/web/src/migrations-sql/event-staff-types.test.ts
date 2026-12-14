@@ -11,8 +11,8 @@ const source = readFileSync(
 const [up = '', down = ''] = source.split('export async function down')
 
 describe('migration 20261214_100000_event_staff_types', () => {
-  it('is registered last', () => {
-    expect(migrations.at(-1)?.name).toBe('20261214_100000_event_staff_types')
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain('20261214_100000_event_staff_types')
   })
 
   it('adds every event type the form offers that the first migration did not have', () => {

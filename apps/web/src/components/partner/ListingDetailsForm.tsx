@@ -43,6 +43,7 @@ import { BookingSettings } from './BookingSettings'
 import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
 import { dateLocale } from '../../lib/beirut'
+import { weekendNightsWords } from '../../lib/weekend-nights'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
@@ -191,7 +192,14 @@ export function ListingDetailsForm({
     const weekend = Number(row.weekendPrice)
     const args = { from: day(row.startsOn), to: day(row.endsOn), price: usd(nightly) }
     return row.weekendPrice.trim() !== '' && Number.isFinite(weekend)
-      ? t('seasonSummaryWeekend', { ...args, weekend: usd(weekend) })
+      ? t('seasonSummaryWeekend', {
+          ...args,
+          weekend: usd(weekend),
+          days: weekendNightsWords(
+            draft.stay.weekendNights,
+            dateLocale(isLocale(locale) ? locale : 'en'),
+          ),
+        })
       : t('seasonSummary', args)
   }
   const setSeason = (index: number, change: Partial<SeasonRow>) =>
@@ -307,11 +315,13 @@ export function ListingDetailsForm({
                     ? t('advanceInvalid')
                     : p === 'booking.maxNights'
                       ? t('maxNightsInvalid')
-                      : problems[p] === 'order'
-                        ? t('checkTimesOrder')
-                        : problems[p] === 'time'
-                          ? t('checkTimeInvalid')
-                          : t('invalidNumber'),
+                      : problems[p] === 'weekendNightsNone'
+                        ? t('weekendNightsNone')
+                        : problems[p] === 'order'
+                          ? t('checkTimesOrder')
+                          : problems[p] === 'time'
+                            ? t('checkTimeInvalid')
+                            : t('invalidNumber'),
           ]),
         ),
       )
@@ -728,6 +738,50 @@ export function ListingDetailsForm({
                     )}
                   </Field>
                 </div>
+                {/* Which nights are the weekend (14 December 2026): Friday and
+                    Saturday unless the owner ticks others. A night is named by
+                    its arrival day, so each box also says "Sunday to Monday". */}
+                <fieldset
+                  className="mt-4"
+                  aria-describedby={
+                    fieldErrors['stay.weekendNights'] ? id('stay-weekendNights-error') : undefined
+                  }
+                >
+                  <legend className="text-ink-900 text-sm font-medium">{t('weekendNights')}</legend>
+                  <p className={HINT}>{t('weekendNightsHint')}</p>
+                  <div className="mt-2 grid gap-x-4 sm:grid-cols-2">
+                    {[1, 2, 3, 4, 5, 6, 0].map((night) => {
+                      const tag = dateLocale(isLocale(locale) ? locale : 'en')
+                      const ticked = draft.stay.weekendNights.includes(night)
+                      return (
+                        <label key={night} className={CHECK}>
+                          <input
+                            type="checkbox"
+                            checked={ticked}
+                            onChange={(e) =>
+                              setStay({
+                                weekendNights: e.target.checked
+                                  ? [...draft.stay.weekendNights, night].sort((x, y) => x - y)
+                                  : draft.stay.weekendNights.filter((n) => n !== night),
+                              })
+                            }
+                          />
+                          <span>
+                            {t('weekendNightOption', {
+                              day: weekdayName(night, tag),
+                              next: weekdayName((night + 1) % 7, tag),
+                            })}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                  {fieldErrors['stay.weekendNights'] ? (
+                    <p id={id('stay-weekendNights-error')} className={ERROR_TEXT}>
+                      {fieldErrors['stay.weekendNights']}
+                    </p>
+                  ) : null}
+                </fieldset>
               </div>
 
               {/* 3. Seasons */}

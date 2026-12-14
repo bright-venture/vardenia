@@ -612,7 +612,7 @@ export interface Business {
     maxGuests?: number | null;
     minNights?: number | null;
     /**
-     * Friday and Saturday nights. Empty: the price per night.
+     * On the weekend nights below. Empty: the price per night.
      */
     weekendPrice?: number | null;
     /**
@@ -623,6 +623,10 @@ export interface Business {
      * Nights kept free before and after each stay.
      */
     cleaningNights?: number | null;
+    /**
+     * Night numbers by arrival day, 0 Sunday to 6 Saturday, comma separated: 5,6 is Friday and Saturday nights; 5,6,0 adds Sunday night. Empty: Friday and Saturday.
+     */
+    weekendNights?: string | null;
     /**
      * On: children count toward the guests included and the most guests. Off: only adults count.
      */
@@ -2497,6 +2501,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         weekendPrice?: T;
         cleaningFee?: T;
         cleaningNights?: T;
+        weekendNights?: T;
         childrenCountAsGuests?: T;
         seasons?:
           | T

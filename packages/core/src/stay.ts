@@ -37,7 +37,9 @@ import { isWholePropertyStay } from './taxonomy'
  * # Weekend and season prices, cleaning fee, cleaning nights (10 December 2026)
  *
  * Like Airbnb and Vrbo:
- *  - `weekendPrice` replaces the nightly price on Friday and Saturday nights;
+ *  - `weekendPrice` replaces the nightly price on the weekend nights: Friday
+ *    and Saturday, or the nights the owner ticked in `weekendNights`
+ *    (14 December 2026);
  *  - a season (up to MAX_STAY_SEASONS, `startsOn`..`endsOn` inclusive, by
  *    night) replaces both with its own nightly price, and its own weekend price
  *    when it has one. The first season listed that covers a night wins;
@@ -112,8 +114,14 @@ export interface StaySeason {
 /** The `stay` group of a listing, as Payload returns it. Every field may be empty. */
 export interface StayConfig {
   nightlyPrice?: number | null
-  /** Friday and Saturday nights (10 December 2026). */
+  /** The weekend nights' price (10 December 2026). */
   weekendPrice?: number | null
+  /**
+   * Which nights are the weekend (14 December 2026), as night numbers by the
+   * arrival day, 0 Sunday to 6 Saturday, comma separated: "5,6" is Friday and
+   * Saturday nights. Empty or unreadable: Friday and Saturday (weekendNightsOf).
+   */
+  weekendNights?: string | null
   /** Once per stay, on top (10 December 2026). */
   cleaningFee?: number | null
   /** Nights blocked before and after each stay (10 December 2026). */
@@ -273,10 +281,36 @@ function plusDays(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
 
-/** Friday and Saturday nights. */
-export function isWeekendNight(day: string): boolean {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay()
-  return weekday === 5 || weekday === 6
+/** Friday and Saturday nights: the weekend when the owner has not chosen. */
+export const DEFAULT_WEEKEND_NIGHTS: readonly number[] = [5, 6]
+
+/**
+ * The weekend nights of a stay config (14 December 2026), sorted, each 0
+ * (Sunday night) to 6 (Saturday night). The default when nothing valid is
+ * saved, so no listing loses its weekend by a bad value.
+ */
+export function weekendNightsOf(value: string | readonly number[] | null | undefined): number[] {
+  const parts = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',').map((part) => (part.trim() === '' ? NaN : Number(part)))
+      : []
+  const nights = [...new Set(parts.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort(
+    (a, b) => a - b,
+  )
+  return nights.length > 0 ? nights : [...DEFAULT_WEEKEND_NIGHTS]
+}
+
+/** The saved form of a set of weekend nights: "5,6". */
+export const weekendNightsValue = (nights: readonly number[]): string =>
+  weekendNightsOf(nights).join(',')
+
+/** Whether a night (YYYY-MM-DD, named by its arrival day) is a weekend night. */
+export function isWeekendNight(
+  day: string,
+  nights: readonly number[] = DEFAULT_WEEKEND_NIGHTS,
+): boolean {
+  return nights.includes(new Date(`${day}T00:00:00Z`).getUTCDay())
 }
 
 /** The price of one night, and which rate gave it; null when nothing prices it. */
@@ -284,7 +318,7 @@ export function nightRate(
   stay: StayConfig | null | undefined,
   day: string | null,
 ): { price: number; rate: 'standard' | 'weekend' | 'season'; seasonLabel?: string } | null {
-  const weekend = day !== null && isWeekendNight(day)
+  const weekend = day !== null && isWeekendNight(day, weekendNightsOf(stay?.weekendNights))
   if (day !== null) {
     const season = (stay?.seasons ?? []).find(
       (row) =>

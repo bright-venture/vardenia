@@ -1,6 +1,7 @@
 import {
   quoteStay,
   stayCleaningNights,
+  weekendNightsValue,
   type StayConfig,
   type StayPackageUnit,
 } from '@vardenia/core/stay'
@@ -38,6 +39,7 @@ export function stayConfigFromDraft(draft: StayDraft): StayConfig {
     minNights: amount(draft.minNights),
     childrenCountAsGuests: draft.childrenCountAsGuests,
     weekendPrice: amount(draft.weekendPrice),
+    weekendNights: weekendNightsValue(draft.weekendNights),
     cleaningFee: amount(draft.cleaningFee),
     cleaningNights: amount(draft.cleaningNights),
     seasons: draft.seasons.map((row) => ({

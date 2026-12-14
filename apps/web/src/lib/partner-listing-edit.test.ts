@@ -38,6 +38,7 @@ const base = (): ListingDraft => ({
     childrenCountAsGuests: true,
     minNights: '2',
     weekendPrice: '',
+    weekendNights: [5, 6],
     cleaningFee: '',
     cleaningNights: '0',
     seasons: [],
@@ -184,6 +185,7 @@ describe('buildListingPatch', () => {
       childrenCountAsGuests: true,
       minNights: 2,
       weekendPrice: null,
+      weekendNights: '5,6',
       cleaningFee: null,
       cleaningNights: 0,
       seasons: [],
@@ -897,6 +899,27 @@ describe('weekend, season and cleaning fields', () => {
       dir: 'ltr',
     })
     expect(problems).toEqual({ 'stay.seasons.0.nightlyPrice': 'number' })
+  })
+
+  it('saves the weekend nights the owner ticked (14 December 2026)', () => {
+    const draft = base()
+    draft.stay.weekendNights = [5, 6, 0]
+    const { body, problems } = buildListingPatch(base(), draft, ALL, {
+      descriptionEditable: true,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({})
+    expect(body.stay).toMatchObject({ weekendNights: '0,5,6' })
+  })
+
+  it('asks for at least one weekend night', () => {
+    const draft = base()
+    draft.stay.weekendNights = []
+    const { problems } = buildListingPatch(base(), draft, ALL, {
+      descriptionEditable: true,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({ 'stay.weekendNights': 'weekendNightsNone' })
   })
 
   it('keeps the ids Payload gives new season rows', () => {

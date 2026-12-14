@@ -13,6 +13,7 @@ import {
   stayHasContent,
   stayCleaningNights,
   stayMinNights,
+  weekendNightsOf,
   type ContactField,
   type SeatingAreaKey,
   type StayFeature,
@@ -198,6 +199,8 @@ export interface StayFactsView {
   childrenCountAsGuests: boolean
   /** Weekend price, cleaning fee and nights, seasons (10 December 2026). */
   weekendPrice: number | null
+  /** The nights the weekend price applies to, 0 Sunday to 6 Saturday (14 December 2026). */
+  weekendNights: number[]
   cleaningFee: number | null
   cleaningNights: number
   /** Seasons that have not ended, in the owner's order. */
@@ -244,6 +247,9 @@ export function stayFactsView(
     minNights: minNights > 1 ? minNights : null,
     childrenCountAsGuests: stay?.childrenCountAsGuests !== false,
     weekendPrice: num(stay?.weekendPrice),
+    weekendNights: weekendNightsOf(
+      typeof stay?.weekendNights === 'string' ? stay.weekendNights : null,
+    ),
     cleaningFee: (() => {
       const cleaning = num(stay?.cleaningFee)
       return cleaning !== null && cleaning > 0 ? cleaning : null

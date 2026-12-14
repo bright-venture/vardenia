@@ -1,6 +1,12 @@
 import type { PartnerEditableField } from '@vardenia/core/partner-fields'
 import { CONTACT_FIELDS, type ContactField } from '@vardenia/core/contact'
-import { STAY_FEATURES, type StayFeature, type StayPackageUnit } from '@vardenia/core/stay'
+import {
+  DEFAULT_WEEKEND_NIGHTS,
+  STAY_FEATURES,
+  weekendNightsValue,
+  type StayFeature,
+  type StayPackageUnit,
+} from '@vardenia/core/stay'
 import type { SeatingSetting } from '@vardenia/core/seating'
 import type { DurationMode } from '@vardenia/core/restaurant-booking'
 import type { OpeningHour } from './hours'
@@ -119,6 +125,8 @@ export interface StayDraft {
   minNights: string
   /** Weekend price, cleaning fee, cleaning nights, seasons (10 December 2026). */
   weekendPrice: string
+  /** The weekend nights the owner ticked, 0 Sunday to 6 Saturday (14 December 2026). */
+  weekendNights: number[]
   cleaningFee: string
   /** '0', '1' or '2'. */
   cleaningNights: string
@@ -179,6 +187,7 @@ export function emptyDraft(): ListingDraft {
       childrenCountAsGuests: true,
       minNights: '',
       weekendPrice: '',
+      weekendNights: [...DEFAULT_WEEKEND_NIGHTS],
       cleaningFee: '',
       cleaningNights: '0',
       seasons: [],
@@ -285,7 +294,7 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number' | 'time' | 'order'
+export type DraftProblem = 'number' | 'time' | 'order' | 'weekendNightsNone'
 
 const text = (value: string): string | null => {
   const trimmed = value.trim()
@@ -451,6 +460,13 @@ function builders(
         childrenCountAsGuests: d.stay.childrenCountAsGuests,
         minNights: numberAt(d.stay.minNights, 'stay.minNights', problems),
         weekendPrice: numberAt(d.stay.weekendPrice, 'stay.weekendPrice', problems),
+        // At least one night: an empty set would quietly mean Friday and Saturday.
+        weekendNights: (() => {
+          if (d.stay.weekendNights.length === 0) {
+            problems['stay.weekendNights'] = 'weekendNightsNone'
+          }
+          return weekendNightsValue(d.stay.weekendNights)
+        })(),
         cleaningFee: numberAt(d.stay.cleaningFee, 'stay.cleaningFee', problems),
         cleaningNights: numberAt(d.stay.cleaningNights, 'stay.cleaningNights', problems) ?? 0,
         seasons: d.stay.seasons.map((row, index) => ({
@@ -693,7 +709,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)
   if (kinds.getaway) {
     out.push(
-      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages|weekendPrice|cleaningFee|cleaningNights|seasons))?$/,
+      /^stay(\.(nightlyPrice|includedGuests|maxGuests|extraGuestFee|minNights|childrenCountAsGuests|packages|weekendPrice|weekendNights|cleaningFee|cleaningNights|seasons))?$/,
       /^stay\.packages\.\d+\.(label|description|price|unit|active)$/,
       /^stay\.seasons\.\d+(\.(label|startsOn|endsOn|nightlyPrice|weekendPrice))?$/,
       /^features(\.\w+)?$/,

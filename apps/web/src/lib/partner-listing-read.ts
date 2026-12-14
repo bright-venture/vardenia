@@ -7,6 +7,7 @@ import {
   canHaveRoomTypes,
   canHaveSeatingAreas,
   isWholePropertyStay,
+  weekendNightsOf,
   type StayPackageUnit,
 } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
@@ -154,6 +155,9 @@ export function toEditable(
         childrenCountAsGuests: stay.childrenCountAsGuests !== false,
         minNights: num(stay.minNights),
         weekendPrice: num(stay.weekendPrice),
+        weekendNights: weekendNightsOf(
+          typeof stay.weekendNights === 'string' ? stay.weekendNights : null,
+        ),
         cleaningFee: num(stay.cleaningFee),
         cleaningNights: num(stay.cleaningNights) || '0',
         seasons: rows(stay.seasons).map((row, index) => ({

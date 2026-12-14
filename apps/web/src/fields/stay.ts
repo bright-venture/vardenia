@@ -135,7 +135,7 @@ export const stayField: Field = {
           admin: {
             width: '33%',
             step: 0.01,
-            description: 'Friday and Saturday nights. Empty: the price per night.',
+            description: 'On the weekend nights below. Empty: the price per night.',
           },
         },
         {
@@ -168,6 +168,29 @@ export const stayField: Field = {
           },
         },
       ],
+    },
+    /*
+     * Which nights the weekend price applies to (14 December 2026), chosen by
+     * the owner with seven boxes on the dashboard. Night numbers by arrival
+     * day, 0 Sunday to 6 Saturday: "5,6" is Friday and Saturday nights, "5,6,0"
+     * adds Sunday night. Empty means Friday and Saturday (core weekendNightsOf).
+     */
+    {
+      name: 'weekendNights',
+      label: 'Weekend nights',
+      type: 'text',
+      maxLength: 20,
+      validate: (value: unknown) =>
+        value === null ||
+        value === undefined ||
+        value === '' ||
+        (typeof value === 'string' && /^[0-6](,[0-6]){0,6}$/.test(value.replace(/\s/g, '')))
+          ? true
+          : 'Night numbers 0 (Sunday) to 6 (Saturday), separated by commas, for example 5,6.',
+      admin: {
+        description:
+          'Night numbers by arrival day, 0 Sunday to 6 Saturday, comma separated: 5,6 is Friday and Saturday nights; 5,6,0 adds Sunday night. Empty: Friday and Saturday.',
+      },
     },
     {
       name: 'childrenCountAsGuests',

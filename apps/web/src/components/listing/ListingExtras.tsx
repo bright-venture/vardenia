@@ -7,6 +7,7 @@ import {
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { dateLocale } from '../../lib/beirut'
+import { weekendNightsWords } from '../../lib/weekend-nights'
 import { PackageRules } from './PackageRules'
 import {
   contactLinks,
@@ -71,6 +72,8 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
   if (links.length === 0 && !facilities && !stay && areas.length === 0) return null
 
   const t = await getTranslations('listingExtras')
+  // The owner's weekend nights, in words (14 December 2026).
+  const weekendDays = weekendNightsWords(stay?.weekendNights ?? null, dateLocale(locale))
   // A price is a number and a symbol: isolated left to right so it keeps its
   // shape inside Arabic text (a bidi isolate, not markup, so it fits a message).
   const price = (value: number) => `\u2066${formatUsd(value)}\u2069`
@@ -188,7 +191,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
             ) : null}
             {stay.weekendPrice !== null ? (
               <li className="text-ink-900 font-medium">
-                {t('weekendPricePerNight', { price: price(stay.weekendPrice) })}
+                {t('weekendPricePerNight', { price: price(stay.weekendPrice), days: weekendDays })}
               </li>
             ) : null}
             {stay.includedGuests !== null ? (
@@ -225,7 +228,7 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                     <p className="text-ink-700 mt-1 text-sm">
                       {t('pricePerNight', { price: price(season.nightlyPrice) })}
                       {season.weekendPrice !== null
-                        ? ` · ${t('weekendPricePerNight', { price: price(season.weekendPrice) })}`
+                        ? ` · ${t('weekendPricePerNight', { price: price(season.weekendPrice), days: weekendDays })}`
                         : ''}
                     </p>
                   </li>

@@ -12,6 +12,9 @@ import {
   stayLimitProblem,
   stayProblem,
   stayCleaningNights,
+  nightRate,
+  weekendNightsOf,
+  weekendNightsValue,
   type StayConfig,
 } from './stay'
 
@@ -644,5 +647,43 @@ describe('package rules (10 December 2026)', () => {
         stay: { nightlyPrice: 200, minNights: 3, packages: [pack] },
       }),
     ).toMatch(/minimum stay/)
+  })
+})
+
+describe('weekend nights the owner chose (14 December 2026)', () => {
+  it('reads the saved nights, and falls back to Friday and Saturday', () => {
+    expect(weekendNightsOf('5,6,0')).toEqual([0, 5, 6])
+    expect(weekendNightsOf('')).toEqual([5, 6])
+    expect(weekendNightsOf(null)).toEqual([5, 6])
+    expect(weekendNightsOf('9,x')).toEqual([5, 6])
+    expect(weekendNightsValue([6, 5, 0])).toBe('0,5,6')
+  })
+
+  it('prices Sunday night at the weekend price when ticked', () => {
+    // 2026-12-20 is a Sunday.
+    const stay = { nightlyPrice: 100, weekendPrice: 150 }
+    expect(nightRate(stay, '2026-12-20')).toEqual({ price: 100, rate: 'standard' })
+    expect(nightRate({ ...stay, weekendNights: '5,6,0' }, '2026-12-20')).toEqual({
+      price: 150,
+      rate: 'weekend',
+    })
+    // Friday stays a weekend night only while it is ticked.
+    expect(nightRate({ ...stay, weekendNights: '6,0' }, '2026-12-18')).toEqual({
+      price: 100,
+      rate: 'standard',
+    })
+  })
+
+  it('uses the same nights for a season weekend price', () => {
+    const stay = {
+      nightlyPrice: 100,
+      weekendNights: '4,5',
+      seasons: [
+        { startsOn: '2026-12-01', endsOn: '2026-12-31', nightlyPrice: 200, weekendPrice: 300 },
+      ],
+    }
+    // Thursday 17th is ticked; Saturday 19th is not.
+    expect(nightRate(stay, '2026-12-17')?.price).toBe(300)
+    expect(nightRate(stay, '2026-12-19')?.price).toBe(200)
   })
 })
