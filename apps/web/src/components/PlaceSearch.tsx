@@ -1,0 +1,111 @@
+'use client'
+
+import { useEffect, useId, useRef, useState } from 'react'
+import type { PlaceResult } from '@vardenia/core'
+import { fetchSuggestions, MIN_QUERY, type Suggestion } from '../lib/place-search'
+import { INPUT } from './formStyles'
+
+/**
+ * "Search the place on Google Maps". Picking a suggestion reads the place on the
+ * server (/place-lookup) and hands the result to `onPick`; the caller fills its
+ * fields from it. Without the browser key the box says search is unavailable
+ * and the form keeps its manual fields.
+ */
+
+const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ?? ''
+
+export function PlaceSearch({
+  onPick,
+  language = 'en',
+  className = INPUT,
+  placeholder = 'Search the place on Google Maps',
+  unavailableText = 'Place search is unavailable. Enter the place by hand.',
+  outsideText = 'That place is outside Lebanon.',
+  failedText = 'We could not read that place. Try again.',
+}: {
+  onPick: (place: PlaceResult) => void
+  language?: string
+  className?: string
+  placeholder?: string
+  unavailableText?: string
+  outsideText?: string
+  failedText?: string
+}) {
+  const id = useId()
+  const [text, setText] = useState('')
+  const [options, setOptions] = useState<Suggestion[]>([])
+  const [note, setNote] = useState<string | null>(null)
+  const token = useRef(crypto.randomUUID())
+  const latest = useRef(0)
+
+  useEffect(() => {
+    if (!KEY || text.trim().length < MIN_QUERY) {
+      setOptions([])
+      return
+    }
+    const run = ++latest.current
+    const timer = setTimeout(async () => {
+      const found = await fetchSuggestions(text, { key: KEY, token: token.current, language })
+      if (run === latest.current) setOptions(found)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [text, language])
+
+  async function pick(option: Suggestion) {
+    setOptions([])
+    setText(option.label)
+    setNote(null)
+    try {
+      const response = await fetch(
+        `/place-lookup?id=${encodeURIComponent(option.placeId)}&token=${token.current}`,
+      )
+      const body = (await response.json()) as { ok?: boolean; error?: string; place?: PlaceResult }
+      if (body.ok && body.place) {
+        onPick(body.place)
+        token.current = crypto.randomUUID() // a session ends with the pick
+        return
+      }
+      setNote(body.error === 'outside-lebanon' ? outsideText : failedText)
+    } catch {
+      setNote(failedText)
+    }
+  }
+
+  if (!KEY) return <p className="text-ink-500 text-xs">{unavailableText}</p>
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        role="combobox"
+        aria-expanded={options.length > 0}
+        aria-controls={`${id}-list`}
+        autoComplete="off"
+        className={className}
+        value={text}
+        placeholder={placeholder}
+        onChange={(event) => setText(event.target.value)}
+      />
+      {options.length > 0 ? (
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          className="border-ink-100 bg-surface-base absolute z-10 mt-1 w-full overflow-hidden rounded-md border shadow-md"
+        >
+          {options.map((option) => (
+            <li key={option.placeId} role="option" aria-selected={false}>
+              <button
+                type="button"
+                className="hover:bg-surface-sunken w-full px-3 py-2 text-start text-sm"
+                onClick={() => void pick(option)}
+              >
+                {option.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {note ? <p className="text-state-danger mt-1.5 text-xs">{note}</p> : null}
+    </div>
+  )
+}

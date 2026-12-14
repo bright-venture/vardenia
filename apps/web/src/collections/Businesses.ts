@@ -50,6 +50,7 @@ import { ensureQrCode } from '../hooks/ensureQrCode'
 import { linkFormBranches, nameFormMainPlace, splitFormBranches } from '../hooks/splitFormBranches'
 import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
+import { fillLocationFromPlace } from '../hooks/fillLocationFromPlace'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
 import { guardPageLayout, refuseLayoutChange } from '../hooks/guardPageLayout'
 import { syncOwnerPhoneSearch } from '../hooks/syncOwnerPhoneSearch'
@@ -450,6 +451,7 @@ export const Businesses: CollectionConfig = {
       refusePublishingUnfinished,
       requireContractToPublish,
       fillLocationFromMapUrl,
+      fillLocationFromPlace,
       guardKindFields,
       guardBookingHours,
       protectSeatingAreaBookings,
@@ -796,6 +798,16 @@ export const Businesses: CollectionConfig = {
                 typeof value !== 'string' || value.trim() === ''
                   ? true
                   : mapsUrlProblem(value) || true,
+            },
+            {
+              // The Google place this listing was picked from (place search). The
+              // server re-reads it on save (hooks/fillLocationFromPlace); the
+              // browser never sets the point, region or city.
+              name: 'googlePlaceId',
+              type: 'text',
+              index: true,
+              maxLength: 300,
+              admin: { description: 'Set by the place search. Leave as it is.' },
             },
             {
               // Fills the point below from a pasted link. See components/admin/MapsLinkField.

@@ -80,13 +80,18 @@ export const branchRequestSchema = z
       .tuple([z.number(), z.number()])
       .refine(isValidPoint, 'must be a point in Lebanon: longitude then latitude')
       .optional(),
+    /** The Google place picked in the search box; the server reads it again. */
+    googlePlaceId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{10,300}$/, 'not a place id')
+      .optional(),
     openingHours: z.array(z.strictObject(openingHourShape)).max(7).optional(),
     contact: contactInputSchema.optional(),
     /** The language of the confirmation email to the partner. */
     locale: z.enum(LOCALE_CODES).optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.mapUrl && !value.location) {
+    if (!value.mapUrl && !value.location && !value.googlePlaceId) {
       ctx.addIssue({
         code: 'custom',
         path: ['mapUrl'],

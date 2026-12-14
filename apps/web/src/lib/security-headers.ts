@@ -110,8 +110,21 @@ const CLOUDFLARE_BEACON = 'https://static.cloudflareinsights.com'
  */
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 
+/** The listing page's map: Google's embed, which has no per-view cost. */
+const MAPS_EMBED_ORIGIN = 'https://www.google.com'
+
 function turnstileOrigin(siteKey: string | undefined): string[] {
   return siteKey?.trim() ? [TURNSTILE_ORIGIN] : []
+}
+
+/**
+ * Google's Places endpoint, which the place search box calls from the browser,
+ * but only while the browser key is set (the same rule as Turnstile).
+ */
+const PLACES_ORIGIN = 'https://places.googleapis.com'
+
+function placesOrigin(browserKey: string | undefined): string[] {
+  return browserKey?.trim() ? [PLACES_ORIGIN] : []
 }
 
 function policy(directives: Record<string, string[]>): string {
@@ -140,6 +153,7 @@ export function publicCsp(
   turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
   allowRecordedAudio = false,
+  mapsBrowserKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY,
 ): string {
   const analytics = analyticsOrigins(analyticsSrc)
   const turnstile = turnstileOrigin(turnstileSiteKey)
@@ -174,6 +188,7 @@ export function publicCsp(
       "'self'",
       ...analytics.connect,
       ...turnstile,
+      ...placesOrigin(mapsBrowserKey),
       ...sentryIngestOrigin(sentryDsn ?? ''),
     ],
     /**
@@ -182,7 +197,9 @@ export function publicCsp(
      * `frame-src` falls back to `default-src 'self'`, there is no directive here
      * to notice is missing. Absent while Turnstile is off.
      */
-    ...(turnstile.length ? { 'frame-src': turnstile } : {}),
+    // Turnstile's challenge (while it is on) and the free Google Maps embed on a
+    // listing page (components/ListingMap). Nothing else may be framed.
+    'frame-src': [...turnstile, MAPS_EMBED_ORIGIN],
     'frame-ancestors': ["'none'"],
     'form-action': ["'self'"],
     'base-uri': ["'self'"],
@@ -215,6 +232,7 @@ export function adminCsp(env: Record<string, string | undefined> = process.env):
     'connect-src': [
       "'self'",
       ...storageOrigin(env),
+      ...placesOrigin(env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY),
       ...sentryIngestOrigin(env.NEXT_PUBLIC_SENTRY_DSN ?? ''),
     ],
     'frame-ancestors': ["'none'"],
@@ -281,10 +299,15 @@ export function securityHeaders() {
     {
       source: `/(${gamePath})`,
       headers: [
-        ...BASE_HEADERS.map(header => header.key === 'Permissions-Policy'
-          ? { ...header, value: header.value.replace('microphone=()', 'microphone=(self)') }
-          : header),
-        { key: 'Content-Security-Policy', value: publicCsp(undefined, undefined, undefined, undefined, true) },
+        ...BASE_HEADERS.map((header) =>
+          header.key === 'Permissions-Policy'
+            ? { ...header, value: header.value.replace('microphone=()', 'microphone=(self)') }
+            : header,
+        ),
+        {
+          key: 'Content-Security-Policy',
+          value: publicCsp(undefined, undefined, undefined, undefined, true),
+        },
       ],
     },
     {

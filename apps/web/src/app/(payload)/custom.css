@@ -488,6 +488,10 @@
   flex: 1 1 18rem;
 }
 
+.vd-maps__search {
+  width: 100%;
+}
+
 .vd-maps a {
   color: var(--theme-elevation-900);
   text-decoration: underline;

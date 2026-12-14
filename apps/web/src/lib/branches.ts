@@ -587,6 +587,9 @@ async function attemptBranch(opts: {
     city: input.city,
     address: input.address,
     mapUrl: input.mapUrl,
+    // Read again on the server by hooks/fillLocationFromPlace, which fills the
+    // point, address, region and city from the place itself.
+    ...(input.googlePlaceId ? { googlePlaceId: input.googlePlaceId } : {}),
     location: input.location,
     openingHours: (input.openingHours ?? []).map((row) => ({
       day: row.day,

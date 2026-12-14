@@ -140,6 +140,7 @@ export function toEditable(
       ) as ListingDraft['contact'],
       address: str(doc.address),
       mapUrl: str(doc.mapUrl),
+      googlePlaceId: str(doc.googlePlaceId),
       amenities: list(doc.amenities),
       payments: Object.fromEntries(
         PAYMENT_METHODS.map((method) => [method, payments[method] === true]),

@@ -14,6 +14,7 @@ import {
   type BranchDraft,
 } from '../../lib/partner-branch-form'
 import { Field } from './PartnerField'
+import { PlaceSearch } from '../PlaceSearch'
 import { HINT, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../formStyles'
 
 /**
@@ -194,6 +195,22 @@ export function BranchForm({
         )}
       </Field>
 
+      <PlaceSearch
+        language={locale}
+        onPick={(place) =>
+          update({
+            googlePlaceId: place.placeId,
+            mapUrl: place.mapUrl,
+            location: place.location,
+            address: place.address,
+            // Region and city follow the place; a region Google could not name is
+            // picked by hand below, and a city that is not in our list stays empty.
+            ...(place.governorate ? { governorate: place.governorate } : {}),
+            city: place.city ?? '',
+          })
+        }
+      />
+
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           fieldId="branch-governorate"
@@ -264,7 +281,8 @@ export function BranchForm({
             required
             maxLength={2000}
             value={draft.mapUrl}
-            onChange={(e) => update({ mapUrl: e.target.value })}
+            // A link typed by hand is no longer the picked place.
+            onChange={(e) => update({ mapUrl: e.target.value, googlePlaceId: '', location: null })}
           />
         )}
       </Field>

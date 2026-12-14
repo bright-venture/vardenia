@@ -39,6 +39,7 @@ import {
 } from '../../lib/partner-listing-edit'
 import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
+import { PlaceSearch } from '../PlaceSearch'
 import { BookingSettings } from './BookingSettings'
 import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
@@ -500,6 +501,18 @@ export function ListingDetailsForm({
                 />
               )}
             </Field>
+            <div className="sm:col-span-2">
+              <PlaceSearch
+                language={locale}
+                onPick={(place) =>
+                  update({
+                    googlePlaceId: place.placeId,
+                    mapUrl: place.mapUrl,
+                    address: place.address,
+                  })
+                }
+              />
+            </div>
             <Field
               fieldId={id('mapUrl')}
               error={fieldErrors['mapUrl']}
@@ -514,7 +527,7 @@ export function ListingDetailsForm({
                   inputMode="url"
                   maxLength={2000}
                   value={draft.mapUrl}
-                  onChange={(e) => update({ mapUrl: e.target.value })}
+                  onChange={(e) => update({ mapUrl: e.target.value, googlePlaceId: '' })}
                 />
               )}
             </Field>

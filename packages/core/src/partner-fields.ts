@@ -29,6 +29,9 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'seasonality',
   'address',
   'mapUrl',
+  // The Google place picked in the search box; the server fills the point,
+  // region and city from it (hooks/fillLocationFromPlace).
+  'googlePlaceId',
   'location',
   'contact',
   'facilities',

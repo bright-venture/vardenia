@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useField } from '@payloadcms/ui'
 import { isWithinLebanon } from '@vardenia/core/regions'
 import { parseMapsLink } from '../../lib/maps-paste'
+import { PlaceSearch } from '../PlaceSearch'
 
 /**
  * "Paste a Google Maps link" above a listing's location.
@@ -24,6 +25,9 @@ const NOTES = {
 
 export function MapsLinkField() {
   const { value, setValue } = useField<[number, number] | null>({ path: 'location' })
+  const { setValue: setPlaceId } = useField<string | null>({ path: 'googlePlaceId' })
+  const { setValue: setMapUrl } = useField<string | null>({ path: 'mapUrl' })
+  const [picked, setPicked] = useState(false)
   const [text, setText] = useState('')
   const [note, setNote] = useState<string | null>(null)
 
@@ -43,6 +47,28 @@ export function MapsLinkField() {
 
   return (
     <div className="vd-maps">
+      <label className="vd-booking__reason">
+        <span>Search the place on Google Maps</span>
+        <PlaceSearch
+          className="vd-maps__search"
+          onPick={(place) => {
+            // The server reads the place again on save and fills the address,
+            // region and city from it (hooks/fillLocationFromPlace); the point
+            // and link are set here so the editor sees them straight away.
+            setPlaceId(place.placeId)
+            setValue(place.location)
+            setMapUrl(place.mapUrl)
+            setPicked(true)
+            setNote(null)
+          }}
+        />
+      </label>
+      {picked ? (
+        <p className="vd-muted">
+          Place chosen. The address, region and city are filled when you save. A listing that came
+          from a magazine form keeps its own region and city.
+        </p>
+      ) : null}
       <label className="vd-booking__reason">
         <span>Paste a Google Maps link to set the location</span>
         <div className="vd-maps__row">

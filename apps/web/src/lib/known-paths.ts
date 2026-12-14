@@ -106,6 +106,7 @@ export const UNMATCHED_PREFIXES = [
   'place-submissions',
   // The phone's photo upload for that form (multipart POST). Excluded from the matcher.
   'place-uploads',
+  'place-lookup',
   // Task 9's JSON endpoints, actions rather than pages: a public restaurant
   // brand (/brand-data/<slug>) and a partner adding a branch
   // (/partner-data/branches). Under -data prefixes so the page paths

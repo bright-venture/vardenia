@@ -400,6 +400,10 @@ export interface Business {
    */
   mapUrl?: string | null;
   /**
+   * Set by the place search. Leave as it is.
+   */
+  googlePlaceId?: string | null;
+  /**
    * Filled by the link above. Drives "near me" search and Google Maps directions.
    *
    * @minItems 2
@@ -2449,6 +2453,7 @@ export interface BusinessesSelect<T extends boolean = true> {
   city?: T;
   address?: T;
   mapUrl?: T;
+  googlePlaceId?: T;
   location?: T;
   openingHours?:
     | T

@@ -105,3 +105,13 @@ export function hasMapTarget({
   if (own && mapsUrlProblem(own) === null) return true
   return Boolean(address?.trim())
 }
+
+/**
+ * The address of Google's free map embed for a point. Payload stores
+ * [longitude, latitude]; the embed wants latitude first, so the order is
+ * swapped here and only here. Numbers only, so nothing a listing holds can
+ * change the rest of the address.
+ */
+export function embedMapSrc([lng, lat]: [number, number]): string {
+  return `https://www.google.com/maps?q=${Number(lat)},${Number(lng)}&z=16&output=embed`
+}

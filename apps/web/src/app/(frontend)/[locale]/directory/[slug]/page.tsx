@@ -39,6 +39,7 @@ import {
 import { isOpenNow } from '../../../../../lib/hours'
 import { Link } from '../../../../../i18n/routing'
 import { ActionBar } from '../../../../../components/ActionBar'
+import { ListingMap } from '../../../../../components/ListingMap'
 import { SHOW_LOCATION } from '../../../../../lib/location-display'
 import { hasMapTarget, mapsLink } from '../../../../../lib/maps-link'
 import { SaveButton } from '../../../../../components/SaveButton'
@@ -769,6 +770,11 @@ export default async function ListingPage({ params }: Params) {
                 </details>
               ) : null}
             </div>
+
+            {/* The place on a map, only when the listing has a point. Free embed. */}
+            {SHOW_LOCATION && point ? (
+              <ListingMap coordinates={point} name={listing.name ?? ''} />
+            ) : null}
 
             {/* Contact links, hotel facilities, guest house stay and features, restaurant seating areas. */}
             <ListingExtras listing={listing} locale={locale as Locale} />

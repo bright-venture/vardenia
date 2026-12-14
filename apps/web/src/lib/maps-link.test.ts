@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasMapTarget, mapsLink, mapsQuery } from './maps-link'
+import { embedMapSrc, hasMapTarget, mapsLink, mapsQuery } from './maps-link'
 
 /**
  * The link replaced an embedded map, so the thing worth testing is that it still
@@ -87,5 +87,13 @@ describe('hasMapTarget', () => {
     expect(hasMapTarget({ coordinates: [35.5, 33.9] })).toBe(true)
     expect(hasMapTarget({ mapUrl: 'https://maps.app.goo.gl/AbC' })).toBe(true)
     expect(hasMapTarget({ address: ' Main street ' })).toBe(true)
+  })
+})
+
+describe('embedMapSrc', () => {
+  it('puts latitude first, as the embed wants, from [longitude, latitude]', () => {
+    expect(embedMapSrc([35.5018, 33.8938])).toBe(
+      'https://www.google.com/maps?q=33.8938,35.5018&z=16&output=embed',
+    )
   })
 })

@@ -147,3 +147,35 @@ describe('localized branch errors (review M3)', () => {
     expect(branchIssueKey(path, message)).toBe(key)
   })
 })
+
+describe('a place picked from Google', () => {
+  const picked = () => ({
+    ...emptyBranchDraft(12),
+    name: 'Cafe Nour Jounieh',
+    governorate: 'keserwan',
+    address: 'Old souk, Jounieh',
+    mapUrl: 'https://maps.google.com/?cid=1',
+    googlePlaceId: 'ChIJabcdefghij',
+    location: [35.6178, 33.9808] as [number, number],
+  })
+
+  it('sends the place id and point, and the strict schema accepts it', () => {
+    const body = buildBranchBody(picked(), 'en')
+    expect(body).toMatchObject({ googlePlaceId: 'ChIJabcdefghij', location: [35.6178, 33.9808] })
+    expect(branchRequestSchema.safeParse(body).success).toBe(true)
+  })
+
+  it('needs no typed link when a place was picked', () => {
+    expect(validateBranchDraft({ ...picked(), mapUrl: '' }).mapUrl).toBeUndefined()
+    expect(validateBranchDraft({ ...picked(), mapUrl: '', googlePlaceId: '' }).mapUrl).toBe(
+      'errMapRequired',
+    )
+  })
+
+  it('refuses a malformed place id', () => {
+    expect(
+      branchRequestSchema.safeParse({ ...buildBranchBody(picked(), 'en'), googlePlaceId: '../x' })
+        .success,
+    ).toBe(false)
+  })
+})

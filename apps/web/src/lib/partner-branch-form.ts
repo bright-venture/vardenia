@@ -22,6 +22,10 @@ export interface BranchDraft {
   city: string
   address: string
   mapUrl: string
+  /** The Google place picked in the search box ('' when the link was typed). */
+  googlePlaceId: string
+  /** [longitude, latitude] of the picked place; the server reads the place again. */
+  location: [number, number] | null
   contact: Record<ContactField, string>
 }
 
@@ -33,6 +37,8 @@ export function emptyBranchDraft(sourceListingId: number | null): BranchDraft {
     city: '',
     address: '',
     mapUrl: '',
+    googlePlaceId: '',
+    location: null,
     contact: Object.fromEntries(CONTACT_FIELDS.map((field) => [field, ''])) as Record<
       ContactField,
       string
@@ -49,6 +55,8 @@ export function buildBranchBody(draft: BranchDraft, locale: string): Record<stri
   if (draft.city.trim()) body.city = draft.city.trim()
   body.address = draft.address.trim()
   if (draft.mapUrl.trim()) body.mapUrl = draft.mapUrl.trim()
+  if (draft.googlePlaceId) body.googlePlaceId = draft.googlePlaceId
+  if (draft.location) body.location = draft.location
   const contact: Record<string, string> = {}
   for (const field of CONTACT_FIELDS) {
     const value = draft.contact[field].trim()
@@ -134,6 +142,6 @@ export function validateBranchDraft(draft: BranchDraft): Record<string, string> 
   if (!draft.name.trim()) out.name = 'errRequired'
   if (!draft.governorate) out.governorate = 'errGovernorate'
   if (!draft.address.trim()) out.address = 'errRequired'
-  if (!draft.mapUrl.trim()) out.mapUrl = 'errMapRequired'
+  if (!draft.mapUrl.trim() && !draft.googlePlaceId) out.mapUrl = 'errMapRequired'
   return out
 }
