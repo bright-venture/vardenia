@@ -39,6 +39,11 @@ html.vd-menu-open .vd-header[data-overlay]::before { display: none; }
 html.vd-menu-open .vd-header[data-overlay] .vd-brand,
 html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-ink); }
 .vd-public:has(.vd-header[data-home]) .vd-hero { top: 0; height: 100svh; }
+/* 701-899px: the header wraps to two rows (4px + two 44px rows, redesign.css),
+   so it overlays the hero by its full 92px or a strip of page shows above it. */
+@media (min-width:701px) and (max-width:899px) {
+  .vd-header[data-home] { margin-bottom: -92px; }
+}
 @media(max-width:700px) {
   .vd-header[data-home] { margin-bottom: -70px; }
   .vd-header .vd-brand { grid-column: 1; }
