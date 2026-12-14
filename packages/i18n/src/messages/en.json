@@ -1069,6 +1069,8 @@
     "emailSubject": "We have your request for {role}",
     "emailIntro": "Thank you. The Vardenia team will contact you soon to arrange your event staff.",
     "role_hostesses": "Hostesses",
+    "role_both": "Both",
+    "staffCounts": "Staff numbers (optional)",
     "role_waiters": "Waiters",
     "status_cancelled": "Cancelled",
     "cancelRequest": "Cancel request",

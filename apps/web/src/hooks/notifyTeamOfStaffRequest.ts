@@ -1,3 +1,4 @@
+import { staffSummary } from '../lib/staff-selection'
 import type { CollectionAfterChangeHook } from 'payload'
 import { reportError } from '../lib/report'
 import { renderSimpleEmail } from '../lib/magazine-email'
@@ -33,7 +34,7 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
 
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
     const link = site ? `${site}/admin/collections/staff-requests/${doc.id}` : ''
-    const role = doc.role === 'waiters' ? 'Waiters' : 'Hostesses'
+    const role = staffSummary(doc, 'Hostesses', 'Waiters')
     const text = [
       `A guest asked for ${role.toLowerCase()} on Vardenia.`,
       '',

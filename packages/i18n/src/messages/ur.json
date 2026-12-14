@@ -1069,6 +1069,8 @@
     "emailSubject": "آپ کی درخواست موصول ہوئی: {role}",
     "emailIntro": "شکریہ۔ Vardenia ٹیم جلد آپ سے رابطہ کرے گی۔",
     "role_hostesses": "میزبان خواتین",
+    "role_both": "دونوں",
+    "staffCounts": "عملے کی تعداد (اختیاری)",
     "role_waiters": "ویٹر",
     "status_cancelled": "منسوخ",
     "cancelRequest": "درخواست منسوخ کریں",

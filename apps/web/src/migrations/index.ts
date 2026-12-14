@@ -110,6 +110,8 @@ import * as migration_20261211_160000_paid_with from './20261211_160000_paid_wit
 import * as migration_20261211_140000_place_payment_receipts from './20261211_140000_place_payment_receipts'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
+import * as migration_20261214_120000_combined_staff_request from './20261214_120000_combined_staff_request'
+
 export const migrations = [
   {
     up: migration_20260813_123246_baseline.up,
@@ -665,5 +667,10 @@ export const migrations = [
     up: migration_20261211_160000_paid_with.up,
     down: migration_20261211_160000_paid_with.down,
     name: '20261211_160000_paid_with',
+  },
+  {
+    up: migration_20261214_120000_combined_staff_request.up,
+    down: migration_20261214_120000_combined_staff_request.down,
+    name: '20261214_120000_combined_staff_request',
   },
 ]

@@ -1,3 +1,4 @@
+import { staffSummary } from '../../../../lib/staff-selection'
 import { ReaderDeskNav } from '../../../../components/account/ReaderDeskNav'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
@@ -394,7 +395,15 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
     overrideAccess: true,
     sort: '-createdAt',
     where: { customer: { equals: customerId } },
-    select: { reference: true, role: true, eventDate: true, guests: true, status: true },
+    select: {
+      reference: true,
+      role: true,
+      hostessCount: true,
+      waiterCount: true,
+      eventDate: true,
+      guests: true,
+      status: true,
+    },
   })
   if (result.docs.length === 0) return null
   const t = await getTranslations('eventStaff')
@@ -410,7 +419,7 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
               className="flex flex-wrap items-baseline justify-between gap-3 py-3"
             >
               <span className="text-ink-900">
-                {t(d.role === 'waiters' ? 'role_waiters' : 'role_hostesses')} ·{' '}
+                {staffSummary(doc, t('role_hostesses'), t('role_waiters'))} ·{' '}
                 <span dir="ltr">{String(d.eventDate ?? '')}</span> · {t('guests')}:{' '}
                 {String(d.guests ?? '')}
               </span>

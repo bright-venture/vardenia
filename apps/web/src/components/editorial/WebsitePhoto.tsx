@@ -10,7 +10,7 @@ export const websitePhotos = {
   weddings: { file: 'wedding-garden.webp', width: 980, height: 552 },
   lifestyle: { file: 'lifestyle-shopping.webp', width: 1600, height: 901 },
   'getting-around': { file: 'driving-road.webp', width: 809, height: 540 },
-  'event-staff': { file: 'event-team.webp', width: 873, height: 582 },
+  'event-staff': { file: 'event-reception-team.webp', width: 1536, height: 1024 },
   directory: { file: 'bhamdoun.webp', width: 1078, height: 460, where: 'aley' },
   magazine: { file: 'falougha.webp', width: 600, height: 480, where: 'matn' },
   issues: { file: 'barouk-cedars.webp', width: 887, height: 591, where: 'barouk' },

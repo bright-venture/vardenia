@@ -1,7 +1,7 @@
 import { headers as nextHeaders } from 'next/headers'
 import { getPayload } from 'payload'
 import { getTranslations } from 'next-intl/server'
-import { generateBookingReference, staffRoleForSlug } from '@vardenia/core'
+import { generateBookingReference } from '@vardenia/core'
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import config from '../../../payload.config'
 import { CUSTOMER_COLLECTION } from '../../../access/index'
@@ -10,7 +10,8 @@ import { beirutDate } from '../../../lib/beirut'
 import { RATE_LIMIT, withRateLimit } from '../../../lib/rate-limit'
 import { reportError } from '../../../lib/report'
 import { renderSimpleEmail } from '../../../lib/magazine-email'
-import { EVENT_TYPES } from '../../../collections/StaffRequests'
+import { EVENT_TYPES } from '../../../lib/staff-request-event-types'
+import { isStaffSelection, staffSummary } from '../../../lib/staff-selection'
 
 /**
  * A guest asks the Vardenia team for hostesses or waiters (18 November 2026).
@@ -54,7 +55,10 @@ export const POST = withRateLimit(
     const locale: Locale = (LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en'
     const t = await getTranslations({ locale, namespace: 'eventStaff' })
 
-    const role = staffRoleForSlug(text(body.role, 20))
+    const { role } = body
+    if (!isStaffSelection(role)) {
+      return json({ ok: false, message: t('error') }, 400)
+    }
     const eventType = text(body.eventType, 30)
     const guests = whole(body.guests, 1, 5000)
     const eventDate = text(body.eventDate, 10)
@@ -68,7 +72,6 @@ export const POST = withRateLimit(
     const phoneOk = /^[+\d\s().-]+$/.test(phone) && phoneDigits >= 7 && phoneDigits <= 15
 
     const valid =
-      role &&
       (EVENT_TYPES as readonly string[]).includes(eventType) &&
       guests !== null &&
       isCalendarDay(eventDate) &&
@@ -88,7 +91,7 @@ export const POST = withRateLimit(
         overrideAccess: true,
         data: {
           reference,
-          role: role.slug,
+          role,
           status: 'new',
           customer: Number(customer.id),
           name,
@@ -111,7 +114,7 @@ export const POST = withRateLimit(
 
     // The guest's copy. Never fails the request.
     try {
-      const roleName = locale === 'ar' ? role.ar : role.en
+      const roleName = staffSummary({ role }, t('role_hostesses'), t('role_waiters'))
       const subject = t('emailSubject', { role: roleName })
       // The Tourism Magazine design, like every other email (2 December 2026).
       const { html } = renderSimpleEmail({

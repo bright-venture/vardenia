@@ -90,6 +90,28 @@ export const StaffRequests: CollectionConfig = {
       options: [
         { label: 'Hostesses', value: 'hostesses' },
         { label: 'Waiters', value: 'waiters' },
+        { label: 'Hostesses and waiters', value: 'both' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'hostessCount',
+          label: 'Hostesses requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          admin: { readOnly: true },
+        },
+        {
+          name: 'waiterCount',
+          label: 'Waiters requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          admin: { readOnly: true },
+        },
       ],
     },
     {

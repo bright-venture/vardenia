@@ -1069,6 +1069,8 @@
     "emailSubject": "استلمنا طلبكم: {role}",
     "emailIntro": "شكرًا لكم. سيتواصل معكم فريق فاردينيا قريبًا لترتيب طاقم مناسبتكم.",
     "role_hostesses": "مضيفات",
+    "role_both": "كلاهما",
+    "staffCounts": "عدد أفراد الطاقم (اختياري)",
     "role_waiters": "نادلون",
     "status_cancelled": "ملغى",
     "cancelRequest": "إلغاء الطلب",

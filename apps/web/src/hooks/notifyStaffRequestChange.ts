@@ -1,3 +1,4 @@
+import { staffSummary } from '../lib/staff-selection'
 import type { CollectionAfterChangeHook } from 'payload'
 import { getTranslations } from 'next-intl/server'
 import { LOCALES, type Locale } from '@vardenia/i18n'
@@ -55,7 +56,7 @@ async function tellGuest(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0]
   if (!email.includes('@')) return
   const locale = localeOf(doc.locale)
   const t = await getTranslations({ locale, namespace: 'eventStaff' })
-  const role = t(doc.role === 'waiters' ? 'role_waiters' : 'role_hostesses')
+  const role = staffSummary(doc, t('role_hostesses'), t('role_waiters'))
   const confirmed = doc.status === 'confirmed'
   const subject = t(confirmed ? 'statusEmailSubjectConfirmed' : 'statusEmailSubjectDeclined', {
     role,
@@ -105,7 +106,7 @@ async function tellTeam(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0][
 
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
   const link = site ? `${site}/admin/collections/staff-requests/${String(doc.id)}` : ''
-  const role = doc.role === 'waiters' ? 'Waiters' : 'Hostesses'
+  const role = staffSummary(doc, 'Hostesses', 'Waiters')
   const intro = `The guest cancelled their request for ${role.toLowerCase()}. Stop arranging staff for it.`
   const rows: [string, string][] = [
     ['Reference', String(doc.reference ?? '')],
