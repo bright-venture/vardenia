@@ -11,9 +11,12 @@ import { RATE_LIMIT, withRateLimit } from '../../../lib/rate-limit'
 import { reportError } from '../../../lib/report'
 import { renderSimpleEmail } from '../../../lib/magazine-email'
 import { EVENT_TYPES } from '../../../collections/StaffRequests'
+import { WEDDING_ROLE } from '../../../lib/staff-request-roles'
 
 /**
- * A guest asks the Vardenia team for hostesses or waiters (18 November 2026).
+ * A guest asks the Vardenia team for hostesses or waiters (18 November 2026),
+ * or for a wedding planner from the Weddings page (14 December 2026): then the
+ * event is a wedding, and the couple's names and the budget are asked too.
  *
  * The only way a staff request is made. Like a booking it needs a signed-in
  * customer with a verified address, and the name and email come from the
@@ -54,8 +57,13 @@ export const POST = withRateLimit(
     const locale: Locale = (LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en'
     const t = await getTranslations({ locale, namespace: 'eventStaff' })
 
-    const role = staffRoleForSlug(text(body.role, 20))
-    const eventType = text(body.eventType, 30)
+    const roleSlug = text(body.role, 20)
+    const wedding = roleSlug === WEDDING_ROLE
+    const role = wedding ? null : staffRoleForSlug(roleSlug)
+    const eventType = wedding ? 'wedding' : text(body.eventType, 30)
+    const brideName = wedding ? text(body.brideName, 100) : ''
+    const groomName = wedding ? text(body.groomName, 100) : ''
+    const budget = wedding ? text(body.budget, 60) : ''
     const guests = whole(body.guests, 1, 5000)
     const eventDate = text(body.eventDate, 10)
     const startTime = text(body.startTime, 5)
@@ -68,7 +76,7 @@ export const POST = withRateLimit(
     const phoneOk = /^[+\d\s().-]+$/.test(phone) && phoneDigits >= 7 && phoneDigits <= 15
 
     const valid =
-      role &&
+      (role || (wedding && brideName.length > 1 && groomName.length > 1 && budget.length > 0)) &&
       (EVENT_TYPES as readonly string[]).includes(eventType) &&
       guests !== null &&
       isCalendarDay(eventDate) &&
@@ -88,7 +96,7 @@ export const POST = withRateLimit(
         overrideAccess: true,
         data: {
           reference,
-          role: role.slug,
+          role: wedding ? WEDDING_ROLE : role!.slug,
           status: 'new',
           customer: Number(customer.id),
           name,
@@ -100,6 +108,7 @@ export const POST = withRateLimit(
           ...(startTime ? { startTime } : {}),
           ...(hours ? { hours } : {}),
           venue,
+          ...(wedding ? { brideName, groomName, budget } : {}),
           ...(text(body.notes, 1000) ? { notes: text(body.notes, 1000) } : {}),
           locale,
         },
@@ -111,16 +120,25 @@ export const POST = withRateLimit(
 
     // The guest's copy. Never fails the request.
     try {
-      const roleName = locale === 'ar' ? role.ar : role.en
       // `kind` picks the singular in English ("your hostess request", 14 December 2026).
-      const subject = t('emailSubject', { role: roleName, kind: role.slug })
+      const subject = wedding
+        ? t('weddingEmailSubject')
+        : t('emailSubject', { role: locale === 'ar' ? role!.ar : role!.en, kind: role!.slug })
+      const intro = wedding ? t('weddingEmailIntro') : t('emailIntro')
+      const couple: [string, string][] = wedding
+        ? [
+            [t('brideName'), brideName],
+            [t('groomName'), groomName],
+          ]
+        : []
       // The Tourism Magazine design, like every other email (2 December 2026).
       const { html } = renderSimpleEmail({
         locale,
         heading: subject,
-        paragraphs: [`${name},`, t('emailIntro')],
+        paragraphs: [`${name},`, intro],
         rows: [
           [t('reference'), reference],
+          ...couple,
           [t('date'), `${eventDate}${startTime ? ` ${startTime}` : ''}`],
           [t('guests'), String(guests)],
           [t('venue'), venue],
@@ -133,9 +151,10 @@ export const POST = withRateLimit(
         text: [
           `${name},`,
           '',
-          t('emailIntro'),
+          intro,
           '',
           `${t('reference')}: ${reference}`,
+          ...couple.map(([label, value]) => `${label}: ${value}`),
           `${t('date')}: ${eventDate}${startTime ? ` ${startTime}` : ''}`,
           `${t('guests')}: ${guests}`,
           `${t('venue')}: ${venue}`,

@@ -264,7 +264,7 @@ describe('ownedBusinessIds', () => {
 const PUBLIC_LISTINGS = {
   and: [
     { _status: { equals: 'published' } },
-    { category: { not_in: ['weddings', 'transportation', 'other'] } },
+    { category: { not_in: ['transportation', 'weddings', 'other'] } },
   ],
 }
 

@@ -64,3 +64,32 @@ describe('the team email for a new Event Staff request', () => {
     expect(sent.text).not.toMatch(/Event: corporate/)
   })
 })
+
+describe('the team email for a wedding planner request (14 December 2026)', () => {
+  it('says a wedding planner was asked for, with the couple and the budget', async () => {
+    const sendEmail = vi.fn(async () => {})
+    const find = vi.fn(async () => ({ docs: [{ email: 'team@vardenia.test' }] }))
+    const wedding = {
+      ...doc,
+      role: 'wedding-planner',
+      eventType: 'wedding',
+      brideName: 'Maya',
+      groomName: 'Karim',
+      budget: '$25,000',
+    }
+    await notifyTeamOfStaffRequest({
+      doc: wedding,
+      operation: 'create',
+      req: { payload: { find, sendEmail } },
+    } as never)
+    const sent = (
+      sendEmail.mock.calls[0] as unknown as [{ subject: string; text: string; html: string }]
+    )[0]
+    expect(sent.subject).toBe('[Vardenia] Wedding planner request ES-1234')
+    expect(sent.text).toContain('A guest asked for a wedding planner on Vardenia.')
+    expect(sent.text).toContain('Bride: Maya')
+    expect(sent.text).toContain('Groom: Karim')
+    expect(sent.text).toContain('Budget: $25,000')
+    expect(sent.html).toContain('Maya')
+  })
+})

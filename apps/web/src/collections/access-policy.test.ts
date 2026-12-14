@@ -168,7 +168,7 @@ describe('QrCodes: switching a code off', () => {
 const PUBLIC_LISTINGS = {
   and: [
     { _status: { equals: 'published' } },
-    { category: { not_in: ['weddings', 'transportation', 'other'] } },
+    { category: { not_in: ['transportation', 'weddings', 'other'] } },
   ],
 }
 

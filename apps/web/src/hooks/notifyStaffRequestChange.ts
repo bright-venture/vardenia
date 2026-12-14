@@ -3,6 +3,12 @@ import { getTranslations } from 'next-intl/server'
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import { reportError } from '../lib/report'
 import { renderSimpleEmail } from '../lib/magazine-email'
+import {
+  isWeddingRequest,
+  roleMessageKey,
+  teamRoleAsk,
+  teamRoleLabel,
+} from '../lib/staff-request-roles'
 
 /**
  * Emails when an Event Staff request changes status (10 December 2026,
@@ -55,12 +61,29 @@ async function tellGuest(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0]
   if (!email.includes('@')) return
   const locale = localeOf(doc.locale)
   const t = await getTranslations({ locale, namespace: 'eventStaff' })
-  const role = t(doc.role === 'waiters' ? 'role_waiters' : 'role_hostesses')
+  const role = t(roleMessageKey(doc.role))
   const confirmed = doc.status === 'confirmed'
-  const subject = t(confirmed ? 'statusEmailSubjectConfirmed' : 'statusEmailSubjectDeclined', {
-    role,
-  })
-  const body = t(confirmed ? 'statusEmailConfirmed' : 'statusEmailDeclined')
+  // A wedding planner request has its own words (14 December 2026).
+  const wedding = isWeddingRequest(doc.role)
+  const subject = t(
+    wedding
+      ? confirmed
+        ? 'weddingStatusSubjectConfirmed'
+        : 'weddingStatusSubjectDeclined'
+      : confirmed
+        ? 'statusEmailSubjectConfirmed'
+        : 'statusEmailSubjectDeclined',
+    { role },
+  )
+  const body = t(
+    wedding
+      ? confirmed
+        ? 'weddingStatusConfirmed'
+        : 'weddingStatusDeclined'
+      : confirmed
+        ? 'statusEmailConfirmed'
+        : 'statusEmailDeclined',
+  )
   const name = String(doc.name ?? '').trim()
   const when = `${String(doc.eventDate ?? '')}${doc.startTime ? ` ${String(doc.startTime)}` : ''}`
   const rows: [string, string][] = [
@@ -105,8 +128,10 @@ async function tellTeam(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0][
 
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
   const link = site ? `${site}/admin/collections/staff-requests/${String(doc.id)}` : ''
-  const role = doc.role === 'waiters' ? 'Waiters' : 'Hostesses'
-  const intro = `The guest cancelled their request for ${role.toLowerCase()}. Stop arranging staff for it.`
+  const role = teamRoleLabel(doc.role)
+  const intro = `The guest cancelled their request for ${teamRoleAsk(doc.role)}. Stop arranging ${
+    isWeddingRequest(doc.role) ? 'a planner' : 'staff'
+  } for it.`
   const rows: [string, string][] = [
     ['Reference', String(doc.reference ?? '')],
     ['Name', String(doc.name ?? '')],

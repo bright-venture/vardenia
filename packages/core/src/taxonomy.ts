@@ -177,9 +177,10 @@ const SUBCATEGORIES: readonly SubCategory[] = CATEGORIES.flatMap((c) => c.childr
  *   not take bookings (isBookableSubcategory); Activities and Guided Tours are
  *   in the printed magazine, so their listings stay visible, with a "Booking
  *   coming soon" note on the page.
- * - `COMING_SOON_CATEGORIES`: whole categories not open yet (Weddings, Getting
- *   Around). Their listings are hidden from the public (access/index,
- *   PUBLISHED_SQL) and their section page shows a Coming soon banner.
+ * - `COMING_SOON_CATEGORIES`: whole categories not open yet (Getting Around).
+ *   Their listings are hidden from the public (access/index, PUBLISHED_SQL)
+ *   and their section page shows a Coming soon banner. Weddings left the list
+ *   on 14 December 2026: its page is a request form (REQUEST_ONLY_CATEGORIES).
  *
  * To open one later, take it out of its list.
  */
@@ -192,7 +193,14 @@ export const BOOKING_COMING_SOON_KINDS: readonly string[] = [
   'private-drivers',
 ]
 
-export const COMING_SOON_CATEGORIES: readonly CategorySlug[] = ['weddings', 'transportation']
+export const COMING_SOON_CATEGORIES: readonly CategorySlug[] = ['transportation']
+
+/**
+ * Sections that are a request form, not listings (14 December 2026: Weddings,
+ * a wedding planner requested from the Vardenia team, like Event Staff). The
+ * section is open; its listings stay hidden from the public, as before.
+ */
+export const REQUEST_ONLY_CATEGORIES: readonly CategorySlug[] = ['weddings']
 
 export function isComingSoonCategory(slug: string | null | undefined): boolean {
   return Boolean(slug) && (COMING_SOON_CATEGORIES as readonly string[]).includes(slug as string)
@@ -214,6 +222,7 @@ export function isAdminOnlyCategory(slug: string | null | undefined): boolean {
 /** Categories whose listings the public never sees: coming soon, or admin only. */
 export const NOT_PUBLIC_CATEGORIES: readonly CategorySlug[] = [
   ...COMING_SOON_CATEGORIES,
+  ...REQUEST_ONLY_CATEGORIES,
   ...ADMIN_ONLY_CATEGORIES,
 ]
 

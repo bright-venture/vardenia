@@ -25,6 +25,7 @@ import { bookingCancelState } from '../../../../lib/cancel-notice'
 import { offerTodayFor } from '../../../../lib/booking-kind'
 import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
 import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
+import { roleMessageKey } from '../../../../lib/staff-request-roles'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -410,9 +411,8 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
               className="flex flex-wrap items-baseline justify-between gap-3 py-3"
             >
               <span className="text-ink-900">
-                {t(d.role === 'waiters' ? 'role_waiters' : 'role_hostesses')} ·{' '}
-                <span dir="ltr">{String(d.eventDate ?? '')}</span> · {t('guests')}:{' '}
-                {String(d.guests ?? '')}
+                {t(roleMessageKey(d.role))} · <span dir="ltr">{String(d.eventDate ?? '')}</span> ·{' '}
+                {t('guests')}: {String(d.guests ?? '')}
               </span>
               <span className="text-ink-500 text-sm">
                 <span className="font-mono" dir="ltr">

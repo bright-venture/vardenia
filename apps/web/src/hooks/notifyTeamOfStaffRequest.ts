@@ -2,6 +2,7 @@ import type { CollectionAfterChangeHook } from 'payload'
 import { reportError } from '../lib/report'
 import { renderSimpleEmail } from '../lib/magazine-email'
 import { eventTypeLabel } from '../lib/staff-request-event-types'
+import { isWeddingRequest, teamRoleAsk, teamRoleLabel } from '../lib/staff-request-roles'
 
 /**
  * Tells the Vardenia team a guest has asked for event staff (18 November 2026).
@@ -33,15 +34,25 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
 
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
     const link = site ? `${site}/admin/collections/staff-requests/${doc.id}` : ''
-    const role = doc.role === 'waiters' ? 'Waiters' : 'Hostesses'
+    const role = teamRoleLabel(doc.role)
+    const ask = `A guest asked for ${teamRoleAsk(doc.role)} on Vardenia.`
+    // A wedding planner request also names the couple and the budget (14 December 2026).
+    const wedding: [string, string][] = isWeddingRequest(doc.role)
+      ? [
+          ['Bride', String(doc.brideName ?? '')],
+          ['Groom', String(doc.groomName ?? '')],
+          ['Budget', String(doc.budget ?? '')],
+        ]
+      : []
     const text = [
-      `A guest asked for ${role.toLowerCase()} on Vardenia.`,
+      ask,
       '',
       `Reference: ${doc.reference}`,
       `Name: ${doc.name}`,
       `Email: ${doc.email}`,
       doc.phone ? `Phone: ${doc.phone}` : null,
       '',
+      ...wedding.map(([label, value]) => `${label}: ${value}`),
       `Event: ${eventTypeLabel(doc.eventType)}, ${doc.guests} guests`,
       `Date: ${doc.eventDate}${doc.startTime ? ` at ${doc.startTime}` : ''}${doc.hours ? `, ${doc.hours} hours` : ''}`,
       `Where: ${doc.venue}`,
@@ -56,12 +67,13 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
     const { html } = renderSimpleEmail({
       locale: 'en',
       heading: `${role} request ${doc.reference}`,
-      paragraphs: [`A guest asked for ${role.toLowerCase()} on Vardenia.`],
+      paragraphs: [ask],
       rows: [
         ['Reference', String(doc.reference)],
         ['Name', String(doc.name)],
         ['Email', String(doc.email)],
         ...(doc.phone ? ([['Phone', String(doc.phone)]] as [string, string][]) : []),
+        ...wedding,
         ['Event', `${eventTypeLabel(doc.eventType)}, ${doc.guests} guests`],
         [
           'Date',

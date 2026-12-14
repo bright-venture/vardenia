@@ -11,8 +11,8 @@ const [up = '', down = ''] = source.split('export async function down')
 
 /** The owner's weekend nights column (14 December 2026): additive and safe to re-run. */
 describe('migration 20261214_120000_stay_weekend_nights', () => {
-  it('is registered last', () => {
-    expect(migrations.at(-1)?.name).toBe('20261214_120000_stay_weekend_nights')
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain('20261214_120000_stay_weekend_nights')
   })
 
   it('adds one nullable column, only if missing, and the way back drops it', () => {

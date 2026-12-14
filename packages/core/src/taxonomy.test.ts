@@ -8,6 +8,7 @@ import {
   BOOKING_COMING_SOON_KINDS,
   hasBookingComingSoon,
   isComingSoonCategory,
+  NOT_PUBLIC_CATEGORIES,
   isWholePropertyStay,
   ROOM_TYPE_SUBCATEGORIES,
   SUBCATEGORY_PARENT,
@@ -86,7 +87,9 @@ describe('which kinds of place take bookings', () => {
     expect(hasBookingComingSoon(['activities'])).toBe(true)
     expect(hasBookingComingSoon(['restaurants', 'activities'])).toBe(false)
     expect(hasBookingComingSoon(['cafes'])).toBe(false)
-    expect(isComingSoonCategory('weddings')).toBe(true)
+    // Weddings opened as a request form (14 December 2026); its listings stay hidden.
+    expect(isComingSoonCategory('weddings')).toBe(false)
+    expect(NOT_PUBLIC_CATEGORIES).toContain('weddings')
     expect(isComingSoonCategory('transportation')).toBe(true)
     expect(isComingSoonCategory('tourism')).toBe(false)
   })

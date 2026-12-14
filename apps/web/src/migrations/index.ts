@@ -110,6 +110,7 @@ import * as migration_20261211_160000_paid_with from './20261211_160000_paid_wit
 import * as migration_20261214_100000_event_staff_types from './20261214_100000_event_staff_types'
 import * as migration_20261214_120000_stay_weekend_nights from './20261214_120000_stay_weekend_nights'
 import * as migration_20261214_120000_google_place_id from './20261214_120000_google_place_id'
+import * as migration_20261214_130000_wedding_requests from './20261214_130000_wedding_requests'
 import * as migration_20261211_140000_place_payment_receipts from './20261211_140000_place_payment_receipts'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
@@ -683,5 +684,10 @@ export const migrations = [
     up: migration_20261214_120000_google_place_id.up,
     down: migration_20261214_120000_google_place_id.down,
     name: '20261214_120000_google_place_id',
+  },
+  {
+    up: migration_20261214_130000_wedding_requests.up,
+    down: migration_20261214_130000_wedding_requests.down,
+    name: '20261214_130000_wedding_requests',
   },
 ]

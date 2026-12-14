@@ -89,7 +89,13 @@ interface Props {
 
 /** Seven sections in two languages, all prerendered at build time. */
 export function generateStaticParams() {
-  return LOCALES.flatMap((locale) => SECTION_PATHS.map((section) => ({ locale, section })))
+  // Not Weddings: its own page, a request form (weddings/page.tsx, 14 December 2026).
+  return LOCALES.flatMap((locale) =>
+    SECTION_PATHS.filter((section) => section !== 'weddings').map((section) => ({
+      locale,
+      section,
+    })),
+  )
 }
 
 const nameFor = (section: SiteSection, locale: string) =>

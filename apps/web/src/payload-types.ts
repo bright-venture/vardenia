@@ -1966,7 +1966,7 @@ export interface RoomBlock {
   createdAt: string;
 }
 /**
- * Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.
+ * Requests for hostesses and waiters (Event Staff) and for a wedding planner (Weddings). Call or email the guest, then set the status.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff-requests".
@@ -1974,7 +1974,7 @@ export interface RoomBlock {
 export interface StaffRequest {
   id: number;
   reference?: string | null;
-  role: 'hostesses' | 'waiters';
+  role: 'hostesses' | 'waiters' | 'wedding-planner';
   status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled';
   customer: number | Customer;
   name: string;
@@ -1996,6 +1996,9 @@ export interface StaffRequest {
   eventDate: string;
   startTime?: string | null;
   hours?: number | null;
+  brideName?: string | null;
+  groomName?: string | null;
+  budget?: string | null;
   venue: string;
   notes?: string | null;
   locale?: string | null;
@@ -2991,6 +2994,9 @@ export interface StaffRequestsSelect<T extends boolean = true> {
   eventDate?: T;
   startTime?: T;
   hours?: T;
+  brideName?: T;
+  groomName?: T;
+  budget?: T;
   venue?: T;
   notes?: T;
   locale?: T;
