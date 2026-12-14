@@ -85,7 +85,7 @@ describe('POST /api/resend-payment-email', () => {
     })
     expect(await call(admin, { businessId: 7, event: 'E1' })).toMatchObject({ status: 200 })
     expect(f.emails.map((e) => e.to)).toEqual(['o@e.com', 'o@e.com'])
-    expect(f.emails[0]!.subject).toBe('Pay the downpayment for Cafe')
+    expect(f.emails[0]!.subject).toBe('Pay the down payment for Cafe')
     expect(sub().status).toBe('awaiting_downpayment')
     expect(sub().history).toMatchObject([
       { step: 'email_resent', by: 2 },

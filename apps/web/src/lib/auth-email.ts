@@ -220,24 +220,12 @@ export function partnerResetEmail(
   origin = siteOrigin(),
   { invite = false }: { invite?: boolean } = {},
 ): AuthEmailContent {
-  const login = partnerLoginUrl(origin)
-
-  /**
-   * The dashboard address, in both parts, after everything else.
-   *
-   * Not a second button. The reset link is the one thing to click now, and a
-   * message with two calls to action is a message where half the readers pick
-   * the wrong one.
-   *
-   * Passed to the layout as closing lines (11 December 2026). It used to be
-   * spliced into the finished HTML before a closing `</div>` that the Tourism
-   * Magazine layout no longer has, so the designed email never showed it.
+  /*
+   * No "Sign in later at" line since 14 December 2026: the revised email
+   * wording removed it from the invitation and the reset. The link is the one
+   * thing to click.
    */
-  const mail = render(invite ? PARTNER_INVITE : PARTNER_RESET, partnerResetUrl(token, origin), [
-    { text: `Sign in later at ${login}`, link: { href: login, word: login }, dir: 'ltr' },
-    { text: `للدخول لاحقًا: ${login}`, link: { href: login, word: login }, dir: 'rtl' },
-  ])
-  return { ...mail, text: `${mail.text}\n\nSign in later at: ${login}\nللدخول لاحقًا: ${login}` }
+  return render(invite ? PARTNER_INVITE : PARTNER_RESET, partnerResetUrl(token, origin))
 }
 
 /** The bilingual setup invitation sent when a magazine listing creates a partner account. */

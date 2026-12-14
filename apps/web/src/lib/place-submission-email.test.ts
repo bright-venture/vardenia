@@ -103,7 +103,7 @@ describe('placeRejectionEmail', () => {
     const mail = placeRejectionEmail(REJECT)
     expect(mail.subject).toBe('About your Vardenia listing')
     for (const part of [mail.html, mail.text]) {
-      expect(part).toContain('Cafe Cedar')
+      expect(part).toContain('Thank you for submitting your application')
       expect(part).toContain('VD-42')
       expect(part).toContain('https://vardenia.example/magazine-places')
     }

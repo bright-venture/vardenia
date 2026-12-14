@@ -218,7 +218,9 @@ type Labels = Record<
   | 'returned'
   | 'endsOn'
   | 'apply'
-  | 'payment',
+  | 'payment'
+  | 'totalPaid'
+  | 'unpaid',
   string
 >
 
@@ -229,7 +231,7 @@ const LABELS: Record<EmailLocale, Labels> = {
     listing: 'Listing number',
     released: 'released',
     price: 'Price for one year',
-    downpayment: 'Downpayment',
+    downpayment: 'Down payment',
     received: 'Received',
     stillToPay: 'Still to pay',
     payNow: 'To pay now',
@@ -237,8 +239,10 @@ const LABELS: Record<EmailLocale, Labels> = {
     toReturn: 'To be returned',
     returned: 'Returned',
     endsOn: 'Listed until',
-    apply: 'Submit a new form',
+    apply: 'Submit a new application',
     payment: 'Full payment',
+    totalPaid: 'Total paid',
+    unpaid: 'Unpaid at expiry',
   },
   ar: {
     reference: 'المرجع',
@@ -254,8 +258,10 @@ const LABELS: Record<EmailLocale, Labels> = {
     toReturn: 'المبلغ الذي سيُعاد',
     returned: 'المبلغ المُعاد',
     endsOn: 'مُدرج حتى',
-    apply: 'أرسل نموذجاً جديداً',
+    apply: 'أرسل طلباً جديداً',
     payment: 'المبلغ الكامل',
+    totalPaid: 'إجمالي المدفوع',
+    unpaid: 'غير مدفوع عند انتهاء المهلة',
   },
 }
 
@@ -382,6 +388,12 @@ const refundTo = (f: PaymentEmailFacts, locale: EmailLocale, paidFrom: 'it was' 
         ? 'عبر Whish إلى الرقم الذي دُفعت منه'
         : 'عبر Whish إلى الرقم الذي دفعت منه'
       : `by Whish to the number ${paidFrom === 'it was' ? 'it was paid from' : 'you paid from'}`
+
+/**
+ * The refund-sent emails (45, 59) name no method since 14 December 2026
+ * (revised email wording): staff record how it was refunded.
+ */
+const REFUNDED_VIA = { en: 'via the recorded refund method', ar: 'عبر طريقة الاسترداد المسجّلة' }
 
 /**
  * The other way to pay the downpayment (2 December 2026): the owner's choice
@@ -525,16 +537,16 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
       heading: ar ? 'ماذا يحدث بعد الدفع؟' : 'What happens after payment',
       paragraphs: ar
         ? [
-            `نراجع طلبك بعد استلام الدفعة الأولى. في حال القبول، تدفع المبلغ المتبقي (${leftToRight(rest)}) ${withinDays(f.balanceDeadlineDays, locale)} من القبول. وإذا تعذّر قبول الطلب، نعيد إليك الدفعة الأولى ${refundTo(f, locale, 'it was')}.`,
+            `نراجع طلبك بعد استلام الدفعة الأولى. في حال القبول، تدفع المبلغ المتبقي (${leftToRight(rest)}) خلال ${arabicDays(f.balanceDeadlineDays)} من القبول. وإذا تعذّر قبول الطلب، نعيد إليك الدفعة الأولى. وإذا لم يُدفع المبلغ المتبقي في الوقت المحدد، يُحتفظ بالدفعة الأولى وفق الشروط.`,
             ...(deadline
               ? [`إذا لم تصلنا الدفعة الأولى بحلول الموعد، يُحرَّر ${numberWord(f, locale)}.`]
               : []),
           ]
         : [
-            `We review your submission once we receive the downpayment. If accepted, you pay the rest (${rest}) ${withinDays(f.balanceDeadlineDays, locale)} of acceptance. If we decline your submission, we return your downpayment ${refundTo(f, locale, 'it was')}.`,
+            `We review your submission once we receive the down payment. If accepted, you pay the remaining ${rest} within ${f.balanceDeadlineDays} days of acceptance. If we decline your submission, we refund your initial payment. If the balance is not paid on time, the initial payment is retained under the terms.`,
             ...(deadline
               ? [
-                  `If we don’t receive the downpayment by the deadline, the ${numberWord(f, locale)} is released.`,
+                  `If we don’t receive the down payment by the deadline, the ${numberWord(f, locale)} is released.`,
                 ]
               : []),
           ],
@@ -546,7 +558,7 @@ function downpaymentEmail(f: PaymentEmailFacts): PlaceSubmissionEmail {
   return {
     ...content,
     subject: oneLine(
-      ar ? `ادفع الدفعة الأولى لـ ${f.businessName}` : `Pay the downpayment for ${f.businessName}`,
+      ar ? `ادفع الدفعة الأولى لـ ${f.businessName}` : `Pay the down payment for ${f.businessName}`,
     ),
   }
 }
@@ -579,11 +591,11 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.en
     const due = emailDueTime(f.downpaymentDueAt, 'en')
     return {
-      subject: `Reminder: the downpayment for ${oneLine(f.businessName)}`,
-      heading: 'A reminder about your downpayment',
+      subject: `Reminder: the down payment for ${oneLine(f.businessName)}`,
+      heading: 'A reminder about your down payment',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We have not received the downpayment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the ${numberWord(f, 'en')} will be released.${referenceNote(f, 'en')}`,
+        `We have not received the down payment of ${amount(f.downpaymentAmount, f.currency)} for ${f.businessName} yet. Pay it ${payTo(f, 'en')} by ${due || 'the deadline'}, or the ${numberWord(f, 'en')} will be released.${referenceNote(f, 'en')}`,
         ...otherWay(f, 'en'),
         'Already paid? Thank you.',
       ],
@@ -598,11 +610,11 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
   E2: (f) => {
     const l = LABELS.en
     return {
-      subject: 'We received your downpayment',
-      heading: 'Downpayment received',
+      subject: 'We received your down payment',
+      heading: 'Down payment received',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We received your downpayment of ${amount(f.received, f.currency)} for ${f.businessName}. Thank you.`,
+        `We received your down payment of ${amount(f.received, f.currency)} for ${f.businessName}. Thank you.`,
         'We are now reviewing your business and will get back to you. If we accept it, we will tell you how to pay the rest.',
       ],
       rows: [
@@ -620,13 +632,13 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const due = emailDate(f.balanceDueAt, 'en')
     return {
       subject: `${oneLine(f.businessName)} is accepted: pay the rest`,
-      heading: 'Your business is accepted',
+      heading: 'Your listing is approved',
       placement: layoutLine(f, 'en'),
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
         `Good news: we accepted ${f.businessName} for Vardenia.`,
         `Pay the rest, ${amount(f.stillToPay, f.currency)}, ${payTo(f, 'en')} ${withinDays(f.balanceDeadlineDays, 'en')}${due ? `, by ${due}` : ''}.${referenceNote(f, 'en')}`,
-        `If the rest is not received by ${due || 'the deadline'}, the application ends and the ${numberWord(f, 'en')} is released.`,
+        `If the balance is not paid by ${due || 'the deadline'}, the application ends, the ${numberWord(f, 'en')} is released and the initial payment is retained under the terms.`,
       ],
       rows: [
         [l.reference, f.reference],
@@ -640,7 +652,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
   },
   E3paid: (f) => ({
     subject: `${oneLine(f.businessName)} is accepted`,
-    heading: 'Your business is accepted',
+    heading: 'Your listing is approved',
     paragraphs: [
       magazineGreeting(f.ownerName, 'en'),
       `Good news: we accepted ${f.businessName} for Vardenia.`,
@@ -677,12 +689,12 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.en
     return {
       subject: 'About your Vardenia application',
-      heading: 'We could not accept your business',
+      heading: 'An update on your listing application',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `Thank you for sending ${f.businessName}. We are sorry, but we did not accept it this time.`,
+        'Thank you for submitting your application. We are sorry, but we did not accept it this time.',
         ...(f.sharedReason ? [`The reason: ${f.sharedReason}`] : []),
-        `We will return your ${amount(toReturn(f), f.currency)} ${refundTo(f, 'en', 'you')}.`,
+        `We will refund ${amount(toReturn(f), f.currency)} and contact you with the refund arrangements.`,
       ],
       rows: [
         [l.reference, f.reference],
@@ -698,11 +710,11 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.en
     const left = toReturn(f)
     return {
-      subject: 'Your downpayment has been returned',
-      heading: 'We returned your downpayment',
+      subject: 'Your down payment has been returned',
+      heading: 'We returned your down payment',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We have returned ${amount(f.refunded, f.currency)} for ${f.businessName} ${refundTo(f, 'en', 'you')}.`,
+        `We have refunded ${amount(f.refunded, f.currency)} for ${f.businessName} ${REFUNDED_VIA.en}.`,
         ...(left > 0 ? [`The remaining ${amount(left, f.currency)} will follow soon.`] : []),
       ],
       rows: [
@@ -719,7 +731,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     return {
       subject: 'Your Vardenia application has ended',
       heading: balanceDeadlinePassed(f)
-        ? 'The deadline to pay the rest has passed'
+        ? 'Your remaining payment deadline has passed'
         : 'Your application has ended',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
@@ -731,13 +743,13 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
               `As set out in the terms, the ${amount(f.received, f.currency)} received is not returned.`,
             ]
           : []),
-        'To appear in Vardenia, please submit a new form.',
+        'To appear in Vardenia, please submit a new application.',
       ],
       rows: [
         [l.reference, f.reference],
         ...pageRow(f, l, true),
         [l.received, amount(f.received, f.currency)],
-        [l.stillToPay, amount(f.stillToPay, f.currency)],
+        [l.unpaid, amount(f.stillToPay, f.currency)],
       ],
       link: applyLink(f, l),
     }
@@ -746,12 +758,12 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.en
     const due = emailDueTime(f.downpaymentDueAt, 'en')
     return {
-      subject: 'The time to pay the downpayment is over',
-      heading: 'The time to pay the downpayment is over',
+      subject: 'The time to pay the down payment is over',
+      heading: 'The time to pay the down payment is over',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We did not receive the downpayment for ${f.businessName}${due ? ` by ${due}` : ' in time'}, so the ${numberWord(f, 'en')} has been released.`,
-        'To appear in Vardenia, please submit a new form.',
+        `We did not receive the down payment for ${f.businessName}${due ? ` by ${due}` : ' in time'}, so the ${numberWord(f, 'en')} has been released.`,
+        'To appear in Vardenia, please submit a new application.',
       ],
       rows: [
         [l.reference, f.reference],
@@ -790,7 +802,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const due = rest ? emailDate(f.balanceDueAt, 'en') : emailDueTime(f.downpaymentDueAt, 'en')
     const what = rest
       ? `the rest of the price, ${amount(f.stillToPay, f.currency)},`
-      : `the downpayment of ${amount(f.downpaymentAmount, f.currency)}`
+      : `the down payment of ${amount(f.downpaymentAmount, f.currency)}`
     return {
       subject: `New deadline for ${oneLine(f.businessName)}: ${due}`,
       heading: 'Your deadline has been extended',
@@ -816,7 +828,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.en
     return {
       subject: `Payment received: ${oneLine(f.businessName)} is fully paid`,
-      heading: 'Thank you, you are fully paid',
+      heading: 'Your payment is complete',
       placement: layoutLine(f, 'en'),
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
@@ -827,7 +839,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
         [l.reference, f.reference],
         ...pageRow(f, l),
         [priceLabel(f, 'en'), amount(f.price, f.currency)],
-        [l.received, amount(f.received, f.currency)],
+        [l.totalPaid, amount(f.received, f.currency)],
         [l.stillToPay, amount(0, f.currency)],
       ],
     }
@@ -843,7 +855,7 @@ const EN: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const next =
       state === 'awaiting_downpayment'
         ? [
-            `Your downpayment is now ${amount(f.downpaymentAmount, f.currency)}. Pay it ${payTo(f, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(f, 'en')}`,
+            `Your down payment is now ${amount(f.downpaymentAmount, f.currency)}. Pay it ${payTo(f, 'en')}${due ? ` by ${due}` : ''}.${referenceNote(f, 'en')}`,
             ...otherWay(f, 'en'),
           ]
         : state === 'accepted'
@@ -930,13 +942,13 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const due = emailDate(f.balanceDueAt, 'ar')
     return {
       subject: `تم قبول ${oneLine(f.businessName)}: ادفع المبلغ المتبقي`,
-      heading: 'تم قبول مكانك',
+      heading: 'تمت الموافقة على إعلانك',
       placement: layoutLine(f, 'ar'),
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
         `خبر سار: قبلنا ${f.businessName} في فارديينيا.`,
         `ادفع المبلغ المتبقي وقدره ${arabicAmount(f.stillToPay, f.currency)} ${payTo(f, 'ar')} ${withinDays(f.balanceDeadlineDays, 'ar')}${due ? `، بحلول ${due}` : ''}.${referenceNote(f, 'ar')}`,
-        `إذا لم يصلنا المبلغ المتبقي بحلول ${due || 'الموعد المحدد'} ينتهي الطلب ويُحرَّر ${numberWord(f, 'ar')}.`,
+        `إذا لم يُدفع المبلغ المتبقي بحلول ${due || 'الموعد المحدد'} ينتهي الطلب ويُحرَّر ${numberWord(f, 'ar')} ويُحتفظ بالدفعة الأولى وفق الشروط.`,
       ],
       rows: [
         [l.reference, f.reference],
@@ -950,7 +962,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
   },
   E3paid: (f) => ({
     subject: `تم قبول ${oneLine(f.businessName)}`,
-    heading: 'تم قبول مكانك',
+    heading: 'تمت الموافقة على إعلانك',
     paragraphs: [
       magazineGreeting(f.ownerName, 'ar'),
       `خبر سار: قبلنا ${f.businessName} في فارديينيا.`,
@@ -987,12 +999,12 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.ar
     return {
       subject: 'بخصوص طلبك في فارديينيا',
-      heading: 'لم نتمكن من قبول مكانك',
+      heading: 'مستجدات بشأن طلب إدراجك',
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
-        `شكراً لإرسال ${f.businessName}. نأسف، لم نقبله هذه المرة.`,
+        'شكراً لتقديم طلبك. نأسف، لم نقبله هذه المرة.',
         ...(f.sharedReason ? [`السبب: ${f.sharedReason}`] : []),
-        `سنعيد إليك ${arabicAmount(toReturn(f), f.currency)} ${refundTo(f, 'ar', 'you')}.`,
+        `سنعيد إليك ${arabicAmount(toReturn(f), f.currency)} ونتواصل معك بشأن ترتيبات الاسترداد.`,
       ],
       rows: [
         [l.reference, f.reference],
@@ -1009,7 +1021,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       heading: 'أعدنا إليك الدفعة الأولى',
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
-        `أعدنا إليك ${arabicAmount(f.refunded, f.currency)} عن ${f.businessName} ${refundTo(f, 'ar', 'you')}.`,
+        `أعدنا إليك ${arabicAmount(f.refunded, f.currency)} عن ${f.businessName} ${REFUNDED_VIA.ar}.`,
         ...(left > 0 ? [`وسنعيد المبلغ المتبقي ${arabicAmount(left, f.currency)} قريباً.`] : []),
       ],
       rows: [
@@ -1034,13 +1046,13 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
         ...(f.received > 0
           ? [`وفقاً للشروط، لا يُعاد المبلغ المستلم وقدره ${arabicAmount(f.received, f.currency)}.`]
           : []),
-        'لتظهر في فارديينيا، يرجى إرسال نموذج جديد.',
+        'لتظهر في فارديينيا، يرجى تقديم طلب جديد.',
       ],
       rows: [
         [l.reference, f.reference],
         ...pageRow(f, l, true),
         [l.received, amount(f.received, f.currency)],
-        [l.stillToPay, amount(f.stillToPay, f.currency)],
+        [l.unpaid, amount(f.stillToPay, f.currency)],
       ],
       link: applyLink(f, l),
     }
@@ -1054,7 +1066,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
         `لم تصلنا الدفعة الأولى لـ ${f.businessName}${due ? ` قبل ${due}` : ' في الوقت المحدد'}، لذلك تم تحرير ${numberWord(f, 'ar')}.`,
-        'لتظهر في فارديينيا، يرجى إرسال نموذج جديد.',
+        'لتظهر في فارديينيا، يرجى تقديم طلب جديد.',
       ],
       rows: [
         [l.reference, f.reference],
@@ -1118,7 +1130,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
     const l = LABELS.ar
     return {
       subject: `تم استلام الدفعة: ${oneLine(f.businessName)} مدفوع بالكامل`,
-      heading: 'شكراً لك، تم الدفع بالكامل',
+      heading: 'تم استكمال الدفع',
       placement: layoutLine(f, 'ar'),
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
@@ -1129,7 +1141,7 @@ const AR: Record<Exclude<PaymentEvent, 'E1'>, Copy> = {
         [l.reference, f.reference],
         ...pageRow(f, l),
         [priceLabel(f, 'ar'), amount(f.price, f.currency)],
-        [l.received, amount(f.received, f.currency)],
+        [l.totalPaid, amount(f.received, f.currency)],
         [l.stillToPay, amount(0, f.currency)],
       ],
     }
@@ -1319,7 +1331,7 @@ const WEBSITE_EN: Record<WebsiteEvent, Copy> = {
   }),
   E3paid: (f) => ({
     subject: `${oneLine(f.businessName)} is accepted`,
-    heading: 'Your business is accepted',
+    heading: 'Your listing is approved',
     paragraphs: [
       magazineGreeting(f.ownerName, 'en'),
       `Good news: we accepted ${f.businessName} for the Vardenia website.`,
@@ -1334,12 +1346,12 @@ const WEBSITE_EN: Record<WebsiteEvent, Copy> = {
     const l = LABELS.en
     const due = emailDueTime(f.downpaymentDueAt, 'en')
     return {
-      subject: 'The time to pay for your website listing is over',
-      heading: 'The time to pay is over',
+      subject: 'Your website listing payment deadline has passed',
+      heading: 'Your payment deadline has passed',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
         `We did not receive the payment for the website listing of ${f.businessName}${due ? ` by ${due}` : ' in time'}, so the request has ended.`,
-        'To appear on Vardenia, please submit a new form.',
+        'To appear on Vardenia, please submit a new application.',
       ],
       rows: [
         [l.reference, f.reference],
@@ -1376,7 +1388,7 @@ const WEBSITE_EN: Record<WebsiteEvent, Copy> = {
       heading: 'We returned your payment',
       paragraphs: [
         magazineGreeting(f.ownerName, 'en'),
-        `We have returned ${amount(f.refunded, f.currency)} for ${f.businessName} ${refundTo(f, 'en', 'you')}.`,
+        `We have refunded ${amount(f.refunded, f.currency)} for ${f.businessName} ${REFUNDED_VIA.en}.`,
         ...(left > 0 ? [`The remaining ${amount(left, f.currency)} will follow soon.`] : []),
       ],
       rows: [
@@ -1424,7 +1436,7 @@ const WEBSITE_AR: Record<WebsiteEvent, Copy> = {
   }),
   E3paid: (f) => ({
     subject: `تم قبول ${oneLine(f.businessName)}`,
-    heading: 'تم قبول طلبك',
+    heading: 'تمت الموافقة على إعلانك',
     paragraphs: [
       magazineGreeting(f.ownerName, 'ar'),
       `خبر سار: قبلنا ${f.businessName} على موقع فاردينيا.`,
@@ -1444,7 +1456,7 @@ const WEBSITE_AR: Record<WebsiteEvent, Copy> = {
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
         `لم يصلنا مبلغ إدراج ${f.businessName} على الموقع${due ? ` قبل ${due}` : ' في الوقت المحدد'}، لذلك انتهى الطلب.`,
-        'للظهور على فاردينيا، يرجى إرسال نموذج جديد.',
+        'للظهور على فاردينيا، يرجى تقديم طلب جديد.',
       ],
       rows: [
         [l.reference, f.reference],
@@ -1481,7 +1493,7 @@ const WEBSITE_AR: Record<WebsiteEvent, Copy> = {
       heading: 'أعدنا إليك دفعتك',
       paragraphs: [
         magazineGreeting(f.ownerName, 'ar'),
-        `أعدنا ${arabicAmount(f.refunded, f.currency)} عن ${f.businessName} ${refundTo(f, 'ar', 'you')}.`,
+        `أعدنا ${arabicAmount(f.refunded, f.currency)} عن ${f.businessName} ${REFUNDED_VIA.ar}.`,
         ...(left > 0 ? [`سيصلك المبلغ المتبقي (${arabicAmount(left, f.currency)}) قريباً.`] : []),
       ],
       rows: [
@@ -1512,7 +1524,7 @@ const AMOUNT_HIGHLIGHTS: Partial<Record<FollowupEvent, (keyof Labels)[]>> = {
   E4: ['payNow'],
   E5: ['toReturn'],
   E9: ['payNow', 'downpayment', 'payment'],
-  E10: ['received'],
+  E10: ['totalPaid'],
   E12: ['payNow', 'downpayment'],
   // Refund sent: the amount returned, like E5 shows the amount to return.
   E11: ['returned'],
@@ -1586,7 +1598,7 @@ export function unpaidTeamEmail(facts: PaymentEmailFacts): PlaceSubmissionEmail 
   const body: Body = {
     heading: 'Rejected: did not pay the rest',
     paragraphs: [
-      `${facts.businessName} did not pay the rest${balanceDeadlinePassed(facts) ? ` by the deadline (${due})` : ` (rejected by staff before the deadline, ${due || 'none set'})`}. The submission is rejected, the ${numberWord(facts, 'en')} released, and what was received is kept. The owner was told to submit a new form.`,
+      `${facts.businessName} did not pay the rest${balanceDeadlinePassed(facts) ? ` by the deadline (${due})` : ` (rejected by staff before the deadline, ${due || 'none set'})`}. The submission is rejected, the ${numberWord(facts, 'en')} released, and what was received is kept. The owner was told to submit a new application.`,
     ],
     rows: [
       ['Reference', facts.reference],
@@ -1598,7 +1610,7 @@ export function unpaidTeamEmail(facts: PaymentEmailFacts): PlaceSubmissionEmail 
           ][])
         : []),
       ['Received (kept)', amount(facts.received, facts.currency)],
-      ['Still to pay', amount(facts.stillToPay, facts.currency)],
+      ['Unpaid at expiry', amount(facts.stillToPay, facts.currency)],
     ],
     ...(facts.businessId !== undefined
       ? {

@@ -78,22 +78,23 @@ describe('every payment email', () => {
   })
 
   it('any other language falls back to English copy (the caller passes en)', () => {
-    expect(paymentEmail('E1', BASE).subject).toBe('Pay the downpayment for Cafe Cedar')
+    expect(paymentEmail('E1', BASE).subject).toBe('Pay the down payment for Cafe Cedar')
   })
 })
 
 describe('paying Vardenia in cash at the office', () => {
   const cash = (event: Parameters<typeof both>[0]) => both(event, { paysBy: 'cash' })
 
-  it('E1 asks for the downpayment in cash at the office first, Whish only as the fallback', () => {
+  it('E1 asks for the down payment in cash at the office first, Whish only as the fallback', () => {
     const { en, ar } = cash('E1')
     expect(en.html).toContain('>Dear Sami,</p>')
     expect(en.text).toContain('\nDear Sami,\n')
-    expect(en.text).toContain('Downpayment: $500')
+    expect(en.text).toContain('Down payment: $500')
     expect(en.text).toContain('Pay by: 1 December 2026, 2:00 pm Beirut time')
     expect(en.text).toContain('Pay in cash at our office.')
     expect(en.text).toContain('Bring your reference VD-42 with you.')
-    expect(en.text).toContain('we return your downpayment in cash at our office.')
+    expect(en.text).toContain('we refund your initial payment.')
+    expect(en.text).toContain('the initial payment is retained under the terms.')
     // Cash comes first; Whish is offered once, for an owner who cannot come.
     expect(en.text.indexOf('Pay in cash at our office.')).toBeLessThan(en.text.indexOf('Whish'))
     expect(en.text).toContain(
@@ -118,30 +119,28 @@ describe('paying Vardenia in cash at the office', () => {
       "Can't come to the office? You can also pay in the Whish app: open Vardenia, enter the phone number you gave in the form, and write your reference VD-42 in the Note field if you can.",
     )
     const refund = cash('E5')
-    expect(refund.en.text).toContain('in cash at our office')
+    expect(refund.en.text).toContain('contact you with the refund arrangements')
     expect(refund.en.text).not.toMatch(/Whish/)
-    expect(refund.ar.text).toContain('نقدًا في مكتبنا')
   })
 
-  // One downpayment, one method: a refund goes back the way it came in,
-  // whatever the owner chose on the form (2 December 2026).
-  it('returns the downpayment the way it was recorded, not the way it was chosen', () => {
-    const cashChosenPaidByWhish = both('E5', { paysBy: 'cash', refundBy: 'whish' })
-    expect(cashChosenPaidByWhish.en.text).toContain('by Whish to the number you paid from')
-    expect(cashChosenPaidByWhish.en.text).not.toContain('in cash at our office')
-    const whishChosenPaidInCash = both('E11', {
-      paysBy: 'whish',
-      refundBy: 'cash',
-      received: 500,
-      refunded: 500,
-    })
-    expect(whishChosenPaidInCash.en.text).toContain(
-      'We have returned $500 for Cafe Cedar in cash at our office.',
-    )
-    expect(whishChosenPaidInCash.ar.text).toContain('نقدًا في مكتبنا')
+  // The refund emails name no method since 14 December 2026 (revised wording):
+  // E5 says the team will be in touch, E11 says the recorded refund method.
+  it('names no refund method, however the down payment came in', () => {
+    for (const refundBy of ['cash', 'whish'] as const) {
+      const notAccepted = both('E5', { paysBy: 'cash', refundBy, received: 500 })
+      expect(notAccepted.en.text).toContain('We will refund $500 and contact you')
+      const sent = both('E11', { paysBy: 'whish', refundBy, received: 500, refunded: 500 })
+      expect(sent.en.text).toContain(
+        'We have refunded $500 for Cafe Cedar via the recorded refund method.',
+      )
+      for (const text of [notAccepted.en.text, sent.en.text]) {
+        expect(text).not.toMatch(/Whish|in cash at our office/)
+      }
+      expect(sent.ar.text).toContain('عبر طريقة الاسترداد المسجّلة')
+    }
   })
 
-  it('offers the rest by Whish or in cash, whatever the downpayment was', () => {
+  it('offers the rest by Whish or in cash, whatever the down payment was', () => {
     for (const paysBy of ['cash', 'whish', null] as const) {
       for (const event of ['E3', 'E4'] as const) {
         const { en, ar } = both(event, { paysBy })
@@ -191,13 +190,13 @@ describe('paying Vardenia in cash at the office', () => {
 })
 
 describe('E9: deadline extended', () => {
-  it('gives the new downpayment date, says it replaces the old one, and how to pay', () => {
+  it('gives the new down payment date, says it replaces the old one, and how to pay', () => {
     const { en, ar } = both('E9', {
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
       balanceDueAt: null,
     })
     expect(en.subject).toBe('New deadline for Cafe Cedar: 10 December 2026, 12:00 pm')
-    expect(en.text).toContain('extended the deadline to pay the downpayment of $500')
+    expect(en.text).toContain('extended the deadline to pay the down payment of $500')
     expect(en.text).toContain('The new date is 10 December 2026, 12:00 pm.')
     expect(en.text).toContain('This date replaces the one in our earlier emails.')
     expect(en.text).toContain('in the Whish app (open Vardenia)')
@@ -212,7 +211,7 @@ describe('E9: deadline extended', () => {
     expect(en.text).toContain('in the Whish app (open Vardenia) or in cash at our office')
   })
 
-  it('follows a cash downpayment', () => {
+  it('follows a cash down payment', () => {
     const { en } = both('E9', {
       paysBy: 'cash',
       downpaymentDueAt: '2026-12-10T10:00:00.000Z',
@@ -256,7 +255,7 @@ describe('E12: places changed', () => {
     },
   ]
 
-  it('lists what changed and asks for the new downpayment while it is awaited', () => {
+  it('lists what changed and asks for the new down payment while it is awaited', () => {
     const { en, ar } = both('E12', {
       formState: 'awaiting_downpayment',
       placeChanges: changes,
@@ -271,7 +270,7 @@ describe('E12: places changed', () => {
     expect(en.text).toContain('Moved: Issue: Summer')
     expect(en.text).toContain('→')
     expect(en.text).toContain('Added: Issue: Winter · Layout: Full page · Page 9 · No. 40')
-    expect(en.text).toContain('Your downpayment is now $750.')
+    expect(en.text).toContain('Your down payment is now $750.')
     expect(en.text).toContain('in the Whish app (open Vardenia)')
     expect(ar.text).toContain('تمت إزالة')
     expect(ar.text).toContain('تمت إضافة')
@@ -313,11 +312,11 @@ describe('E12: places changed', () => {
   })
 })
 
-describe('E1: submitted, pay the downpayment', () => {
+describe('E1: submitted, pay the down payment', () => {
   it('puts the amount and the Beirut deadline before the reservation details', () => {
     const { en, ar } = both('E1', { downpaymentDueAt: '2026-12-08T18:00:00.000Z' })
     expect(en.html).toMatch(
-      /Downpayment.*?\$500.*?8 December 2026.*?8:00 pm Beirut time.*?Reservation details/s,
+      /Down payment.*?\$500.*?8 December 2026.*?8:00 pm Beirut time.*?Reservation details/s,
     )
     expect(ar.html).toMatch(/الدفعة الأولى.*?\$500.*?8:00 م بتوقيت بيروت.*?تفاصيل الحجز/s)
   })
@@ -326,10 +325,10 @@ describe('E1: submitted, pay the downpayment', () => {
     const { en, ar } = both('E1', { downpaymentDueAt: null })
     expect(en.text).not.toMatch(/Pay by:|the deadline|Invalid Date/)
     expect(ar.html).not.toMatch(/آخر موعد للدفع|Invalid Date/)
-    expect(en.text).toContain('Downpayment: $500')
+    expect(en.text).toContain('Down payment: $500')
   })
 
-  it('asks for the downpayment by Whish to the company number, with the deadline', () => {
+  it('asks for the down payment by Whish to the company number, with the deadline', () => {
     const { en, ar } = both('E1')
     expect(en.html).toContain('$500')
     expect(en.html).toContain('$1000')
@@ -337,8 +336,8 @@ describe('E1: submitted, pay the downpayment', () => {
     expect(en.html).not.toContain('+96179300350')
     expect(en.html).toContain('1 December 2026')
     expect(en.html).toContain('Page number 17 is reserved for you.')
-    expect(en.text).toContain('the rest ($500) within 1 month (30 days) of acceptance')
-    // The first version's promise is gone: the downpayment comes first now.
+    expect(en.text).toContain('pay the remaining $500 within 30 days of acceptance')
+    // The first version's promise is gone: the down payment comes first now.
     expect(en.html).not.toMatch(/pay only if we accept/i)
     expect(ar.html).toContain('$500')
     expect(ar.html).toContain('عبر تطبيق Whish (افتح Vardenia)')
@@ -367,10 +366,10 @@ describe('no WhatsApp and no Whish number in the payment emails', () => {
   })
 })
 
-describe('E1c: downpayment reminder', () => {
+describe('E1c: down payment reminder', () => {
   it('reminds of the amount, the number and the deadline', () => {
     const { en, ar } = both('E1c')
-    expect(en.subject).toBe('Reminder: the downpayment for Cafe Cedar')
+    expect(en.subject).toBe('Reminder: the down payment for Cafe Cedar')
     expect(en.html).toContain('$500')
     expect(en.html).toContain('in the Whish app (open Vardenia)')
     expect(en.html).not.toContain('+96179300350')
@@ -380,10 +379,10 @@ describe('E1c: downpayment reminder', () => {
   })
 })
 
-describe('E2: downpayment received', () => {
+describe('E2: down payment received', () => {
   it('says what was received and that the review starts', () => {
     const { en, ar } = both('E2', AFTER_DOWN)
-    expect(en.html).toContain('We received your downpayment of $500 for Cafe Cedar')
+    expect(en.html).toContain('We received your down payment of $500 for Cafe Cedar')
     expect(en.html).toMatch(/reviewing your business/)
     expect(ar.html).toContain('وصلتنا دفعتك الأولى وقدرها \u2066$500\u2069')
     // No payment is asked for here.
@@ -416,11 +415,11 @@ describe('E4: reminder of the rest', () => {
 })
 
 describe('E5: not accepted, refund coming', () => {
-  it('says the downpayment goes back by Whish to the number paid from', () => {
+  it('says the down payment will be refunded and the team will be in touch', () => {
     const { en, ar } = both('E5', AFTER_DOWN)
-    expect(en.html).toContain('We will return your $500 by Whish to the number you paid from.')
+    expect(en.html).toContain('We will refund $500 and contact you with the refund arrangements.')
     expect(en.html).toContain('17 (released)')
-    expect(ar.html).toContain('سنعيد إليك \u2066$500\u2069 عبر Whish إلى الرقم الذي دفعت منه')
+    expect(ar.html).toContain('ونتواصل معك بشأن ترتيبات الاسترداد')
   })
 
   it('counts what was already sent back, and shows the reason only when shared', () => {
@@ -437,10 +436,10 @@ describe('E6: did not pay the rest', () => {
   it('owner: the deadline is over, submit a new form', () => {
     const { en, ar } = both('E6', { ...AFTER_DOWN, now: '2026-12-24T12:15:00.000Z' })
     expect(en.html).toContain('24 December 2026')
-    expect(en.html).toMatch(/please submit a new form/)
+    expect(en.html).toMatch(/please submit a new application/)
     expect(en.html).toContain('https://vardenia.example/magazine-places')
     expect(ar.html).toContain('https://vardenia.example/ar/magazine-places')
-    expect(ar.html).toContain('نموذج جديد')
+    expect(ar.html).toContain('طلب جديد')
   })
 
   it('rejected by staff before the deadline: no "the deadline was" for a future date', () => {
@@ -466,12 +465,12 @@ describe('E6: did not pay the rest', () => {
 })
 
 describe('E7: lapsed', () => {
-  it('says the downpayment time is over, the number released, submit a new form', () => {
+  it('says the down payment time is over, the number released, submit a new form', () => {
     const { en, ar } = both('E7')
-    expect(en.subject).toBe('The time to pay the downpayment is over')
+    expect(en.subject).toBe('The time to pay the down payment is over')
     expect(en.html).toContain('17 (released)')
     expect(en.html).toContain('1 December 2026')
-    expect(en.html).toMatch(/submit a new form/)
+    expect(en.html).toMatch(/submit a new application/)
     expect(ar.html).toContain('تم تحرير رقم الصفحة')
   })
 })
@@ -628,21 +627,23 @@ describe('several places', () => {
 describe('E11: refund sent', () => {
   it('says what was returned, never "$0", and what is still to come', () => {
     const all = both('E11', { received: 500, refunded: 500 })
-    expect(all.en.subject).toBe('Your downpayment has been returned')
+    expect(all.en.subject).toBe('Your down payment has been returned')
     expect(all.en.text).toContain(
-      'We have returned $500 for Cafe Cedar by Whish to the number you paid from.',
+      'We have refunded $500 for Cafe Cedar via the recorded refund method.',
     )
     expect(all.en.text).not.toContain('$0')
     expect(all.en.text).not.toContain('remaining')
     expect(all.ar.text).toContain('أعدنا إليك')
     const part = both('E11', { received: 500, refunded: 200 })
-    expect(part.en.text).toContain('We have returned $200')
+    expect(part.en.text).toContain('We have refunded $200')
     expect(part.en.text).toContain('The remaining $300 will follow soon.')
   })
 
-  it('follows a cash downpayment', () => {
+  it('names no method for a cash down payment either', () => {
     const { en } = both('E11', { paysBy: 'cash', received: 500, refunded: 500 })
-    expect(en.text).toContain('We have returned $500 for Cafe Cedar in cash at our office.')
+    expect(en.text).toContain(
+      'We have refunded $500 for Cafe Cedar via the recorded refund method.',
+    )
   })
 })
 
@@ -694,7 +695,7 @@ describe('the website-only form (7 December 2026)', () => {
   const PAID = { received: 120, stillToPay: 0 }
   const REFUNDED = { received: 120, refunded: 120, stillToPay: 0 }
 
-  it('E1 asks for the full amount, never a downpayment, a rest or a page number', () => {
+  it('E1 asks for the full amount, never a down payment, a rest or a page number', () => {
     const { en, ar } = site('E1')
     expect(en.subject).toBe('Pay for the website listing of Cafe Cedar')
     expect(en.text).toContain('Pay the full amount')
@@ -718,7 +719,7 @@ describe('the website-only form (7 December 2026)', () => {
   })
 
   it.each(['E1c', 'E2', 'E3paid', 'E7', 'E9', 'E11'] as const)(
-    '%s says payment, not downpayment, in en and ar',
+    '%s says payment, not down payment, in en and ar',
     (event) => {
       const over = event === 'E2' || event === 'E3paid' ? PAID : event === 'E11' ? REFUNDED : {}
       const { en, ar } = site(event, over)
@@ -744,6 +745,6 @@ describe('the website-only form (7 December 2026)', () => {
   })
 
   it('leaves the magazine wording alone when the flag is off', () => {
-    expect(paymentEmail('E1', { ...BASE }).subject).toBe('Pay the downpayment for Cafe Cedar')
+    expect(paymentEmail('E1', { ...BASE }).subject).toBe('Pay the down payment for Cafe Cedar')
   })
 })

@@ -112,7 +112,8 @@ export const POST = withRateLimit(
     // The guest's copy. Never fails the request.
     try {
       const roleName = locale === 'ar' ? role.ar : role.en
-      const subject = t('emailSubject', { role: roleName })
+      // `kind` picks the singular in English ("your hostess request", 14 December 2026).
+      const subject = t('emailSubject', { role: roleName, kind: role.slug })
       // The Tourism Magazine design, like every other email (2 December 2026).
       const { html } = renderSimpleEmail({
         locale,

@@ -92,7 +92,7 @@ beforeEach(() => {
   process.env.PLACE_SUBMISSION_ALERT_TO = 'team@example.com'
 })
 
-describe('(b) downpayment reminder, E1c', () => {
+describe('(b) down payment reminder, E1c', () => {
   it('not a millisecond before day 5', async () => {
     world(awaiting())
     expect(await run(ms(REMIND_DOWN, -1))).toEqual(ZERO)
@@ -103,7 +103,7 @@ describe('(b) downpayment reminder, E1c', () => {
     world(awaiting())
     expect(await run(REMIND_DOWN)).toEqual({ ...ZERO, downpaymentReminders: 1 })
     expect(f.emails).toHaveLength(1)
-    expect(f.emails[0]!.subject).toBe('Reminder: the downpayment for Place 1')
+    expect(f.emails[0]!.subject).toBe('Reminder: the down payment for Place 1')
     expect(row(1).submission.payment.downpaymentReminderSentAt).toBe(REMIND_DOWN.toISOString())
     expect(await run(ms(REMIND_DOWN, 60_000))).toEqual(ZERO)
     expect(f.emails).toHaveLength(1)
@@ -129,7 +129,7 @@ describe('(a) lapse, E7', () => {
     expect(await run(DOWN_DUE)).toEqual({ ...ZERO, lapsed: 1 })
     expect(row(1).submission.status).toBe('lapsed')
     expect(row(1).listingNumber).toBeNull()
-    expect(f.emails.map((e) => e.subject)).toEqual(['The time to pay the downpayment is over'])
+    expect(f.emails.map((e) => e.subject)).toEqual(['The time to pay the down payment is over'])
     expect(f.emails[0]!.html).toContain('1 (released)')
     expect(await run(ms(DOWN_DUE, 15 * 60_000))).toEqual(ZERO)
     expect(f.emails).toHaveLength(1)

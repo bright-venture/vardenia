@@ -164,11 +164,27 @@ describe('the other eight languages', () => {
  * the venue did not reply, not that it refused, and no "the business said"
  * line may appear: nobody at the venue said anything.
  */
+describe('a stay confirmed straight away (revised wording, 14 December 2026)', () => {
+  it('says the stay is confirmed, not that a table is booked', () => {
+    const stay = bookingConfirmationContent({
+      ...BASE,
+      status: 'confirmed',
+      start: new Date('2026-12-21T13:00:00Z'),
+      end: new Date('2026-12-23T09:00:00Z'),
+    })!
+    expect(stay.text).toContain('Your stay is confirmed.')
+    expect(stay.text).not.toContain('Your table is booked')
+    const table = bookingConfirmationContent({ ...BASE, status: 'confirmed' })!
+    expect(table.text).toContain('Your table is booked.')
+  })
+})
+
 describe('a request nobody answered', () => {
   it('says the venue did not answer, rather than that it refused', () => {
     const mail = bookingOutcomeContent({ ...BASE, outcome: 'expired' })
     expect(mail.subject).toBe('Your booking request was not answered')
-    expect(mail.text).toContain('did not answer your request')
+    expect(mail.text).toContain('did not respond before the response deadline')
+    expect(mail.text).toContain('Your booking request has expired')
     expect(mail.text).not.toContain('was not able to take')
     expect(mail.text).toContain('7VTXR24B')
   })
@@ -1037,16 +1053,16 @@ describe('the guest house answer window', () => {
 
   it('asks the owner to answer within 24 hours', () => {
     const owner = venueRequestContent({ ...VENUE, answerWithinHours: 24 })
-    expect(owner.text).toContain('Please answer within 24 hours')
-    expect(venueRequestContent(VENUE).text).not.toContain('Please answer within')
+    expect(owner.text).toContain('Respond before the request deadline')
+    expect(venueRequestContent(VENUE).text).not.toContain('Respond before the request deadline')
   })
 
   it('words the expired email as no answer within 24 hours', () => {
     const late = bookingOutcomeContent({ ...BASE, outcome: 'expired', expiredWindowHours: 24 })
     expect(late.text).toContain('did not answer your request within 24 hours')
-    expect(late.text).toContain('The dates are free again')
+    expect(late.text).toContain('You can check availability and ask once more')
     const atStart = bookingOutcomeContent({ ...BASE, outcome: 'expired' })
-    expect(atStart.text).toContain('before the time you asked for')
+    expect(atStart.text).toContain('before the response deadline')
   })
 })
 
@@ -1143,7 +1159,7 @@ describe('the owner hears a guest cancelled a stay (10 December 2026)', () => {
 
   it('frees the dates, not a table, with check-in, check-out and nights', () => {
     const mail = venueCancellationContent({ ...base, wasConfirmed: true })
-    expect(mail.text).toContain('cancelled by the guest, so those dates are free again')
+    expect(mail.text).toContain('has been cancelled, so those dates are free again')
     expect(mail.text).not.toContain('table')
     expect(mail.text).toContain('Check-in: Monday 21 December, from 15:00')
     expect(mail.text).toContain('Check-out: Wednesday 23 December, by 11:00')
@@ -1154,7 +1170,7 @@ describe('the owner hears a guest cancelled a stay (10 December 2026)', () => {
 
   it('says a withdrawn request needs no answer', () => {
     const mail = venueCancellationContent({ ...base, wasConfirmed: false })
-    expect(mail.text).toContain('withdrawn by the guest. There is nothing to answer')
+    expect(mail.text).toContain('has been withdrawn. There is nothing to answer')
   })
 
   it('keeps the table wording for a restaurant sitting', () => {

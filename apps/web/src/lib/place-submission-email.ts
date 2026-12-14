@@ -90,7 +90,7 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
     origin: args.origin,
     heading: 'A new place was submitted',
     intro: [
-      'The owner accepted the terms. It waits for the downpayment, then for review. Nothing is public.',
+      'The owner accepted the terms. It waits for the down payment, then for review. Nothing is public.',
     ],
     details: {
       heading: 'Submission details',
@@ -189,19 +189,19 @@ const REJECTION_COPY: Record<'en' | 'ar', RejectionCopy> = {
   en: {
     subject: 'About your Vardenia listing',
     heading: 'We could not accept your listing',
-    notAccepted: (business) =>
-      `Thank you for sending ${business}. We are sorry, but we could not accept it this time.`,
+    notAccepted: () =>
+      'Thank you for submitting your application. We are sorry, but we could not accept it this time.',
     reasonIntro: 'The reason:',
-    again: 'You are welcome to apply again. The form is on the Magazine Places page.',
+    again: 'You are welcome to submit a new application using the relevant listing form.',
     link: 'Apply again',
     reference: 'Reference',
   },
   ar: {
     subject: 'بخصوص إدراج مكانك في فارديينيا',
     heading: 'لم نتمكن من قبول طلبك',
-    notAccepted: (business) => `شكراً لإرسال ${business}. نأسف، لم نتمكن من قبوله هذه المرة.`,
+    notAccepted: () => 'شكراً لتقديم طلبك. نأسف، لم نتمكن من قبوله هذه المرة.',
     reasonIntro: 'السبب:',
-    again: 'يسعدنا أن تقدّم من جديد. النموذج في صفحة أماكن المجلة.',
+    again: 'يسعدنا أن تقدّم طلباً جديداً عبر نموذج الإدراج المناسب.',
     link: 'قدّم من جديد',
     reference: 'المرجع',
   },

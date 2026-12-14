@@ -561,6 +561,23 @@ const COPY: Record<Locale, Record<'confirmed' | 'pending', Copy>> = {
   },
 }
 
+/**
+ * A stay confirmed straight away (14 December 2026, revised email wording,
+ * email 13): it said "Your table is booked", the restaurant sentence.
+ */
+const STAY_CONFIRMED_INTRO: Record<Locale, string> = {
+  en: 'Your stay is confirmed. Please quote this reference if you need to change anything.',
+  ar: 'تم تأكيد إقامتك. يرجى ذكر هذا الرقم عند الحاجة إلى أي تعديل.',
+  fr: 'Votre séjour est confirmé. Indiquez cette référence si vous devez modifier quelque chose.',
+  es: 'Tu estancia está confirmada. Indica esta referencia si necesitas cambiar algo.',
+  pt: 'A sua estadia está confirmada. Informe esta referência se precisar mudar alguma coisa.',
+  ru: 'Ваше проживание подтверждено. Если нужно что-то изменить, укажите этот номер.',
+  zh: '您的住宿已确认。如需更改，请提供此预订编号。',
+  hi: 'आपका ठहराव पक्का हो गया है। कुछ भी बदलना हो तो यह रेफ़रेंस नंबर बताएँ।',
+  bn: 'আপনার থাকা নিশ্চিত হয়েছে। কিছু পরিবর্তন করতে চাইলে এই রেফারেন্সটি উল্লেখ করুন।',
+  ur: 'آپ کا قیام کنفرم ہو گیا ہے۔ کچھ بھی تبدیل کرنا ہو تو یہ ریفرنس بتائیں۔',
+}
+
 /** Anything that is not a live booking is not something we write about. */
 const copyFor = (status: BookingStatus, locale: Locale): Copy | null => {
   if (status === 'confirmed') return COPY[locale].confirmed
@@ -657,7 +674,9 @@ export function bookingConfirmationContent({
   const copy =
     status === 'pending' && place
       ? { ...base, intro: PENDING_INTRO_NAMED[locale].replaceAll('{business}', () => place) }
-      : base
+      : status === 'confirmed' && stayNightsOf(start, end) !== null
+        ? { ...base, intro: STAY_CONFIRMED_INTRO[locale] }
+        : base
 
   return renderBookingEmail({
     copy,
@@ -986,7 +1005,7 @@ const OUTCOME_COPY: Record<Locale, Record<CopiedKind, Copy>> = {
       untilLabel: 'Until',
       partyLabel: 'People',
       referenceLabel: 'Reference',
-      closing: 'Sorry to send disappointing news.',
+      closing: 'We apologize for the inconvenience.',
     },
     cancelled: {
       subject: 'Your booking has been cancelled',
@@ -1339,8 +1358,8 @@ const ANSWER_WITHIN: Record<Locale, string> = {
 }
 
 const EXPIRED_WINDOW_INTRO: Record<Locale, string> = {
-  en: 'The owner did not answer your request within {hours} hours, so it was declined automatically and nothing has been reserved. The dates are free again; you can ask once more or choose another place on Vardenia.',
-  ar: 'لم يرد المالك على طلبك خلال {hours} ساعة، لذلك رُفض تلقائيًا ولم يتم حجز أي شيء. التواريخ متاحة مجددًا؛ يمكنك الطلب مرة أخرى أو اختيار مكان آخر على فاردينيا.',
+  en: 'The owner did not answer your request within {hours} hours, so it was declined automatically and nothing has been reserved. You can check availability and ask once more or choose another place on Vardenia.',
+  ar: 'لم يرد المالك على طلبك خلال {hours} ساعة، لذلك رُفض تلقائيًا ولم يتم حجز أي شيء. يمكنك التحقق من التوفر والطلب مرة أخرى أو اختيار مكان آخر على فاردينيا.',
   fr: "Le propriétaire n'a pas répondu à votre demande dans les {hours} heures, elle a donc été refusée automatiquement et rien n'a été réservé. Les dates sont de nouveau libres ; vous pouvez redemander ou choisir un autre lieu sur Vardenia.",
   es: 'El propietario no respondió a tu solicitud en {hours} horas, así que se rechazó automáticamente y no se ha reservado nada. Las fechas vuelven a estar libres; puedes volver a pedirlo o elegir otro lugar en Vardenia.',
   pt: 'O proprietário não respondeu ao seu pedido em {hours} horas, por isso foi recusado automaticamente e nada foi reservado. As datas estão livres de novo; pode pedir outra vez ou escolher outro lugar na Vardenia.',
@@ -1354,15 +1373,15 @@ const EXPIRED_WINDOW_INTRO: Record<Locale, string> = {
 const EXPIRED_COPY: Record<Locale, Pick<Copy, 'subject' | 'heading' | 'intro'>> = {
   en: {
     subject: 'Your booking request was not answered',
-    heading: 'No answer from the venue',
+    heading: 'Your booking request has expired',
     intro:
-      'The venue did not answer your request before the time you asked for, so nothing has been reserved. Another time may well be free, and other places nearby are on Vardenia.',
+      'The venue did not respond before the response deadline, so nothing has been reserved. Another time may well be free, and other places nearby are on Vardenia.',
   },
   ar: {
     subject: 'لم يتم الرد على طلب حجزك',
-    heading: 'لا رد من المكان',
+    heading: 'انتهت صلاحية طلب حجزك',
     intro:
-      'لم يرد المكان على طلبك قبل الموعد الذي اخترته، ولم يتم حجز أي شيء. قد يكون موعد آخر متاحًا، وهناك أماكن أخرى قريبة على فاردينيا.',
+      'لم يرد المكان قبل انتهاء مهلة الرد، ولم يتم حجز أي شيء. قد يكون موعد آخر متاحًا، وهناك أماكن أخرى قريبة على فاردينيا.',
   },
   fr: {
     subject: 'Votre demande de réservation est restée sans réponse',
@@ -1778,18 +1797,18 @@ export function venueCancellationContent({
   // A stay frees its dates, a restaurant its table (10 December 2026).
   const leadEn = wasConfirmed
     ? stay
-      ? `A confirmed booking at ${businessName} has been cancelled by the guest, so those dates are free again.`
+      ? `A confirmed booking at ${businessName} has been cancelled, so those dates are free again.`
       : `A confirmed booking at ${businessName} has been cancelled, so that table is free again.`
     : stay
-      ? `A booking request at ${businessName} has been withdrawn by the guest. There is nothing to answer, and the dates are free again.`
+      ? `A booking request at ${businessName} has been withdrawn. There is nothing to answer, and the dates are free again.`
       : `A booking request at ${businessName} has been withdrawn. There is nothing to answer.`
 
   const leadAr = wasConfirmed
     ? stay
-      ? `ألغى الضيف حجزًا مؤكّدًا في ${businessName}، وأصبحت هذه التواريخ متاحة مجددًا.`
+      ? `تم إلغاء حجز مؤكّد في ${businessName}، وأصبحت هذه التواريخ متاحة مجددًا.`
       : `تم إلغاء حجز مؤكّد في ${businessName}، والطاولة متاحة الآن.`
     : stay
-      ? `سحب الضيف طلب حجز في ${businessName}. لا حاجة للرد عليه، وأصبحت التواريخ متاحة مجددًا.`
+      ? `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه، وأصبحت التواريخ متاحة مجددًا.`
       : `تم سحب طلب حجز في ${businessName}. لا حاجة للرد عليه.`
 
   const subject = wasConfirmed
@@ -1960,11 +1979,11 @@ export function venueRequestContent({
   // A guest house request has an answer window (10 December 2026).
   const windowEn =
     !confirmed && answerWithinHours
-      ? ` Please answer within ${answerWithinHours} hours: after that it is declined automatically and the dates are free again.`
+      ? ' Respond before the request deadline: after that, the request expires automatically.'
       : ''
   const windowAr =
     !confirmed && answerWithinHours
-      ? ` يرجى الرد خلال ${answerWithinHours} ساعة: بعد ذلك يُرفض الطلب تلقائيًا وتصبح التواريخ متاحة مجددًا.`
+      ? ' يرجى الرد قبل انتهاء مهلة الطلب: بعد ذلك تنتهي صلاحية الطلب تلقائيًا.'
       : ''
   const leadEn = confirmed
     ? `New booking at ${businessName}. It was confirmed automatically, so the guest already has their confirmation.`

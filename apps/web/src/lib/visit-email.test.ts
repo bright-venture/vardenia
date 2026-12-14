@@ -83,10 +83,10 @@ describe('the visit emails', () => {
     expect(text).toContain("owner's screen")
   })
 
-  it('no-show, in English, says the venue marked it not attended and offers "I did come"', () => {
+  it('no-show, in English, says the venue marked it not attended and offers "Confirm attendance"', () => {
     const { text } = visitEmailContent('no-show', { ...args, locale: 'en' })
     expect(text).toContain('not attended')
-    expect(text).toContain('I did come')
+    expect(text).toContain('Confirm attendance')
   })
 
   it('leaves the amount out when there is none', () => {
