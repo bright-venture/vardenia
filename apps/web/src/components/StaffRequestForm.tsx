@@ -31,7 +31,6 @@ export function StaffRequestForm({
   const [guests, setGuests] = useState(50)
   const [eventDate, setEventDate] = useState('')
   const [startTime, setStartTime] = useState('19:00')
-  const [hours, setHours] = useState('5')
   const [venue, setVenue] = useState('')
   const [notes, setNotes] = useState('')
   const [signedOut, setSignedOut] = useState(false)
@@ -56,7 +55,6 @@ export function StaffRequestForm({
           guests,
           eventDate,
           startTime,
-          hours,
           venue,
           notes,
         }),
@@ -161,7 +159,7 @@ export function StaffRequestForm({
         </label>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className={LABEL}>{t('date')}</span>
           <input
@@ -180,17 +178,6 @@ export function StaffRequestForm({
             type="time"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          <span className={LABEL}>{t('hours')}</span>
-          <input
-            className={`${INPUT} mt-1`}
-            type="number"
-            min={1}
-            max={24}
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
           />
         </label>
       </div>
