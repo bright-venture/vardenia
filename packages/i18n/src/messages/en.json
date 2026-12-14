@@ -1117,7 +1117,8 @@
     "weddingStatusSubjectConfirmed": "Your wedding planner request is confirmed",
     "weddingStatusSubjectDeclined": "An update on your wedding planner request",
     "weddingStatusConfirmed": "Good news: the Vardenia team has arranged a wedding planner for your day. We will be in touch with the next steps.",
-    "weddingStatusDeclined": "We are sorry: the Vardenia team could not arrange a wedding planner for this date. You are welcome to send a new request for another date."
+    "weddingStatusDeclined": "We are sorry: the Vardenia team could not arrange a wedding planner for this date. You are welcome to send a new request for another date.",
+    "weddingSignInTitle": "Sign in to request a wedding planner"
   },
   "askQuestion": {
     "title": "Ask us a question",

@@ -87,7 +87,7 @@ export default async function WeddingsPage({ params }: Props) {
         <h2 className="font-display text-ink-900 text-3xl">{t('weddingTitle')}</h2>
         {!customer ? (
           <div className={`${NOTICE_INFO} mt-6`}>
-            <p className="font-semibold">{t('signInTitle')}</p>
+            <p className="font-semibold">{t('weddingSignInTitle')}</p>
             <p className="mt-1">{t('signInBody')}</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link

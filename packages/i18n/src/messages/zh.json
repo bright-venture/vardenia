@@ -1117,7 +1117,8 @@
     "weddingStatusSubjectConfirmed": "您的婚礼策划师请求已确认",
     "weddingStatusSubjectDeclined": "关于您婚礼策划师请求的最新消息",
     "weddingStatusConfirmed": "好消息：Vardenia 团队已为您的大日子安排好婚礼策划师。我们会与您联系后续步骤。",
-    "weddingStatusDeclined": "很抱歉：Vardenia 团队未能在该日期安排婚礼策划师。欢迎您为其他日期发送新的请求。"
+    "weddingStatusDeclined": "很抱歉：Vardenia 团队未能在该日期安排婚礼策划师。欢迎您为其他日期发送新的请求。",
+    "weddingSignInTitle": "登录以预约婚礼策划师"
   },
   "askQuestion": {
     "title": "向我们提问",

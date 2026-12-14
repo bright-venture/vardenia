@@ -1117,7 +1117,8 @@
     "weddingStatusSubjectConfirmed": "Tu solicitud de organizador de bodas está confirmada",
     "weddingStatusSubjectDeclined": "Novedades sobre tu solicitud de organizador de bodas",
     "weddingStatusConfirmed": "Buenas noticias: el equipo de Vardenia ha encontrado un organizador de bodas para tu gran día. Te contactaremos con los próximos pasos.",
-    "weddingStatusDeclined": "Lo sentimos: el equipo de Vardenia no pudo encontrar un organizador de bodas para esta fecha. Puedes enviar una nueva solicitud para otra fecha."
+    "weddingStatusDeclined": "Lo sentimos: el equipo de Vardenia no pudo encontrar un organizador de bodas para esta fecha. Puedes enviar una nueva solicitud para otra fecha.",
+    "weddingSignInTitle": "Inicia sesión para solicitar un organizador de bodas"
   },
   "askQuestion": {
     "title": "Haznos una pregunta",
