@@ -52,7 +52,16 @@ export const GET = withRateLimit(async (request: Request) => {
 
   const payload = await getPayload({ config })
   const business = await payload
-    .findByID({ collection: 'businesses', id: businessId, depth: 0, overrideAccess: false })
+    .findByID({
+      collection: 'businesses',
+      id: businessId,
+      depth: 0,
+      overrideAccess: false,
+      // Not the three lists (room types, room dates, magazine places): nothing
+      // here reads them, and each was a subquery on every call (14 December 2026).
+      select: { roomTypeList: false, roomDateList: false, magazinePlaces: false },
+      joins: false,
+    })
     .catch(() => null)
   if (!business) return json({ ok: false, message: 'That listing is not available.' }, 404)
 

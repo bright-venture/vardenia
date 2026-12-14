@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import type { ListingSummary } from './listings'
+import { CARD_SELECT } from './listings'
 
 /**
  * Read side for print editions.
@@ -149,6 +150,9 @@ export async function findListingsInIssue(
       // Drafts are excluded by the collection's own access rule.
       overrideAccess: false,
       sort: ['name'],
+      // The card fields only (14 December 2026).
+      select: CARD_SELECT,
+      joins: false,
     })
     return result.docs as ListingSummary[]
   }

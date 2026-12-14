@@ -100,6 +100,8 @@ async function placeName(
       locale: wanted,
       overrideAccess: true,
       trash: true,
+      // Only the name is read (14 December 2026).
+      select: { name: true },
     })
     .catch(() => null)
   return (doc as { name?: string } | null)?.name || fallback || 'Vardenia'

@@ -6,6 +6,7 @@ import type { Article, Business } from '../payload-types'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { reportError } from './report'
 import { SIMILARITY_THRESHOLD, bestFieldScore } from './search-text'
+import { CARD_SELECT } from './listings'
 
 /**
  * Site search, across listings and editorial.
@@ -203,7 +204,14 @@ async function searchListings(locale: Locale, q: string, limit: number, page: nu
   const docs = await findByIdsInOrder<Business>(
     payload,
     ranked.docs.map((doc) => doc.id),
-    { collection: 'businesses', locale: dataLocale(locale), depth: 1, overrideAccess: false },
+    {
+      collection: 'businesses',
+      locale: dataLocale(locale),
+      depth: 1,
+      overrideAccess: false,
+      // The card fields only (14 December 2026).
+      select: CARD_SELECT,
+    },
   )
 
   return { ...ranked, docs }

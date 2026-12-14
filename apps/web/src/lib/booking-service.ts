@@ -542,6 +542,10 @@ export async function createBooking({
       id: request.business as string,
       depth: 0,
       overrideAccess: true,
+      // Not the three lists (room types, room dates, magazine places): nothing
+      // here reads them, and each was a subquery on every call (14 December 2026).
+      select: { roomTypeList: false, roomDateList: false, magazinePlaces: false },
+      joins: false,
     })
     .catch(() => null)
 

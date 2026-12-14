@@ -5,6 +5,7 @@ import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import { CUSTOMER_COLLECTION } from '../access/index'
 import type { ListingSummary } from './listings'
+import { CARD_SELECT } from './listings'
 
 /**
  * The read side of the shortlist.
@@ -107,6 +108,9 @@ export async function savedListingsForCurrent(
     limit: ids.length,
     depth: 1,
     overrideAccess: false,
+    // The card fields only (14 December 2026).
+    select: CARD_SELECT,
+    joins: false,
   })
 
   const byId = new Map(listings.docs.map((doc) => [String(doc.id), doc]))

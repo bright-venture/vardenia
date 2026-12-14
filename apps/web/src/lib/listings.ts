@@ -15,6 +15,39 @@ import { reportError } from './report'
 import { rankNearby, type NearbyPick, type Placed } from './nearby'
 
 /**
+ * What a listing card reads (14 December 2026), for every grid: directory,
+ * sections, search, related, featured, an issue's places and saved. A full
+ * listing at depth 1 also loaded its gallery, menu, logo, brand, QR code,
+ * issue, related listings and three hidden lists (room types, room dates,
+ * magazine places) for each of 24 cards; this is what the cards and their
+ * helpers use: ListingGrid/ListingCard, tripVerdicts (booking, opening hours,
+ * subcategories, stay, seating areas) and withBrandCards (brand). Only the
+ * hero image is an upload here, so depth 1 populates just that and the brand.
+ */
+export const CARD_SELECT = {
+  slug: true,
+  name: true,
+  tagline: true,
+  category: true,
+  subcategories: true,
+  governorate: true,
+  city: true,
+  location: true,
+  verified: true,
+  tier: true,
+  heroImage: true,
+  openingHours: true,
+  booking: true,
+  stay: true,
+  seatingAreas: true,
+  brand: true,
+  _status: true,
+} as const
+
+/** The card read options shared by every grid read. */
+const CARD_READ = { select: CARD_SELECT, joins: false } as const
+
+/**
  * Read side for the public directory.
  *
  * Every query here runs with `overrideAccess: false`, which is what makes these
@@ -46,10 +79,29 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
     collection: 'businesses',
     where: { slug: { equals: slug } },
     locale: dataLocale(locale),
-    // Deep enough to resolve hero image, gallery and logo in one round trip.
-    depth: 2,
+    // Hero image, gallery, logo, menu, SEO image and the brand's name and slug
+    // are all one level deep. Depth 2 (until 14 December 2026) also loaded the
+    // related listings in full (branch of, paid with), the issue, the QR code
+    // and each photo's uploader, one query each, on the busiest page.
+    depth: 1,
     limit: 1,
     overrideAccess: false,
+    // Nothing the page shows: staff-only and commercial fields, and the three
+    // lists read elsewhere (rooms by lib/room-display) or never here.
+    select: {
+      branchOf: false,
+      paidWith: false,
+      qrCode: false,
+      issue: false,
+      submission: false,
+      internalNotes: false,
+      salesOwner: false,
+      importBatch: false,
+      roomTypeList: false,
+      roomDateList: false,
+      magazinePlaces: false,
+    },
+    joins: false,
   })
   return result.docs[0] ?? null
 })
@@ -459,7 +511,26 @@ export async function findListings({
     })
     // One card per restaurant brand: its other matching branches are left out
     // of the query (lib/brand-collapse, brands and branches PRD step 3).
-    const hidden = await hiddenBranchIds(payload, filtered, LISTING_SORT)
+    // The same for every page of a filter, so it is worked out once per filter
+    // and language (14 December 2026), not once per page number: each page's
+    // own cache entry used to repeat it. Not cached past the bounded filters
+    // (amenity mixes are unbounded, see `cacheable` below).
+    const findHidden = () => hiddenBranchIds(payload, filtered, LISTING_SORT)
+    const hidden = amenities?.length
+      ? await findHidden()
+      : await unstable_cache(
+          findHidden,
+          [
+            'hidden-branches',
+            locale,
+            category ?? '',
+            subcategory ?? '',
+            governorate ?? '',
+            city ?? '',
+            bookable ?? '',
+          ],
+          { revalidate: LISTINGS_TTL, tags: ['businesses'] },
+        )()
     const where = withoutIds(filtered, hidden)
 
     if (openNow) {
@@ -499,6 +570,8 @@ export async function findListings({
           locale: dataLocale(locale),
           depth: 1,
           overrideAccess: false,
+          // A join field left out of `select` is not read.
+          select: CARD_SELECT,
         },
       )
 
@@ -525,6 +598,7 @@ export async function findListings({
       limit: perPage,
       sort: LISTING_SORT,
       overrideAccess: false,
+      ...CARD_READ,
     })
     return { ...result, docs: await withBrandCards(payload, result.docs, locale) }
   }
@@ -768,6 +842,7 @@ export async function findFeaturedListings({
       where: { tier: { in: HOME_PAGE_TIERS } },
       locale: dataLocale(locale),
       depth: 1,
+      ...CARD_READ,
       limit,
       pagination: false,
       // Drafts are excluded by the collection's own access rule, not here.
@@ -950,6 +1025,8 @@ export async function findRelatedListings({
       locale: dataLocale(locale),
       depth: 1,
       overrideAccess: false,
+      // A join field left out of `select` is not read.
+      select: CARD_SELECT,
     })
     for (const doc of docs) pooled.set(doc.id, doc)
   }
@@ -1051,6 +1128,7 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
       where: { category: { equals: category } },
       locale: dataLocale(locale),
       depth: 1,
+      ...CARD_READ,
       limit: POOL_SIZE,
       sort: ['-tier', 'name'],
       overrideAccess: false,
