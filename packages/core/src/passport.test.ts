@@ -99,8 +99,9 @@ describe('the passport', () => {
     expect(byKey.threeSections!.reached).toBe(true)
     expect(byKey.allSections!.count).toBe(3)
     // Only sections that take bookings (a stamp is a finished booking):
-    // Lifestyle, Services and Other never stamp, so the target is five.
-    expect(byKey.allSections!.target).toBe(5)
+    // Lifestyle, Services and Other never stamp, and Weddings is a request
+    // form since 14 December 2026, so the target is four.
+    expect(byKey.allSections!.target).toBe(4)
     expect(byKey.threeRegions!.count).toBe(3)
     expect(byKey.allRegions!.target).toBe(7)
   })

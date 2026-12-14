@@ -36,7 +36,6 @@ import { checkSeatingRequest } from '../lib/seating-booking'
 import { checkRestaurantRequest, restaurantBookingInterval } from '../lib/restaurant-booking'
 import { DuplicateBookingError, findRecentTwin } from '../lib/duplicate-booking'
 import { cancelNoticeRefusal } from '../lib/cancel-notice'
-import { billOpensAt } from '../lib/bill-opens'
 
 /**
  * Which collection a session came from, as a role.
@@ -362,27 +361,14 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
           throw new APIError('A bill can only be entered on a confirmed booking.', 400)
         }
         /*
-         * From the start, not the end (decided 10 December 2026): guests often
-         * pay and leave before the booked end, and the scan has to happen while
-         * they are still there. A stay (hotel, guest house) waits for its
-         * check-out day (14 December 2026), so the bill covers the whole stay.
-         * The guest's 24 h window to report a problem is the check on a false
-         * bill. The rule is lib/bill-opens, shared with the dashboard.
+         * From the start, not the end (decided 10 December 2026, every service):
+         * guests often pay and leave before the booked end, a hotel guest before
+         * check-out, and the scan has to happen while they are still there. The
+         * guest's 24 h window to report a problem is the check on a false bill.
          */
-        const row = {
-          start: (data.start ?? originalDoc.start) as string,
-          end: (data.end ?? originalDoc.end) as string,
-          durationMode: (data.durationMode ?? originalDoc.durationMode) as string | null,
-        }
-        const opens = billOpensAt(row)
-        if (opens && opens.getTime() > Date.now()) {
-          const start = new Date(row.start).getTime()
-          throw new APIError(
-            Number.isFinite(start) && start <= Date.now()
-              ? 'A bill for a stay can be entered from the check-out day.'
-              : 'This booking has not started yet, so a bill cannot be entered.',
-            400,
-          )
+        const start = new Date(String((data.start ?? originalDoc.start) as string)).getTime()
+        if (Number.isFinite(start) && start > Date.now()) {
+          throw new APIError('This booking has not started yet, so a bill cannot be entered.', 400)
         }
         const amount = Number(askedAmount)
         if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {

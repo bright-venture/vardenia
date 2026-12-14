@@ -520,31 +520,8 @@ describe('the bill an owner enters', () => {
     await expect(enter(84, booking(true))).resolves.toBeTruthy()
   })
 
-  it('passes once a restaurant table has started, before its end', async () => {
-    await expect(
-      enter(84, { ...booking(true), start: past, end: future, durationMode: 'open' }),
-    ).resolves.toBeTruthy()
-  })
-
-  it('refuses a stay before its check-out day (14 December 2026)', async () => {
-    await expect(
-      enter(84, {
-        ...booking(true),
-        start: past,
-        end: new Date(Date.now() + 72 * HOUR).toISOString(),
-      }),
-    ).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/check-out day/) })
-  })
-
-  it('passes a stay on its check-out day, before the check-out time', async () => {
-    // Check-out a minute from now: today in Beirut is the check-out day.
-    await expect(
-      enter(84, {
-        ...booking(true),
-        start: new Date(Date.now() - 72 * HOUR).toISOString(),
-        end: new Date(Date.now() + 60_000).toISOString(),
-      }),
-    ).resolves.toBeTruthy()
+  it('passes once the booking has started, before its end', async () => {
+    await expect(enter(84, { ...booking(true), start: past, end: future })).resolves.toBeTruthy()
   })
 
   it('is refused before the start', async () => {

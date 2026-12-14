@@ -70,7 +70,7 @@ export const TAXONOMY = [
       { slug: 'cafes', en: 'Cafes', ar: 'مقاهي' },
       // Day pool-and-water resorts; see the importer's note on the Chouf file.
       { slug: 'pools', en: 'Pools', ar: 'مسابح' },
-      { slug: 'nightlife', en: 'Nightlife', ar: 'الحياة الليلية' },
+      { slug: 'nightlife', en: 'Nightlife', ar: 'الحياة الليلية', bookable: true },
     ],
   },
   {
@@ -82,7 +82,7 @@ export const TAXONOMY = [
       { slug: 'historic-sites', en: 'Historic Sites', ar: 'مواقع تاريخية' },
       { slug: 'guided-tours', en: 'Guided Tours', ar: 'جولات مع مرشد', bookable: true },
       { slug: 'festivals', en: 'Festivals', ar: 'مهرجانات' },
-      { slug: 'activities', en: 'Activities', ar: 'أنشطة', bookable: true },
+      { slug: 'activities', en: 'Activities', ar: 'أنشطة' },
     ],
   },
   {
@@ -90,9 +90,7 @@ export const TAXONOMY = [
     en: 'Weddings',
     ar: 'الأعراس',
     icon: 'heart',
-    children: [
-      { slug: 'event-planners', en: 'Event Planners', ar: 'منظمو مناسبات', bookable: true },
-    ],
+    children: [{ slug: 'event-planners', en: 'Event Planners', ar: 'منظمو مناسبات' }],
   },
   {
     slug: 'lifestyle',
@@ -117,7 +115,7 @@ export const TAXONOMY = [
         ar: 'نقل من وإلى المطار',
         bookable: true,
       },
-      { slug: 'private-drivers', en: 'Private Drivers', ar: 'سائقون خاصون', bookable: true },
+      { slug: 'private-drivers', en: 'Private Drivers', ar: 'سائقون خاصون' },
     ],
   },
   // Services and Other (2 December 2026): listed, never booked. One kind each,
@@ -182,15 +180,20 @@ const SUBCATEGORIES: readonly SubCategory[] = CATEGORIES.flatMap((c) => c.childr
  *   and their section page shows a Coming soon banner. Weddings left the list
  *   on 14 December 2026: its page is a request form (REQUEST_ONLY_CATEGORIES).
  *
+ * 14 December 2026, the owner's list: Nightlife will book (its flow is decided
+ * later) and Guided Tours will get a flow built on the activity listings, so
+ * both wait here with Car Rental and Airport Transfers. Activities, Event
+ * Planners (Weddings is a request form) and Private Drivers (a request form
+ * later, like Event Staff) are listed only, never booked. Cafes, Pools,
+ * Festivals, Historic Sites, Malls, Gyms and Services never book.
+ *
  * To open one later, take it out of its list.
  */
 export const BOOKING_COMING_SOON_KINDS: readonly string[] = [
+  'nightlife',
   'guided-tours',
-  'activities',
-  'event-planners',
   'car-rental',
   'airport-transfers',
-  'private-drivers',
 ]
 
 export const COMING_SOON_CATEGORIES: readonly CategorySlug[] = ['transportation']

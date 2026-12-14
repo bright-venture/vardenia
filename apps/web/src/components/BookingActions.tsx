@@ -85,7 +85,7 @@ export function BookingActions({
   id: number | string
   status: BookingStatus
   ended: boolean
-  /** Whether the bill can be entered: from the start, a stay's from its check-out day (lib/bill-opens). */
+  /** Whether the booking has started: the bill can be entered from then. */
   started?: boolean
   /** False hides the whole after-visit bill flow (lib/feature-flags). */
   billing?: boolean

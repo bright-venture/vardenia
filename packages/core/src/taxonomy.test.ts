@@ -72,20 +72,40 @@ describe('which kinds of place take bookings', () => {
    * 2026): Activities and Guided Tours stay listed with a note, Weddings and
    * Getting Around are hidden whole.
    */
-  it('keeps tours, activities, planners and drivers coming soon', () => {
+  it('keeps nightlife, tours, car rental and airport transfers coming soon (14 December 2026)', () => {
     for (const slug of BOOKING_COMING_SOON_KINDS) {
       expect(isBookableSubcategory(slug), slug).toBe(false)
     }
     expect([...BOOKING_COMING_SOON_KINDS].sort()).toEqual([
-      'activities',
       'airport-transfers',
       'car-rental',
-      'event-planners',
       'guided-tours',
-      'private-drivers',
+      'nightlife',
     ])
-    expect(hasBookingComingSoon(['activities'])).toBe(true)
-    expect(hasBookingComingSoon(['restaurants', 'activities'])).toBe(false)
+    expect(hasBookingComingSoon(['nightlife'])).toBe(true)
+    expect(hasBookingComingSoon(['guided-tours'])).toBe(true)
+    expect(hasBookingComingSoon(['restaurants', 'nightlife'])).toBe(false)
+  })
+
+  it('never books activities, planners, drivers or the advertised-only kinds (14 December 2026)', () => {
+    for (const slug of [
+      'activities',
+      'event-planners',
+      'private-drivers',
+      'cafes',
+      'pools',
+      'festivals',
+      'historic-sites',
+      'malls',
+      'gyms',
+      'services',
+    ]) {
+      expect(isBookableSubcategory(slug), slug).toBe(false)
+      expect(hasBookingComingSoon([slug]), slug).toBe(false)
+    }
+    for (const slug of ['hotels', 'getaways', 'restaurants']) {
+      expect(isBookableSubcategory(slug), slug).toBe(true)
+    }
     expect(hasBookingComingSoon(['cafes'])).toBe(false)
     // Weddings opened as a request form (14 December 2026); its listings stay hidden.
     expect(isComingSoonCategory('weddings')).toBe(false)

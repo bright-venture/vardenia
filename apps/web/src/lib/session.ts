@@ -16,7 +16,6 @@ import {
   type BookingFilter,
 } from './booking-filters'
 import { beirutDate } from './beirut'
-import { billIsOpen } from './bill-opens'
 import { findEvery } from './find-every'
 import { restaurantOnly } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
@@ -708,9 +707,8 @@ export async function ownerBookings(
     return {
       ...doc,
       ended: Number.isFinite(end) && end < now,
-      // The bill can be entered from the start, a stay's from its check-out
-      // day (lib/bill-opens, the same rule guardBookingWrite enforces).
-      started: Number.isFinite(start) && billIsOpen(doc, new Date(now)),
+      // The bill can be entered from the start (guardBookingWrite).
+      started: Number.isFinite(start) && start <= now,
     }
   })
 
