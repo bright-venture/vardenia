@@ -10,7 +10,7 @@ import { findIssueBySlug } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
 import { buildMetadata } from '../../../../../lib/seo'
 
-export const revalidate = 3600
+export const revalidate = 86400
 const title = 'Beirut travel guide'
 const description =
   'Start in downtown Beirut, follow the waterfront and end in the neighbourhoods with the late tables. Discover places to eat and stay in Beirut, Lebanon.'
@@ -41,7 +41,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     locale: 'en',
   })
   const images = [
-    { url: '/journey/beirut-downtown.webp', alt: 'Sandstone arcades and the old clock tower in downtown Beirut' },
+    {
+      url: '/journey/beirut-downtown.webp',
+      alt: 'Sandstone arcades and the old clock tower in downtown Beirut',
+    },
   ]
   return {
     ...meta,
@@ -70,7 +73,9 @@ export default async function BeirutGuide({ params }: Props) {
       />
       <div className="mx-auto max-w-7xl px-6 pb-20 lg:px-12">
         <section id="city-walk" className="border-ink-100 scroll-mt-32 border-t py-14">
-          <h2 className="font-display text-ink-900 text-4xl lg:text-5xl">From the centre to the sea</h2>
+          <h2 className="font-display text-ink-900 text-4xl lg:text-5xl">
+            From the centre to the sea
+          </h2>
           <ol className="mt-10 grid gap-8 lg:grid-cols-3 lg:gap-12">
             {stops.map(([name, body]) => (
               <li key={name} className="border-ink-300 border-t pt-5">

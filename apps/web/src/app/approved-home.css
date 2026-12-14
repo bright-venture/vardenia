@@ -43,6 +43,9 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
    so it overlays the hero by its full 92px or a strip of page shows above it. */
 @media (min-width:701px) and (max-width:899px) {
   .vd-header[data-home] { margin-bottom: -92px; }
+  /* The menu row spans the width and centres, as on every other page
+     (redesign.css), not the second column, which pushed it to the right. */
+  .vd-header nav.vd-desktop-nav { grid-column: 1 / -1; }
 }
 @media(max-width:700px) {
   .vd-header[data-home] { margin-bottom: -70px; }

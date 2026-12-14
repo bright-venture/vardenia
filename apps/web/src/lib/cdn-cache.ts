@@ -23,11 +23,18 @@
  * LOCALES, so a new section or language cannot be left out unnoticed.
  */
 
+/**
+ * Every section but Weddings: since 14 December 2026 its page is the wedding
+ * planner form, which shows the signed-in guest's name and email, so a saved
+ * copy would hand one guest's details to the next visitor. It must never be
+ * kept by the CDN (cdn-cache.test checks it).
+ */
+export const UNCACHED_SECTION_PATHS = ['weddings'] as const
+
 export const CACHED_SECTION_PATHS = [
   'stay',
   'eat-and-drink',
   'experiences',
-  'weddings',
   'lifestyle',
   'getting-around',
   'services',
@@ -39,10 +46,31 @@ export const PREFIXED_LOCALES = ['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn',
 
 export const CDN_CACHE_VALUE = 'public, durable, s-maxage=300, stale-while-revalidate=300'
 
+/**
+ * The long window (14 December 2026, the performance audit). Past five minutes
+ * a page used to be rebuilt while the visitor waited, and on a quiet site that
+ * meant waking the server: 0.9 to 1.7 s warm, several seconds cold. Now the
+ * saved copy is served at once for up to a day while a fresh one is built
+ * behind it, so a change still shows on the visit after next, and a visitor
+ * never waits for a rebuild.
+ *
+ * Not for an address with `open` (Open now, which depends on the clock) or
+ * `date` (a trip, which depends on live bookings): those keep the short window.
+ */
+export const CDN_CACHE_LONG_VALUE = 'public, durable, s-maxage=300, stale-while-revalidate=86400'
+
+/** Query keys whose answer changes with the clock or with bookings. */
+export const LIVE_QUERY_KEYS = ['open', 'date'] as const
+
 const HEADERS = [
   { key: 'Netlify-CDN-Cache-Control', value: CDN_CACHE_VALUE },
   { key: 'Netlify-Vary', value: 'query' },
 ]
+
+const LONG_HEADERS = [{ key: 'Netlify-CDN-Cache-Control', value: CDN_CACHE_LONG_VALUE }]
+
+/** Matches only when none of the live keys is in the address. */
+const WITHOUT_LIVE_KEYS = LIVE_QUERY_KEYS.map((key) => ({ type: 'query' as const, key }))
 
 /**
  * `en` belongs in the prefixed pattern too, although English addresses have no
@@ -56,8 +84,13 @@ const HEADERS = [
 export function cdnCacheHeaders() {
   const paths = ['directory', ...CACHED_SECTION_PATHS]
   const locales = ['en', ...PREFIXED_LOCALES].join('|')
-  return paths.flatMap((path) => [
-    { source: `/${path}`, headers: HEADERS },
-    { source: `/:locale(${locales})/${path}`, headers: HEADERS },
-  ])
+  // Next applies every matching rule in order, and a later rule's value wins
+  // for the same header: so the long window replaces the short one unless the
+  // address carries a live key.
+  return paths.flatMap((path) =>
+    [`/${path}`, `/:locale(${locales})/${path}`].flatMap((source) => [
+      { source, headers: HEADERS },
+      { source, missing: WITHOUT_LIVE_KEYS, headers: LONG_HEADERS },
+    ]),
+  )
 }

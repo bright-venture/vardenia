@@ -10,7 +10,7 @@ import { findIssueBySlug } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
 import { buildMetadata } from '../../../../../lib/seo'
 
-export const revalidate = 3600
+export const revalidate = 86400
 const title = 'Byblos (Jbeil) travel guide'
 const description =
   'Walk from the old harbour through the souk to the archaeological site in Byblos, Lebanon. Discover places to eat and stay in the wider Jbeil district.'
