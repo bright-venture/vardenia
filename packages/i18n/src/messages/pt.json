@@ -1735,7 +1735,7 @@
     "area": "Área da mesa",
     "areaFull": "{name} (lotada nesse horário)",
     "package": "Pacote",
-    "packageNone": "Preço por noite, sem pacote",
+    "packageNone": "Estadia padrão",
     "total": "Total estimado para {nights}",
     "checking": "Calculando o preço...",
     "note": "Você paga diretamente ao local. O preço é confirmado na reserva.",

@@ -1735,7 +1735,7 @@
     "area": "Seating area",
     "areaFull": "{name} (fully booked then)",
     "package": "Package",
-    "packageNone": "Nightly price, no package",
+    "packageNone": "Standard stay",
     "total": "Estimated total for {nights}",
     "checking": "Working out the price...",
     "note": "You pay the place directly. The price is confirmed when you book.",

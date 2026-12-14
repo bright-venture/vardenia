@@ -1735,7 +1735,7 @@
     "area": "座位区域",
     "areaFull": "{name}（该时段已订满）",
     "package": "套餐",
-    "packageNone": "按晚计价，不含套餐",
+    "packageNone": "标准住宿",
     "total": "{nights}预计总价",
     "checking": "正在计算价格...",
     "note": "您直接向商家付款。预订时确认价格。",

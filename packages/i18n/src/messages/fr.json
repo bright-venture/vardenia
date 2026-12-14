@@ -1735,7 +1735,7 @@
     "area": "Espace",
     "areaFull": "{name} (complet à cette heure)",
     "package": "Forfait",
-    "packageNone": "Tarif à la nuit, sans forfait",
+    "packageNone": "Séjour standard",
     "total": "Total estimé pour {nights}",
     "checking": "Calcul du prix...",
     "note": "Vous payez directement l’établissement. Le prix est confirmé à la réservation.",
