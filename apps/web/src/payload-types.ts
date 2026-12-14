@@ -1972,7 +1972,17 @@ export interface StaffRequest {
   name: string;
   email: string;
   phone?: string | null;
-  eventType: 'wedding' | 'private-dinner' | 'corporate' | 'other';
+  eventType:
+    | 'wedding'
+    | 'gala'
+    | 'private-party'
+    | 'private-birthday'
+    | 'private-dinner'
+    | 'corporate'
+    | 'exhibition'
+    | 'opening'
+    | 'vip'
+    | 'other';
   guests: number;
   staffWanted?: number | null;
   eventDate: string;

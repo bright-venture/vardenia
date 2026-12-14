@@ -5,14 +5,13 @@ import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
 import { HINT, INPUT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON } from './formStyles'
+import { EVENT_TYPES } from '../lib/staff-request-event-types'
 
 /**
  * The Event Staff request (18 November 2026), filled in from the guest's
  * account: name and email are the account's and shown read-only, the phone
  * can be corrected. Sent to /booking/staff-request; the team answers it.
  */
-
-const EVENT_TYPES = ['wedding', 'private-dinner', 'corporate', 'other'] as const
 
 export function StaffRequestForm({
   role,
