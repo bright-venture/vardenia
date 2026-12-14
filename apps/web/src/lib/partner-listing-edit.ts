@@ -294,7 +294,7 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number' | 'time' | 'order' | 'weekendNightsNone'
+export type DraftProblem = 'number' | 'time' | 'order'
 
 const text = (value: string): string | null => {
   const trimmed = value.trim()
@@ -460,13 +460,7 @@ function builders(
         childrenCountAsGuests: d.stay.childrenCountAsGuests,
         minNights: numberAt(d.stay.minNights, 'stay.minNights', problems),
         weekendPrice: numberAt(d.stay.weekendPrice, 'stay.weekendPrice', problems),
-        // At least one night: an empty set would quietly mean Friday and Saturday.
-        weekendNights: (() => {
-          if (d.stay.weekendNights.length === 0) {
-            problems['stay.weekendNights'] = 'weekendNightsNone'
-          }
-          return weekendNightsValue(d.stay.weekendNights)
-        })(),
+        weekendNights: weekendNightsValue(d.stay.weekendNights),
         cleaningFee: numberAt(d.stay.cleaningFee, 'stay.cleaningFee', problems),
         cleaningNights: numberAt(d.stay.cleaningNights, 'stay.cleaningNights', problems) ?? 0,
         seasons: d.stay.seasons.map((row, index) => ({

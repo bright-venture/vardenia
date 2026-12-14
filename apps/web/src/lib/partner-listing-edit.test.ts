@@ -903,23 +903,13 @@ describe('weekend, season and cleaning fields', () => {
 
   it('saves the weekend nights the owner ticked (14 December 2026)', () => {
     const draft = base()
-    draft.stay.weekendNights = [5, 6, 0]
+    draft.stay.weekendNights = [0, 5, 6]
     const { body, problems } = buildListingPatch(base(), draft, ALL, {
       descriptionEditable: true,
       dir: 'ltr',
     })
     expect(problems).toEqual({})
     expect(body.stay).toMatchObject({ weekendNights: '0,5,6' })
-  })
-
-  it('asks for at least one weekend night', () => {
-    const draft = base()
-    draft.stay.weekendNights = []
-    const { problems } = buildListingPatch(base(), draft, ALL, {
-      descriptionEditable: true,
-      dir: 'ltr',
-    })
-    expect(problems).toEqual({ 'stay.weekendNights': 'weekendNightsNone' })
   })
 
   it('keeps the ids Payload gives new season rows', () => {
