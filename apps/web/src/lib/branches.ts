@@ -701,6 +701,12 @@ async function attemptBranch(opts: {
       }))
     }
     if (Object.keys(update).length === 0) continue
+    // The name is required and written once, in the default locale. Payload
+    // checks required fields in the locale being saved, with no fallback, so
+    // a save in another language must carry it or fails "Name" (Sentry
+    // JAVASCRIPT-NEXTJS-S/T, 15 December 2026; the partner form does the same,
+    // lib/partner-listing-edit requiredName).
+    update.name = input.name
     await payload.update({
       collection: 'businesses',
       id: listingId,

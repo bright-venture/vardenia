@@ -376,6 +376,9 @@ describe('createBranch: the first branch', () => {
       tagline: 'Ahwe',
       description: richText('Arabic text'),
     })
+    // The required name rides along, or Payload refuses the save in that
+    // language ("The following field is invalid: Name", 15 December 2026).
+    expect((ar.args.data as { name?: unknown }).name).toBeTruthy()
     const areas = (ar.args.data as { seatingAreas: { label?: string }[] }).seatingAreas
     expect(areas[0]!.label).toBe('Salle')
   })

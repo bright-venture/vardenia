@@ -1089,7 +1089,7 @@ describe('visit details (15 December 2026)', () => {
 describe('event nights, services and festival editions (15 December 2026)', () => {
   const OPTS = { descriptionEditable: true, dir: 'ltr' as const }
   const nightlife: ListingKinds = { ...NONE, visit: ['eventNights'] }
-  const services: ListingKinds = { ...NONE, visit: ['serviceType', 'areaServed', 'languages'] }
+  const services: ListingKinds = { ...NONE, visit: ['serviceType'] }
 
   it('sends weekly and dated event nights, and refuses one with no name or no day and date', () => {
     const draft = emptyDraft()
@@ -1114,18 +1114,14 @@ describe('event nights, services and festival editions (15 December 2026)', () =
     })
   })
 
-  it('sends the service, the regions served and the languages spoken', () => {
+  it('sends only what a service does', () => {
     const draft = emptyDraft()
-    draft.visit.serviceType = ' Wedding photography '
+    draft.visit.serviceType = ' Money transfer and bill payment '
     draft.visit.areaServed = ['beirut', 'keserwan']
     draft.visit.languages = ['ar', 'en']
     draft.visit.meetingPoint = 'not for services'
     const { body } = buildListingPatch(emptyDraft(), draft, services, OPTS)
-    expect(body.visit).toEqual({
-      serviceType: 'Wedding photography',
-      areaServed: ['beirut', 'keserwan'],
-      languages: ['ar', 'en'],
-    })
+    expect(body.visit).toEqual({ serviceType: 'Money transfer and bill payment' })
     expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
   })
 

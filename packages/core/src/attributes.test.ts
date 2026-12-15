@@ -3,6 +3,7 @@ import {
   AMENITY_SLUGS,
   BASE_AMENITY_SLUGS,
   GUEST_PRICE_SLUGS,
+  RETIRED_AMENITY_SLUGS,
   amenitiesFor,
   canBeFreeEntry,
   guestPricesFor,
@@ -21,6 +22,11 @@ describe('amenitiesFor', () => {
       expect(amenitiesFor([kind])).not.toContain('vegetarian')
     }
     expect(amenitiesFor(['pools'])).not.toContain('outdoor-seating')
+    // Nothing related to religion (15 December 2026).
+    for (const kind of ['historic-sites', 'malls', 'gyms', 'restaurants', 'other']) {
+      expect(amenitiesFor([kind])).not.toContain('prayer-room')
+    }
+    expect(RETIRED_AMENITY_SLUGS).toContain('prayer-room')
     expect(amenitiesFor(['cafes'])).toEqual(expect.arrayContaining(['halal', 'vegetarian']))
   })
   it('offers the kind-specific amenities where they fit', () => {
@@ -28,7 +34,9 @@ describe('amenitiesFor', () => {
       expect.arrayContaining(['showers', 'lockers', 'women-only-hours', 'group-classes']),
     )
     expect(amenitiesFor(['pools'])).toEqual(expect.arrayContaining(['lifeguard', 'sunbeds']))
-    expect(amenitiesFor(['services'])).toContain('comes-to-you')
+    expect(amenitiesFor(['car-rental'])).toContain('comes-to-you')
+    // Services are counters (Whish, OMT): nothing about coming to you.
+    expect(amenitiesFor(['services'])).not.toContain('comes-to-you')
     expect(amenitiesFor(['cafes'])).not.toContain('lockers')
   })
   it('joins the lists of a listing filed under several kinds', () => {

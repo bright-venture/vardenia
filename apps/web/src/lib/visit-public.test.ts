@@ -157,22 +157,22 @@ describe('visitView', () => {
     })
   })
 
-  it('shows the service, the regions served in map order and the languages', () => {
+  it('shows what a service does, and no regions or languages (counters such as Whish, OMT)', () => {
     const view = visitView(
       {
         subcategories: ['services'],
         visit: {
-          serviceType: 'Wedding photography',
-          areaServed: ['keserwan', 'beirut', 'atlantis'],
+          serviceType: 'Money transfer and bill payment',
+          areaServed: ['keserwan', 'beirut'],
           languages: ['ar', 'en'],
         },
       },
       TODAY,
     )
     expect(view).toMatchObject({
-      serviceType: 'Wedding photography',
-      areaServed: ['beirut', 'keserwan'],
-      languages: ['ar', 'en'],
+      serviceType: 'Money transfer and bill payment',
+      areaServed: [],
+      languages: [],
     })
   })
 })

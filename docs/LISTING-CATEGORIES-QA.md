@@ -73,7 +73,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 ## Historic sites (`qa-nb-historic-sites@vardenia.local`)
 
 - **Tabs:** Business profile, Listing details, Scans. **No Branches and no Add-ons** (new). Going to `/en/partner/branches` directly offers no place to copy from.
-- **Amenities offered (10):** Sea view, Mountain view, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Guided visits, Audio guide, Gift shop, Prayer room.
+- **Amenities offered (9):** Sea view, Mountain view, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Guided visits, Audio guide, Gift shop.
 - **Prices:** Entry and Child, plus a tick box "Entry is free". Tick it: the listing shows "Free entry" under Prices.
 - **Visit details:** Season. Set it, and check it shows on the listing.
 
@@ -118,7 +118,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Malls (`qa-nb-malls@vardenia.local`)
 
-- **Amenities offered (11):** Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Wi-Fi, Air conditioning, Food court, Cinema, Kids' play area, Prayer room.
+- **Amenities offered (10):** Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Wi-Fi, Air conditioning, Food court, Cinema, Kids' play area.
 - **Prices:** none. **Visit details:** none.
 - **Branches:** yes.
 
@@ -131,13 +131,12 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Services (`qa-nb-services@vardenia.local`)
 
-- **Amenities offered (5):** Free parking, Wheelchair accessible, Wi-Fi, Air conditioning, Comes to you.
+Services are counters such as Whish and OMT.
+
+- **Amenities offered (4):** Free parking, Wheelchair accessible, Wi-Fi, Air conditioning.
 - **Prices:** none.
-- **Visit details:**
-  - Service: "Wedding photography".
-  - Regions served: tick Beirut and Keserwan. The listing lists them in map order (Beirut first).
-  - Languages: tick Arabic and English.
-  - On the listing, under Visit details: Service, Regions served, Languages.
+- **Visit details:** only "Service". No Languages and no Regions served.
+  - Service: "Money transfer and bill payment". On the listing, under Visit details: "Service: Money transfer and bill payment".
 - **Branches:** yes.
 
 ## Restaurants, booking off (`qa-nb-restaurants@vardenia.local`)
