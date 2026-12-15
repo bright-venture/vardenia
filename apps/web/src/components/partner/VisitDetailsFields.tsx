@@ -1,9 +1,10 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { TOUR_LANGUAGES, type VisitField } from '@vardenia/core/attributes'
+import { MAX_EVENT_NIGHTS, TOUR_LANGUAGES, type VisitField } from '@vardenia/core/attributes'
 import { DAY_ORDER, type DayKey } from '../../lib/hours'
-import type { VisitDraft } from '../../lib/partner-listing-edit'
+import type { DateRangeRow, EventNightRow, VisitDraft } from '../../lib/partner-listing-edit'
+import { GOVERNORATES } from '@vardenia/core/regions'
 import { CheckboxGroup, Field } from './PartnerField'
 import { HINT, LINK, SECONDARY_BUTTON } from '../formStyles'
 
@@ -56,6 +57,16 @@ export function VisitDetailsFields({
       new Date(Date.UTC(2024, month - 1, 1)),
     )
   const languageNames = new Intl.DisplayNames([locale], { type: 'language' })
+  const setEdition = (index: number, change: Partial<DateRangeRow>) =>
+    set({
+      festivalDates: value.festivalDates.map((row, i) =>
+        i === index ? { ...row, ...change } : row,
+      ),
+    })
+  const setNight = (index: number, change: Partial<EventNightRow>) =>
+    set({
+      eventNights: value.eventNights.map((row, i) => (i === index ? { ...row, ...change } : row)),
+    })
 
   const numberField = (name: 'durationHours' | 'maxGroupSize' | 'minAge') => (
     <Field
@@ -86,7 +97,10 @@ export function VisitDetailsFields({
           <p className={HINT}>{t('visit_festivalDatesHint')}</p>
           <ul className="mt-3 space-y-4">
             {value.festivalDates.map((row, index) => (
-              <li key={row.key} className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <li
+                key={row.key}
+                className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-3"
+              >
                 {(['startsOn', 'endsOn'] as const).map((name) => (
                   <Field
                     key={name}
@@ -101,20 +115,49 @@ export function VisitDetailsFields({
                         type="date"
                         required
                         value={row[name]}
-                        onChange={(e) =>
-                          set({
-                            festivalDates: value.festivalDates.map((other, i) =>
-                              i === index ? { ...other, [name]: e.target.value } : other,
-                            ),
-                          })
-                        }
+                        onChange={(e) => setEdition(index, { [name]: e.target.value })}
                       />
                     )}
                   </Field>
                 ))}
+                <Field
+                  fieldId={fieldId(`edition-${row.key}-ticketPrice`)}
+                  title={t('visit_editionPrice')}
+                  error={fieldErrors[`visit.festivalDates.${index}.ticketPrice`]}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      dir="ltr"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={row.ticketPrice}
+                      onChange={(e) => setEdition(index, { ticketPrice: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <div className="sm:col-span-3">
+                  <Field
+                    fieldId={fieldId(`edition-${row.key}-lineup`)}
+                    title={t('visit_editionLineup')}
+                    hint={t('visit_editionLineupHint')}
+                  >
+                    {(props) => (
+                      <textarea
+                        {...props}
+                        dir="auto"
+                        rows={3}
+                        maxLength={2000}
+                        value={row.lineup}
+                        onChange={(e) => setEdition(index, { lineup: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
                 <button
                   type="button"
-                  className={`${LINK} min-h-[44px] text-sm`}
+                  className={`${LINK} min-h-[44px] justify-self-end text-sm sm:col-span-3`}
                   onClick={() =>
                     set({ festivalDates: value.festivalDates.filter((_, i) => i !== index) })
                   }
@@ -132,7 +175,14 @@ export function VisitDetailsFields({
                 set({
                   festivalDates: [
                     ...value.festivalDates,
-                    { key: newKey('edition'), id: null, startsOn: '', endsOn: '' },
+                    {
+                      key: newKey('edition'),
+                      id: null,
+                      startsOn: '',
+                      endsOn: '',
+                      lineup: '',
+                      ticketPrice: '',
+                    },
                   ],
                 })
               }
@@ -338,6 +388,162 @@ export function VisitDetailsFields({
               />
             )}
           </Field>
+        </div>
+      ) : null}
+
+      {has('serviceType') ? (
+        <div className={GROUP}>
+          <Field
+            fieldId={fieldId('visit-serviceType')}
+            title={t('visit_serviceType')}
+            hint={t('visit_serviceTypeHint')}
+            error={fieldErrors['visit.serviceType']}
+          >
+            {(props) => (
+              <input
+                {...props}
+                dir="auto"
+                type="text"
+                maxLength={120}
+                value={value.serviceType}
+                onChange={(e) => set({ serviceType: e.target.value })}
+              />
+            )}
+          </Field>
+        </div>
+      ) : null}
+
+      {has('areaServed') ? (
+        <div className={GROUP}>
+          <CheckboxGroup
+            groupId={fieldId('visit-areaServed')}
+            legend={t('visit_areaServed')}
+            hint={t('visit_areaServedHint')}
+            options={GOVERNORATES.map((g) => ({
+              value: g.slug,
+              label: locale === 'ar' ? g.ar : g.en,
+              checked: value.areaServed.includes(g.slug),
+              onChange: (checked) =>
+                set({
+                  areaServed: checked
+                    ? [...value.areaServed, g.slug]
+                    : value.areaServed.filter((slug) => slug !== g.slug),
+                }),
+            }))}
+          />
+        </div>
+      ) : null}
+
+      {has('eventNights') ? (
+        <div className={GROUP}>
+          <h3 className={GROUP_TITLE}>{t('visit_eventNights')}</h3>
+          <p className={HINT}>{t('visit_eventNightsHint')}</p>
+          <ul className="mt-3 space-y-4">
+            {value.eventNights.map((row, index) => (
+              <li
+                key={row.key}
+                className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-3"
+              >
+                <Field
+                  fieldId={fieldId(`night-${row.key}-name`)}
+                  title={t('visit_nightName')}
+                  error={fieldErrors[`visit.eventNights.${index}.name`]}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      dir="auto"
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={row.name}
+                      onChange={(e) => setNight(index, { name: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <Field fieldId={fieldId(`night-${row.key}-day`)} title={t('visit_nightEvery')}>
+                  {(props) => (
+                    <select
+                      {...props}
+                      value={row.day}
+                      onChange={(e) =>
+                        setNight(index, {
+                          day: e.target.value as DayKey | '',
+                          ...(e.target.value ? { date: '' } : {}),
+                        })
+                      }
+                    >
+                      <option value="">{t('visit_nightOnDate')}</option>
+                      {DAY_ORDER.map((day) => (
+                        <option key={day} value={day}>
+                          {dayName(day)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+                <Field
+                  fieldId={fieldId(`night-${row.key}-date`)}
+                  title={t('visit_nightDate')}
+                  error={fieldErrors[`visit.eventNights.${index}.date`]}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      dir="ltr"
+                      type="date"
+                      disabled={row.day !== ''}
+                      value={row.date}
+                      onChange={(e) => setNight(index, { date: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <div className="sm:col-span-3">
+                  <Field
+                    fieldId={fieldId(`night-${row.key}-details`)}
+                    title={t('visit_nightDetails')}
+                    hint={t('visit_nightDetailsHint')}
+                  >
+                    {(props) => (
+                      <textarea
+                        {...props}
+                        dir="auto"
+                        rows={2}
+                        maxLength={300}
+                        value={row.details}
+                        onChange={(e) => setNight(index, { details: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <button
+                  type="button"
+                  className={`${LINK} min-h-[44px] justify-self-end text-sm sm:col-span-3`}
+                  onClick={() =>
+                    set({ eventNights: value.eventNights.filter((_, i) => i !== index) })
+                  }
+                >
+                  {t('visit_remove')}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {value.eventNights.length < MAX_EVENT_NIGHTS ? (
+            <button
+              type="button"
+              className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
+              onClick={() =>
+                set({
+                  eventNights: [
+                    ...value.eventNights,
+                    { key: newKey('night'), id: null, name: '', day: 'fri', date: '', details: '' },
+                  ],
+                })
+              }
+            >
+              {t('visit_addNight')}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

@@ -9,6 +9,7 @@ import {
 import type { Locale } from '@vardenia/i18n'
 import { beirutDate, dateLocale } from '../../lib/beirut'
 import { visitView } from '../../lib/visit-public'
+import { governorateLabel } from '../../lib/labels'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { PackageRules } from './PackageRules'
 import {
@@ -133,6 +134,15 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
   const languageNames = new Intl.DisplayNames([intlLocale], { type: 'language' })
   const visitFacts = visit
     ? [
+        visit.serviceType ? { label: t('visitService'), value: visit.serviceType } : null,
+        visit.areaServed.length > 0
+          ? {
+              label: t('visitAreaServed'),
+              value: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
+                visit.areaServed.map((slug) => governorateLabel(slug, locale)),
+              ),
+            }
+          : null,
         visit.season
           ? {
               label: t('visitSeason'),
@@ -183,6 +193,35 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                       : t('visitDateRange', { from: day(row.startsOn), to: day(row.endsOn) })}
                     {row.now ? (
                       <span className="text-state-success ms-2 font-medium">{t('visitOnNow')}</span>
+                    ) : null}
+                    {row.ticketPrice !== null ? (
+                      <span className="text-ink-700 block">
+                        {t('visitEditionTickets', { price: price(row.ticketPrice) })}
+                      </span>
+                    ) : null}
+                    {row.lineup ? (
+                      <span dir="auto" className="text-ink-700 block whitespace-pre-line">
+                        {row.lineup}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {visit.eventNights.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitEventNights')}</p>
+              <ul className="text-ink-900 mt-1.5 space-y-2 text-sm">
+                {visit.eventNights.map((night) => (
+                  <li key={`${night.name}-${night.day ?? night.date}`}>
+                    <span className="font-medium">{night.name}</span>
+                    {': '}
+                    {night.day ? t('visitEveryDay', { day: weekday(night.day) }) : day(night.date!)}
+                    {night.details ? (
+                      <span dir="auto" className="text-ink-700 block">
+                        {night.details}
+                      </span>
                     ) : null}
                   </li>
                 ))}

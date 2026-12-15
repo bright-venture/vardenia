@@ -320,13 +320,21 @@ export interface Business {
     | null;
   freeEntry?: boolean | null;
   /**
-   * Festivals: dates, line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season.
+   * Festivals: dates (each with its own line-up and ticket price if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
    */
   visit?: {
     festivalDates?:
       | {
           startsOn: string;
           endsOn: string;
+          /**
+           * This edition only. Blank uses the listing price.
+           */
+          ticketPrice?: number | null;
+          /**
+           * Blank uses the listing line-up.
+           */
+          lineup?: string | null;
           id?: string | null;
         }[]
       | null;
@@ -345,6 +353,23 @@ export interface Business {
     minAge?: number | null;
     languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
     included?: string | null;
+    /**
+     * Nightlife: a themed night every week, or one night on a date.
+     */
+    eventNights?:
+      | {
+          name: string;
+          /**
+           * A weekly night.
+           */
+          day?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun') | null;
+          date?: string | null;
+          details?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    serviceType?: string | null;
+    areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
     /**
      * 1 is January, 12 is December.
      */
@@ -2522,6 +2547,8 @@ export interface BusinessesSelect<T extends boolean = true> {
           | {
               startsOn?: T;
               endsOn?: T;
+              ticketPrice?: T;
+              lineup?: T;
               id?: T;
             };
         lineup?: T;
@@ -2539,6 +2566,17 @@ export interface BusinessesSelect<T extends boolean = true> {
         minAge?: T;
         languages?: T;
         included?: T;
+        eventNights?:
+          | T
+          | {
+              name?: T;
+              day?: T;
+              date?: T;
+              details?: T;
+              id?: T;
+            };
+        serviceType?: T;
+        areaServed?: T;
         seasonFrom?: T;
         seasonTo?: T;
       };

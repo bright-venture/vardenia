@@ -319,17 +319,21 @@ export function ListingDetailsForm({
                     ? t('advanceInvalid')
                     : p === 'booking.maxNights'
                       ? t('maxNightsInvalid')
-                      : problems[p] === 'date'
-                        ? t('visitDateInvalid')
-                        : problems[p] === 'url'
-                          ? t('visitLinkInvalid')
-                          : problems[p] === 'time' && p.startsWith('visit.')
-                            ? t('visitTimeInvalid')
-                            : problems[p] === 'order'
-                              ? t('checkTimesOrder')
-                              : problems[p] === 'time'
-                                ? t('checkTimeInvalid')
-                                : t('invalidNumber'),
+                      : problems[p] === 'required'
+                        ? t('visitNameRequired')
+                        : problems[p] === 'date' && p.startsWith('visit.eventNights.')
+                          ? t('visitNightWhen')
+                          : problems[p] === 'date'
+                            ? t('visitDateInvalid')
+                            : problems[p] === 'url'
+                              ? t('visitLinkInvalid')
+                              : problems[p] === 'time' && p.startsWith('visit.')
+                                ? t('visitTimeInvalid')
+                                : problems[p] === 'order'
+                                  ? t('checkTimesOrder')
+                                  : problems[p] === 'time'
+                                    ? t('checkTimeInvalid')
+                                    : t('invalidNumber'),
           ]),
         ),
       )

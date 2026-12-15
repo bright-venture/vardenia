@@ -25,8 +25,8 @@ describe('visitView', () => {
       TODAY,
     )
     expect(view?.editions).toEqual([
-      { startsOn: '2027-07-08', endsOn: '2027-07-12', now: true },
-      { startsOn: '2027-08-01', endsOn: '2027-08-05', now: false },
+      { startsOn: '2027-07-08', endsOn: '2027-07-12', now: true, lineup: null, ticketPrice: null },
+      { startsOn: '2027-08-01', endsOn: '2027-08-05', now: false, lineup: null, ticketPrice: null },
     ])
     expect(view?.lastEditionOnly).toBe(false)
   })
@@ -44,7 +44,9 @@ describe('visitView', () => {
       },
       TODAY,
     )
-    expect(view?.editions).toEqual([{ startsOn: '2026-07-01', endsOn: '2026-07-05', now: false }])
+    expect(view?.editions).toEqual([
+      { startsOn: '2026-07-01', endsOn: '2026-07-05', now: false, lineup: null, ticketPrice: null },
+    ])
     expect(view?.lastEditionOnly).toBe(true)
   })
 
@@ -93,5 +95,68 @@ describe('visitView', () => {
       TODAY,
     )
     expect(view?.ticketUrl).toBeNull()
+  })
+
+  it('gives an edition its own line-up and ticket price', () => {
+    const view = visitView(
+      {
+        subcategories: ['festivals'],
+        visit: {
+          festivalDates: [
+            { startsOn: '2027-08-01', endsOn: '2027-08-05', lineup: ' Band A ', ticketPrice: 40 },
+            { startsOn: '2027-09-01', endsOn: '2027-09-02', lineup: '', ticketPrice: 0 },
+          ],
+        },
+      },
+      TODAY,
+    )
+    expect(view?.editions.map((e) => [e.lineup, e.ticketPrice])).toEqual([
+      ['Band A', 40],
+      [null, null],
+    ])
+  })
+
+  it('lists weekly event nights in week order, then dated ones not past yet', () => {
+    const view = visitView(
+      {
+        subcategories: ['nightlife'],
+        visit: {
+          eventNights: [
+            { name: 'New Year', date: '2027-12-31' },
+            { name: 'Old party', date: '2027-01-01' },
+            { name: 'Latin night', day: 'fri', details: 'Salsa lesson at 21:00' },
+            { name: 'Jazz', day: 'tue' },
+            { name: '', day: 'sat' },
+          ],
+        },
+      },
+      TODAY,
+    )
+    expect(view?.eventNights.map((n) => n.name)).toEqual(['Jazz', 'Latin night', 'New Year'])
+    expect(view?.eventNights[1]).toEqual({
+      name: 'Latin night',
+      day: 'fri',
+      date: null,
+      details: 'Salsa lesson at 21:00',
+    })
+  })
+
+  it('shows the service, the regions served in map order and the languages', () => {
+    const view = visitView(
+      {
+        subcategories: ['services'],
+        visit: {
+          serviceType: 'Wedding photography',
+          areaServed: ['keserwan', 'beirut', 'atlantis'],
+          languages: ['ar', 'en'],
+        },
+      },
+      TODAY,
+    )
+    expect(view).toMatchObject({
+      serviceType: 'Wedding photography',
+      areaServed: ['beirut', 'keserwan'],
+      languages: ['ar', 'en'],
+    })
   })
 })

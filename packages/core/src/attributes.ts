@@ -355,7 +355,13 @@ export const priceRangeOptions = PRICE_RANGES.map((p) => ({
  * - guided tours: meeting point, departure days and times, duration,
  *   languages, largest group and what is included;
  * - activities: duration, minimum age, meeting point and season;
- * - pools and historic sites: the season (open June to September).
+ * - pools and historic sites: the season (open June to September);
+ * - nightlife: event nights, weekly or on a date;
+ * - services: the kind of service, the regions served and the languages
+ *   spoken.
+ *
+ * A festival edition may carry its own line-up and ticket price; the
+ * listing's line-up and Tickets from price stand for editions without one.
  */
 export type VisitField =
   | 'festivalDates'
@@ -369,6 +375,9 @@ export type VisitField =
   | 'included'
   | 'minAge'
   | 'season'
+  | 'eventNights'
+  | 'serviceType'
+  | 'areaServed'
 
 const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   festivals: ['festivalDates', 'lineup', 'ticketUrl'],
@@ -383,7 +392,12 @@ const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   activities: ['durationHours', 'minAge', 'meetingPoint', 'season'],
   pools: ['season'],
   'historic-sites': ['season'],
+  nightlife: ['eventNights'],
+  services: ['serviceType', 'areaServed', 'languages'],
 }
+
+/** At most this many event nights on a listing. */
+export const MAX_EVENT_NIGHTS = 20
 
 /** The visit details a listing of these kinds can state. */
 export function visitFieldsFor(

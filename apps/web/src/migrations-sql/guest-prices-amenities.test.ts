@@ -6,6 +6,7 @@ import {
   BASE_AMENITY_SLUGS,
   GUEST_PRICE_SLUGS,
   TOUR_LANGUAGES,
+  GOVERNORATES,
 } from '@vardenia/core'
 import { migrations } from '../migrations'
 
@@ -34,14 +35,23 @@ describe(`migration ${NAME}`, () => {
       'businesses_visit_festival_dates',
       'businesses_visit_departures',
       'businesses_visit_languages',
+      'businesses_visit_event_nights',
+      'businesses_visit_area_served',
     ]) {
       expect(up).toContain(`ALTER TABLE "payload"."${table}" ENABLE ROW LEVEL SECURITY`)
       expect(down).toContain(`DROP TABLE IF EXISTS "payload"."${table}"`)
     }
-    for (const column of ['visit_ticket_url', 'visit_season_from', 'visit_min_age']) {
+    for (const column of [
+      'visit_ticket_url',
+      'visit_season_from',
+      'visit_min_age',
+      'visit_service_type',
+    ]) {
       expect(up).toContain(`ADD COLUMN IF NOT EXISTS "${column}"`)
       expect(down).toContain(`DROP COLUMN IF EXISTS "${column}"`)
     }
+    expect(up).toContain(`AS ENUM(${GOVERNORATES.map((g) => `'${g.slug}'`).join(', ')})`)
+    expect(up).toContain('"ticket_price" numeric')
     expect(up).toContain(`AS ENUM(${TOUR_LANGUAGES.map((s) => `'${s}'`).join(', ')})`)
   })
   it('goes back to the sixteen amenities', () => {

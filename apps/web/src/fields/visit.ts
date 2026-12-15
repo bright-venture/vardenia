@@ -1,5 +1,5 @@
 import type { Field } from 'payload'
-import { tourLanguageOptions } from '@vardenia/core'
+import { GOVERNORATES, tourLanguageOptions } from '@vardenia/core'
 import { isoDay } from './stay'
 
 /**
@@ -51,7 +51,7 @@ export const visitField: Field = {
   type: 'group',
   admin: {
     description:
-      'Festivals: dates, line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season.',
+      'Festivals: dates (each with its own line-up and ticket price if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.',
   },
   fields: [
     {
@@ -89,7 +89,24 @@ export const visitField: Field = {
               },
               admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
             },
+            {
+              name: 'ticketPrice',
+              label: 'Tickets from (US dollars)',
+              type: 'number',
+              min: 0.01,
+              admin: {
+                width: '25%',
+                description: 'This edition only. Blank uses the listing price.',
+              },
+            },
           ],
+        },
+        {
+          name: 'lineup',
+          label: 'Line-up of this edition',
+          type: 'textarea',
+          maxLength: 2000,
+          admin: { description: 'Blank uses the listing line-up.' },
         },
       ],
     },
@@ -154,6 +171,54 @@ export const visitField: Field = {
       options: tourLanguageOptions,
     },
     { name: 'included', label: 'What is included', type: 'textarea', maxLength: 1000 },
+    {
+      name: 'eventNights',
+      label: 'Event nights',
+      type: 'array',
+      labels: { singular: 'Event night', plural: 'Event nights' },
+      admin: { description: 'Nightlife: a themed night every week, or one night on a date.' },
+      fields: [
+        { name: 'name', label: 'Name', type: 'text', required: true, maxLength: 80 },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'day',
+              label: 'Every',
+              type: 'select',
+              options: DAYS,
+              admin: { width: '25%', description: 'A weekly night.' },
+            },
+            {
+              name: 'date',
+              label: 'Or on',
+              type: 'text',
+              validate: (
+                value: unknown,
+                { siblingData }: { siblingData?: Record<string, unknown> },
+              ) => {
+                const hasDay = Boolean(siblingData?.day)
+                if (value === null || value === undefined || value === '') {
+                  return hasDay ? true : 'Choose a weekday or a date.'
+                }
+                if (hasDay) return 'Choose a weekday or a date, not both.'
+                return isoDay(value)
+              },
+              admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
+            },
+          ],
+        },
+        { name: 'details', label: 'Details', type: 'textarea', maxLength: 300 },
+      ],
+    },
+    { name: 'serviceType', label: 'Service', type: 'text', maxLength: 120 },
+    {
+      name: 'areaServed',
+      label: 'Regions served',
+      type: 'select',
+      hasMany: true,
+      options: GOVERNORATES.map((g) => ({ label: g.en, value: g.slug })),
+    },
     { type: 'row', fields: [month('seasonFrom', 'Season from'), month('seasonTo', 'Season to')] },
   ],
 }

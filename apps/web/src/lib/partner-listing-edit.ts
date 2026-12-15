@@ -210,6 +210,20 @@ export interface DateRangeRow {
   /** YYYY-MM-DD. */
   startsOn: string
   endsOn: string
+  /** This edition's own line-up and Tickets from price; blank uses the listing's. */
+  lineup: string
+  ticketPrice: string
+}
+
+export interface EventNightRow {
+  key: string
+  id: string | null
+  name: string
+  /** A weekly night, or '' for one on a date. */
+  day: DayKey | ''
+  /** YYYY-MM-DD, or '' for a weekly night. */
+  date: string
+  details: string
 }
 
 export interface DepartureRow {
@@ -234,6 +248,10 @@ export interface VisitDraft {
   /** '1' to '12', '' when not set. */
   seasonFrom: string
   seasonTo: string
+  eventNights: EventNightRow[]
+  serviceType: string
+  /** Governorate slugs. */
+  areaServed: string[]
 }
 
 export function emptyVisit(): VisitDraft {
@@ -250,6 +268,9 @@ export function emptyVisit(): VisitDraft {
     included: '',
     seasonFrom: '',
     seasonTo: '',
+    eventNights: [],
+    serviceType: '',
+    areaServed: [],
   }
 }
 
@@ -398,7 +419,7 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number' | 'time' | 'order' | 'date' | 'url'
+export type DraftProblem = 'number' | 'time' | 'order' | 'date' | 'url' | 'required'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -577,7 +598,21 @@ function builders(
           if (!ISO_DAY.test(to) || (ISO_DAY.test(from) && to < from)) {
             problems[`visit.festivalDates.${index}.endsOn`] = 'date'
           }
-          return { ...(row.id ? { id: row.id } : {}), startsOn: from, endsOn: to }
+          const price = numberAt(
+            row.ticketPrice,
+            `visit.festivalDates.${index}.ticketPrice`,
+            problems,
+          )
+          if (price !== null && price <= 0) {
+            problems[`visit.festivalDates.${index}.ticketPrice`] = 'number'
+          }
+          return {
+            ...(row.id ? { id: row.id } : {}),
+            startsOn: from,
+            endsOn: to,
+            lineup: text(row.lineup),
+            ticketPrice: price,
+          }
         })
       }
       if (has.has('lineup')) value.lineup = text(v.lineup)
@@ -601,6 +636,25 @@ function builders(
       if (has.has('minAge')) num('minAge', 0, 99)
       if (has.has('languages')) value.languages = [...v.languages]
       if (has.has('included')) value.included = text(v.included)
+      if (has.has('eventNights')) {
+        value.eventNights = v.eventNights.map((row, index) => {
+          const name = row.name.trim()
+          const date = row.date.trim()
+          if (!name) problems[`visit.eventNights.${index}.name`] = 'required'
+          if (row.day ? date !== '' : !ISO_DAY.test(date)) {
+            problems[`visit.eventNights.${index}.date`] = 'date'
+          }
+          return {
+            ...(row.id ? { id: row.id } : {}),
+            name,
+            day: row.day || null,
+            date: row.day ? null : date,
+            details: text(row.details),
+          }
+        })
+      }
+      if (has.has('serviceType')) value.serviceType = text(v.serviceType)
+      if (has.has('areaServed')) value.areaServed = [...v.areaServed]
       if (has.has('season')) {
         value.seasonFrom = v.seasonFrom ? Number(v.seasonFrom) : null
         value.seasonTo = v.seasonTo ? Number(v.seasonTo) : null
@@ -853,6 +907,7 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
   const visit = isRecord(saved.visit) ? saved.visit : {}
   const dateIds = ids(visit.festivalDates)
   const departureIds = ids(visit.departures)
+  const nightIds = ids(visit.eventNights)
   // By kind, not by position: blank rows are not sent, so positions shift.
   const priceIds = new Map(
     (Array.isArray(saved.guestPrices) ? saved.guestPrices : [])
@@ -877,6 +932,7 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
         ...row,
         id: departureIds[i] ?? row.id,
       })),
+      eventNights: draft.visit.eventNights.map((row, i) => ({ ...row, id: nightIds[i] ?? row.id })),
     },
     guestPrices: draft.guestPrices.map((row) => ({
       ...row,
@@ -899,10 +955,14 @@ function visitPatterns(kinds: ListingKinds): RegExp[] {
     /^visit$/,
     new RegExp(`^visit\\.(${names.join('|')})$`),
     ...(names.includes('festivalDates')
-      ? [/^visit\.festivalDates\.\d+(\.(id|startsOn|endsOn))?$/]
+      ? [/^visit\.festivalDates\.\d+(\.(id|startsOn|endsOn|lineup|ticketPrice))?$/]
       : []),
     ...(names.includes('departures') ? [/^visit\.departures\.\d+(\.(id|day|time))?$/] : []),
     ...(names.includes('languages') ? [/^visit\.languages\.\d+$/] : []),
+    ...(names.includes('eventNights')
+      ? [/^visit\.eventNights\.\d+(\.(id|name|day|date|details))?$/]
+      : []),
+    ...(names.includes('areaServed') ? [/^visit\.areaServed\.\d+$/] : []),
   ]
 }
 

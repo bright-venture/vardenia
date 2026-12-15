@@ -1,4 +1,5 @@
 import { TOUR_LANGUAGES, visitFieldsFor } from '@vardenia/core/attributes'
+import { GOVERNORATES } from '@vardenia/core/regions'
 import { DAY_ORDER, type DayKey } from './hours'
 
 /**
@@ -10,7 +11,13 @@ import { DAY_ORDER, type DayKey } from './hours'
  * edition is past, only the latest, marked as the last edition.
  */
 export type VisitView = {
-  editions: { startsOn: string; endsOn: string; now: boolean }[]
+  editions: {
+    startsOn: string
+    endsOn: string
+    now: boolean
+    lineup: string | null
+    ticketPrice: number | null
+  }[]
   lastEditionOnly: boolean
   lineup: string | null
   ticketUrl: string | null
@@ -22,6 +29,11 @@ export type VisitView = {
   languages: string[]
   included: string | null
   season: { from: number; to: number } | null
+  /** Weekly nights in week order, then dated nights not past yet, soonest first. */
+  eventNights: { name: string; day: DayKey | null; date: string | null; details: string | null }[]
+  serviceType: string | null
+  /** Governorate slugs, in the GOVERNORATES order. */
+  areaServed: string[]
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -49,7 +61,12 @@ export function visitView(
 
   const all = fields.has('festivalDates')
     ? rows(visit.festivalDates)
-        .map((row) => ({ startsOn: String(row.startsOn ?? ''), endsOn: String(row.endsOn ?? '') }))
+        .map((row) => ({
+          startsOn: String(row.startsOn ?? ''),
+          endsOn: String(row.endsOn ?? ''),
+          lineup: text(row.lineup),
+          ticketPrice: (num(row.ticketPrice) ?? 0) > 0 ? num(row.ticketPrice) : null,
+        }))
         .filter((row) => ISO_DAY.test(row.startsOn) && ISO_DAY.test(row.endsOn))
         .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
     : []
@@ -73,6 +90,24 @@ export function visitView(
     day,
     times: [...new Set(byDay.get(day))].sort(),
   }))
+
+  const nights = fields.has('eventNights')
+    ? rows(visit.eventNights).flatMap((row): VisitView['eventNights'] => {
+        const name = text(row.name)
+        if (!name) return []
+        const day = DAY_ORDER.includes(row.day as DayKey) ? (row.day as DayKey) : null
+        const date = typeof row.date === 'string' && ISO_DAY.test(row.date) ? row.date : null
+        if (day) return [{ name, day, date: null, details: text(row.details) }]
+        if (date && date >= today) return [{ name, day: null, date, details: text(row.details) }]
+        return []
+      })
+    : []
+  const eventNights = [
+    ...nights
+      .filter((n) => n.day)
+      .sort((a, b) => DAY_ORDER.indexOf(a.day!) - DAY_ORDER.indexOf(b.day!)),
+    ...nights.filter((n) => n.date).sort((a, b) => a.date!.localeCompare(b.date!)),
+  ]
 
   const from = num(visit.seasonFrom)
   const to = num(visit.seasonTo)
@@ -99,6 +134,13 @@ export function visitView(
       fields.has('season') && from && to && from >= 1 && to >= 1 && from <= 12 && to <= 12
         ? { from, to }
         : null,
+    eventNights,
+    serviceType: fields.has('serviceType') ? text(visit.serviceType) : null,
+    areaServed: fields.has('areaServed')
+      ? GOVERNORATES.map((g) => g.slug).filter(
+          (slug) => Array.isArray(visit.areaServed) && visit.areaServed.includes(slug),
+        )
+      : [],
   }
   const empty =
     view.editions.length === 0 &&
@@ -111,6 +153,9 @@ export function visitView(
     view.minAge === null &&
     view.languages.length === 0 &&
     !view.included &&
-    !view.season
+    !view.season &&
+    view.eventNights.length === 0 &&
+    !view.serviceType &&
+    view.areaServed.length === 0
   return empty ? null : view
 }
