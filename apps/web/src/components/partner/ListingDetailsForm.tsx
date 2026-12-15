@@ -48,6 +48,7 @@ import { dateLocale } from '../../lib/beirut'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
+import { VisitDetailsFields } from './VisitDetailsFields'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
   ERROR_TEXT,
@@ -318,11 +319,17 @@ export function ListingDetailsForm({
                     ? t('advanceInvalid')
                     : p === 'booking.maxNights'
                       ? t('maxNightsInvalid')
-                      : problems[p] === 'order'
-                        ? t('checkTimesOrder')
-                        : problems[p] === 'time'
-                          ? t('checkTimeInvalid')
-                          : t('invalidNumber'),
+                      : problems[p] === 'date'
+                        ? t('visitDateInvalid')
+                        : problems[p] === 'url'
+                          ? t('visitLinkInvalid')
+                          : problems[p] === 'time' && p.startsWith('visit.')
+                            ? t('visitTimeInvalid')
+                            : problems[p] === 'order'
+                              ? t('checkTimesOrder')
+                              : problems[p] === 'time'
+                                ? t('checkTimeInvalid')
+                                : t('invalidNumber'),
           ]),
         ),
       )
@@ -539,6 +546,23 @@ export function ListingDetailsForm({
             </Field>
           </div>
         </fieldset>
+
+        {/* Visit details (15 December 2026): festival dates, line-up and tickets;
+            tour and activity details; seasons. Only what core visitFieldsFor
+            names for the kind of place. */}
+        {(kinds.visit?.length ?? 0) > 0 ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
+            <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
+            <VisitDetailsFields
+              fields={kinds.visit ?? []}
+              value={draft.visit}
+              onChange={(visit) => update({ visit })}
+              fieldErrors={fieldErrors}
+              fieldId={id}
+            />
+          </fieldset>
+        ) : null}
 
         {/* What a visitor pays (15 December 2026): one box per kind of price the
             place may state (core guestPricesFor), and free entry for historic

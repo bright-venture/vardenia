@@ -183,3 +183,15 @@ export function orderedHours(hours: OpeningHour[] | null | undefined): OpeningHo
   if (!Array.isArray(hours)) return []
   return DAY_ORDER.map((day) => hours.find((h) => h.day === day) ?? { day, closed: true })
 }
+
+/**
+ * The weekly hours a reader may see. A listing that is only a festival runs
+ * on dates, not weekly hours (core runsOnDates, 15 December 2026), so hours
+ * saved before then never draw an Open now line or a timetable.
+ */
+export function publicWeeklyHours<T>(hours: T, subcategories: unknown): T | null {
+  const kinds = Array.isArray(subcategories)
+    ? subcategories.filter((slug): slug is string => typeof slug === 'string')
+    : []
+  return kinds.length > 0 && kinds.every((slug) => slug === 'festivals') ? null : hours
+}

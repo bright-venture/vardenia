@@ -1,7 +1,7 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 /**
- * Guest prices and kind-specific amenities (15 December 2026).
+ * Guest prices, kind-specific amenities and visit details (15 December 2026).
  *
  * - Twenty amenities appended to the listing amenities enum (showers, lockers,
  *   lifeguard, food court, audio guide, comes to you...). Appended only: no
@@ -10,6 +10,10 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
  *   (entry, child, per person, tickets from, day/week/month pass, minimum
  *   charge), in US dollars.
  * - `businesses.free_entry`: historic sites and festivals that charge nothing.
+ * - Visit details (the `visit` group): festival dates, departures and tour
+ *   languages in their own tables; line-up, ticket link, meeting point,
+ *   duration, largest group, minimum age, what is included and the season
+ *   months as columns on businesses.
  *
  * Additive and idempotent: every existing listing is unchanged (no prices, not
  * free entry, the same amenities). ADD VALUE runs first and the new values are
@@ -55,7 +59,66 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   END $$;
   CREATE INDEX IF NOT EXISTS "businesses_guest_prices_order_idx" ON "payload"."businesses_guest_prices" USING btree ("_order");
   CREATE INDEX IF NOT EXISTS "businesses_guest_prices_parent_id_idx" ON "payload"."businesses_guest_prices" USING btree ("_parent_id");
-  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "free_entry" boolean DEFAULT false;`)
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "free_entry" boolean DEFAULT false;
+  ALTER TABLE "payload"."businesses_guest_prices" ENABLE ROW LEVEL SECURITY;
+  DO $$ BEGIN
+    CREATE TYPE "payload"."enum_businesses_visit_departures_day" AS ENUM('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun');
+  EXCEPTION WHEN duplicate_object THEN null;
+  END $$;
+  DO $$ BEGIN
+    CREATE TYPE "payload"."enum_businesses_visit_languages" AS ENUM('ar', 'en', 'fr', 'es', 'it', 'de', 'pt', 'ru', 'zh', 'hy', 'tr');
+  EXCEPTION WHEN duplicate_object THEN null;
+  END $$;
+  CREATE TABLE IF NOT EXISTS "payload"."businesses_visit_festival_dates" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"starts_on" varchar NOT NULL,
+  	"ends_on" varchar NOT NULL
+  );
+  DO $$ BEGIN
+    ALTER TABLE "payload"."businesses_visit_festival_dates" ADD CONSTRAINT "businesses_visit_festival_dates_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "payload"."businesses"("id") ON DELETE cascade ON UPDATE no action;
+  EXCEPTION WHEN duplicate_object THEN null;
+  END $$;
+  CREATE INDEX IF NOT EXISTS "businesses_visit_festival_dates_order_idx" ON "payload"."businesses_visit_festival_dates" USING btree ("_order");
+  CREATE INDEX IF NOT EXISTS "businesses_visit_festival_dates_parent_id_idx" ON "payload"."businesses_visit_festival_dates" USING btree ("_parent_id");
+  ALTER TABLE "payload"."businesses_visit_festival_dates" ENABLE ROW LEVEL SECURITY;
+  CREATE TABLE IF NOT EXISTS "payload"."businesses_visit_departures" (
+  	"_order" integer NOT NULL,
+  	"_parent_id" integer NOT NULL,
+  	"id" varchar PRIMARY KEY NOT NULL,
+  	"day" "payload"."enum_businesses_visit_departures_day" NOT NULL,
+  	"time" varchar NOT NULL
+  );
+  DO $$ BEGIN
+    ALTER TABLE "payload"."businesses_visit_departures" ADD CONSTRAINT "businesses_visit_departures_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "payload"."businesses"("id") ON DELETE cascade ON UPDATE no action;
+  EXCEPTION WHEN duplicate_object THEN null;
+  END $$;
+  CREATE INDEX IF NOT EXISTS "businesses_visit_departures_order_idx" ON "payload"."businesses_visit_departures" USING btree ("_order");
+  CREATE INDEX IF NOT EXISTS "businesses_visit_departures_parent_id_idx" ON "payload"."businesses_visit_departures" USING btree ("_parent_id");
+  ALTER TABLE "payload"."businesses_visit_departures" ENABLE ROW LEVEL SECURITY;
+  CREATE TABLE IF NOT EXISTS "payload"."businesses_visit_languages" (
+  	"order" integer NOT NULL,
+  	"parent_id" integer NOT NULL,
+  	"value" "payload"."enum_businesses_visit_languages",
+  	"id" serial PRIMARY KEY NOT NULL
+  );
+  DO $$ BEGIN
+    ALTER TABLE "payload"."businesses_visit_languages" ADD CONSTRAINT "businesses_visit_languages_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "payload"."businesses"("id") ON DELETE cascade ON UPDATE no action;
+  EXCEPTION WHEN duplicate_object THEN null;
+  END $$;
+  CREATE INDEX IF NOT EXISTS "businesses_visit_languages_order_idx" ON "payload"."businesses_visit_languages" USING btree ("order");
+  CREATE INDEX IF NOT EXISTS "businesses_visit_languages_parent_idx" ON "payload"."businesses_visit_languages" USING btree ("parent_id");
+  ALTER TABLE "payload"."businesses_visit_languages" ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_lineup" varchar;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_ticket_url" varchar;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_meeting_point" varchar;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_duration_hours" numeric;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_max_group_size" numeric;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_min_age" numeric;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_included" varchar;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_season_from" numeric;
+  ALTER TABLE "payload"."businesses" ADD COLUMN IF NOT EXISTS "visit_season_to" numeric;`)
 }
 
 /**
@@ -66,6 +129,20 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
   SET LOCAL lock_timeout = '5s';
   ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "free_entry";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_lineup";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_ticket_url";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_meeting_point";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_duration_hours";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_max_group_size";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_min_age";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_included";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_season_from";
+  ALTER TABLE "payload"."businesses" DROP COLUMN IF EXISTS "visit_season_to";
+  DROP TABLE IF EXISTS "payload"."businesses_visit_festival_dates" CASCADE;
+  DROP TABLE IF EXISTS "payload"."businesses_visit_departures" CASCADE;
+  DROP TABLE IF EXISTS "payload"."businesses_visit_languages" CASCADE;
+  DROP TYPE IF EXISTS "payload"."enum_businesses_visit_departures_day";
+  DROP TYPE IF EXISTS "payload"."enum_businesses_visit_languages";
   DROP TABLE IF EXISTS "payload"."businesses_guest_prices" CASCADE;
   DROP TYPE IF EXISTS "payload"."enum_businesses_guest_prices_kind";
   DELETE FROM "payload"."businesses_amenities" WHERE "value"::text IN ('showers', 'lockers', 'changing-rooms', 'towels', 'women-only-hours', 'group-classes', 'personal-training', 'sunbeds', 'kids-pool', 'lifeguard', 'kids-play-area', 'food-court', 'cinema', 'prayer-room', 'guided-visits', 'audio-guide', 'gift-shop', 'equipment-provided', 'hotel-pickup', 'comes-to-you');

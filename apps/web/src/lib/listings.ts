@@ -10,7 +10,7 @@ import type { Business } from '../payload-types'
 import { PUBLISHED_SQL } from '../access'
 import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
-import { isOpenNow, type OpeningHour } from './hours'
+import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
 import { rankNearby, type NearbyPick, type Placed } from './nearby'
 
@@ -381,7 +381,7 @@ async function idsWithEveryAmenityThroughPayload(
   return [...(intersection ?? [])].map((key) => byKey.get(key) as number | string)
 }
 
-type OpenNowCandidate = Pick<Business, 'id' | 'openingHours'>
+type OpenNowCandidate = Pick<Business, 'id' | 'openingHours' | 'subcategories'>
 type OpenNowFilters = { category?: string; subcategory?: string; governorate?: string }
 
 /**
@@ -412,7 +412,7 @@ async function readOpenNowCandidates(
     depth: 0,
     sort: ['-tier', 'name'],
     overrideAccess: false,
-    select: { openingHours: true },
+    select: { openingHours: true, subcategories: true },
   })
 
   /**
@@ -557,7 +557,10 @@ export async function findListings({
       const open = candidates.filter(
         (doc) =>
           !hiddenSet.has(String(doc.id)) &&
-          isOpenNow(doc.openingHours as OpeningHour[] | null | undefined) === true,
+          isOpenNow(
+            publicWeeklyHours(doc.openingHours, doc.subcategories) as
+              OpeningHour[] | null | undefined,
+          ) === true,
       )
       const totalDocs = open.length
       const totalPages = Math.max(1, Math.ceil(totalDocs / perPage))

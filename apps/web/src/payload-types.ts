@@ -320,6 +320,41 @@ export interface Business {
     | null;
   freeEntry?: boolean | null;
   /**
+   * Festivals: dates, line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season.
+   */
+  visit?: {
+    festivalDates?:
+      | {
+          startsOn: string;
+          endsOn: string;
+          id?: string | null;
+        }[]
+      | null;
+    lineup?: string | null;
+    ticketUrl?: string | null;
+    meetingPoint?: string | null;
+    departures?:
+      | {
+          day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+          time: string;
+          id?: string | null;
+        }[]
+      | null;
+    durationHours?: number | null;
+    maxGroupSize?: number | null;
+    minAge?: number | null;
+    languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
+    included?: string | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonFrom?: number | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonTo?: number | null;
+  };
+  /**
    * Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.
    */
   payments?: {
@@ -2479,6 +2514,34 @@ export interface BusinessesSelect<T extends boolean = true> {
         id?: T;
       };
   freeEntry?: T;
+  visit?:
+    | T
+    | {
+        festivalDates?:
+          | T
+          | {
+              startsOn?: T;
+              endsOn?: T;
+              id?: T;
+            };
+        lineup?: T;
+        ticketUrl?: T;
+        meetingPoint?: T;
+        departures?:
+          | T
+          | {
+              day?: T;
+              time?: T;
+              id?: T;
+            };
+        durationHours?: T;
+        maxGroupSize?: T;
+        minAge?: T;
+        languages?: T;
+        included?: T;
+        seasonFrom?: T;
+        seasonTo?: T;
+      };
   payments?:
     | T
     | {

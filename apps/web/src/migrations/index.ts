@@ -707,7 +707,7 @@ export const migrations = [
     name: '20261214_120000_combined_staff_request',
   },
   {
-    // Guest prices and kind-specific amenities (15 December 2026).
+    // Guest prices, kind-specific amenities and visit details (15 December 2026).
     up: migration_20261215_100000_guest_prices_amenities.up,
     down: migration_20261215_100000_guest_prices_amenities.down,
     name: '20261215_100000_guest_prices_amenities',

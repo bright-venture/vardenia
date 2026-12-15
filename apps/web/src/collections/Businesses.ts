@@ -42,6 +42,7 @@ import { tierField } from '../fields/tier'
 import { commissionField } from '../fields/commission'
 import { bookingRulesField } from '../fields/bookingRules'
 import { featuresField, stayField } from '../fields/stay'
+import { visitField } from '../fields/visit'
 import { guardKindFields } from '../hooks/guardKindFields'
 import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
@@ -624,6 +625,7 @@ export const Businesses: CollectionConfig = {
               defaultValue: false,
               label: 'Free entry',
             },
+            visitField,
             {
               /**
                * How a guest can pay the venue, each a plain yes or no.

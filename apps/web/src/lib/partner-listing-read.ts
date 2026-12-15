@@ -7,6 +7,8 @@ import {
   canBeFreeEntry,
   canHaveBrand,
   guestPricesFor,
+  runsOnDates,
+  visitFieldsFor,
   canHaveRoomTypes,
   canHaveSeatingAreas,
   canTakeBookings,
@@ -119,7 +121,12 @@ export function toEditable(
     amenities: amenitiesFor(subcategories),
     guestPrices: guestPricesFor(subcategories),
     freeEntry: canBeFreeEntry(subcategories),
+    visit: visitFieldsFor(subcategories),
+    runsOnDates: runsOnDates(subcategories),
   }
+  const visit = (doc.visit ?? {}) as Record<string, unknown>
+  const numText = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
   // One box per kind of price this place may state, filled from what is saved.
   const savedPrices = new Map(rows(doc.guestPrices).map((row) => [str(row.kind), row] as const))
   const paragraphs = descriptionParagraphs(doc.description)
@@ -263,6 +270,32 @@ export function toEditable(
         }
       }),
       freeEntry: doc.freeEntry === true,
+      visit: {
+        festivalDates: rows(visit.festivalDates).map((row, index) => ({
+          key: `edition-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          startsOn: str(row.startsOn),
+          endsOn: str(row.endsOn),
+        })),
+        lineup: str(visit.lineup),
+        ticketUrl: str(visit.ticketUrl),
+        meetingPoint: str(visit.meetingPoint),
+        departures: rows(visit.departures).map((row, index) => ({
+          key: `departure-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          day: (DAY_ORDER as readonly string[]).includes(str(row.day))
+            ? (row.day as DayKey)
+            : 'mon',
+          time: str(row.time),
+        })),
+        durationHours: numText(visit.durationHours),
+        maxGroupSize: numText(visit.maxGroupSize),
+        minAge: numText(visit.minAge),
+        languages: list(visit.languages),
+        included: str(visit.included),
+        seasonFrom: numText(visit.seasonFrom),
+        seasonTo: numText(visit.seasonTo),
+      },
     },
   }
 }

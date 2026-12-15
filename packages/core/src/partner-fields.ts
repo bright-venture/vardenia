@@ -49,6 +49,9 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   // core guestPricesFor and canBeFreeEntry name.
   'guestPrices',
   'freeEntry',
+  // Festival dates, tour and activity details, seasons (15 December 2026),
+  // for the kinds core visitFieldsFor names.
+  'visit',
 ] as const)
 
 export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]

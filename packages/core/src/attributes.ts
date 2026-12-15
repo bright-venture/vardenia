@@ -345,3 +345,82 @@ export const priceRangeOptions = PRICE_RANGES.map((p) => ({
   label: `${p.marks} - ${p.en}`,
   value: p.slug,
 }))
+
+/**
+ * Visit details (15 December 2026): what a reader needs before going, beyond
+ * hours and prices, by kind of place.
+ *
+ * - festivals: the dates of each edition (in place of weekly hours), the
+ *   line-up and a ticket link;
+ * - guided tours: meeting point, departure days and times, duration,
+ *   languages, largest group and what is included;
+ * - activities: duration, minimum age, meeting point and season;
+ * - pools and historic sites: the season (open June to September).
+ */
+export type VisitField =
+  | 'festivalDates'
+  | 'lineup'
+  | 'ticketUrl'
+  | 'meetingPoint'
+  | 'departures'
+  | 'durationHours'
+  | 'languages'
+  | 'maxGroupSize'
+  | 'included'
+  | 'minAge'
+  | 'season'
+
+const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
+  festivals: ['festivalDates', 'lineup', 'ticketUrl'],
+  'guided-tours': [
+    'meetingPoint',
+    'departures',
+    'durationHours',
+    'languages',
+    'maxGroupSize',
+    'included',
+  ],
+  activities: ['durationHours', 'minAge', 'meetingPoint', 'season'],
+  pools: ['season'],
+  'historic-sites': ['season'],
+}
+
+/** The visit details a listing of these kinds can state. */
+export function visitFieldsFor(
+  subcategories: readonly (string | null | undefined)[],
+): VisitField[] {
+  const out = new Set<VisitField>()
+  for (const slug of subcategories)
+    for (const f of (slug && VISIT_FIELDS_BY_KIND[slug]) || []) out.add(f)
+  return [...out]
+}
+
+/**
+ * A listing that is only a festival: it runs on dates, not weekly hours, so
+ * the partner sets dates instead of hours and the page shows no Open now.
+ */
+export function runsOnDates(subcategories: readonly (string | null | undefined)[]): boolean {
+  const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
+  return kinds.length > 0 && kinds.every((slug) => slug === 'festivals')
+}
+
+/** The languages a tour can be given in; shown with Intl.DisplayNames in the reader's language. */
+export const TOUR_LANGUAGES: readonly string[] = [
+  'ar',
+  'en',
+  'fr',
+  'es',
+  'it',
+  'de',
+  'pt',
+  'ru',
+  'zh',
+  'hy',
+  'tr',
+]
+
+/** Payload `options` for the tour languages (English names in the admin). */
+export const tourLanguageOptions = TOUR_LANGUAGES.map((code) => ({
+  label: new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code,
+  value: code,
+}))

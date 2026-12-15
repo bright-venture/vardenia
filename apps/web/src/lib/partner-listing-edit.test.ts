@@ -978,3 +978,97 @@ describe('editsOpeningHours', () => {
     expect(editsOpeningHours(kind({ getaway: true }))).toBe(false)
   })
 })
+
+describe('visit details (15 December 2026)', () => {
+  const OPTS = { descriptionEditable: true, dir: 'ltr' as const }
+  const festival: ListingKinds = {
+    ...NONE,
+    visit: ['festivalDates', 'lineup', 'ticketUrl'],
+    runsOnDates: true,
+  }
+  const tour: ListingKinds = {
+    ...NONE,
+    visit: ['meetingPoint', 'departures', 'durationHours', 'languages', 'maxGroupSize', 'included'],
+  }
+
+  it('sends festival dates, line-up and ticket link, and no weekly hours', () => {
+    const draft = emptyDraft()
+    draft.visit.festivalDates = [
+      { key: 'e', id: null, startsOn: '2027-07-08', endsOn: '2027-07-12' },
+    ]
+    draft.visit.ticketUrl = 'https://tickets.example/byblos'
+    draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00' }] as never
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(problems).toEqual({})
+    expect(body.openingHours).toBeUndefined()
+    expect(body.visit).toEqual({
+      festivalDates: [{ startsOn: '2027-07-08', endsOn: '2027-07-12' }],
+      lineup: null,
+      ticketUrl: 'https://tickets.example/byblos',
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+    expect(editsOpeningHours(festival)).toBe(false)
+  })
+
+  it('refuses an edition that ends before it starts and a link that is not a web link', () => {
+    const draft = emptyDraft()
+    draft.visit.festivalDates = [
+      { key: 'e', id: null, startsOn: '2027-07-12', endsOn: '2027-07-08' },
+    ]
+    draft.visit.ticketUrl = 'tickets.example'
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(body).toEqual({})
+    expect(problems).toEqual({
+      'visit.festivalDates.0.endsOn': 'date',
+      'visit.ticketUrl': 'url',
+    })
+  })
+
+  it('sends only the fields a tour states, with numbers read and checked', () => {
+    const draft = emptyDraft()
+    draft.visit.meetingPoint = 'Byblos citadel gate'
+    draft.visit.departures = [{ key: 'd', id: 'dep-1', day: 'sat', time: '09:30' }]
+    draft.visit.durationHours = '3.5'
+    draft.visit.maxGroupSize = '12'
+    draft.visit.languages = ['en', 'fr']
+    draft.visit.minAge = '8'
+    draft.visit.seasonFrom = '6'
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, tour, OPTS)
+    expect(problems).toEqual({})
+    expect(body.visit).toEqual({
+      meetingPoint: 'Byblos citadel gate',
+      departures: [{ id: 'dep-1', day: 'sat', time: '09:30' }],
+      durationHours: 3.5,
+      maxGroupSize: 12,
+      languages: ['en', 'fr'],
+      included: null,
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+
+    draft.visit.maxGroupSize = '0'
+    draft.visit.departures[0]!.time = ''
+    expect(buildListingPatch(emptyDraft(), draft, tour, OPTS).problems).toEqual({
+      'visit.maxGroupSize': 'number',
+      'visit.departures.0.time': 'time',
+    })
+  })
+
+  it('sends the season months for pools and nothing for kinds without visit details', () => {
+    const draft = emptyDraft()
+    draft.visit.seasonFrom = '6'
+    draft.visit.seasonTo = '9'
+    const pool = buildListingPatch(emptyDraft(), draft, { ...NONE, visit: ['season'] }, OPTS)
+    expect(pool.body.visit).toEqual({ seasonFrom: 6, seasonTo: 9 })
+    expect(buildListingPatch(emptyDraft(), draft, NONE, OPTS).body.visit).toBeUndefined()
+  })
+
+  it('places visit errors beside their inputs only for kinds that show them', () => {
+    const errors = { 'visit.ticketUrl': 'Bad', 'visit.departures.0.time': 'Bad' }
+    expect(Object.keys(splitFieldErrors(errors, festival, true).placed)).toEqual([
+      'visit.ticketUrl',
+    ])
+    expect(Object.keys(splitFieldErrors(errors, tour, true).placed)).toEqual([
+      'visit.departures.0.time',
+    ])
+  })
+})
