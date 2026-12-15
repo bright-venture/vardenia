@@ -999,7 +999,7 @@ describe('visit details (15 December 2026)', () => {
         startsOn: '2027-07-08',
         endsOn: '2027-07-12',
         lineup: '',
-        ticketPrice: '',
+        tickets: [],
       },
     ]
     draft.visit.ticketUrl = 'https://tickets.example/byblos'
@@ -1008,9 +1008,7 @@ describe('visit details (15 December 2026)', () => {
     expect(problems).toEqual({})
     expect(body.openingHours).toBeUndefined()
     expect(body.visit).toEqual({
-      festivalDates: [
-        { startsOn: '2027-07-08', endsOn: '2027-07-12', lineup: null, ticketPrice: null },
-      ],
+      festivalDates: [{ startsOn: '2027-07-08', endsOn: '2027-07-12', lineup: null, tickets: [] }],
       lineup: null,
       ticketUrl: 'https://tickets.example/byblos',
     })
@@ -1027,7 +1025,7 @@ describe('visit details (15 December 2026)', () => {
         startsOn: '2027-07-12',
         endsOn: '2027-07-08',
         lineup: '',
-        ticketPrice: '',
+        tickets: [],
       },
     ]
     draft.visit.ticketUrl = 'tickets.example'
@@ -1131,28 +1129,58 @@ describe('event nights, services and festival editions (15 December 2026)', () =
     expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
   })
 
-  it('gives a festival edition its own line-up and ticket price', () => {
+  it('gives a festival edition its own line-up and kinds of ticket', () => {
     const festival: ListingKinds = { ...NONE, visit: ['festivalDates'], runsOnDates: true }
     const draft = emptyDraft()
     draft.visit.festivalDates = [
       {
         key: 'e',
-        id: null,
+        id: 'ed-1',
         startsOn: '2027-07-08',
         endsOn: '2027-07-12',
         lineup: 'Band A',
-        ticketPrice: '45',
+        tickets: [
+          { key: 't1', id: 'tk-1', name: 'General admission', price: '40' },
+          { key: 't2', id: null, name: ' VIP ', price: '120.5' },
+          { key: 't3', id: null, name: '', price: '' },
+        ],
       },
     ]
-    const { body } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(problems).toEqual({})
     expect(body.visit).toEqual({
       festivalDates: [
-        { startsOn: '2027-07-08', endsOn: '2027-07-12', lineup: 'Band A', ticketPrice: 45 },
+        {
+          id: 'ed-1',
+          startsOn: '2027-07-08',
+          endsOn: '2027-07-12',
+          lineup: 'Band A',
+          tickets: [
+            { id: 'tk-1', name: 'General admission', price: 40 },
+            { name: 'VIP', price: 120.5 },
+          ],
+        },
       ],
     })
-    draft.visit.festivalDates[0]!.ticketPrice = '-1'
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+
+    draft.visit.festivalDates[0]!.tickets = [
+      { key: 'a', id: null, name: 'VIP', price: '' },
+      { key: 'b', id: null, name: '', price: '30' },
+      { key: 'c', id: null, name: 'Child', price: '0' },
+    ]
     expect(buildListingPatch(emptyDraft(), draft, festival, OPTS).problems).toEqual({
-      'visit.festivalDates.0.ticketPrice': 'number',
+      'visit.festivalDates.0.tickets.0.price': 'number',
+      'visit.festivalDates.0.tickets.1.name': 'required',
+      'visit.festivalDates.0.tickets.2.price': 'number',
     })
+  })
+
+  it('places ticket errors beside their inputs', () => {
+    const festival: ListingKinds = { ...NONE, visit: ['festivalDates'], runsOnDates: true }
+    const errors = { 'visit.festivalDates.0.tickets.1.price': 'Bad' }
+    expect(Object.keys(splitFieldErrors(errors, festival, true).placed)).toEqual([
+      'visit.festivalDates.0.tickets.1.price',
+    ])
   })
 })

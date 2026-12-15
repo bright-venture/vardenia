@@ -320,7 +320,7 @@ export interface Business {
     | null;
   freeEntry?: boolean | null;
   /**
-   * Festivals: dates (each with its own line-up and ticket price if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
+   * Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
    */
   visit?: {
     festivalDates?:
@@ -328,9 +328,15 @@ export interface Business {
           startsOn: string;
           endsOn: string;
           /**
-           * This edition only. Blank uses the listing price.
+           * Each kind of ticket and its price in US dollars, for example General admission, VIP, Full pass.
            */
-          ticketPrice?: number | null;
+          tickets?:
+            | {
+                name: string;
+                price: number;
+                id?: string | null;
+              }[]
+            | null;
           /**
            * Blank uses the listing line-up.
            */
@@ -2533,7 +2539,13 @@ export interface BusinessesSelect<T extends boolean = true> {
           | {
               startsOn?: T;
               endsOn?: T;
-              ticketPrice?: T;
+              tickets?:
+                | T
+                | {
+                    name?: T;
+                    price?: T;
+                    id?: T;
+                  };
               lineup?: T;
               id?: T;
             };

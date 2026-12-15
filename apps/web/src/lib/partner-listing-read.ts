@@ -273,7 +273,12 @@ export function toEditable(
           startsOn: str(row.startsOn),
           endsOn: str(row.endsOn),
           lineup: str(row.lineup),
-          ticketPrice: numText(row.ticketPrice),
+          tickets: rows(row.tickets).map((ticket, t) => ({
+            key: `ticket-${String(ticket.id ?? `${index}-${t}`)}`,
+            id: typeof ticket.id === 'string' && ticket.id ? ticket.id : null,
+            name: str(ticket.name),
+            price: numText(ticket.price),
+          })),
         })),
         lineup: str(visit.lineup),
         ticketUrl: str(visit.ticketUrl),

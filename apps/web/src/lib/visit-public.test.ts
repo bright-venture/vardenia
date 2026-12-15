@@ -25,8 +25,8 @@ describe('visitView', () => {
       TODAY,
     )
     expect(view?.editions).toEqual([
-      { startsOn: '2027-07-08', endsOn: '2027-07-12', now: true, lineup: null, ticketPrice: null },
-      { startsOn: '2027-08-01', endsOn: '2027-08-05', now: false, lineup: null, ticketPrice: null },
+      { startsOn: '2027-07-08', endsOn: '2027-07-12', now: true, lineup: null, tickets: [] },
+      { startsOn: '2027-08-01', endsOn: '2027-08-05', now: false, lineup: null, tickets: [] },
     ])
     expect(view?.lastEditionOnly).toBe(false)
   })
@@ -45,7 +45,7 @@ describe('visitView', () => {
       TODAY,
     )
     expect(view?.editions).toEqual([
-      { startsOn: '2026-07-01', endsOn: '2026-07-05', now: false, lineup: null, ticketPrice: null },
+      { startsOn: '2026-07-01', endsOn: '2026-07-05', now: false, lineup: null, tickets: [] },
     ])
     expect(view?.lastEditionOnly).toBe(true)
   })
@@ -97,22 +97,38 @@ describe('visitView', () => {
     expect(view?.ticketUrl).toBeNull()
   })
 
-  it('gives an edition its own line-up and ticket price', () => {
+  it('gives an edition its own line-up and ticket types, cheapest first', () => {
     const view = visitView(
       {
         subcategories: ['festivals'],
         visit: {
           festivalDates: [
-            { startsOn: '2027-08-01', endsOn: '2027-08-05', lineup: ' Band A ', ticketPrice: 40 },
-            { startsOn: '2027-09-01', endsOn: '2027-09-02', lineup: '', ticketPrice: 0 },
+            {
+              startsOn: '2027-08-01',
+              endsOn: '2027-08-05',
+              lineup: ' Band A ',
+              tickets: [
+                { name: 'VIP', price: 120 },
+                { name: 'General admission', price: 40 },
+                { name: '', price: 10 },
+                { name: 'Free?', price: 0 },
+              ],
+            },
+            { startsOn: '2027-09-01', endsOn: '2027-09-02', lineup: '' },
           ],
         },
       },
       TODAY,
     )
-    expect(view?.editions.map((e) => [e.lineup, e.ticketPrice])).toEqual([
-      ['Band A', 40],
-      [null, null],
+    expect(view?.editions.map((e) => [e.lineup, e.tickets])).toEqual([
+      [
+        'Band A',
+        [
+          { name: 'General admission', price: 40 },
+          { name: 'VIP', price: 120 },
+        ],
+      ],
+      [null, []],
     ])
   })
 

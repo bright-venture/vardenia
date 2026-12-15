@@ -3,7 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { MAX_EVENT_NIGHTS, TOUR_LANGUAGES, type VisitField } from '@vardenia/core/attributes'
 import { DAY_ORDER, type DayKey } from '../../lib/hours'
-import type { DateRangeRow, EventNightRow, VisitDraft } from '../../lib/partner-listing-edit'
+import {
+  MAX_EDITION_TICKETS,
+  type DateRangeRow,
+  type EventNightRow,
+  type TicketRow,
+  type VisitDraft,
+} from '../../lib/partner-listing-edit'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { CheckboxGroup, Field } from './PartnerField'
 import { HINT, LINK, SECONDARY_BUTTON } from '../formStyles'
@@ -63,6 +69,12 @@ export function VisitDetailsFields({
         i === index ? { ...row, ...change } : row,
       ),
     })
+  const setTicket = (edition: number, ticket: number, change: Partial<TicketRow>) =>
+    setEdition(edition, {
+      tickets: value.festivalDates[edition]!.tickets.map((row, i) =>
+        i === ticket ? { ...row, ...change } : row,
+      ),
+    })
   const setNight = (index: number, change: Partial<EventNightRow>) =>
     set({
       eventNights: value.eventNights.map((row, i) => (i === index ? { ...row, ...change } : row)),
@@ -120,23 +132,82 @@ export function VisitDetailsFields({
                     )}
                   </Field>
                 ))}
-                <Field
-                  fieldId={fieldId(`edition-${row.key}-ticketPrice`)}
-                  title={t('visit_editionPrice')}
-                  error={fieldErrors[`visit.festivalDates.${index}.ticketPrice`]}
-                >
-                  {(props) => (
-                    <input
-                      {...props}
-                      dir="ltr"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={row.ticketPrice}
-                      onChange={(e) => setEdition(index, { ticketPrice: e.target.value })}
-                    />
-                  )}
-                </Field>
+                <div className="sm:col-span-3">
+                  <p className="text-ink-900 text-sm font-medium">{t('visit_tickets')}</p>
+                  <p className={HINT}>{t('visit_ticketsHint')}</p>
+                  {row.tickets.length > 0 ? (
+                    <ul className="mt-3 space-y-3">
+                      {row.tickets.map((ticket, t2) => (
+                        <li
+                          key={ticket.key}
+                          className="grid gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+                        >
+                          <Field
+                            fieldId={fieldId(`ticket-${ticket.key}-name`)}
+                            title={t('visit_ticketName')}
+                            error={fieldErrors[`visit.festivalDates.${index}.tickets.${t2}.name`]}
+                          >
+                            {(props) => (
+                              <input
+                                {...props}
+                                dir="auto"
+                                type="text"
+                                maxLength={60}
+                                placeholder={t('visit_ticketNamePlaceholder')}
+                                value={ticket.name}
+                                onChange={(e) => setTicket(index, t2, { name: e.target.value })}
+                              />
+                            )}
+                          </Field>
+                          <Field
+                            fieldId={fieldId(`ticket-${ticket.key}-price`)}
+                            title={t('visit_ticketPrice')}
+                            error={fieldErrors[`visit.festivalDates.${index}.tickets.${t2}.price`]}
+                          >
+                            {(props) => (
+                              <input
+                                {...props}
+                                dir="ltr"
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                value={ticket.price}
+                                onChange={(e) => setTicket(index, t2, { price: e.target.value })}
+                              />
+                            )}
+                          </Field>
+                          <button
+                            type="button"
+                            className={`${LINK} min-h-[44px] text-sm`}
+                            onClick={() =>
+                              setEdition(index, {
+                                tickets: row.tickets.filter((_, i) => i !== t2),
+                              })
+                            }
+                          >
+                            {t('visit_remove')}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {row.tickets.length < MAX_EDITION_TICKETS ? (
+                    <button
+                      type="button"
+                      className={`${SECONDARY_BUTTON} mt-3 px-4 py-2 text-xs`}
+                      onClick={() =>
+                        setEdition(index, {
+                          tickets: [
+                            ...row.tickets,
+                            { key: newKey('ticket'), id: null, name: '', price: '' },
+                          ],
+                        })
+                      }
+                    >
+                      {t('visit_addTicket')}
+                    </button>
+                  ) : null}
+                </div>
                 <div className="sm:col-span-3">
                   <Field
                     fieldId={fieldId(`edition-${row.key}-lineup`)}
@@ -181,7 +252,7 @@ export function VisitDetailsFields({
                       startsOn: '',
                       endsOn: '',
                       lineup: '',
-                      ticketPrice: '',
+                      tickets: [],
                     },
                   ],
                 })

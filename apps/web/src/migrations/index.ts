@@ -120,6 +120,7 @@ import * as migration_20261215_100000_function_search_path from './20261215_1000
 import * as migration_20261215_110000_drop_old_room_labels from './20261215_110000_drop_old_room_labels'
 import * as migration_20261215_120000_drop_article_versions from './20261215_120000_drop_article_versions'
 import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
+import * as migration_20261215_140000_festival_ticket_types from './20261215_140000_festival_ticket_types'
 
 export const migrations = [
   {
@@ -729,5 +730,11 @@ export const migrations = [
     up: migration_20261215_100000_guest_prices_amenities.up,
     down: migration_20261215_100000_guest_prices_amenities.down,
     name: '20261215_100000_guest_prices_amenities',
+  },
+  {
+    // Several kinds of ticket per festival edition (15 December 2026).
+    up: migration_20261215_140000_festival_ticket_types.up,
+    down: migration_20261215_140000_festival_ticket_types.down,
+    name: '20261215_140000_festival_ticket_types',
   },
 ]

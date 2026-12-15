@@ -16,7 +16,8 @@ export type VisitView = {
     endsOn: string
     now: boolean
     lineup: string | null
-    ticketPrice: number | null
+    /** The edition's kinds of ticket, cheapest first. */
+    tickets: { name: string; price: number }[]
   }[]
   lastEditionOnly: boolean
   lineup: string | null
@@ -65,7 +66,13 @@ export function visitView(
           startsOn: String(row.startsOn ?? ''),
           endsOn: String(row.endsOn ?? ''),
           lineup: text(row.lineup),
-          ticketPrice: (num(row.ticketPrice) ?? 0) > 0 ? num(row.ticketPrice) : null,
+          tickets: rows(row.tickets)
+            .flatMap((ticket) => {
+              const name = text(ticket.name)
+              const price = num(ticket.price)
+              return name && price !== null && price > 0 ? [{ name, price }] : []
+            })
+            .sort((a, b) => a.price - b.price),
         }))
         .filter((row) => ISO_DAY.test(row.startsOn) && ISO_DAY.test(row.endsOn))
         .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
