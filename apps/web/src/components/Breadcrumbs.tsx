@@ -16,16 +16,23 @@ const labels: Record<Locale, string> = {
   ur: 'صفحے کا راستہ',
 }
 
+type Ancestor = Breadcrumb & { anchor?: string }
+
 type Props = {
   locale: Locale
   home: string
-  parent?: Breadcrumb & { anchor?: string }
+  directory?: Breadcrumb
+  parent?: Ancestor
   current: Breadcrumb
 }
 
 // One trail for visitors and crawlers. Only the visible link needs the archive anchor.
-export function Breadcrumbs({ locale, home, parent, current }: Props) {
-  const ancestors = [{ name: home, path: '/' }, ...(parent ? [parent] : [])]
+export function Breadcrumbs({ locale, home, directory, parent, current }: Props) {
+  const ancestors: Ancestor[] = [
+    { name: home, path: '/' },
+    ...(directory ? [directory] : []),
+    ...(parent ? [parent] : []),
+  ]
   return (
     <nav aria-label={labels[locale]} className="text-ink-500 text-xs leading-5">
       <JsonLd data={breadcrumbSchema([...ancestors, current], locale)} />

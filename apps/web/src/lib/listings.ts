@@ -410,7 +410,7 @@ async function readOpenNowCandidates(
     where,
     locale: dataLocale(locale),
     depth: 0,
-    sort: ['-tier', 'name'],
+    sort: LISTING_SORT,
     overrideAccess: false,
     select: { openingHours: true },
   })
@@ -486,7 +486,8 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
  * above every website-only one. Tier ranking lives in packages/core; this is
  * the crude version until the list page grows real relevance sorting.
  */
-const LISTING_SORT = ['-tier', 'name']
+// Stable page boundaries even when two businesses have the same tier and name.
+const LISTING_SORT = ['-tier', 'name', 'id']
 
 export async function findListings({
   locale,

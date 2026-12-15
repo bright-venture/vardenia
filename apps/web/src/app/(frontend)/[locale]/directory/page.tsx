@@ -1,3 +1,4 @@
+import { checkPageRange, collectionPage } from '../../../../lib/collection-page'
 import { publicPageCopy } from '../../../../lib/public-page-copy'
 import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
@@ -29,23 +30,6 @@ import {
 } from '../../../../components/ListingFilters'
 
 /**
- * The browsable directory.
- *
- * Filtering is done with plain links and query strings rather than client-side
- * state. That keeps every filtered view a real, shareable, indexable URL, which
- * matters for a product whose whole growth story is search and print.
- *
- * The query string is why this page cannot be prerendered whole: reading
- * `searchParams` makes a route dynamic. Awaiting it at the top made the entire
- * page dynamic, so the title and the chrome waited on a database round trip that
- * had nothing to do with them.
- *
- * So the results are isolated behind Suspense and the promise is passed down
- * unawaited. The shell ships immediately from the static build and the listings
- * stream in when they are ready.
- */
-
-/**
  * Rendered per request, declared rather than inferred.
  *
  * Reading `searchParams` already makes this page dynamic, but Next decides that
@@ -59,36 +43,46 @@ import {
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<RawFilterParams & { category?: string; page?: string }>
+  params: Promise<{ pageNumber?: string; locale: string }>
+  searchParams: Promise<RawFilterParams & { category?: string; page?: string | string[] }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { locale, pageNumber } = await params
   const t = await getTranslations({ locale })
   return buildMetadata({
     seo: undefined,
     title: locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title'),
     description:
       locale === 'en' ? publicPageCopy['/directory'].description : t('directory.metaDescription'),
-    path: '/directory',
+    path: collectionPage('/directory', pageNumber, await searchParams).path,
     locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
   })
 }
 
 export default async function DirectoryPage({ params, searchParams }: Props) {
-  const { locale } = await params
+  const { locale, pageNumber } = await params
   if (!isLocale(locale)) notFound()
   // An admin can hide the directory (Settings, Pages); its listings stay up.
   const hidden = await notFoundIfHidden('directory')
   setRequestLocale(locale)
   const t = await getTranslations({ locale })
 
+  const collection = collectionPage('/directory', pageNumber, await searchParams)
+  const results = (
+    <DirectoryResults
+      locale={locale}
+      page={collection.page}
+      hidden={hidden}
+      searchParams={searchParams}
+    />
+  )
+
   return (
     <main className="vd-directory mx-auto max-w-6xl px-6 py-16">
       <PublicPageSchema
         locale={locale}
-        path={'/directory'}
+        path={collection.path}
         name={locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title')}
         description={
           locale === 'en'
@@ -97,25 +91,18 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
         }
         type="CollectionPage"
       />
-      {/*
-        The design puts the result count beside the title. It cannot go here:
-        this shell is deliberately static and the count needs the query, so
-        hoisting it would make the whole page wait on a database round trip for
-        one number - the exact thing the Suspense boundary below exists to
-        avoid. It stays above the grid, inside the boundary, where it already
-        was.
-      */}
       <EditorialIntro locale={locale}>
         <div className="mt-5 max-w-md">
           <SearchForm locale={locale} compact />
         </div>
       </EditorialIntro>
 
-      {/* `searchParams` is handed over unawaited so this boundary is the only
-          thing that blocks on it. */}
-      <Suspense fallback={<ResultsSkeleton />}>
-        <DirectoryResults locale={locale} hidden={hidden} searchParams={searchParams} />
-      </Suspense>
+      {/* Send public results in the initial HTML. Only filtered first pages need a loading state. */}
+      {!collection.filtered || collection.page > 1 ? (
+        results
+      ) : (
+        <Suspense fallback={<ResultsSkeleton />}>{results}</Suspense>
+      )}
     </main>
   )
 }
@@ -130,10 +117,12 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
 async function DirectoryResults({
   locale,
   hidden,
+  page,
   searchParams,
 }: {
   locale: Locale
   hidden: readonly HideablePage[]
+  page: number
   searchParams: Props['searchParams']
 }) {
   /**
@@ -145,7 +134,7 @@ async function DirectoryResults({
    * the status can no longer change. A crawler sees the shell of a page that no
    * longer exists. Middleware answers with a real 308 before any of this runs.
    */
-  const { page, ...raw } = await searchParams
+  const raw = await searchParams
   const t = await getTranslations('directory')
 
   /**
@@ -162,9 +151,10 @@ async function DirectoryResults({
     // No category here - /directory is every section at once, so the counts are
     // "listings in this governorate" across the whole directory.
     countByGovernorate({}),
-    findListings({ locale, ...state, page: Number(page) || 1 }),
+    findListings({ locale, ...state, page }),
     countByCity({}),
   ])
+  checkPageRange(page, result.totalPages)
 
   // Only with plans set, and only for the places on this page that take
   // bookings: two reads, never cached. See lib/trip-availability.
@@ -173,11 +163,6 @@ async function DirectoryResults({
   // The plans ride along to the section pages too, so choosing Stay after
   // setting a date does not lose it.
   const tripSuffix = state.trip ? `?${new URLSearchParams(tripParams(state.trip))}` : ''
-
-  const pageHref = (n: number) => {
-    const href = filterHref('/directory', state, {})
-    return href.includes('?') ? `${href}&page=${n}` : `${href}?page=${n}`
-  }
 
   const total = result?.totalDocs ?? 0
   const sections = SECTIONS.filter((section) => !isHrefHidden(`/${section.path}`, hidden))
@@ -266,7 +251,11 @@ async function DirectoryResults({
         }
       />
 
-      <Pagination page={result?.page ?? 1} totalPages={result?.totalPages ?? 1} href={pageHref} />
+      <Pagination
+        page={result?.page ?? 1}
+        totalPages={result?.totalPages ?? 1}
+        base={filterHref('/directory', state, {})}
+      />
     </>
   )
 }

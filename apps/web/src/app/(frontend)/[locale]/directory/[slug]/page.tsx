@@ -10,7 +10,14 @@ import { ListingMenu } from '../../../../../components/ListingMenu'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ListingCarousel } from '../../../../../components/ListingCarousel'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { can, canTakeBookings, hasBookingComingSoon, tierOf } from '@vardenia/core'
+import {
+  can,
+  canTakeBookings,
+  hasBookingComingSoon,
+  tierOf,
+  sectionForCategory,
+  isComingSoonCategory,
+} from '@vardenia/core'
 import { DEFAULT_LOCALE, dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import {
   findListingBySlug,
@@ -28,12 +35,17 @@ import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { buildMetadata } from '../../../../../lib/seo'
 import { listingSchema } from '../../../../../lib/structured-data'
 import { resolveRules, type BookingRules } from '../../../../../lib/availability'
+import {
+  BEIRUT_GUIDE_PATH,
+  BYBLOS_GUIDE_PATH,
+} from '../../../../../components/journey/destinations'
 import { Breadcrumbs } from '../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../components/JsonLd'
 import {
   amenityLabel,
   categoryLabel,
   placeLabel,
+  sectionName,
   subcategoryLabel,
 } from '../../../../../lib/labels'
 import type { OpeningHour } from '../../../../../lib/hours'
@@ -224,12 +236,25 @@ export default async function ListingPage({ params }: Params) {
   // Blank counts as none: spaces alone must not draw an empty address row.
   const hidden = await hiddenPages()
   const nav = await getTranslations('nav')
+  const directory = hidden.includes('directory')
+    ? undefined
+    : { path: '/directory', name: nav('directory') }
+  const section = sectionForCategory(listing.category)
   const parent =
-    editorial && !hidden.includes('eat-and-drink')
-      ? { path: '/eat-and-drink', name: 'Eat & Drink' }
-      : hidden.includes('directory')
-        ? undefined
-        : { path: '/directory', name: nav('directory') }
+    section &&
+    !isComingSoonCategory(section.category) &&
+    !hidden.some((key) => key === section.path)
+      ? { path: `/${section.path}`, name: sectionName(section, locale) }
+      : undefined
+  // These guides are available only in English. Jbeil covers the wider district.
+  const guide =
+    locale !== 'en' || !SHOW_LOCATION || isPreviewBusiness(listing)
+      ? null
+      : listing.city === 'jbeil'
+        ? { href: BYBLOS_GUIDE_PATH, name: 'Byblos (Jbeil) travel guide' }
+        : listing.governorate === 'beirut'
+          ? { href: BEIRUT_GUIDE_PATH, name: 'Beirut travel guide' }
+          : null
   const streetAddress = editorial?.streetAddress ?? listing.address
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
@@ -433,6 +458,7 @@ export default async function ListingPage({ params }: Params) {
               <Breadcrumbs
                 locale={locale}
                 home={nav('homepage')}
+                directory={directory}
                 parent={parent}
                 current={{ path: `/directory/${slug}`, name: editorial?.name ?? listing.name }}
               />
@@ -886,6 +912,13 @@ export default async function ListingPage({ params }: Params) {
         back through. Three more places is the difference between a visit of one
         page and a visit of two.
       */}
+        {guide && (
+          <div className="mx-auto max-w-6xl px-6 pb-10">
+            <Link href={guide.href} className="vd-text-link">
+              {guide.name} <span aria-hidden>↗</span>
+            </Link>
+          </div>
+        )}
         {related.length > 0 ? (
           <section className="bg-surface-raised border-ink-100 border-t">
             <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
