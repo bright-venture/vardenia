@@ -6,7 +6,11 @@ import Page from './page'
 
 const state = vi.hoisted(() => ({
   statements: [] as Record<string, unknown>[],
-  listings: [{ restaurant: true, bookingEnabled: true }],
+  listings: [{ canBook: true, restaurant: true, bookingEnabled: true }] as Record<
+    string,
+    unknown
+  >[],
+  hasStatements: false,
   redirected: null as string | null,
 }))
 vi.mock('../../../../../../lib/session', () => ({
@@ -15,6 +19,7 @@ vi.mock('../../../../../../lib/session', () => ({
 }))
 vi.mock('../../../../../../lib/owner-statements', () => ({
   ownerStatements: async () => state.statements,
+  ownerHasStatements: async () => state.hasStatements,
 }))
 vi.mock('../../../../../../i18n/routing', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
@@ -74,11 +79,31 @@ describe('partner statement states', () => {
     expect(region.textContent).toContain('statementStatePaid')
   })
 
-  it('sends a restaurant-only owner with booking off to the Business profile (9 December 2026)', async () => {
-    state.listings = [{ restaurant: true, bookingEnabled: false }]
+  // Tabs by kind of place (15 December 2026): the booking switch never hides it.
+  it('stays for a restaurant with booking off', async () => {
+    state.listings = [{ canBook: true, restaurant: true, bookingEnabled: false }]
+    state.redirected = null
+    state.statements = []
+    const container = await render()
+    expect(state.redirected).toBeNull()
+    expect(container.textContent).toContain('statementsNone')
+  })
+
+  it('sends a place that can never book and has no statement to the Business profile', async () => {
+    state.listings = [{ canBook: false, restaurant: false, bookingEnabled: false }]
+    state.hasStatements = false
     state.redirected = null
     await expect(render()).rejects.toThrow('NEXT_REDIRECT')
     expect(state.redirected).toBe('/partner/listing')
-    state.listings = [{ restaurant: true, bookingEnabled: true }]
+  })
+
+  it('stays for a place that can never book but has statements', async () => {
+    state.listings = [{ canBook: false, restaurant: false, bookingEnabled: false }]
+    state.hasStatements = true
+    state.redirected = null
+    await render()
+    expect(state.redirected).toBeNull()
+    state.listings = [{ canBook: true, restaurant: true, bookingEnabled: true }]
+    state.hasStatements = false
   })
 })

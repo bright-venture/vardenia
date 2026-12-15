@@ -13,6 +13,7 @@ import { PhotosStep } from '../../../../../components/partner/PhotosStep'
 import { getPayload } from 'payload'
 import config from '../../../../../payload.config'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
+import { ownerHasStatements } from '../../../../../lib/owner-statements'
 
 /**
  * The chrome around the partner dashboard: who you are, and which part of it.
@@ -60,20 +61,27 @@ export default async function DashboardLayout({
    */
   if (!owner) return children
 
-  const [allListings, listings, selected, restaurant, photoGaps] = await Promise.all([
-    ownerListings(),
-    // The chosen place (lib/partner-place): the tabs below show only it.
-    placeListings(),
-    selectedPlaceId(),
-    ownsRestaurant(),
-    // Listings published without their photos (8 December 2026): the step
-    // below asks for them. Never stops the dashboard if it fails.
-    getPayload({ config })
-      .then(async (payload) => listingsNeedingPhotos(payload, await placeIds()))
-      .catch(() => []),
-  ])
+  const [allListings, listings, selected, restaurant, photoGaps, hasStatements] = await Promise.all(
+    [
+      ownerListings(),
+      // The chosen place (lib/partner-place): the tabs below show only it.
+      placeListings(),
+      selectedPlaceId(),
+      ownsRestaurant(),
+      // Listings published without their photos (8 December 2026): the step
+      // below asks for them. Never stops the dashboard if it fails.
+      getPayload({ config })
+        .then(async (payload) => listingsNeedingPhotos(payload, await placeIds()))
+        .catch(() => []),
+      // Keeps Statements for a place that cannot book but has statements.
+      // Never stops the dashboard if it fails.
+      placeIds()
+        .then(ownerHasStatements)
+        .catch(() => false),
+    ],
+  )
 
-  const shown = bookingTabs(listings)
+  const shown = bookingTabs(listings, { hasStatements })
 
   const venues = listings.map((listing) => listing.name).join(' · ')
 
@@ -111,9 +119,9 @@ export default async function DashboardLayout({
         <SignOutButton collection="business-users" redirectTo="/partner/login" />
       </header>
 
-      {/* Bookings and Statements are left out for an owner with no reservation
-          book: every listing is a restaurant or guest house with booking off, or
-          a kind of place that never books, like a cafe or a gym (lib/partner-tabs).
+      {/* Tabs by kind of place (lib/partner-tabs, 15 December 2026): a place
+          that can book always has Bookings and Statements; one that cannot
+          (a cafe, a gym) has neither, but keeps Statements if it ever had one.
           /partner then opens on the Business profile. */}
       {allListings.length > 1 ? (
         <PlaceTabs

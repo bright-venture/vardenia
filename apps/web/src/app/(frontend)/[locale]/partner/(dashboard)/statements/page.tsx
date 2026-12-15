@@ -8,7 +8,7 @@ import { isLocale } from '@vardenia/i18n'
 import { Link, redirect } from '../../../../../../i18n/routing'
 import { currentOwner } from '../../../../../../lib/session'
 import { bookingTabs } from '../../../../../../lib/partner-tabs'
-import { ownerStatements } from '../../../../../../lib/owner-statements'
+import { ownerHasStatements, ownerStatements } from '../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../lib/statement-format'
 
 /**
@@ -51,9 +51,10 @@ export default async function PartnerStatementsPage({ params }: Props) {
     )
   }
 
-  // No Statements tab (a restaurant-only owner with booking off, lib/partner-tabs):
-  // the dashboard opens on the Business profile instead.
-  if (!bookingTabs(await placeListings()).statements) {
+  // No Statements tab (a place that cannot book and never had a statement,
+  // lib/partner-tabs): the dashboard opens on the Business profile instead.
+  const hasStatements = await ownerHasStatements(await placeIds())
+  if (!bookingTabs(await placeListings(), { hasStatements }).statements) {
     redirect({ href: '/partner/listing', locale })
   }
 

@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../../../lib/session'
-import { bookingTabs } from '../../../../../../../lib/partner-tabs'
+import { currentOwner } from '../../../../../../../lib/session'
 import { ownerStatement } from '../../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../../lib/statement-format'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
@@ -40,8 +39,9 @@ export default async function PartnerStatementPage({ params }: Props) {
 
   const owner = await currentOwner()
   if (!owner) notFound()
-  // Hidden with the Statements tab (lib/partner-tabs, 9 December 2026).
-  if (!bookingTabs(await ownerListings()).statements) notFound()
+  // Always opens for its owner, whatever the tabs show (15 December 2026): the
+  // statement email links here, and a statement still to pay must never answer
+  // "not found". ownerStatement below only returns the owner's own.
 
   const statement = await ownerStatement(Number(id))
   if (!statement || statement.state === 'draft') notFound()
