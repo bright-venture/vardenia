@@ -388,7 +388,7 @@
     "bookingOffSelf": "A reserva online está desligada, então os visitantes não podem reservar pela Vardenia. Ative-a em {tab}.",
     "bookingOffTeam": "A reserva pela Vardenia está desligada para este lugar. Para ativá-la, escreva para a equipe Vardenia.",
     "bookingOffLink": "Abrir {tab}",
-    "bookingSoonNote": "A reserva pela Vardenia chega em breve para lugares como o seu. Até lá, os visitantes falam com você por telefone, WhatsApp ou e-mail a partir da sua página.",
+    "bookingSoonNote": "A reserva pela Vardenia chega em breve para lugares como o seu.",
     "closedNone": "Nenhuma data de fechamento definida.",
     "closedAdd": "Adicionar datas de fechamento",
     "closedSave": "Salvar",

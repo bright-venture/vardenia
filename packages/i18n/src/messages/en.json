@@ -388,7 +388,7 @@
     "bookingOffSelf": "Online booking is off, so guests cannot book through Vardenia. Turn it on in {tab}.",
     "bookingOffTeam": "Booking through Vardenia is off for this place. To turn it on, write to the Vardenia team.",
     "bookingOffLink": "Open {tab}",
-    "bookingSoonNote": "Booking through Vardenia is coming soon for places like yours. Until then, guests reach you by phone, WhatsApp or email from your listing.",
+    "bookingSoonNote": "Booking through Vardenia is coming soon for places like yours.",
     "closedNone": "No closed dates set.",
     "closedAdd": "Add closed dates",
     "closedSave": "Save",

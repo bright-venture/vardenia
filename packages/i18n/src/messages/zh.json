@@ -388,7 +388,7 @@
     "bookingOffSelf": "在线预订已关闭，访客无法通过 Vardenia 预订。请在{tab}中开启。",
     "bookingOffTeam": "此场所的 Vardenia 预订已关闭。如需开启，请联系 Vardenia 团队。",
     "bookingOffLink": "打开{tab}",
-    "bookingSoonNote": "像您这样的场所即将可以通过 Vardenia 预订。在此之前，访客可通过您页面上的电话、WhatsApp 或电子邮件联系您。",
+    "bookingSoonNote": "像您这样的场所即将可以通过 Vardenia 预订。",
     "closedNone": "尚未设置歇业日期。",
     "closedAdd": "添加歇业日期",
     "closedSave": "保存",

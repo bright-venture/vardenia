@@ -388,7 +388,7 @@
     "bookingOffSelf": "La réservation en ligne est désactivée : les visiteurs ne peuvent pas réserver via Vardenia. Activez-la dans {tab}.",
     "bookingOffTeam": "La réservation via Vardenia est désactivée pour ce lieu. Pour l'activer, écrivez à l'équipe Vardenia.",
     "bookingOffLink": "Ouvrir {tab}",
-    "bookingSoonNote": "La réservation via Vardenia arrive bientôt pour les lieux comme le vôtre. D'ici là, les visiteurs vous joignent par téléphone, WhatsApp ou e-mail depuis votre fiche.",
+    "bookingSoonNote": "La réservation via Vardenia arrive bientôt pour les lieux comme le vôtre.",
     "closedNone": "Aucune date de fermeture définie.",
     "closedAdd": "Ajouter des dates de fermeture",
     "closedSave": "Enregistrer",
