@@ -285,9 +285,100 @@ export interface Business {
         | 'vegetarian'
         | 'wifi'
         | 'air-conditioning'
+        | 'showers'
+        | 'lockers'
+        | 'changing-rooms'
+        | 'towels'
+        | 'women-only-hours'
+        | 'group-classes'
+        | 'personal-training'
+        | 'sunbeds'
+        | 'kids-pool'
+        | 'lifeguard'
+        | 'kids-play-area'
+        | 'food-court'
+        | 'cinema'
+        | 'prayer-room'
+        | 'guided-visits'
+        | 'audio-guide'
+        | 'gift-shop'
+        | 'equipment-provided'
+        | 'hotel-pickup'
+        | 'comes-to-you'
       )[]
     | null;
   priceRange?: ('1' | '2' | '3' | '4') | null;
+  /**
+   * What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.
+   */
+  guestPrices?:
+    | {
+        kind: 'entry' | 'per-person' | 'child' | 'ticket' | 'day-pass' | 'week-pass' | 'month-pass' | 'minimum-charge';
+        price: number;
+        id?: string | null;
+      }[]
+    | null;
+  freeEntry?: boolean | null;
+  /**
+   * Festivals: dates (each with its own line-up and ticket price if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
+   */
+  visit?: {
+    festivalDates?:
+      | {
+          startsOn: string;
+          endsOn: string;
+          /**
+           * This edition only. Blank uses the listing price.
+           */
+          ticketPrice?: number | null;
+          /**
+           * Blank uses the listing line-up.
+           */
+          lineup?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    lineup?: string | null;
+    ticketUrl?: string | null;
+    meetingPoint?: string | null;
+    departures?:
+      | {
+          day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+          time: string;
+          id?: string | null;
+        }[]
+      | null;
+    durationHours?: number | null;
+    maxGroupSize?: number | null;
+    minAge?: number | null;
+    languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
+    included?: string | null;
+    /**
+     * Nightlife: a themed night every week, or one night on a date.
+     */
+    eventNights?:
+      | {
+          name: string;
+          /**
+           * A weekly night.
+           */
+          day?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun') | null;
+          date?: string | null;
+          details?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    serviceType?: string | null;
+    areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonFrom?: number | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonTo?: number | null;
+  };
   /**
    * Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.
    */
@@ -2426,6 +2517,55 @@ export interface BusinessesSelect<T extends boolean = true> {
   menu?: T;
   amenities?: T;
   priceRange?: T;
+  guestPrices?:
+    | T
+    | {
+        kind?: T;
+        price?: T;
+        id?: T;
+      };
+  freeEntry?: T;
+  visit?:
+    | T
+    | {
+        festivalDates?:
+          | T
+          | {
+              startsOn?: T;
+              endsOn?: T;
+              ticketPrice?: T;
+              lineup?: T;
+              id?: T;
+            };
+        lineup?: T;
+        ticketUrl?: T;
+        meetingPoint?: T;
+        departures?:
+          | T
+          | {
+              day?: T;
+              time?: T;
+              id?: T;
+            };
+        durationHours?: T;
+        maxGroupSize?: T;
+        minAge?: T;
+        languages?: T;
+        included?: T;
+        eventNights?:
+          | T
+          | {
+              name?: T;
+              day?: T;
+              date?: T;
+              details?: T;
+              id?: T;
+            };
+        serviceType?: T;
+        areaServed?: T;
+        seasonFrom?: T;
+        seasonTo?: T;
+      };
   payments?:
     | T
     | {

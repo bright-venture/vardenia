@@ -8,8 +8,9 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import type { SeatingSetting } from '@vardenia/core/seating'
+import type { VisitField } from '@vardenia/core/attributes'
 import type { DurationMode } from '@vardenia/core/restaurant-booking'
-import type { OpeningHour } from './hours'
+import type { DayKey, OpeningHour } from './hours'
 import { richText } from './rich-text'
 
 /**
@@ -35,6 +36,37 @@ export interface ListingKinds {
   getaway: boolean
   /** Seating areas (core canHaveSeatingAreas). */
   seating: boolean
+  /**
+   * Its kind of place can take bookings (core canTakeBookings), 15 December
+   * 2026. A cafe, gym or mall cannot, so the form leaves out what only a
+   * booking shows (payment methods sit beside the Book button). Missing counts
+   * as bookable.
+   */
+  canBook?: boolean
+  /**
+   * The amenity slugs to offer (core amenitiesFor), 15 December 2026. Missing
+   * offers them all.
+   */
+  amenities?: readonly string[]
+  /** The guest price kinds it may state (core guestPricesFor); missing or empty states none. */
+  guestPrices?: readonly string[]
+  /** It may say its entry is free (core canBeFreeEntry). */
+  freeEntry?: boolean
+  /** The visit details it may state (core visitFieldsFor); missing states none. */
+  visit?: readonly VisitField[]
+  /** Only a festival (core runsOnDates): dates, not weekly hours. */
+  runsOnDates?: boolean
+}
+
+/**
+ * Whether the partner edits the weekly opening hours (15 December 2026):
+ * restaurants, and every place that is not a stay (cafes, pools, gyms, malls,
+ * historic sites, festivals, tours, services). A hotel or guest house has
+ * check-in times instead, so its hours stay with the team.
+ */
+export function editsOpeningHours(kinds: ListingKinds): boolean {
+  if (kinds.runsOnDates) return false
+  return kinds.seating || (!kinds.hotel && !kinds.getaway)
 }
 
 export interface PackageRow {
@@ -164,6 +196,93 @@ export interface ListingDraft {
   menu: MenuDraft | null
   /** Every kind (9 December 2026): core PRICE_RANGES slug, '' when not set. */
   priceRange: string
+  /** What a visitor pays, in US dollars (15 December 2026), one row per kind of price. */
+  guestPrices: GuestPriceRow[]
+  /** Historic sites and festivals: entry is free. */
+  freeEntry: boolean
+  /** Visit details (15 December 2026); only the fields core visitFieldsFor names are sent. */
+  visit: VisitDraft
+}
+
+export interface DateRangeRow {
+  key: string
+  id: string | null
+  /** YYYY-MM-DD. */
+  startsOn: string
+  endsOn: string
+  /** This edition's own line-up and Tickets from price; blank uses the listing's. */
+  lineup: string
+  ticketPrice: string
+}
+
+export interface EventNightRow {
+  key: string
+  id: string | null
+  name: string
+  /** A weekly night, or '' for one on a date. */
+  day: DayKey | ''
+  /** YYYY-MM-DD, or '' for a weekly night. */
+  date: string
+  details: string
+}
+
+export interface DepartureRow {
+  key: string
+  id: string | null
+  day: DayKey
+  /** HH:MM, 24-hour. */
+  time: string
+}
+
+export interface VisitDraft {
+  festivalDates: DateRangeRow[]
+  lineup: string
+  ticketUrl: string
+  meetingPoint: string
+  departures: DepartureRow[]
+  durationHours: string
+  maxGroupSize: string
+  minAge: string
+  languages: string[]
+  included: string
+  /** '1' to '12', '' when not set. */
+  seasonFrom: string
+  seasonTo: string
+  eventNights: EventNightRow[]
+  serviceType: string
+  /** Governorate slugs. */
+  areaServed: string[]
+}
+
+export function emptyVisit(): VisitDraft {
+  return {
+    festivalDates: [],
+    lineup: '',
+    ticketUrl: '',
+    meetingPoint: '',
+    departures: [],
+    durationHours: '',
+    maxGroupSize: '',
+    minAge: '',
+    languages: [],
+    included: '',
+    seasonFrom: '',
+    seasonTo: '',
+    eventNights: [],
+    serviceType: '',
+    areaServed: [],
+  }
+}
+
+export interface GuestPriceRow {
+  /** React key; never sent. */
+  key: string
+  /** Payload's row id once saved. */
+  id: string | null
+  /** core GUEST_PRICE_KINDS slug. */
+  kind: string
+  /** As typed; blank is no price. */
+  price: string
 }
 
 export function emptyDraft(): ListingDraft {
@@ -216,6 +335,9 @@ export function emptyDraft(): ListingDraft {
     },
     menu: null,
     priceRange: '',
+    guestPrices: [],
+    freeEntry: false,
+    visit: emptyVisit(),
   }
 }
 
@@ -297,7 +419,9 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number' | 'time' | 'order'
+export type DraftProblem = 'number' | 'time' | 'order' | 'date' | 'url' | 'required'
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const text = (value: string): string | null => {
   const trimmed = value.trim()
@@ -437,6 +561,107 @@ function builders(
     }),
     priceRange: (d) => ({ value: d.priceRange || null }),
   }
+  if (kinds.guestPrices && kinds.guestPrices.length > 0) {
+    const allowed = kinds.guestPrices
+    out.guestPrices = (d) => ({
+      // A row with no price is left out rather than refused: an empty box
+      // means the partner has nothing to say for that kind of price.
+      value: d.guestPrices
+        .filter((row) => allowed.includes(row.kind) && row.price.trim() !== '')
+        .map((row, index) => {
+          const price = numberAt(row.price, `guestPrices.${index}.price`, problems)
+          if (price !== null && price <= 0) problems[`guestPrices.${index}.price`] = 'number'
+          return { ...(row.id ? { id: row.id } : {}), kind: row.kind, price }
+        }),
+    })
+  }
+  if (kinds.freeEntry) out.freeEntry = (d) => ({ value: d.freeEntry })
+  if (kinds.visit && kinds.visit.length > 0) {
+    const has = new Set(kinds.visit)
+    out.visit = (d) => {
+      const v = d.visit
+      const value: Record<string, unknown> = {}
+      const num = (
+        field: 'durationHours' | 'maxGroupSize' | 'minAge',
+        low: number,
+        high: number,
+      ) => {
+        const n = numberAt(v[field], `visit.${field}`, problems)
+        if (n !== null && (n < low || n > high)) problems[`visit.${field}`] = 'number'
+        value[field] = n
+      }
+      if (has.has('festivalDates')) {
+        value.festivalDates = v.festivalDates.map((row, index) => {
+          const from = row.startsOn.trim()
+          const to = row.endsOn.trim()
+          if (!ISO_DAY.test(from)) problems[`visit.festivalDates.${index}.startsOn`] = 'date'
+          if (!ISO_DAY.test(to) || (ISO_DAY.test(from) && to < from)) {
+            problems[`visit.festivalDates.${index}.endsOn`] = 'date'
+          }
+          const price = numberAt(
+            row.ticketPrice,
+            `visit.festivalDates.${index}.ticketPrice`,
+            problems,
+          )
+          if (price !== null && price <= 0) {
+            problems[`visit.festivalDates.${index}.ticketPrice`] = 'number'
+          }
+          return {
+            ...(row.id ? { id: row.id } : {}),
+            startsOn: from,
+            endsOn: to,
+            lineup: text(row.lineup),
+            ticketPrice: price,
+          }
+        })
+      }
+      if (has.has('lineup')) value.lineup = text(v.lineup)
+      if (has.has('ticketUrl')) {
+        const link = text(v.ticketUrl)
+        if (link && !/^https?:\/\/\S+$/i.test(link)) problems['visit.ticketUrl'] = 'url'
+        value.ticketUrl = link
+      }
+      if (has.has('meetingPoint')) value.meetingPoint = text(v.meetingPoint)
+      if (has.has('departures')) {
+        value.departures = v.departures.map((row, index) => {
+          const time = row.time.trim()
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            problems[`visit.departures.${index}.time`] = 'time'
+          }
+          return { ...(row.id ? { id: row.id } : {}), day: row.day, time }
+        })
+      }
+      if (has.has('durationHours')) num('durationHours', 0.5, 240)
+      if (has.has('maxGroupSize')) num('maxGroupSize', 1, 500)
+      if (has.has('minAge')) num('minAge', 0, 99)
+      if (has.has('languages')) value.languages = [...v.languages]
+      if (has.has('included')) value.included = text(v.included)
+      if (has.has('eventNights')) {
+        value.eventNights = v.eventNights.map((row, index) => {
+          const name = row.name.trim()
+          const date = row.date.trim()
+          if (!name) problems[`visit.eventNights.${index}.name`] = 'required'
+          if (row.day ? date !== '' : !ISO_DAY.test(date)) {
+            problems[`visit.eventNights.${index}.date`] = 'date'
+          }
+          return {
+            ...(row.id ? { id: row.id } : {}),
+            name,
+            day: row.day || null,
+            date: row.day ? null : date,
+            details: text(row.details),
+          }
+        })
+      }
+      if (has.has('serviceType')) value.serviceType = text(v.serviceType)
+      if (has.has('areaServed')) value.areaServed = [...v.areaServed]
+      if (has.has('season')) {
+        value.seasonFrom = v.seasonFrom ? Number(v.seasonFrom) : null
+        value.seasonTo = v.seasonTo ? Number(v.seasonTo) : null
+      }
+      return { value }
+    }
+  }
   if (options.descriptionEditable) {
     out.description = (d) => ({
       value: textToDescription(d.description, options.dir),
@@ -504,7 +729,7 @@ function builders(
       })),
     })
   }
-  if (kinds.seating) {
+  if (editsOpeningHours(kinds)) {
     out.openingHours = (d) => ({
       value: d.openingHours.map((row) => ({
         ...(row.id ? { id: row.id } : {}),
@@ -515,6 +740,8 @@ function builders(
           : { opens: (row.opens ?? '').trim(), closes: (row.closes ?? '').trim(), closed: false }),
       })),
     })
+  }
+  if (kinds.seating) {
     // The menu goes by media id only; the guard checks it is the owner's own
     // upload (lib/partner-media). Restaurants only, like the rest of this block.
     out.menu = (d) => ({ value: d.menu?.id ?? null })
@@ -677,6 +904,16 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
   const packageIds = ids(isRecord(saved.stay) ? saved.stay.packages : undefined)
   const seasonIds = ids(isRecord(saved.stay) ? saved.stay.seasons : undefined)
   const areaIds = ids(saved.seatingAreas)
+  const visit = isRecord(saved.visit) ? saved.visit : {}
+  const dateIds = ids(visit.festivalDates)
+  const departureIds = ids(visit.departures)
+  const nightIds = ids(visit.eventNights)
+  // By kind, not by position: blank rows are not sent, so positions shift.
+  const priceIds = new Map(
+    (Array.isArray(saved.guestPrices) ? saved.guestPrices : [])
+      .filter(isRecord)
+      .map((row) => [String(row.kind), typeof row.id === 'string' ? row.id : null] as const),
+  )
   return {
     ...draft,
     stay: {
@@ -685,12 +922,49 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
       seasons: draft.stay.seasons.map((row, i) => ({ ...row, id: seasonIds[i] ?? row.id })),
     },
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
+    visit: {
+      ...draft.visit,
+      festivalDates: draft.visit.festivalDates.map((row, i) => ({
+        ...row,
+        id: dateIds[i] ?? row.id,
+      })),
+      departures: draft.visit.departures.map((row, i) => ({
+        ...row,
+        id: departureIds[i] ?? row.id,
+      })),
+      eventNights: draft.visit.eventNights.map((row, i) => ({ ...row, id: nightIds[i] ?? row.id })),
+    },
+    guestPrices: draft.guestPrices.map((row) => ({
+      ...row,
+      id: row.price.trim() === '' ? null : (priceIds.get(row.kind) ?? row.id),
+    })),
   }
 }
 
 /* ------------------------------------------------------------------------ */
 /* Errors with no field on the form                                          */
 /* ------------------------------------------------------------------------ */
+
+/** The visit detail paths a listing of this kind may send (core visitFieldsFor). */
+function visitPatterns(kinds: ListingKinds): RegExp[] {
+  const names = (kinds.visit ?? []).flatMap((field) =>
+    field === 'season' ? ['seasonFrom', 'seasonTo'] : [field],
+  )
+  if (names.length === 0) return []
+  return [
+    /^visit$/,
+    new RegExp(`^visit\\.(${names.join('|')})$`),
+    ...(names.includes('festivalDates')
+      ? [/^visit\.festivalDates\.\d+(\.(id|startsOn|endsOn|lineup|ticketPrice))?$/]
+      : []),
+    ...(names.includes('departures') ? [/^visit\.departures\.\d+(\.(id|day|time))?$/] : []),
+    ...(names.includes('languages') ? [/^visit\.languages\.\d+$/] : []),
+    ...(names.includes('eventNights')
+      ? [/^visit\.eventNights\.\d+(\.(id|name|day|date|details))?$/]
+      : []),
+    ...(names.includes('areaServed') ? [/^visit\.areaServed\.\d+$/] : []),
+  ]
+}
 
 /** The paths the form shows an input or a group for, for this kind of listing. */
 function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegExp[] {
@@ -703,6 +977,11 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
     /^priceRange$/,
+    ...(kinds.guestPrices && kinds.guestPrices.length > 0
+      ? [/^guestPrices(\.\d+\.(id|kind|price))?$/]
+      : []),
+    ...(kinds.freeEntry ? [/^freeEntry$/] : []),
+    ...visitPatterns(kinds),
   ]
   if (descriptionEditable) out.push(/^description$/)
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)
@@ -720,10 +999,10 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays|checkInTime|checkOutTime))?$/,
     )
   }
+  if (editsOpeningHours(kinds)) out.push(/^openingHours(\.\d+\.(day|opens|closes|closed))?$/)
   if (kinds.seating) {
     out.push(
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
-      /^openingHours(\.\d+\.(day|opens|closes|closed))?$/,
       /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
       /^menu$/,
     )

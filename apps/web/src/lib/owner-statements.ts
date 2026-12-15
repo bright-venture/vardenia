@@ -170,3 +170,24 @@ export async function ownerStatement(id: number): Promise<OwnerStatement | null>
   const guests = await statementGuestNames(session.payload, bookingIdsOf([doc as unknown as Doc]))
   return shape(doc as unknown as Doc, new Date(), guests)
 }
+
+/**
+ * Whether these listings have any statement the partner can see (not a draft),
+ * 15 December 2026. Keeps the Statements tab for a place that can no longer
+ * book but still has statements, so its history and anything left to pay stay
+ * in reach (lib/partner-tabs).
+ */
+export async function ownerHasStatements(places: readonly (string | number)[]): Promise<boolean> {
+  if (places.length === 0) return false
+  const session = await ownerUser()
+  if (!session) return false
+  const { totalDocs } = await session.payload
+    .count({
+      collection: 'statements',
+      where: { and: [{ business: { in: [...places] } }, { status: { not_equals: 'draft' } }] },
+      overrideAccess: false,
+      user: session.user,
+    })
+    .catch(() => ({ totalDocs: 0 }))
+  return totalDocs > 0
+}

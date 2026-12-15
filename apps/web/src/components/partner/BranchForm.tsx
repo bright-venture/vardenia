@@ -53,6 +53,9 @@ export function BranchForm({
   const router = useRouter()
 
   const [draft, setDraft] = useState<BranchDraft>(() => emptyBranchDraft(sources[0]?.id ?? null))
+  const exampleName = (
+    sources.find((source) => String(source.id) === String(draft.sourceListingId)) ?? sources[0]
+  )?.name.trim()
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<false | 'free' | 'paid'>(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -182,7 +185,16 @@ export function BranchForm({
         </div>
       ) : null}
 
-      <Field fieldId="branch-name" title={t('name')} hint={t('nameHint')} error={fieldErrors.name}>
+      <Field
+        fieldId="branch-name"
+        title={t('name')}
+        hint={
+          // The partner's own brand as the example, never a cafe for a gym
+          // (15 December 2026).
+          exampleName ? t('nameHint', { name: exampleName }) : t('nameHintPlain')
+        }
+        error={fieldErrors.name}
+      >
         {(props) => (
           <input
             {...props}

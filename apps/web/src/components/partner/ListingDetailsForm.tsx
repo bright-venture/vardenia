@@ -20,13 +20,14 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import { MAX_SEATING_AREAS } from '@vardenia/core/seating'
-import { AMENITIES, PRICE_RANGES } from '@vardenia/core/attributes'
+import { AMENITIES, GUEST_PRICE_KINDS, PRICE_RANGES } from '@vardenia/core/attributes'
 import {
   PAYMENT_METHODS,
   adoptRowIds,
   buildListingPatch,
   readSaveErrors,
   splitFieldErrors,
+  editsOpeningHours,
   toggleFacility,
   type BookingDraft,
   type PaymentMethod,
@@ -47,6 +48,7 @@ import { dateLocale } from '../../lib/beirut'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
+import { VisitDetailsFields } from './VisitDetailsFields'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
   ERROR_TEXT,
@@ -272,7 +274,7 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
-    if (kinds.seating) {
+    if (editsOpeningHours(kinds)) {
       // Opening hours and booking (Task 6). A time the admin field would refuse,
       // or booking switched on with no hours to book against, is said here
       // rather than saved and discovered by a guest.
@@ -284,7 +286,8 @@ export function ListingDetailsForm({
           ? t('hoursInvalid')
           : // A restaurant-only listing (lib/booking-hours, as the server
             // judges it): a hotel also filed as a restaurant books rooms.
-            !kinds.hotel &&
+            kinds.seating &&
+              !kinds.hotel &&
               draft.booking.enabled &&
               (hoursChanged || bookingChanged) &&
               !hasUsableHours(draft.openingHours)
@@ -316,11 +319,21 @@ export function ListingDetailsForm({
                     ? t('advanceInvalid')
                     : p === 'booking.maxNights'
                       ? t('maxNightsInvalid')
-                      : problems[p] === 'order'
-                        ? t('checkTimesOrder')
-                        : problems[p] === 'time'
-                          ? t('checkTimeInvalid')
-                          : t('invalidNumber'),
+                      : problems[p] === 'required'
+                        ? t('visitNameRequired')
+                        : problems[p] === 'date' && p.startsWith('visit.eventNights.')
+                          ? t('visitNightWhen')
+                          : problems[p] === 'date'
+                            ? t('visitDateInvalid')
+                            : problems[p] === 'url'
+                              ? t('visitLinkInvalid')
+                              : problems[p] === 'time' && p.startsWith('visit.')
+                                ? t('visitTimeInvalid')
+                                : problems[p] === 'order'
+                                  ? t('checkTimesOrder')
+                                  : problems[p] === 'time'
+                                    ? t('checkTimeInvalid')
+                                    : t('invalidNumber'),
           ]),
         ),
       )
@@ -375,6 +388,10 @@ export function ListingDetailsForm({
     }
   }
 
+  // Any guest price refused (`guestPrices.1.price`): one line, under the first box.
+  const priceError =
+    fieldErrors.guestPrices ??
+    Object.entries(fieldErrors).find(([path]) => path.startsWith('guestPrices.'))?.[1]
   // A server refusal names a row (`openingHours.2.opens`); the editor shows one line.
   const hoursError =
     fieldErrors.openingHours ??
@@ -534,6 +551,76 @@ export function ListingDetailsForm({
           </div>
         </fieldset>
 
+        {/* Visit details (15 December 2026): festival dates, line-up and tickets;
+            tour and activity details; seasons. Only what core visitFieldsFor
+            names for the kind of place. */}
+        {(kinds.visit?.length ?? 0) > 0 ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
+            <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
+            <VisitDetailsFields
+              fields={kinds.visit ?? []}
+              value={draft.visit}
+              onChange={(visit) => update({ visit })}
+              fieldErrors={fieldErrors}
+              fieldId={id}
+            />
+          </fieldset>
+        ) : null}
+
+        {/* What a visitor pays (15 December 2026): one box per kind of price the
+            place may state (core guestPricesFor), and free entry for historic
+            sites and festivals. A blank box is no price. */}
+        {(kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('guestPricesTitle')}</legend>
+            <p className={HINT}>{t('guestPricesHint')}</p>
+            {(kinds.guestPrices?.length ?? 0) > 0 ? (
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                {draft.guestPrices.map((row, index) => {
+                  const kind = GUEST_PRICE_KINDS.find((k) => k.slug === row.kind)
+                  return (
+                    <Field
+                      key={row.key}
+                      fieldId={id(`price-${row.kind}`)}
+                      title={t('guestPriceUsd', { label: kind ? label(kind) : row.kind })}
+                      {...(priceError && index === 0 ? { error: priceError } : {})}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={row.price}
+                          onChange={(e) =>
+                            update({
+                              guestPrices: draft.guestPrices.map((other) =>
+                                other.key === row.key ? { ...other, price: e.target.value } : other,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                    </Field>
+                  )
+                })}
+              </div>
+            ) : null}
+            {kinds.freeEntry ? (
+              <label className={`${CHECK} mt-4`}>
+                <input
+                  type="checkbox"
+                  checked={draft.freeEntry}
+                  onChange={(e) => update({ freeEntry: e.target.checked })}
+                />
+                {t('freeEntry')}
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
+
         {/* Every kind: price range (9 December 2026), amenities and payment methods */}
         <div className={SECTION}>
           <div className="mb-6 sm:max-w-xs">
@@ -563,7 +650,14 @@ export function ListingDetailsForm({
             groupId={id('amenities')}
             legend={t('amenities')}
             error={fieldErrors.amenities}
-            options={AMENITIES.map((option) => ({
+            options={AMENITIES.filter(
+              // The kind's own list (core amenitiesFor), plus any already saved
+              // so it can still be unticked.
+              (option) =>
+                !kinds.amenities ||
+                kinds.amenities.includes(option.slug) ||
+                initial.amenities.includes(option.slug),
+            ).map((option) => ({
               value: option.slug,
               label: label(option),
               checked: draft.amenities.includes(option.slug),
@@ -575,18 +669,23 @@ export function ListingDetailsForm({
                 }),
             }))}
           />
-          <CheckboxGroup
-            groupId={id('payments')}
-            legend={t('payments')}
-            hint={t('paymentsHint')}
-            error={fieldErrors.payments}
-            options={PAYMENT_METHODS.map((method) => ({
-              value: method,
-              label: t(PAYMENT_KEY[method]),
-              checked: draft.payments[method],
-              onChange: (checked) => update({ payments: { ...draft.payments, [method]: checked } }),
-            }))}
-          />
+          {/* Shown to guests only next to the Book button (BookingPanel), so a
+              place that can never book has nothing to set here (15 December 2026). */}
+          {kinds.canBook !== false ? (
+            <CheckboxGroup
+              groupId={id('payments')}
+              legend={t('payments')}
+              hint={t('paymentsHint')}
+              error={fieldErrors.payments}
+              options={PAYMENT_METHODS.map((method) => ({
+                value: method,
+                label: t(PAYMENT_KEY[method]),
+                checked: draft.payments[method],
+                onChange: (checked) =>
+                  update({ payments: { ...draft.payments, [method]: checked } }),
+              }))}
+            />
+          ) : null}
         </div>
 
         {/* Hotels: facilities, popular facilities, highlights */}
@@ -1348,20 +1447,25 @@ export function ListingDetailsForm({
           </fieldset>
         ) : null}
 
-        {/* Restaurants: opening hours, then booking. Hours first: booking is
-            refused to turn on without them. */}
+        {/* Opening hours: restaurants, and every place that is not a stay
+            (lib/partner-listing-edit editsOpeningHours, 15 December 2026).
+            For a restaurant they come before booking, which is refused to
+            turn on without them. */}
+        {editsOpeningHours(kinds) ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
+            {/* Lunch and dinner for a restaurant; morning and evening for the rest. */}
+            <p className={HINT}>{t(kinds.seating ? 'hoursHint' : 'hoursHintGeneral')}</p>
+            <OpeningHoursEditor
+              value={draft.openingHours}
+              onChange={(next) => update({ openingHours: next })}
+              dir={dir}
+              {...(hoursError ? { error: hoursError } : {})}
+            />
+          </fieldset>
+        ) : null}
         {kinds.seating ? (
           <>
-            <fieldset className={SECTION}>
-              <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
-              <p className={HINT}>{t('hoursHint')}</p>
-              <OpeningHoursEditor
-                value={draft.openingHours}
-                onChange={(next) => update({ openingHours: next })}
-                dir={dir}
-                {...(hoursError ? { error: hoursError } : {})}
-              />
-            </fieldset>
             <fieldset className={SECTION}>
               <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
               <p className={HINT}>{t('bookingHint')}</p>

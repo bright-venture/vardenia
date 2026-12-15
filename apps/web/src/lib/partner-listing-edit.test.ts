@@ -6,6 +6,7 @@ import {
   adoptRowIds,
   buildListingPatch,
   descriptionParagraphs,
+  editsOpeningHours,
   descriptionText,
   emptyDraft,
   humanisePath,
@@ -614,7 +615,11 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
         },
       })
     }
-    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({})
+    // A place that is neither a stay nor a restaurant (a cafe, a gym) sends its
+    // hours, and nothing about booking (15 December 2026).
+    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({
+      openingHours: [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }],
+    })
   })
 
   it('a hotel sends nothing when only enabled or duration differ', () => {
@@ -952,5 +957,203 @@ describe('longest stay (10 December 2026)', () => {
         expect.objectContaining({ 'booking.maxNights': 'number' }),
       )
     }
+  })
+})
+
+// Opening hours for every place that is not a stay (15 December 2026).
+describe('editsOpeningHours', () => {
+  const kind = (k: Partial<ListingKinds>): ListingKinds => ({
+    hotel: false,
+    getaway: false,
+    seating: false,
+    ...k,
+  })
+  it('lets restaurants and places that are not stays edit their hours', () => {
+    expect(editsOpeningHours(kind({ seating: true }))).toBe(true)
+    expect(editsOpeningHours(kind({}))).toBe(true)
+    expect(editsOpeningHours(kind({ hotel: true, seating: true }))).toBe(true)
+  })
+  it('leaves hotel and guest house hours to the team', () => {
+    expect(editsOpeningHours(kind({ hotel: true }))).toBe(false)
+    expect(editsOpeningHours(kind({ getaway: true }))).toBe(false)
+  })
+})
+
+describe('visit details (15 December 2026)', () => {
+  const OPTS = { descriptionEditable: true, dir: 'ltr' as const }
+  const festival: ListingKinds = {
+    ...NONE,
+    visit: ['festivalDates', 'lineup', 'ticketUrl'],
+    runsOnDates: true,
+  }
+  const tour: ListingKinds = {
+    ...NONE,
+    visit: ['meetingPoint', 'departures', 'durationHours', 'languages', 'maxGroupSize', 'included'],
+  }
+
+  it('sends festival dates, line-up and ticket link, and no weekly hours', () => {
+    const draft = emptyDraft()
+    draft.visit.festivalDates = [
+      {
+        key: 'e',
+        id: null,
+        startsOn: '2027-07-08',
+        endsOn: '2027-07-12',
+        lineup: '',
+        ticketPrice: '',
+      },
+    ]
+    draft.visit.ticketUrl = 'https://tickets.example/byblos'
+    draft.openingHours = [{ day: 'mon', opens: '09:00', closes: '17:00' }] as never
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(problems).toEqual({})
+    expect(body.openingHours).toBeUndefined()
+    expect(body.visit).toEqual({
+      festivalDates: [
+        { startsOn: '2027-07-08', endsOn: '2027-07-12', lineup: null, ticketPrice: null },
+      ],
+      lineup: null,
+      ticketUrl: 'https://tickets.example/byblos',
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+    expect(editsOpeningHours(festival)).toBe(false)
+  })
+
+  it('refuses an edition that ends before it starts and a link that is not a web link', () => {
+    const draft = emptyDraft()
+    draft.visit.festivalDates = [
+      {
+        key: 'e',
+        id: null,
+        startsOn: '2027-07-12',
+        endsOn: '2027-07-08',
+        lineup: '',
+        ticketPrice: '',
+      },
+    ]
+    draft.visit.ticketUrl = 'tickets.example'
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(body).toEqual({})
+    expect(problems).toEqual({
+      'visit.festivalDates.0.endsOn': 'date',
+      'visit.ticketUrl': 'url',
+    })
+  })
+
+  it('sends only the fields a tour states, with numbers read and checked', () => {
+    const draft = emptyDraft()
+    draft.visit.meetingPoint = 'Byblos citadel gate'
+    draft.visit.departures = [{ key: 'd', id: 'dep-1', day: 'sat', time: '09:30' }]
+    draft.visit.durationHours = '3.5'
+    draft.visit.maxGroupSize = '12'
+    draft.visit.languages = ['en', 'fr']
+    draft.visit.minAge = '8'
+    draft.visit.seasonFrom = '6'
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, tour, OPTS)
+    expect(problems).toEqual({})
+    expect(body.visit).toEqual({
+      meetingPoint: 'Byblos citadel gate',
+      departures: [{ id: 'dep-1', day: 'sat', time: '09:30' }],
+      durationHours: 3.5,
+      maxGroupSize: 12,
+      languages: ['en', 'fr'],
+      included: null,
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+
+    draft.visit.maxGroupSize = '0'
+    draft.visit.departures[0]!.time = ''
+    expect(buildListingPatch(emptyDraft(), draft, tour, OPTS).problems).toEqual({
+      'visit.maxGroupSize': 'number',
+      'visit.departures.0.time': 'time',
+    })
+  })
+
+  it('sends the season months for pools and nothing for kinds without visit details', () => {
+    const draft = emptyDraft()
+    draft.visit.seasonFrom = '6'
+    draft.visit.seasonTo = '9'
+    const pool = buildListingPatch(emptyDraft(), draft, { ...NONE, visit: ['season'] }, OPTS)
+    expect(pool.body.visit).toEqual({ seasonFrom: 6, seasonTo: 9 })
+    expect(buildListingPatch(emptyDraft(), draft, NONE, OPTS).body.visit).toBeUndefined()
+  })
+
+  it('places visit errors beside their inputs only for kinds that show them', () => {
+    const errors = { 'visit.ticketUrl': 'Bad', 'visit.departures.0.time': 'Bad' }
+    expect(Object.keys(splitFieldErrors(errors, festival, true).placed)).toEqual([
+      'visit.ticketUrl',
+    ])
+    expect(Object.keys(splitFieldErrors(errors, tour, true).placed)).toEqual([
+      'visit.departures.0.time',
+    ])
+  })
+})
+
+describe('event nights, services and festival editions (15 December 2026)', () => {
+  const OPTS = { descriptionEditable: true, dir: 'ltr' as const }
+  const nightlife: ListingKinds = { ...NONE, visit: ['eventNights'] }
+  const services: ListingKinds = { ...NONE, visit: ['serviceType', 'areaServed', 'languages'] }
+
+  it('sends weekly and dated event nights, and refuses one with no name or no day and date', () => {
+    const draft = emptyDraft()
+    draft.visit.eventNights = [
+      { key: 'a', id: 'n-1', name: 'Latin night', day: 'fri', date: '', details: 'Salsa' },
+      { key: 'b', id: null, name: 'New Year', day: '', date: '2027-12-31', details: '' },
+    ]
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, nightlife, OPTS)
+    expect(problems).toEqual({})
+    expect(body.visit).toEqual({
+      eventNights: [
+        { id: 'n-1', name: 'Latin night', day: 'fri', date: null, details: 'Salsa' },
+        { name: 'New Year', day: null, date: '2027-12-31', details: null },
+      ],
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+
+    draft.visit.eventNights = [{ key: 'c', id: null, name: ' ', day: '', date: '', details: '' }]
+    expect(buildListingPatch(emptyDraft(), draft, nightlife, OPTS).problems).toEqual({
+      'visit.eventNights.0.name': 'required',
+      'visit.eventNights.0.date': 'date',
+    })
+  })
+
+  it('sends the service, the regions served and the languages spoken', () => {
+    const draft = emptyDraft()
+    draft.visit.serviceType = ' Wedding photography '
+    draft.visit.areaServed = ['beirut', 'keserwan']
+    draft.visit.languages = ['ar', 'en']
+    draft.visit.meetingPoint = 'not for services'
+    const { body } = buildListingPatch(emptyDraft(), draft, services, OPTS)
+    expect(body.visit).toEqual({
+      serviceType: 'Wedding photography',
+      areaServed: ['beirut', 'keserwan'],
+      languages: ['ar', 'en'],
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+  })
+
+  it('gives a festival edition its own line-up and ticket price', () => {
+    const festival: ListingKinds = { ...NONE, visit: ['festivalDates'], runsOnDates: true }
+    const draft = emptyDraft()
+    draft.visit.festivalDates = [
+      {
+        key: 'e',
+        id: null,
+        startsOn: '2027-07-08',
+        endsOn: '2027-07-12',
+        lineup: 'Band A',
+        ticketPrice: '45',
+      },
+    ]
+    const { body } = buildListingPatch(emptyDraft(), draft, festival, OPTS)
+    expect(body.visit).toEqual({
+      festivalDates: [
+        { startsOn: '2027-07-08', endsOn: '2027-07-12', lineup: 'Band A', ticketPrice: 45 },
+      ],
+    })
+    draft.visit.festivalDates[0]!.ticketPrice = '-1'
+    expect(buildListingPatch(emptyDraft(), draft, festival, OPTS).problems).toEqual({
+      'visit.festivalDates.0.ticketPrice': 'number',
+    })
   })
 })

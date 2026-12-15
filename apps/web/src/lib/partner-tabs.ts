@@ -1,24 +1,53 @@
-import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
+import {
+  canHaveRoomTypes,
+  canTakeBookings,
+  hasBookingComingSoon,
+  isRestaurantListing,
+} from '@vardenia/core'
 
 /**
- * Which dashboard tabs a partner sees (restaurant booking, 4 December 2026).
+ * Which dashboard tabs a partner sees: decided by the kind of place, never by
+ * the booking switch (15 December 2026).
  *
- * The Bookings and Statements tabs are hidden for an owner whose every listing
- * is a restaurant and none of them has booking switched on (9 December 2026):
- * such an owner has no reservation book to read and no commission to be billed.
- * Guest houses follow the same rule since 10 December 2026: an owner whose
- * every listing is a restaurant or a guest house, none with booking on, sees
- * neither tab. Hotels are unchanged, and so is an owner with a hotel among their
- * listings, because it still has bookings. When the admin switches booking on,
- * both tabs come back.
+ * A place that can take bookings (hotels, getaways, restaurants: core
+ * canTakeBookings) always has Bookings and Statements, booking on or off. A
+ * place that can never book (cafes, pools, historic sites, festivals,
+ * activities, malls, gyms, services, and nightlife and guided tours until their
+ * booking is built) has neither, except Statements when it has ever had one,
+ * for example after a restaurant was re-filed as a cafe.
+ *
+ * Before this, both tabs were hidden for a restaurant or guest house with
+ * booking switched off (9 and 10 December 2026). That hid unpaid statements
+ * too, and the statement email's link answered "not found". Turning booking
+ * off or on no longer changes the tabs.
  */
 export interface TabListing {
-  /** A restaurant and nothing with rooms or a whole-property stay: see restaurantOnly. */
-  restaurant: boolean
-  /** A guest house booked whole (core isWholePropertyStay), 10 December 2026. */
-  guestHouse?: boolean
-  /** The listing's `booking.enabled`. */
-  bookingEnabled: boolean
+  /** Its kind of place can take bookings (core canTakeBookings). */
+  canBook: boolean
+}
+
+/** Whether these kinds of place can take bookings at all (core canTakeBookings). */
+/** Booking through Vardenia is coming for this kind (nightlife, guided tours), core hasBookingComingSoon. */
+export function kindBookingSoon(subcategories: readonly (string | null | undefined)[]): boolean {
+  return hasBookingComingSoon(subcategories)
+}
+
+export function kindCanBook(subcategories: readonly (string | null | undefined)[]): boolean {
+  return canTakeBookings(subcategories)
+}
+
+/**
+ * The booking tabs to show for the chosen place. `hasStatements`: it has at
+ * least one statement that is not a draft, so its history and anything still
+ * to pay stay in reach.
+ */
+export function bookingTabs(
+  listings: readonly TabListing[],
+  { hasStatements = false }: { hasStatements?: boolean } = {},
+): { bookings: boolean; statements: boolean } {
+  // No listing yet: keep the tabs, as before; each page explains it is empty.
+  const bookings = listings.length === 0 || listings.some((l) => l.canBook)
+  return { bookings, statements: bookings || hasStatements }
 }
 
 /**
@@ -29,21 +58,4 @@ export interface TabListing {
  */
 export function restaurantOnly(subcategories: readonly (string | null | undefined)[]): boolean {
   return isRestaurantListing(subcategories) && !canHaveRoomTypes(subcategories)
-}
-
-/**
- * The booking tabs to show. An owner whose every listing is a restaurant or a
- * guest house with booking off (the admin's switch) has neither tab, open bookings or not: the
- * team handles those, and any statement, from the admin. Everyone else sees
- * both.
- */
-export function bookingTabs(listings: readonly TabListing[]): {
-  bookings: boolean
-  statements: boolean
-} {
-  const hidden =
-    listings.length > 0 &&
-    listings.every((l) => l.restaurant || l.guestHouse === true) &&
-    !listings.some((l) => l.bookingEnabled)
-  return { bookings: !hidden, statements: !hidden }
 }

@@ -83,7 +83,11 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'partner' })
-  return { title: t('title'), robots: { index: false, follow: false } }
+  // A place that never books is sent on to the Business profile: name the tab
+  // it lands on, so the browser tab never reads "Your bookings" on the way.
+  const listings = await placeListings().catch(() => [])
+  const title = bookingTabs(listings).bookings ? t('title') : t('tabListing')
+  return { title, robots: { index: false, follow: false } }
 }
 
 export default async function PartnerPage({ params, searchParams }: Props) {
@@ -106,11 +110,17 @@ export default async function PartnerPage({ params, searchParams }: Props) {
     )
   }
 
-  // No Bookings tab (a restaurant-only owner with booking off, lib/partner-tabs):
+  // No Bookings tab (a place that can never book, like a cafe, lib/partner-tabs):
   // the dashboard opens on the Business profile instead of an empty book.
   // The chosen place only (lib/partner-place), for an owner with several.
   const [listings, places] = await Promise.all([placeListings(), placeIds()])
   if (!bookingTabs(listings).bookings) redirect({ href: '/partner/listing', locale })
+
+  // Booking switched off on every place here that could book (15 December
+  // 2026): the tab stays, so say why nothing new arrives. A restaurant turns it
+  // on itself in Listing details; for a hotel or guest house it is the team's.
+  const bookingOff = listings.length > 0 && !listings.some((l) => l.canBook && l.bookingEnabled)
+  const offBySelf = listings.some((l) => l.canBook && l.restaurant)
 
   const query = await searchParams
   const filter = parseBookingFilter(query)
@@ -160,6 +170,19 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         says nothing rather than guessing - "tonight" is not a fact a page
         showing last March can state.
       */}
+      {bookingOff ? (
+        <p className={`${NOTICE_INFO} mt-8 flex flex-wrap items-center gap-3`} role="status">
+          <span>
+            {offBySelf ? t('bookingOffSelf', { tab: t('tabDetails') }) : t('bookingOffTeam')}
+          </span>
+          {offBySelf ? (
+            <Link href="/partner/listing/details" className={LINK}>
+              {t('bookingOffLink', { tab: t('tabDetails') })}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+
       {summary ? <p className="text-ink-700 mt-6 text-sm leading-relaxed">{summary}</p> : null}
 
       {/* Counted outside the filter and shown above it. A request waiting for an

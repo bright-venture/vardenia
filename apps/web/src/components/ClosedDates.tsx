@@ -41,10 +41,17 @@ export interface ClosureRow {
 export function ClosedDates({
   closures,
   listings,
+  bookable = true,
 }: {
   closures: ClosureRow[]
   /** Only used to name the listing when an account manages more than one. */
   listings: { id: number; name: string }[]
+  /**
+   * Some listing here can take bookings. When none can (a cafe, a gym, a
+   * mall), the intro says nothing about bookings or an hours field these
+   * places do not have (15 December 2026).
+   */
+  bookable?: boolean
 }) {
   const t = useTranslations('partner')
   const common = useTranslations('common')
@@ -101,7 +108,9 @@ export function ClosedDates({
       >
         {t('closedTitle')}
       </h2>
-      <p className="text-ink-700 mt-2 text-sm leading-relaxed">{t('closedIntro')}</p>
+      <p className="text-ink-700 mt-2 text-sm leading-relaxed">
+        {t(bookable ? 'closedIntro' : 'closedIntroNoBooking')}
+      </p>
 
       {problem ? (
         <p className={`${NOTICE_ERROR} mt-4`} role="alert">

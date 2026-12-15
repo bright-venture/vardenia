@@ -119,6 +119,7 @@ import * as migration_20261214_120000_combined_staff_request from './20261214_12
 import * as migration_20261215_100000_function_search_path from './20261215_100000_function_search_path'
 import * as migration_20261215_110000_drop_old_room_labels from './20261215_110000_drop_old_room_labels'
 import * as migration_20261215_120000_drop_article_versions from './20261215_120000_drop_article_versions'
+import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
 
 export const migrations = [
   {
@@ -722,5 +723,11 @@ export const migrations = [
     up: migration_20261215_120000_drop_article_versions.up,
     down: migration_20261215_120000_drop_article_versions.down,
     name: '20261215_120000_drop_article_versions',
+  },
+  {
+    // Guest prices, kind-specific amenities and visit details (15 December 2026).
+    up: migration_20261215_100000_guest_prices_amenities.up,
+    down: migration_20261215_100000_guest_prices_amenities.down,
+    name: '20261215_100000_guest_prices_amenities',
   },
 ]

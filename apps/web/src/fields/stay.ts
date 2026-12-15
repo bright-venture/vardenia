@@ -30,7 +30,7 @@ const wholeNumber =
 const money = (value: unknown): true | string => validPrice(value)
 
 /** A Beirut day, YYYY-MM-DD, as Closures store theirs. */
-const isoDay = (value: unknown): true | string =>
+export const isoDay = (value: unknown): true | string =>
   typeof value === 'string' &&
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`))

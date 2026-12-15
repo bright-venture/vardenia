@@ -51,6 +51,7 @@ import { listingRoomTypes } from '../../../../../lib/room-display'
 import { bookingFormModel } from '../../../../../lib/booking-form'
 import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
+import { publicWeeklyHours } from '../../../../../lib/hours'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
 import { englishListingSummary, listingSummary } from '../../../../../lib/plain-text'
@@ -226,7 +227,9 @@ export default async function ListingPage({ params }: Params) {
   const streetAddress = editorial?.streetAddress ?? listing.address
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
-  const publicHours = editorial ? null : listing.openingHours
+  const publicHours = editorial
+    ? null
+    : publicWeeklyHours(listing.openingHours, listing.subcategories)
   // Whether to show the Open now / Closed now line at all: only with hours.
   // Open or closed is decided in the browser (components/OpenNow), because
   // this page is saved for up to a day.
@@ -264,7 +267,7 @@ export default async function ListingPage({ params }: Params) {
   // since the request would be refused anyway (lib/booking-service).
   const bookable =
     resolveRules(listing.booking as BookingRules | null).enabled && canTakeBookings(subcategories)
-  // Activities and Guided Tours: listed, booking coming soon (25 November 2026).
+  // Nightlife, guided tours, car rental, airport transfers: listed, booking coming soon (core BOOKING_COMING_SOON_KINDS). Activities are a listing only.
   const bookingSoon = hasBookingComingSoon(subcategories)
   const tSoon = await getTranslations('comingSoon')
   const amenities = Array.isArray(listing.amenities) ? (listing.amenities as string[]) : []

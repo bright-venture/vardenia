@@ -17,7 +17,7 @@ import {
 } from './booking-filters'
 import { beirutDate } from './beirut'
 import { findEvery } from './find-every'
-import { restaurantOnly } from './partner-tabs'
+import { kindBookingSoon, kindCanBook, restaurantOnly } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
 import { DEFAULT_LOCALE, type Locale } from '@vardenia/i18n'
 import type { Booking } from '../payload-types'
@@ -320,6 +320,10 @@ export interface OwnerListing {
   guestHouse: boolean
   /** `booking.enabled`, for which dashboard tabs show (lib/partner-tabs). */
   bookingEnabled: boolean
+  /** Its kind of place can take bookings at all (cafes, gyms, malls... cannot), 15 December 2026. */
+  canBook: boolean
+  /** Booking through Vardenia is coming for its kind (nightlife, guided tours), 15 December 2026. */
+  bookingSoon: boolean
 }
 
 export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
@@ -399,6 +403,10 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
         (doc as { subcategories?: string[] | null }).subcategories ?? [],
       ),
       bookingEnabled: (doc as { booking?: { enabled?: unknown } | null }).booking?.enabled === true,
+      canBook: kindCanBook((doc as { subcategories?: string[] | null }).subcategories ?? []),
+      bookingSoon: kindBookingSoon(
+        (doc as { subcategories?: string[] | null }).subcategories ?? [],
+      ),
     }
   })
 })

@@ -3,9 +3,15 @@ import {
   PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
+  amenitiesFor,
+  canBeFreeEntry,
   canHaveBrand,
+  guestPricesFor,
+  runsOnDates,
+  visitFieldsFor,
   canHaveRoomTypes,
   canHaveSeatingAreas,
+  canTakeBookings,
   isWholePropertyStay,
   weekendNightsOf,
   type StayPackageUnit,
@@ -111,7 +117,18 @@ export function toEditable(
     hotel: canHaveRoomTypes(subcategories),
     getaway: isWholePropertyStay(subcategories),
     seating: canHaveSeatingAreas(subcategories),
+    canBook: canTakeBookings(subcategories),
+    amenities: amenitiesFor(subcategories),
+    guestPrices: guestPricesFor(subcategories),
+    freeEntry: canBeFreeEntry(subcategories),
+    visit: visitFieldsFor(subcategories),
+    runsOnDates: runsOnDates(subcategories),
   }
+  const visit = (doc.visit ?? {}) as Record<string, unknown>
+  const numText = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
+  // One box per kind of price this place may state, filled from what is saved.
+  const savedPrices = new Map(rows(doc.guestPrices).map((row) => [str(row.kind), row] as const))
   const paragraphs = descriptionParagraphs(doc.description)
   const contact = (doc.contact ?? {}) as Record<string, unknown>
   const stay = (doc.stay ?? {}) as Record<string, unknown>
@@ -202,8 +219,9 @@ export function toEditable(
         tables: num(row.tables),
         label: str(row.label),
       })),
-      // Restaurants only (Task 6). Read for every listing; the form and the
-      // patch builder only use them when `kinds.seating`.
+      // Read for every listing; the form and the patch builder use them for
+      // every place that is not a stay (lib/partner-listing-edit
+      // editsOpeningHours, 15 December 2026).
       openingHours: rows(doc.openingHours).map((row) => ({
         ...(typeof row.id === 'string' && row.id ? { id: row.id } : {}),
         day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : 'mon',
@@ -242,6 +260,54 @@ export function toEditable(
       priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
         ? str(doc.priceRange)
         : '',
+      guestPrices: (kinds.guestPrices ?? []).map((kind) => {
+        const row = savedPrices.get(kind)
+        return {
+          key: `price-${kind}`,
+          id: row && typeof row.id === 'string' && row.id ? row.id : null,
+          kind,
+          price: row && row.price !== null && row.price !== undefined ? String(row.price) : '',
+        }
+      }),
+      freeEntry: doc.freeEntry === true,
+      visit: {
+        festivalDates: rows(visit.festivalDates).map((row, index) => ({
+          key: `edition-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          startsOn: str(row.startsOn),
+          endsOn: str(row.endsOn),
+          lineup: str(row.lineup),
+          ticketPrice: numText(row.ticketPrice),
+        })),
+        lineup: str(visit.lineup),
+        ticketUrl: str(visit.ticketUrl),
+        meetingPoint: str(visit.meetingPoint),
+        departures: rows(visit.departures).map((row, index) => ({
+          key: `departure-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          day: (DAY_ORDER as readonly string[]).includes(str(row.day))
+            ? (row.day as DayKey)
+            : 'mon',
+          time: str(row.time),
+        })),
+        durationHours: numText(visit.durationHours),
+        maxGroupSize: numText(visit.maxGroupSize),
+        minAge: numText(visit.minAge),
+        languages: list(visit.languages),
+        included: str(visit.included),
+        seasonFrom: numText(visit.seasonFrom),
+        seasonTo: numText(visit.seasonTo),
+        eventNights: rows(visit.eventNights).map((row, index) => ({
+          key: `night-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          name: str(row.name),
+          day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : '',
+          date: str(row.date),
+          details: str(row.details),
+        })),
+        serviceType: str(visit.serviceType),
+        areaServed: list(visit.areaServed),
+      },
     },
   }
 }

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { GUEST_PRICE_KINDS, canBeFreeEntry, guestPricesFor } from '@vardenia/core/attributes'
 import {
   formatUsd,
   type SeatingAreaKey,
@@ -6,7 +7,9 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
-import { dateLocale } from '../../lib/beirut'
+import { beirutDate, dateLocale } from '../../lib/beirut'
+import { visitView } from '../../lib/visit-public'
+import { governorateLabel } from '../../lib/labels'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { PackageRules } from './PackageRules'
 import {
@@ -37,6 +40,33 @@ type Doc = {
   stay?: unknown
   features?: unknown
   seatingAreas?: unknown
+  guestPrices?: unknown
+  freeEntry?: unknown
+  visit?: unknown
+}
+
+/**
+ * What a visitor pays (15 December 2026): the listing's guest prices in the
+ * core GUEST_PRICE_KINDS order, only the kinds its kind of place may state
+ * (a price left from an earlier kind stays hidden).
+ */
+function guestPricesView(listing: Doc, locale: Locale) {
+  const subcategories = Array.isArray(listing.subcategories)
+    ? listing.subcategories.map((s) => (typeof s === 'string' ? s : ''))
+    : []
+  const allowed = guestPricesFor(subcategories)
+  const saved = Array.isArray(listing.guestPrices) ? listing.guestPrices : []
+  const rows = GUEST_PRICE_KINDS.filter((kind) => allowed.includes(kind.slug)).flatMap((kind) => {
+    const row = saved.find(
+      (r): r is { kind: string; price: number } =>
+        typeof r === 'object' && r !== null && (r as { kind?: unknown }).kind === kind.slug,
+    )
+    return row && typeof row.price === 'number' && row.price > 0
+      ? [{ label: locale === 'ar' ? kind.ar : kind.en, price: row.price }]
+      : []
+  })
+  const free = listing.freeEntry === true && canBeFreeEntry(subcategories)
+  return rows.length > 0 || free ? { rows, free } : null
 }
 
 const HEADING = 'text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]'
@@ -69,7 +99,11 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
   const facilities = hotelFacilitiesView(listing, locale)
   const stay = stayFactsView(listing)
   const areas = seatingAreaViews(listing)
-  if (links.length === 0 && !facilities && !stay && areas.length === 0) return null
+  const prices = guestPricesView(listing, locale)
+  const visit = visitView(listing, beirutDate())
+  if (links.length === 0 && !facilities && !stay && areas.length === 0 && !prices && !visit) {
+    return null
+  }
 
   const t = await getTranslations('listingExtras')
   // The owner's weekend nights, in words (14 December 2026).
@@ -86,8 +120,179 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
       timeZone: 'UTC',
     }).format(new Date(`${iso}T00:00:00Z`))
 
+  const intlLocale = dateLocale(locale)
+  const weekday = (key: string) =>
+    new Intl.DateTimeFormat(intlLocale, { weekday: 'long', timeZone: 'UTC' }).format(
+      new Date(
+        Date.UTC(2024, 0, 1 + ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(key)),
+      ),
+    )
+  const monthName = (month: number) =>
+    new Intl.DateTimeFormat(intlLocale, { month: 'long', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2024, month - 1, 1)),
+    )
+  const languageNames = new Intl.DisplayNames([intlLocale], { type: 'language' })
+  const visitFacts = visit
+    ? [
+        visit.serviceType ? { label: t('visitService'), value: visit.serviceType } : null,
+        visit.areaServed.length > 0
+          ? {
+              label: t('visitAreaServed'),
+              value: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
+                visit.areaServed.map((slug) => governorateLabel(slug, locale)),
+              ),
+            }
+          : null,
+        visit.season
+          ? {
+              label: t('visitSeason'),
+              value: t('visitSeasonRange', {
+                from: monthName(visit.season.from),
+                to: monthName(visit.season.to),
+              }),
+            }
+          : null,
+        visit.meetingPoint ? { label: t('visitMeetingPoint'), value: visit.meetingPoint } : null,
+        visit.durationHours !== null
+          ? { label: t('visitDuration'), value: t('visitHours', { hours: visit.durationHours }) }
+          : null,
+        visit.maxGroupSize !== null
+          ? { label: t('visitGroup'), value: t('visitGroupUpTo', { count: visit.maxGroupSize }) }
+          : null,
+        visit.minAge !== null
+          ? { label: t('visitMinAge'), value: t('visitAgesFrom', { age: visit.minAge }) }
+          : null,
+        visit.languages.length > 0
+          ? {
+              label: t('visitLanguages'),
+              value: new Intl.ListFormat(intlLocale, { type: 'conjunction' }).format(
+                visit.languages.map((code) => languageNames.of(code) ?? code),
+              ),
+            }
+          : null,
+      ].filter((fact): fact is { label: string; value: string } => fact !== null)
+    : []
+
   return (
     <div>
+      {visit ? (
+        <section className="mt-12" aria-labelledby="listing-visit">
+          <h2 id="listing-visit" className={HEADING}>
+            {t('visitTitle')}
+          </h2>
+          {visit.editions.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">
+                {visit.lastEditionOnly ? t('visitLastEdition') : t('visitDates')}
+              </p>
+              <ul className="text-ink-900 mt-1.5 space-y-1 text-sm">
+                {visit.editions.map((row) => (
+                  <li key={row.startsOn}>
+                    {row.startsOn === row.endsOn
+                      ? day(row.startsOn)
+                      : t('visitDateRange', { from: day(row.startsOn), to: day(row.endsOn) })}
+                    {row.now ? (
+                      <span className="text-state-success ms-2 font-medium">{t('visitOnNow')}</span>
+                    ) : null}
+                    {row.ticketPrice !== null ? (
+                      <span className="text-ink-700 block">
+                        {t('visitEditionTickets', { price: price(row.ticketPrice) })}
+                      </span>
+                    ) : null}
+                    {row.lineup ? (
+                      <span dir="auto" className="text-ink-700 block whitespace-pre-line">
+                        {row.lineup}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {visit.eventNights.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitEventNights')}</p>
+              <ul className="text-ink-900 mt-1.5 space-y-2 text-sm">
+                {visit.eventNights.map((night) => (
+                  <li key={`${night.name}-${night.day ?? night.date}`}>
+                    <span className="font-medium">{night.name}</span>
+                    {': '}
+                    {night.day ? t('visitEveryDay', { day: weekday(night.day) }) : day(night.date!)}
+                    {night.details ? (
+                      <span dir="auto" className="text-ink-700 block">
+                        {night.details}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {visit.departures.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitDepartures')}</p>
+              <ul className="text-ink-900 mt-1.5 space-y-1 text-sm">
+                {visit.departures.map((row) => (
+                  <li key={row.day}>
+                    {weekday(row.day)}: <span dir="ltr">{row.times.join(', ')}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {visitFacts.length > 0 ? (
+            <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              {visitFacts.map((fact) => (
+                <div key={fact.label}>
+                  <dt className="text-ink-500 text-xs">{fact.label}</dt>
+                  <dd className="text-ink-900 mt-0.5">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {visit.included ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitIncluded')}</p>
+              <p dir="auto" className="text-ink-900 mt-1.5 whitespace-pre-line text-sm">
+                {visit.included}
+              </p>
+            </div>
+          ) : null}
+          {visit.lineup ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitLineup')}</p>
+              <p dir="auto" className="text-ink-900 mt-1.5 whitespace-pre-line text-sm">
+                {visit.lineup}
+              </p>
+            </div>
+          ) : null}
+          {visit.ticketUrl ? (
+            <a
+              href={visit.ticketUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="border-ink-100 text-ink-900 hover:bg-surface-raised focus-visible:ring-gold-300 mt-5 inline-flex min-h-[44px] items-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2"
+            >
+              {t('visitTickets')}
+            </a>
+          ) : null}
+        </section>
+      ) : null}
+      {prices ? (
+        <section className="mt-12" aria-labelledby="listing-prices">
+          <h2 id="listing-prices" className={HEADING}>
+            {t('pricesTitle')}
+          </h2>
+          <ul className="text-ink-700 mt-4 space-y-1.5 text-sm">
+            {prices.free ? <li className="text-ink-900 font-medium">{t('freeEntry')}</li> : null}
+            {prices.rows.map((row) => (
+              <li key={row.label}>
+                {row.label}: <span className="text-ink-900 font-medium">{price(row.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {links.length > 0 ? (
         <section className="mt-12" aria-labelledby="listing-contact">
           <h2 id="listing-contact" className={HEADING}>

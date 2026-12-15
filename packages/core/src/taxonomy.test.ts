@@ -69,8 +69,8 @@ describe('which kinds of place take bookings', () => {
 
   /**
    * The six other bookable kinds wait until their booking is built (25 November
-   * 2026): Activities and Guided Tours stay listed with a note, Weddings and
-   * Getting Around are hidden whole.
+   * 2026): nightlife and guided tours stay listed with a note, Getting Around
+   * is hidden whole. Activities are a listing only, with no note (15 December 2026).
    */
   it('keeps nightlife, tours, car rental and airport transfers coming soon (14 December 2026)', () => {
     for (const slug of BOOKING_COMING_SOON_KINDS) {
@@ -85,6 +85,7 @@ describe('which kinds of place take bookings', () => {
     expect(hasBookingComingSoon(['nightlife'])).toBe(true)
     expect(hasBookingComingSoon(['guided-tours'])).toBe(true)
     expect(hasBookingComingSoon(['restaurants', 'nightlife'])).toBe(false)
+    expect(hasBookingComingSoon(['activities'])).toBe(false)
   })
 
   it('never books activities, planners, drivers or the advertised-only kinds (14 December 2026)', () => {
