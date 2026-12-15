@@ -287,11 +287,7 @@ export default async function ListingPage({ params }: Params) {
    * When there are any, they replace the simple room labels and the stay form:
    * the guest picks dates and rooms in the list, and the sidebar points there.
    */
-  const realRooms =
-    bookable &&
-    canHaveRoomTypes((listing as { subcategories?: string[] | null }).subcategories ?? [])
-      ? await listingRoomTypes(listing.id, locale as Locale)
-      : []
+  const showRooms = bookable && canHaveRoomTypes(subcategories)
   const stayRules = (listing.booking ?? {}) as BookingRules & {
     checkInTime?: string | null
     checkOutTime?: string | null
@@ -310,31 +306,29 @@ export default async function ListingPage({ params }: Params) {
         ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
       ]
 
-  const reviews = await listingReviews(listing.id)
+  // These reads depend only on the listing. A slow related-place lookup
+  // should not delay the start of the reviews or availability requests.
+  const [realRooms, reviews, answerHours, closedDates, related] = await Promise.all([
+    showRooms ? listingRoomTypes(listing.id, locale) : [],
+    listingReviews(listing.id),
+    bookable ? listingAnswerHours(listing.id) : null,
+    closuresForListing(
+      () => getPayload({ config }),
+      { id: listing.id, subcategories, bookable },
+      beirutDate(),
+    ),
+    findRelatedListings({
+      locale,
+      listing: {
+        id: listing.id,
+        category: listing.category,
+        location: listing.location,
+        city: listing.city,
+        governorate: listing.governorate,
+      },
+    }),
+  ])
   const highlights = reviewHighlights(reviews.reviews)
-
-  // Only worth asking for a listing that takes requests and answers them by
-  // hand; an automatic confirmation has no wait to describe.
-  const answerHours = bookable ? await listingAnswerHours(listing.id) : null
-
-  // Closed dates beside the booking form: a restaurant, hotel or guest house
-  // with booking on (Task 12b).
-  const closedDates = await closuresForListing(
-    () => getPayload({ config }),
-    { id: listing.id, subcategories, bookable },
-    beirutDate(),
-  )
-
-  const related = await findRelatedListings({
-    locale,
-    listing: {
-      id: listing.id,
-      category: listing.category,
-      location: listing.location,
-      city: listing.city,
-      governorate: listing.governorate,
-    },
-  })
   // "Nearby" only when it is true of at least one of them: a listing alone in
   // its region still gets three suggestions, but not the word.
   const anyNear = related.some((entry) => entry.nearby.near)
@@ -777,7 +771,7 @@ export default async function ListingPage({ params }: Params) {
             <ListingExtras listing={listing} locale={locale as Locale} />
 
             {listing.description ? (
-              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl">
+              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl [overflow-wrap:anywhere]">
                 <RichText data={listing.description as never} />
               </div>
             ) : null}

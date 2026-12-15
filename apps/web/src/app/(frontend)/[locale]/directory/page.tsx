@@ -4,7 +4,7 @@ import { Suspense } from 'react'
 import { ResultsSkeleton } from '../../../../components/ResultsSkeleton'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { notFoundIfHidden } from '../../../../lib/hidden-pages'
+import { isHrefHidden, notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { SECTIONS } from '@vardenia/core'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
@@ -14,6 +14,7 @@ import { countByCity, countByGovernorate, findListings } from '../../../../lib/l
 import { sectionName, cityLabel } from '../../../../lib/labels'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { LINK } from '../../../../components/formStyles'
+import { SearchForm } from '../../../../components/SearchForm'
 import { FilterChip } from '../../../../components/FilterChip'
 import { Pagination } from '../../../../components/Pagination'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
@@ -79,7 +80,7 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   // An admin can hide the directory (Settings, Pages); its listings stay up.
-  await notFoundIfHidden('directory')
+  const hidden = await notFoundIfHidden('directory')
   setRequestLocale(locale)
   const t = await getTranslations({ locale })
 
@@ -104,12 +105,16 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
         avoid. It stays above the grid, inside the boundary, where it already
         was.
       */}
-      <EditorialIntro locale={locale} />
+      <EditorialIntro locale={locale}>
+        <div className="mt-5 max-w-md">
+          <SearchForm locale={locale} compact />
+        </div>
+      </EditorialIntro>
 
       {/* `searchParams` is handed over unawaited so this boundary is the only
           thing that blocks on it. */}
       <Suspense fallback={<ResultsSkeleton />}>
-        <DirectoryResults locale={locale} searchParams={searchParams} />
+        <DirectoryResults locale={locale} hidden={hidden} searchParams={searchParams} />
       </Suspense>
     </main>
   )
@@ -124,9 +129,11 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
  */
 async function DirectoryResults({
   locale,
+  hidden,
   searchParams,
 }: {
   locale: Locale
+  hidden: readonly HideablePage[]
   searchParams: Props['searchParams']
 }) {
   /**
@@ -173,6 +180,7 @@ async function DirectoryResults({
   }
 
   const total = result?.totalDocs ?? 0
+  const sections = SECTIONS.filter((section) => !isHrefHidden(`/${section.path}`, hidden))
 
   return (
     <>
@@ -195,7 +203,7 @@ async function DirectoryResults({
         the kind of place is chosen. Kept above the filters so the distinction is
         visible - one row changes the page, the rest narrow it.
 
-        A rail rather than a wrapping row, per the design: seven sections plus
+        A rail rather than a wrapping row, per the design: the sections plus
         "All" wrapped to three ragged lines on a phone and pushed the listings
         off the screen. Scrolling sideways keeps the whole set one line tall at
         every width, and the rules above and below make it read as a band rather
@@ -208,7 +216,7 @@ async function DirectoryResults({
         <FilterChip href="/directory" active>
           {t('all')}
         </FilterChip>
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <FilterChip key={section.path} href={`/${section.path}${tripSuffix}`} active={false}>
             {sectionName(section, locale)}
           </FilterChip>

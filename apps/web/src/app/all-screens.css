@@ -1042,3 +1042,62 @@ main form input[type='time'] {
 main form :is(.grid, [data-vd-trip-form]) > * {
   min-width: 0;
 }
+
+/* Directory search stays usable while the results are streaming. */
+.vd-directory .vd-page-intro > div { min-width: 0; }
+:is(.vd-directory, .vd-search-query) [role='search'] input { padding: 12px 14px; font-size: 16px; }
+:is(.vd-directory, .vd-search-query) [role='search'] button { padding-inline: 16px; }
+
+@media (max-width: 700px) {
+  .vd-directory.vd-directory { padding-block-start: 24px; }
+  .vd-directory .vd-page-intro { margin-bottom: 18px; }
+  .vd-directory .vd-page-intro h1 { font-size: clamp(36px, 10vw, 54px); }
+  .vd-directory .vd-page-intro p { margin-top: 12px; }
+  .vd-directory .vd-page-intro figure { margin-top: 20px; aspect-ratio: 1078 / 460; }
+  html body .vd-directory .vd-directory-categories { margin-top: 8px; }
+  .vd-directory .vd-filter-bar { margin-block: 12px 24px; }
+  .vd-directory .vd-filter-bar > div:first-child:empty { display: none; }
+  .vd-directory .vd-filter-bar > div:first-child:not(:empty) { flex-basis: 100%; }
+  .vd-directory .vd-filter-bar > div:last-child { width: 100%; justify-content: start; }
+  .vd-directory .vd-filter-bar > div:last-child > :is(a, button) {
+    min-height: 44px;
+    height: auto;
+    max-width: 100%;
+    padding: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: center;
+    flex-grow: 1;
+  }
+}
+
+.vd-search-query {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin-inline: auto;
+  max-width: 1320px;
+  padding: 40px var(--vd-gutter) 28px;
+}
+.vd-search-query form { max-width: 32rem; flex: 1 1 18rem; min-width: 0; }
+@media (max-width: 700px) {
+  .vd-search-query { padding: 24px; }
+  .vd-search-examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+    font-size: 14px;
+  }
+  .vd-search-examples a { padding-block: 12px; text-decoration: underline; }
+}
+@media (max-width: 700px) and (max-height: 710px) {
+  .vd-directory .vd-page-intro figure { aspect-ratio: 3.2; margin-top: 14px; }
+  .vd-directory .vd-page-intro { margin-bottom: 12px; }
+  .vd-directory.vd-directory { padding-block-start: 16px; }
+}
+@media (max-width: 700px) and (max-height: 640px) {
+  /* Reserve the bottom corner for WhatsApp on short phones. */
+  body:has(.vd-whatsapp-contact) .vd-directory .vd-filter-bar { padding-inline-end: 56px; }
+}
