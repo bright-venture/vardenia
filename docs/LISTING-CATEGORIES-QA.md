@@ -51,7 +51,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Pools (`qa-nb-pools@vardenia.local`)
 
-- **Amenities offered (20):** Sea view, Mountain view, Spa, Valet parking, Free parking, Wheelchair accessible, Family friendly, Outdoor seating, Live music, Alcohol served, Halal options, Vegetarian options, Wi-Fi, Showers, Lockers, Changing rooms, Towels provided, Sunbeds, Kids' pool, Lifeguard on duty. ("Pool" itself is not offered.)
+- **Amenities offered (17):** Sea view, Mountain view, Spa, Valet parking, Free parking, Wheelchair accessible, Family friendly, Live music, Alcohol served, Wi-Fi, Showers, Lockers, Changing rooms, Towels provided, Sunbeds, Kids' pool, Lifeguard on duty. ("Pool", "Outdoor seating", "Halal options" and "Vegetarian options" are not offered.)
 - **Prices:** boxes for Entry and Child (US dollars). Enter Entry 15, leave Child blank. On the listing: a "Prices" section with "Entry: $15" and no Child line.
 - **Visit details:** Season only, with "Open from" and "Open until" month lists (default "Open all year"). Set June to September. On the listing, under Visit details: "Season: June to September".
 - **Branches:** yes.
@@ -95,7 +95,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 ## Festivals (`qa-nb-festivals@vardenia.local`)
 
 - **Listing details:** **no Opening hours editor**. Instead, the Visit details hint says a festival runs on dates.
-- **Amenities offered (13):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Live music, Alcohol served, Halal options, Vegetarian options, Kids' play area, Food court.
+- **Amenities offered (11):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Live music, Alcohol served, Kids' play area, Food court.
 - **Prices:** Tickets from, plus "Entry is free".
 - **Festival dates:** "Add dates". Each edition has First day, Last day, "Tickets from (US dollars)" for that edition, and "Line-up of this edition". Test:
   - One edition that includes today: the listing shows its dates with "On now".

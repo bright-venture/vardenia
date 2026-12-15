@@ -15,6 +15,13 @@ describe('amenitiesFor', () => {
     expect(amenitiesFor(['pools'])).not.toContain('pool')
     expect(amenitiesFor(['gyms'])).not.toContain('halal')
     expect(amenitiesFor(['historic-sites'])).not.toContain('alcohol')
+    // Food options only where food is the main offer (15 December 2026).
+    for (const kind of ['pools', 'festivals', 'gyms', 'malls', 'nightlife']) {
+      expect(amenitiesFor([kind])).not.toContain('halal')
+      expect(amenitiesFor([kind])).not.toContain('vegetarian')
+    }
+    expect(amenitiesFor(['pools'])).not.toContain('outdoor-seating')
+    expect(amenitiesFor(['cafes'])).toEqual(expect.arrayContaining(['halal', 'vegetarian']))
   })
   it('offers the kind-specific amenities where they fit', () => {
     expect(amenitiesFor(['gyms'])).toEqual(

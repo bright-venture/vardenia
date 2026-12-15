@@ -101,9 +101,11 @@ export const AMENITY_SLUGS: readonly string[] = AMENITIES.map((a) => a.slug)
 
 /**
  * The amenities worth offering each kind of place (15 December 2026): a cafe is
- * not asked about a spa, a gym not about halal options. A listing filed under
- * several kinds gets every kind's list; a kind not named here (event planners,
- * other) gets them all. Only narrows what the partner form offers: the admin
+ * not asked about a spa, a gym not about halal options. Halal and vegetarian
+ * options only where food is the main offer (restaurants and cafes), so not
+ * pools or festivals. A listing filed under several kinds gets every kind's
+ * list; a kind not named here (restaurants, hotels, other) gets the first
+ * sixteen. Only narrows what the partner form offers: the admin
  * keeps the full list, and an amenity already ticked stays shown.
  */
 const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
@@ -147,11 +149,8 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'free-parking',
     'accessible',
     'family-friendly',
-    'outdoor-seating',
     'live-music',
     'alcohol',
-    'halal',
-    'vegetarian',
     'wifi',
     'showers',
     'lockers',
@@ -203,8 +202,6 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'pet-friendly',
     'live-music',
     'alcohol',
-    'halal',
-    'vegetarian',
     'kids-play-area',
     'food-court',
   ],
