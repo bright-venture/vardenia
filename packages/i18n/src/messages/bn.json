@@ -1079,6 +1079,8 @@
     "emailSubject": "আপনার অনুরোধ পেয়েছি: {role}",
     "emailIntro": "ধন্যবাদ। Vardenia টিম শিগগির যোগাযোগ করবে।",
     "role_hostesses": "হোস্টেস",
+    "role_both": "উভয়ই",
+    "staffCounts": "কর্মীর সংখ্যা (ঐচ্ছিক)",
     "role_waiters": "ওয়েটার",
     "status_cancelled": "বাতিল",
     "cancelRequest": "অনুরোধ বাতিল করুন",

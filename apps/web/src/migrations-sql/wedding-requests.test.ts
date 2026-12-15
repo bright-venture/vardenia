@@ -11,8 +11,12 @@ const [up = '', down = ''] = source.split('export async function down')
 
 /** Wedding planner requests (14 December 2026): additive, safe to re-run. */
 describe('migration 20261214_130000_wedding_requests', () => {
-  it('is registered last', () => {
-    expect(migrations.at(-1)?.name).toBe('20261214_130000_wedding_requests')
+  // Ali's combined Event Staff migration (merged 15 December 2026) runs after it.
+  it('is registered, before the combined staff request', () => {
+    const names = migrations.map((m) => m.name)
+    const wedding = names.indexOf('20261214_130000_wedding_requests')
+    expect(wedding).toBeGreaterThan(-1)
+    expect(names.indexOf('20261214_120000_combined_staff_request')).toBeGreaterThan(wedding)
   })
 
   it('adds the role and three nullable columns, only if missing', () => {

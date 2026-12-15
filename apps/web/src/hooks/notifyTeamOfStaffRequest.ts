@@ -34,8 +34,8 @@ export const notifyTeamOfStaffRequest: CollectionAfterChangeHook = async ({
 
     const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
     const link = site ? `${site}/admin/collections/staff-requests/${doc.id}` : ''
-    const role = teamRoleLabel(doc.role)
-    const ask = `A guest asked for ${teamRoleAsk(doc.role)} on Vardenia.`
+    const role = teamRoleLabel(doc)
+    const ask = `A guest asked for ${teamRoleAsk(doc)} on Vardenia.`
     // A wedding planner request also names the couple and the budget (14 December 2026).
     const wedding: [string, string][] = isWeddingRequest(doc.role)
       ? [

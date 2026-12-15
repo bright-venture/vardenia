@@ -1079,6 +1079,8 @@
     "emailSubject": "Hemos recibido tu solicitud: {role}",
     "emailIntro": "Gracias. El equipo de Vardenia te contactará pronto para organizar el personal.",
     "role_hostesses": "Azafatas",
+    "role_both": "Ambos",
+    "staffCounts": "Número de personas por función (opcional)",
     "role_waiters": "Camareros",
     "status_cancelled": "Cancelada",
     "cancelRequest": "Cancelar solicitud",

@@ -25,7 +25,7 @@ import { bookingCancelState } from '../../../../lib/cancel-notice'
 import { offerTodayFor } from '../../../../lib/booking-kind'
 import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
 import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
-import { roleMessageKey } from '../../../../lib/staff-request-roles'
+import { guestRoleLabel } from '../../../../lib/staff-request-roles'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -395,7 +395,15 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
     overrideAccess: true,
     sort: '-createdAt',
     where: { customer: { equals: customerId } },
-    select: { reference: true, role: true, eventDate: true, guests: true, status: true },
+    select: {
+      reference: true,
+      role: true,
+      hostessCount: true,
+      waiterCount: true,
+      eventDate: true,
+      guests: true,
+      status: true,
+    },
   })
   if (result.docs.length === 0) return null
   const t = await getTranslations('eventStaff')
@@ -411,7 +419,7 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
               className="flex flex-wrap items-baseline justify-between gap-3 py-3"
             >
               <span className="text-ink-900">
-                {t(roleMessageKey(d.role))} · <span dir="ltr">{String(d.eventDate ?? '')}</span> ·{' '}
+                {guestRoleLabel(doc, t)} · <span dir="ltr">{String(d.eventDate ?? '')}</span> ·{' '}
                 {t('guests')}: {String(d.guests ?? '')}
               </span>
               <span className="text-ink-500 text-sm">

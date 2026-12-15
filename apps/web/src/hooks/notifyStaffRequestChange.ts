@@ -5,7 +5,7 @@ import { reportError } from '../lib/report'
 import { renderSimpleEmail } from '../lib/magazine-email'
 import {
   isWeddingRequest,
-  roleMessageKey,
+  guestRoleLabel,
   teamRoleAsk,
   teamRoleLabel,
 } from '../lib/staff-request-roles'
@@ -61,7 +61,7 @@ async function tellGuest(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0]
   if (!email.includes('@')) return
   const locale = localeOf(doc.locale)
   const t = await getTranslations({ locale, namespace: 'eventStaff' })
-  const role = t(roleMessageKey(doc.role))
+  const role = guestRoleLabel(doc, t)
   const confirmed = doc.status === 'confirmed'
   // A wedding planner request has its own words (14 December 2026).
   const wedding = isWeddingRequest(doc.role)
@@ -128,8 +128,8 @@ async function tellTeam(doc: Doc, req: Parameters<CollectionAfterChangeHook>[0][
 
   const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
   const link = site ? `${site}/admin/collections/staff-requests/${String(doc.id)}` : ''
-  const role = teamRoleLabel(doc.role)
-  const intro = `The guest cancelled their request for ${teamRoleAsk(doc.role)}. Stop arranging ${
+  const role = teamRoleLabel(doc)
+  const intro = `The guest cancelled their request for ${teamRoleAsk(doc)}. Stop arranging ${
     isWeddingRequest(doc.role) ? 'a planner' : 'staff'
   } for it.`
   const rows: [string, string][] = [

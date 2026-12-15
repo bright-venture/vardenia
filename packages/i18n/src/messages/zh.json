@@ -1079,6 +1079,8 @@
     "emailSubject": "我们已收到您的请求：{role}",
     "emailIntro": "谢谢。Vardenia 团队会尽快联系您安排人员。",
     "role_hostesses": "礼宾",
+    "role_both": "两者都需要",
+    "staffCounts": "所需人数（选填）",
     "role_waiters": "服务员",
     "status_cancelled": "已取消",
     "cancelRequest": "取消请求",

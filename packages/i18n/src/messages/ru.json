@@ -1079,6 +1079,8 @@
     "emailSubject": "Мы получили ваш запрос: {role}",
     "emailIntro": "Спасибо. Команда Vardenia скоро свяжется с вами.",
     "role_hostesses": "Хостес",
+    "role_both": "Обе категории",
+    "staffCounts": "Количество сотрудников (необязательно)",
     "role_waiters": "Официанты",
     "status_cancelled": "Отменён",
     "cancelRequest": "Отменить запрос",

@@ -91,7 +91,31 @@ export const StaffRequests: CollectionConfig = {
       options: [
         { label: 'Hostesses', value: 'hostesses' },
         { label: 'Waiters', value: 'waiters' },
+        { label: 'Hostesses and waiters', value: 'both' },
         { label: 'Wedding planner', value: 'wedding-planner' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'hostessCount',
+          label: 'Hostesses requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          // Staff headcounts; a wedding planner request has none.
+          admin: { readOnly: true, condition: (data) => data?.role !== 'wedding-planner' },
+        },
+        {
+          name: 'waiterCount',
+          label: 'Waiters requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          // Staff headcounts; a wedding planner request has none.
+          admin: { readOnly: true, condition: (data) => data?.role !== 'wedding-planner' },
+        },
       ],
     },
     {

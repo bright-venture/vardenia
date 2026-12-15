@@ -1974,7 +1974,9 @@ export interface RoomBlock {
 export interface StaffRequest {
   id: number;
   reference?: string | null;
-  role: 'hostesses' | 'waiters' | 'wedding-planner';
+  role: 'hostesses' | 'waiters' | 'both' | 'wedding-planner';
+  hostessCount?: number | null;
+  waiterCount?: number | null;
   status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled';
   customer: number | Customer;
   name: string;
@@ -2983,6 +2985,8 @@ export interface RoomBlocksSelect<T extends boolean = true> {
 export interface StaffRequestsSelect<T extends boolean = true> {
   reference?: T;
   role?: T;
+  hostessCount?: T;
+  waiterCount?: T;
   status?: T;
   customer?: T;
   name?: T;
