@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { isReviewListing } from './review-listing'
+import { isPreviewBusiness } from './review-listing'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Payload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
@@ -442,7 +442,7 @@ async function readOpenNowCandidates(
     where,
     locale: dataLocale(locale),
     depth: 0,
-    sort: ['-tier', 'name'],
+    sort: LISTING_SORT,
     overrideAccess: false,
     select: { openingHours: true, subcategories: true },
   })
@@ -518,7 +518,8 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
  * above every website-only one. Tier ranking lives in packages/core; this is
  * the crude version until the list page grows real relevance sorting.
  */
-const LISTING_SORT = ['-tier', 'name']
+// Stable page boundaries even when two businesses have the same tier and name.
+const LISTING_SORT = ['-tier', 'name', 'id']
 
 export async function findListings({
   locale,
@@ -1226,6 +1227,6 @@ export async function findAllListingSlugs({
     )
   }
 
-  const docs = indexableOnly ? result.docs.filter((doc) => !isReviewListing(doc)) : result.docs
+  const docs = indexableOnly ? result.docs.filter((doc) => !isPreviewBusiness(doc)) : result.docs
   return docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
 }

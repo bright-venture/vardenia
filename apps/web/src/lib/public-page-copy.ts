@@ -8,7 +8,7 @@ export const publicPageCopy = {
   '/magazine': {
     title: 'Lebanon travel magazine',
     description:
-      'Explore Vardenia’s Lebanon travel magazine, from destination features and interviews to the printed issues that bring them together.',
+      'Browse issues of Vardenia’s Lebanon travel magazine. Open an edition to find places by region and read the magazine online when a digital copy is available.',
   },
   '/magazine/issues': {
     title: 'Lebanon travel magazine issues',
@@ -28,16 +28,6 @@ export const publicPageCopy = {
   '/event-staff': {
     title: 'Request event staff in Lebanon',
     description:
-      'Choose hostesses or waiters for an event in Lebanon and send the event details to Vardenia’s team.',
-  },
-  '/event-staff/hostesses': {
-    title: 'Request event hostesses in Lebanon',
-    description:
-      'Send Vardenia the date, location and staffing needs for your event in Lebanon to enquire about hostesses.',
-  },
-  '/event-staff/waiters': {
-    title: 'Request event waiters in Lebanon',
-    description:
-      'Send Vardenia the date, location and staffing needs for your event in Lebanon to enquire about waiters.',
+      'Request hostesses, waiters or both for an event in Lebanon. Send Vardenia your event date, venue and guest count in one form.',
   },
 } as const

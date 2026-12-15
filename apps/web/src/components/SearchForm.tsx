@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { getPathname } from '../i18n/routing'
@@ -22,10 +23,12 @@ export function SearchForm({
   locale,
   initial = '',
   autoFocus = false,
+  compact = false,
 }: {
   locale: Locale
   initial?: string
   autoFocus?: boolean
+  compact?: boolean
 }) {
   const t = useTranslations()
   const label = t('search.title')
@@ -54,17 +57,20 @@ export function SearchForm({
           name="q"
           defaultValue={initial}
           autoFocus={autoFocus}
+          minLength={compact ? 2 : undefined}
+          required={compact}
           maxLength={80}
-          placeholder={t('search.placeholder')}
+          placeholder={compact && locale === 'en' ? 'Hotels, food, articles' : t('search.placeholder')}
           // The site-wide focus outline would be clipped by this box into a
           // stray gold bar; the box's own ring shows focus instead (9 Dec 2026).
-          className="text-ink-900 placeholder:text-ink-500 w-full bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
+          className="text-ink-900 placeholder:text-ink-500 min-w-0 w-full bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
         />
         <button
           type="submit"
-          className="bg-cedar-900 text-surface-base hover:bg-gold-700 px-6 text-sm font-semibold transition-colors"
+          aria-label={label}
+          className="bg-cedar-900 text-surface-base hover:bg-gold-700 shrink-0 px-6 text-sm font-semibold transition-colors"
         >
-          {label}
+          {compact ? <Search aria-hidden className="size-5" /> : label}
         </button>
       </div>
     </form>

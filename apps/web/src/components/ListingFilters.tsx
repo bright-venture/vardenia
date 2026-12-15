@@ -389,7 +389,7 @@ export async function ListingFilters({
         ) : null}
       </div>
 
-      <div className="ms-auto flex shrink-0 items-center gap-2">
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2">
         {/*
           Open now, kept out of the sheet on purpose: the one filter whose answer
           changes through the day, and the one a reader on a street reaches for.

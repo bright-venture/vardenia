@@ -2,11 +2,16 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import { PageHero } from '../../../../../components/editorial/PageHero'
+import { DestinationQuestions } from '../../../../../components/journey/DestinationQuestions'
 import { ListingGrid } from '../../../../../components/ListingGrid'
-import { BYBLOS_GUIDE_PATH, directoryFor } from '../../../../../components/journey/destinations'
+import {
+  BEIRUT_GUIDE_PATH,
+  BYBLOS_GUIDE_PATH,
+  directoryFor,
+} from '../../../../../components/journey/destinations'
 import { Link } from '../../../../../i18n/routing'
 import { hiddenPages } from '../../../../../lib/hidden-pages'
-import { findIssueBySlug } from '../../../../../lib/issues'
+import { findAllLebanonIssue } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
 import { buildMetadata } from '../../../../../lib/seo'
 
@@ -15,6 +20,38 @@ const title = 'Byblos (Jbeil) travel guide'
 const description =
   'Walk from the old harbour through the souk to the archaeological site in Byblos, Lebanon. Discover places to eat and stay in the wider Jbeil district.'
 const cityHref = directoryFor({ where: 'jbeil' })
+const questions = [
+  {
+    id: 'jbeil',
+    question: 'Are Byblos and Jbeil the same place?',
+    answer:
+      'Yes. Jbeil is the Arabic name for Byblos, a coastal town about 40 km north of Beirut. The wider district is also called Jbeil, so check the location when booking a stay near the old harbour.',
+    source: {
+      label: 'Byblos on the Umayyad Route (PDF)',
+      url: 'https://lcf.lau.edu.lb/images/umayyad-byblos.pdf',
+    },
+  },
+  {
+    id: 'old-souk',
+    question: 'Can I walk from Byblos harbour to the castle?',
+    answer:
+      'Yes. Leave the fishing boats behind and walk inland through the old souk towards the castle. The market lanes are a good place to stop for coffee or look for local crafts.',
+    source: {
+      label: 'The old souk from the Municipality of Byblos',
+      url: 'https://www.jbail-byblos.gov.lb/baldati/project.php?id=12&la=en',
+    },
+  },
+  {
+    id: 'archaeological-site',
+    question: 'What can I see at the Byblos archaeological site?',
+    answer:
+      'Look for the remains of Bronze Age temples, Persian fortifications and a Roman road alongside the Crusader castle. Check opening hours and admission before you visit.',
+    source: {
+      label: 'Byblos at the UNESCO World Heritage Centre',
+      url: 'https://whc.unesco.org/en/list/295/',
+    },
+  },
+]
 const stops = [
   [
     'The old harbour',
@@ -58,7 +95,7 @@ export default async function ByblosGuide({ params }: Props) {
   const showDirectory = !hidden.includes('directory')
   const [places, issue] = await Promise.all([
     showDirectory ? findListings({ locale: 'en', city: 'jbeil', perPage: 3 }) : null,
-    hidden.includes('magazine-issues') ? null : findIssueBySlug('all-lebanon', 'en'),
+    hidden.includes('magazine-issues') ? null : findAllLebanonIssue(),
   ])
   return (
     <main className="vd-page-flow">
@@ -78,20 +115,6 @@ export default async function ByblosGuide({ params }: Props) {
               </li>
             ))}
           </ol>
-          <p className="text-ink-500 mt-7 text-sm">
-            Read more about{' '}
-            <a
-              className="underline"
-              href="https://www.jbail-byblos.gov.lb/baldati/project.php?id=12&amp;la=en"
-            >
-              the souk from the Municipality of Byblos
-            </a>{' '}
-            and{' '}
-            <a className="underline" href="https://whc.unesco.org/en/list/295/">
-              the archaeological site from UNESCO
-            </a>
-            .
-          </p>
         </section>
         {places && places.docs.length > 0 && (
           <section className="border-ink-100 border-t py-14">
@@ -106,6 +129,14 @@ export default async function ByblosGuide({ params }: Props) {
             </Link>
           </section>
         )}
+        <DestinationQuestions
+          path={BYBLOS_GUIDE_PATH}
+          title={title}
+          description={description}
+          city="Byblos"
+          alternateName="Jbeil"
+          questions={questions}
+        />
         <nav
           id="continue-exploring"
           aria-label="Continue exploring"
@@ -114,13 +145,16 @@ export default async function ByblosGuide({ params }: Props) {
           <Link className="underline" href="/#ways">
             Back to the scenic way
           </Link>
+          <Link className="underline" href={BEIRUT_GUIDE_PATH}>
+            Beirut travel guide
+          </Link>
           {!hidden.includes('eat-and-drink') && (
             <Link className="underline" href={cityHref.replace('/directory', '/eat-and-drink')}>
               Eat &amp; Drink in Jbeil
             </Link>
           )}
           {issue && (
-            <Link className="underline" href="/magazine/issues/all-lebanon">
+            <Link className="underline" href={`/magazine/issues/${issue.slug}`}>
               Read the All Lebanon issue
             </Link>
           )}

@@ -72,6 +72,8 @@ export function withAdminOnlySections(chosen: readonly HideablePage[]): Hideable
  * For a page's route: answers "not found" when the admin has hidden it. Read
  * through the same cached list, so it costs no database read per view.
  */
-export async function notFoundIfHidden(page: HideablePage): Promise<void> {
-  if ((await hiddenPages()).includes(page)) notFound()
+export async function notFoundIfHidden(page: HideablePage) {
+  const hidden = await hiddenPages()
+  if (hidden.includes(page)) notFound()
+  return hidden
 }

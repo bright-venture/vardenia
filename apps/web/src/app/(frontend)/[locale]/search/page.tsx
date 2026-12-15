@@ -8,7 +8,7 @@ import { Link } from '../../../../i18n/routing'
 import { normaliseSearchPage, search } from '../../../../lib/search'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { ArticleCard } from '../../../../components/ArticleCard'
-import { BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
+import { BEIRUT_GUIDE_PATH, BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
 import { SearchForm } from '../../../../components/SearchForm'
 import { SearchPagination, type SearchParams } from './SearchPagination'
 
@@ -45,6 +45,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+// These two published walks live outside the CMS article search.
+function matchingGuide(query: string | null) {
+  const city = query?.toLowerCase().replace(/ (?:travel )?guide$/, '')
+  if (city === 'beirut') {
+    return {
+      href: BEIRUT_GUIDE_PATH,
+      title: 'Beirut travel guide',
+      summary: 'Walk from the downtown clock tower to the waterfront and follow the Corniche to Raouché.',
+    }
+  }
+  if (city === 'byblos' || city === 'jbeil' || city === 'jbail') {
+    return {
+      href: BYBLOS_GUIDE_PATH,
+      title: 'Byblos (Jbeil) travel guide',
+      summary: 'Walk from the old harbour through the souk to the archaeological site.',
+    }
+  }
+  return null
+}
+
 export default async function SearchPage({ params, searchParams }: Props) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
@@ -60,54 +80,50 @@ export default async function SearchPage({ params, searchParams }: Props) {
     articlesPage: normaliseSearchPage(queryParams.articlesPage),
   })
 
-  const guideQuery = results.query ?? ''
-  const guideMatch =
-    locale === 'en' && /^(byblos|jbeil|jbail)(?: (?:travel )?guide)?$/i.test(guideQuery)
+  const guide = locale === 'en' ? matchingGuide(results.query) : null
+  const total = results.total + (guide ? 1 : 0)
   return (
     <main className="vd-search-page" data-has-query={results.query !== null}>
-      <PageHero title={t('search.title')} intro={t('search.prompt')} place={2} locale={locale}>
-        <SearchForm locale={locale} initial={results.query ?? ''} />
-        {locale === 'en' && results.query === null && (
-          <nav hidden className="vd-search-examples" aria-label="Example searches">
-            <span>Try</span>
-            {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
-              <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
-                {place}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </PageHero>
-      <div className="vd-search-results" data-guide-match={guideMatch || undefined}>
-        {guideMatch && (
-          <section hidden className="vd-guide-result">
-            <p>{t('search.resultCount', { count: results.total + 1, query: guideQuery })}</p>
-            <h2>Destination guide</h2>
-            <Link className="vd-text-link" href={BYBLOS_GUIDE_PATH}>
-              Byblos (Jbeil) travel guide
-            </Link>
-            <p>Walk from the old harbour through the souk to the archaeological site.</p>
-          </section>
-        )}
+      {results.query === null ? (
+        <PageHero title={t('search.title')} intro={t('search.prompt')} place={2} locale={locale}>
+          <SearchForm locale={locale} />
+          {locale === 'en' && (
+            <nav className="vd-search-examples" aria-label="Example searches">
+              <span>Try</span>
+              {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
+                <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
+                  {place}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </PageHero>
+      ) : (
+        <header className="vd-search-query">
+          <h1 className="text-4xl sm:text-5xl">{t('search.title')}</h1>
+          <SearchForm locale={locale} initial={results.query} compact />
+        </header>
+      )}
+      <div className="vd-search-results">
         {results.query === null ? (
           <Prompt />
-        ) : results.total === 0 ? (
+        ) : total === 0 ? (
           <NoResults query={results.query} />
         ) : (
           <>
-            {/*
-            Mono, because it is a count rather than a sentence, and it is the
-            one line telling the reader their query was understood. `dir="auto"`
-            on the quoted term: somebody who typed Arabic into the box should
-            see it back the way they typed it.
-          */}
-            <p
-              dir="auto"
-              className="text-ink-500 mt-14 font-mono text-[11px] uppercase tracking-[0.16em]"
-            >
-              {t('search.resultCount', { count: results.total, query: results.query })}
+            <p dir="auto" className="text-ink-500 pt-5 text-sm [overflow-wrap:anywhere]">
+              {t('search.resultCount', { count: total, query: results.query })}
             </p>
-
+            {guide && (
+              <section className="border-ink-100 border-b py-6">
+                <h2 className="text-ink-900 text-3xl">
+                  <Link className="hover:underline underline-offset-4" href={guide.href}>
+                    {guide.title} <span aria-hidden>↗</span>
+                  </Link>
+                </h2>
+                <p className="text-ink-700 mt-2">{guide.summary}</p>
+              </section>
+            )}
             {results.listings.totalDocs > 0 ? (
               <section className="mt-8">
                 <h2 id="search-places" className="text-ink-900 text-3xl">
@@ -188,7 +204,10 @@ function NoResults({ query }: { query: string }) {
     <div className="mt-14">
       {/* The query set in display type rather than the apology. `dir="auto"` so
           an Arabic term is not reversed inside an English sentence. */}
-      <p dir="auto" className="font-display text-ink-700 max-w-lg text-2xl leading-snug">
+      <p
+        dir="auto"
+        className="font-display text-ink-700 max-w-lg text-2xl leading-snug [overflow-wrap:anywhere]"
+      >
         {t('noResultsFor', { query })}
       </p>
       <p className="text-ink-500 mt-3 text-sm">{t('noResultsHint')}</p>

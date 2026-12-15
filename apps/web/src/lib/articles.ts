@@ -75,7 +75,7 @@ export async function findArticles({
       heroImage: true,
     },
     // Newest first, falling back to creation order for anything undated.
-    sort: ['-publishedAt', '-createdAt'],
+    sort: ['-publishedAt', '-createdAt', 'id'],
     overrideAccess: false,
   })
 }

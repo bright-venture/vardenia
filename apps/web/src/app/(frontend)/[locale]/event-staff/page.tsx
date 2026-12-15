@@ -1,5 +1,5 @@
 import { publicPageCopy } from '../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
   return buildMetadata({
-    seo: null,
+    seo: { noIndex: EVENT_STAFF_COMING_SOON },
     title:
       locale === 'en'
         ? publicPageCopy['/event-staff'].title
@@ -71,12 +71,15 @@ export default async function EventStaffPage({ params, searchParams }: Props) {
 
   return (
     <main data-staff-opening={EVENT_STAFF_COMING_SOON || undefined}>
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={'/event-staff'}
-        name={publicPageCopy['/event-staff'].title}
-        description={publicPageCopy['/event-staff'].description}
-        type="CollectionPage"
+        name={
+          locale === 'en'
+            ? publicPageCopy['/event-staff'].title
+            : sectionName(EVENT_STAFF_SECTION, locale)
+        }
+        description={locale === 'en' ? publicPageCopy['/event-staff'].description : t('intro')}
       />
       <PageHero
         title={sectionName(EVENT_STAFF_SECTION, locale as Locale)}

@@ -18,7 +18,7 @@ import { isIndexingAllowed } from '../lib/indexing'
  * linked prominently - a listing forty pages into the directory, say. A sitemap
  * removes the guesswork.
  *
- * Every entry declares both language versions through `alternates.languages`.
+ * Multilingual pages declare their language versions through `alternates.languages`.
  * That matters more here than on a monolingual site: without it Google reads the
  * English and Arabic versions of a listing as two separate pages competing for
  * the same terms, and picks one more or less arbitrarily. With it, they are one
@@ -71,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [listings, articles, issues, brands] = await Promise.all([
     findAllListingSlugs({ indexableOnly: true }),
     findAllArticleSlugs({ indexableOnly: true }),
-    findAllIssueSlugs(),
+    findAllIssueSlugs({ indexableOnly: true }),
     findPublicBrandSlugs(),
   ])
 

@@ -2,11 +2,16 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 import { PageHero } from '../../../../../components/editorial/PageHero'
+import { DestinationQuestions } from '../../../../../components/journey/DestinationQuestions'
 import { ListingGrid } from '../../../../../components/ListingGrid'
-import { BEIRUT_GUIDE_PATH, directoryFor } from '../../../../../components/journey/destinations'
+import {
+  BEIRUT_GUIDE_PATH,
+  BYBLOS_GUIDE_PATH,
+  directoryFor,
+} from '../../../../../components/journey/destinations'
 import { Link } from '../../../../../i18n/routing'
 import { hiddenPages } from '../../../../../lib/hidden-pages'
-import { findIssueBySlug } from '../../../../../lib/issues'
+import { findAllLebanonIssue } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
 import { buildMetadata } from '../../../../../lib/seo'
 
@@ -15,6 +20,38 @@ const title = 'Beirut travel guide'
 const description =
   'Start in downtown Beirut, follow the waterfront and end in the neighbourhoods with the late tables. Discover places to eat and stay in Beirut, Lebanon.'
 const cityHref = directoryFor({ where: 'beirut' })
+const questions = [
+  {
+    id: 'clock-tower',
+    question: 'Where is the clock tower in downtown Beirut?',
+    answer:
+      'The clock tower stands in the middle of Nejmeh Square. Start here for a walk under the sandstone arcades, then head towards the marina.',
+    source: {
+      label: 'Nejmeh Square on Beirut.com',
+      url: 'https://www.beirut.com/en/directory/nejmeh-square/',
+    },
+  },
+  {
+    id: 'pigeon-rocks',
+    question: 'Where can I see the Pigeon Rocks?',
+    answer:
+      'Head to Raouché on the Beirut waterfront. For a longer walk, start in Manara and follow the Corniche towards Raouché in the late afternoon.',
+    source: {
+      label: 'Lebanon Traveler on the Corniche',
+      url: 'https://www.lebanontraveler.com/en/magazine/48-hours-in-beirut/',
+    },
+  },
+  {
+    id: 'evening',
+    question: 'Where should I go after sunset in Beirut?',
+    answer:
+      'Stay in Raouché for dinner by the sea, or head inland to Hamra for cafés, bars and live music.',
+    source: {
+      label: 'Lebanon Traveler on evenings in Hamra',
+      url: 'https://www.lebanontraveler.com/en/magazine/48-hours-in-beirut/',
+    },
+  },
+]
 const stops = [
   [
     'Downtown and the clock tower',
@@ -61,7 +98,7 @@ export default async function BeirutGuide({ params }: Props) {
   const showDirectory = !hidden.includes('directory')
   const [places, issue] = await Promise.all([
     showDirectory ? findListings({ locale: 'en', governorate: 'beirut', perPage: 3 }) : null,
-    hidden.includes('magazine-issues') ? null : findIssueBySlug('all-lebanon', 'en'),
+    hidden.includes('magazine-issues') ? null : findAllLebanonIssue(),
   ])
   return (
     <main className="vd-page-flow">
@@ -98,6 +135,13 @@ export default async function BeirutGuide({ params }: Props) {
             </Link>
           </section>
         )}
+        <DestinationQuestions
+          path={BEIRUT_GUIDE_PATH}
+          title={title}
+          description={description}
+          city="Beirut"
+          questions={questions}
+        />
         <nav
           id="continue-exploring"
           aria-label="Continue exploring"
@@ -106,13 +150,16 @@ export default async function BeirutGuide({ params }: Props) {
           <Link className="underline" href="/#ways">
             Back to the scenic way
           </Link>
+          <Link className="underline" href={BYBLOS_GUIDE_PATH}>
+            Byblos travel guide
+          </Link>
           {!hidden.includes('eat-and-drink') && (
             <Link className="underline" href={cityHref.replace('/directory', '/eat-and-drink')}>
               Eat &amp; Drink in Beirut
             </Link>
           )}
           {issue && (
-            <Link className="underline" href="/magazine/issues/all-lebanon">
+            <Link className="underline" href={`/magazine/issues/${issue.slug}`}>
               Read the All Lebanon issue
             </Link>
           )}

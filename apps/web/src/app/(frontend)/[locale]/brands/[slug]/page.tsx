@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import config from '../../../../../payload.config'
 import { BrandPageView } from '../../../../../components/brand/BrandPageView'
+import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { publicBrand } from '../../../../../lib/brands'
 import { formerBrandSlug } from '../../../../../lib/brand-merge'
 import { buildMetadata } from '../../../../../lib/seo'
@@ -67,5 +68,6 @@ export default async function BrandPage({ params }: Params) {
   // A temporary redirect, as the brand page appears with its second branch.
   if (brand.branches.length === 1) redirect(`/${locale}/directory/${brand.branches[0]!.slug}`)
 
-  return <BrandPageView brand={brand} locale={locale} />
+  const directoryShown = !(await hiddenPages()).includes('directory')
+  return <BrandPageView brand={brand} locale={locale} directoryShown={directoryShown} />
 }

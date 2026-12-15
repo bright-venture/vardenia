@@ -43,3 +43,15 @@ it('keeps numbered QA listings out of the sitemap while retaining their preview 
   expect(await findAllListingSlugs({ indexableOnly: true })).toEqual(['qamar'])
   expect(await findAllListingSlugs()).toEqual(['qa-test-place-1238', 'qamar'])
 })
+
+it('leaves the printed demo QR destination available without advertising it in the sitemap', async () => {
+  find.mockResolvedValue({
+    docs: [
+      { id: 1, name: 'نهار أزرق', slug: 'nhar-azra2' },
+      { id: 2, name: 'Nhar Azra2', slug: 'nhar-azra2-beirut' },
+    ],
+    hasNextPage: false,
+  })
+  expect(await findAllListingSlugs({ indexableOnly: true })).toEqual(['nhar-azra2-beirut'])
+  expect(await findAllListingSlugs()).toEqual(['nhar-azra2', 'nhar-azra2-beirut'])
+})

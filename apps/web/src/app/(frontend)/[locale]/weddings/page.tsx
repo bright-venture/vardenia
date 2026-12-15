@@ -6,7 +6,7 @@ import { sectionForPath } from '@vardenia/core'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import config from '../../../../payload.config'
 import { Link } from '../../../../i18n/routing'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import { WeddingRequestForm } from '../../../../components/WeddingRequestForm'
 import { NOTICE_INFO, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../../../components/formStyles'
@@ -69,11 +69,11 @@ export default async function WeddingsPage({ params }: Props) {
 
   return (
     <main data-section="weddings">
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path="/weddings"
-        name={sectionSeoCopy(section, 'en').title}
-        description={sectionSeoCopy(section, 'en').description}
+        name={seo.title}
+        description={seo.description}
         type="WebPage"
       />
       <PageHero

@@ -1,4 +1,5 @@
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { checkPageRange, collectionPage } from '../../../../lib/collection-page'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -24,7 +25,6 @@ import {
   countBySubcategory,
   findListings,
 } from '../../../../lib/listings'
-import { BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import { sectionName, sectionSummary, cityLabel } from '../../../../lib/labels'
 import { sectionSeoCopy } from '../../../../lib/section-seo'
@@ -83,8 +83,8 @@ import { tripVerdicts } from '../../../../lib/trip-availability'
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ locale: string; section: string }>
-  searchParams: Promise<RawFilterParams & { page?: string; show?: string }>
+  params: Promise<{ pageNumber?: string; locale: string; section: string }>
+  searchParams: Promise<RawFilterParams & { page?: string | string[]; show?: string }>
 }
 
 /** Seven sections in two languages, all prerendered at build time. */
@@ -101,22 +101,22 @@ export function generateStaticParams() {
 const nameFor = (section: SiteSection, locale: string) =>
   sectionName(section, isLocale(locale) ? locale : DEFAULT_LOCALE)
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, section: path } = await params
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { locale, section: path, pageNumber } = await params
   const section = sectionForPath(path)
   if (!section) return {}
 
   const resolvedLocale = isLocale(locale) ? locale : DEFAULT_LOCALE
   return buildMetadata({
-    seo: undefined,
+    seo: { noIndex: isComingSoonCategory(section.category) },
     ...sectionSeoCopy(section, resolvedLocale),
-    path: `/${section.path}`,
+    path: collectionPage(`/${section.path}`, pageNumber, await searchParams).path,
     locale: resolvedLocale,
   })
 }
 
 export default async function SectionPage({ params, searchParams }: Props) {
-  const { locale, section: path } = await params
+  const { locale, section: path, pageNumber } = await params
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
 
@@ -138,11 +138,22 @@ export default async function SectionPage({ params, searchParams }: Props) {
   const englishDining = locale === 'en' && section.category === 'food-and-beverage'
   const inJbeil = englishDining && parseFilterState(await searchParams, []).city === 'jbeil'
 
+  const collection = collectionPage(`/${section.path}`, pageNumber, await searchParams)
+  if (pageNumber && (comingSoon || section.path === 'weddings')) notFound()
+  const results = (
+    <SectionResults
+      locale={locale}
+      page={collection.page}
+      section={section}
+      searchParams={searchParams}
+    />
+  )
+
   return (
     <main className="vd-category-page" data-section={section.path}>
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
-        path={`/${section.path}`}
+        path={collection.path}
         name={nameFor(section, locale)}
         description={sectionSummary(section, locale)}
         type="CollectionPage"
@@ -194,12 +205,12 @@ export default async function SectionPage({ params, searchParams }: Props) {
         <ComingSoonNotice body="sectionBody" />
       ) : (
         <div className="vd-category-results" id="section-results">
-          {/* Same arrangement as the directory: `searchParams` is what makes a
-            route dynamic, so it is handed over unawaited and only this boundary
-            blocks on it. The heading above ships from the static build. */}
-          <Suspense fallback={<SectionSkeleton />}>
-            <SectionResults locale={locale} section={section} searchParams={searchParams} />
-          </Suspense>
+          {/* Send public results in the initial HTML. Only filtered first pages need a loading state. */}
+          {!collection.filtered || collection.page > 1 ? (
+            results
+          ) : (
+            <Suspense fallback={<SectionSkeleton />}>{results}</Suspense>
+          )}
         </div>
       )}
     </main>
@@ -209,13 +220,15 @@ export default async function SectionPage({ params, searchParams }: Props) {
 async function SectionResults({
   locale,
   section,
+  page,
   searchParams,
 }: {
   locale: Locale
   section: SiteSection
+  page: number
   searchParams: Props['searchParams']
 }) {
-  const { page, ...raw } = await searchParams
+  const raw = await searchParams
   const t = await getTranslations('directory')
 
   // Widened from the literal type, because the tiles and the check below both
@@ -241,10 +254,11 @@ async function SectionResults({
    */
   const [counts, result, subcategoryCounts, cityCounts] = await Promise.all([
     countByGovernorate({ category: section.category, subcategory: state.subcategory }),
-    findListings({ locale, category: section.category, ...state, page: Number(page) || 1 }),
+    findListings({ locale, category: section.category, ...state, page }),
     countBySubcategory({ category: section.category }),
     countByCity({ category: section.category, subcategory: state.subcategory }),
   ])
+  checkPageRange(page, result.totalPages)
 
   const englishDining = locale === 'en' && section.category === 'food-and-beverage'
   const jbeilOnly =
@@ -256,16 +270,6 @@ async function SectionResults({
   // The single featured place above the results ("Em Sherif · Set-menu…") was
   // removed (designer, 29 Nov 2026): the grid already shows it.
   const base = `/${section.path}`
-
-  /**
-   * Page links carry every filter with them. Reused from the same builder as the
-   * chips, so page two of a filtered view cannot quietly drop the filters and
-   * show a different set of listings under the same heading.
-   */
-  const pageHref = (n: number) => {
-    const href = filterHref(base, state, {})
-    return href.includes('?') ? `${href}&page=${n}` : `${href}?page=${n}`
-  }
 
   const total = result?.totalDocs ?? 0
 
@@ -411,7 +415,7 @@ async function SectionResults({
           className="mt-12"
           page={result?.page ?? 1}
           totalPages={result?.totalPages ?? 1}
-          href={pageHref}
+          base={filterHref(base, state, {})}
         />
       </div>
     </>

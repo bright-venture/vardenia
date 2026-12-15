@@ -32,13 +32,6 @@
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
-  html:lang(en) .vd-search-page[data-has-query='true'] .vd-inner-hero {
-    padding-block: 30px;
-  }
-  html:lang(en) .vd-search-page[data-has-query='true'] .vd-inner-hero-media {
-    max-width: 265px;
-    justify-self: end;
-  }
   html:lang(en) .vd-search-page[data-has-query='false'] .vd-search-results {
     display: none;
   }
@@ -782,24 +775,6 @@
     main:has(.vd-desktop-opening) .vd-coming-notice,
     [data-staff-opening] .vd-inner-hero-copy > p,
     .vd-category-page:has(.vd-weddings-empty) .vd-inner-hero-actions {
-      display: none;
-    }
-    .vd-guide-result {
-      display: block;
-      padding-block: 28px 24px;
-      border-block-end: 1px solid theme('colors.ink.100');
-    }
-    .vd-guide-result p:first-child {
-      color: theme('colors.ink.500');
-      font: 500 0.875rem/1.5 var(--font-body);
-    }
-    .vd-guide-result h2 {
-      margin-block: 20px 12px;
-    }
-    .vd-guide-result p:last-child {
-      margin-block-start: 8px;
-    }
-    .vd-search-results[data-guide-match] > :is(p, div) {
       display: none;
     }
     #old-town-walk ol {

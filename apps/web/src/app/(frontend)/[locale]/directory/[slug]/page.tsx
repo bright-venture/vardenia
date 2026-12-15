@@ -1,8 +1,7 @@
-import { isReviewListing } from '../../../../../lib/review-listing'
+import { isPreviewBusiness } from '../../../../../lib/review-listing'
 import { ResilientPhoto } from '../../../../../components/ui/ResilientPhoto'
 import { Suspense, type ReactNode } from 'react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { Image as ImageIcon } from 'lucide-react'
 import { ListingTags } from '../../../../../components/listing/ListingTags'
@@ -11,7 +10,14 @@ import { ListingMenu } from '../../../../../components/ListingMenu'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ListingCarousel } from '../../../../../components/ListingCarousel'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { can, canTakeBookings, hasBookingComingSoon, tierOf } from '@vardenia/core'
+import {
+  can,
+  canTakeBookings,
+  hasBookingComingSoon,
+  tierOf,
+  sectionForCategory,
+  isComingSoonCategory,
+} from '@vardenia/core'
 import { DEFAULT_LOCALE, dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import {
   findListingBySlug,
@@ -29,11 +35,17 @@ import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { buildMetadata } from '../../../../../lib/seo'
 import { listingSchema } from '../../../../../lib/structured-data'
 import { resolveRules, type BookingRules } from '../../../../../lib/availability'
+import {
+  BEIRUT_GUIDE_PATH,
+  BYBLOS_GUIDE_PATH,
+} from '../../../../../components/journey/destinations'
+import { Breadcrumbs } from '../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../components/JsonLd'
 import {
   amenityLabel,
   categoryLabel,
   placeLabel,
+  sectionName,
   subcategoryLabel,
 } from '../../../../../lib/labels'
 import type { OpeningHour } from '../../../../../lib/hours'
@@ -148,7 +160,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const editorial = emSherifProfile(listing, locale)
   return buildMetadata({
-    seo: isReviewListing(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
+    seo: isPreviewBusiness(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
     title: editorial?.title ?? listing.name,
     // The tagline when there is one, else the opening of the description: the
     // October cleaning emptied every tagline (lib/plain-text).
@@ -224,7 +236,27 @@ export default async function ListingPage({ params }: Params) {
   // The area, the address and both map links follow the switch; see
   // lib/location-display. `place` is still computed for the related listings.
   // Blank counts as none: spaces alone must not draw an empty address row.
-  const linkToDining = editorial && !(await hiddenPages()).includes('eat-and-drink')
+  const hidden = await hiddenPages()
+  const nav = await getTranslations('nav')
+  const directory = hidden.includes('directory')
+    ? undefined
+    : { path: '/directory', name: nav('directory') }
+  const section = sectionForCategory(listing.category)
+  const parent =
+    section &&
+    !isComingSoonCategory(section.category) &&
+    !hidden.some((key) => key === section.path)
+      ? { path: `/${section.path}`, name: sectionName(section, locale) }
+      : undefined
+  // These guides are available only in English. Jbeil covers the wider district.
+  const guide =
+    locale !== 'en' || !SHOW_LOCATION || isPreviewBusiness(listing)
+      ? null
+      : listing.city === 'jbeil'
+        ? { href: BYBLOS_GUIDE_PATH, name: 'Byblos (Jbeil) travel guide' }
+        : listing.governorate === 'beirut'
+          ? { href: BEIRUT_GUIDE_PATH, name: 'Beirut travel guide' }
+          : null
   const streetAddress = editorial?.streetAddress ?? listing.address
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
@@ -287,11 +319,7 @@ export default async function ListingPage({ params }: Params) {
    * When there are any, they replace the simple room labels and the stay form:
    * the guest picks dates and rooms in the list, and the sidebar points there.
    */
-  const realRooms =
-    bookable &&
-    canHaveRoomTypes((listing as { subcategories?: string[] | null }).subcategories ?? [])
-      ? await listingRoomTypes(listing.id, locale as Locale)
-      : []
+  const showRooms = bookable && canHaveRoomTypes(subcategories)
   const stayRules = (listing.booking ?? {}) as BookingRules & {
     checkInTime?: string | null
     checkOutTime?: string | null
@@ -310,31 +338,29 @@ export default async function ListingPage({ params }: Params) {
         ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
       ]
 
-  const reviews = await listingReviews(listing.id)
+  // These reads depend only on the listing. A slow related-place lookup
+  // should not delay the start of the reviews or availability requests.
+  const [realRooms, reviews, answerHours, closedDates, related] = await Promise.all([
+    showRooms ? listingRoomTypes(listing.id, locale) : [],
+    listingReviews(listing.id),
+    bookable ? listingAnswerHours(listing.id) : null,
+    closuresForListing(
+      () => getPayload({ config }),
+      { id: listing.id, subcategories, bookable },
+      beirutDate(),
+    ),
+    findRelatedListings({
+      locale,
+      listing: {
+        id: listing.id,
+        category: listing.category,
+        location: listing.location,
+        city: listing.city,
+        governorate: listing.governorate,
+      },
+    }),
+  ])
   const highlights = reviewHighlights(reviews.reviews)
-
-  // Only worth asking for a listing that takes requests and answers them by
-  // hand; an automatic confirmation has no wait to describe.
-  const answerHours = bookable ? await listingAnswerHours(listing.id) : null
-
-  // Closed dates beside the booking form: a restaurant, hotel or guest house
-  // with booking on (Task 12b).
-  const closedDates = await closuresForListing(
-    () => getPayload({ config }),
-    { id: listing.id, subcategories, bookable },
-    beirutDate(),
-  )
-
-  const related = await findRelatedListings({
-    locale,
-    listing: {
-      id: listing.id,
-      category: listing.category,
-      location: listing.location,
-      city: listing.city,
-      governorate: listing.governorate,
-    },
-  })
   // "Nearby" only when it is true of at least one of them: a listing alone in
   // its region still gets three suggestions, but not the word.
   const anyNear = related.some((entry) => entry.nearby.near)
@@ -400,7 +426,7 @@ export default async function ListingPage({ params }: Params) {
     <main>
       <article className="vd-listing">
         {/* Invisible to readers, read by search engines. See lib/structured-data. */}
-        <JsonLd data={restaurantSchema} />
+        {!isPreviewBusiness(listing) && <JsonLd data={restaurantSchema} />}
 
         {/*
           One top for every listing (designer, 1 Dec 2026), after the travel
@@ -436,23 +462,13 @@ export default async function ListingPage({ params }: Params) {
             </figure>
 
             <div className="vd-listing-top-copy flex min-w-0 flex-col">
-              {/*
-            Back to the directory, above the name.
-
-            A reader who arrived from a printed code has no history to go back
-            through - the scan is the first page in the tab - so the browser's
-            own back button does nothing for them. This is the only way off the
-            page other than the suggestions at the foot.
-          */}
-              <Link
-                href={linkToDining ? '/eat-and-drink' : '/directory'}
-                className="text-cedar-100/70 hover:text-surface-base mb-8 inline-flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-              >
-                <span aria-hidden className="rtl:-scale-x-100">
-                  &larr;
-                </span>
-                {linkToDining ? 'Eat & Drink' : t('title')}
-              </Link>
+              <Breadcrumbs
+                locale={locale}
+                home={nav('homepage')}
+                directory={directory}
+                parent={parent}
+                current={{ path: `/directory/${slug}`, name: editorial?.name ?? listing.name }}
+              />
 
               {/*
             The one moment the paper and the site meet.
@@ -788,7 +804,7 @@ export default async function ListingPage({ params }: Params) {
             <ListingExtras listing={listing} locale={locale as Locale} />
 
             {listing.description ? (
-              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl">
+              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl [overflow-wrap:anywhere]">
                 <RichText data={listing.description as never} />
               </div>
             ) : null}
@@ -903,6 +919,13 @@ export default async function ListingPage({ params }: Params) {
         back through. Three more places is the difference between a visit of one
         page and a visit of two.
       */}
+        {guide && (
+          <div className="mx-auto max-w-6xl px-6 pb-10">
+            <Link href={guide.href} className="vd-text-link">
+              {guide.name} <span aria-hidden>↗</span>
+            </Link>
+          </div>
+        )}
         {related.length > 0 ? (
           <section className="bg-surface-raised border-ink-100 border-t">
             <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
@@ -934,25 +957,27 @@ export default async function ListingPage({ params }: Params) {
         a code and has read nothing else. Navy, because it is the brand
         speaking rather than the listing.
       */}
-        <section className="bg-cedar-900">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
-            <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
-              {t('ctaBanner')}
-            </p>
-            {/*
+        {!hidden.includes('directory') && (
+          <section className="bg-cedar-900">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
+              <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
+                {t('ctaBanner')}
+              </p>
+              {/*
             Gold outline on navy. The kit's ButtonLink has no variant for this -
             its outline is an ink hairline meant for the ivory ground, and would
             all but vanish here. Worth a variant when a second one appears; not
             worth widening the kit for one button.
           */}
-            <Link
-              href="/directory"
-              className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
-            >
-              {t('browse')}
-            </Link>
-          </div>
-        </section>
+              <Link
+                href="/directory"
+                className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
+              >
+                {t('browse')}
+              </Link>
+            </div>
+          </section>
+        )}
       </article>
     </main>
   )
