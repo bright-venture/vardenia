@@ -100,6 +100,14 @@ export const PRICE_RANGES: readonly (Labelled & { marks: string })[] = [
 export const AMENITY_SLUGS: readonly string[] = AMENITIES.map((a) => a.slug)
 
 /**
+ * Amenities no longer offered or shown (15 December 2026): nothing related to
+ * religion. The value stays in the database type, so a listing that ticked
+ * it still saves; the partner form shows it ticked so it can be unticked, and
+ * the listing page never shows it.
+ */
+export const RETIRED_AMENITY_SLUGS: readonly string[] = ['prayer-room']
+
+/**
  * The amenities worth offering each kind of place (15 December 2026): a cafe is
  * not asked about a spa, a gym not about halal options. Halal and vegetarian
  * options only where food is the main offer (restaurants and cafes), so not
@@ -182,7 +190,6 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'guided-visits',
     'audio-guide',
     'gift-shop',
-    'prayer-room',
   ],
   'guided-tours': [
     'accessible',
@@ -230,7 +237,6 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'food-court',
     'cinema',
     'kids-play-area',
-    'prayer-room',
   ],
   gyms: [
     'pool',

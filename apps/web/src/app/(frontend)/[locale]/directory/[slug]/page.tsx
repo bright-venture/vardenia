@@ -52,6 +52,7 @@ import { bookingFormModel } from '../../../../../lib/booking-form'
 import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
 import { publicWeeklyHours } from '../../../../../lib/hours'
+import { RETIRED_AMENITY_SLUGS } from '@vardenia/core/attributes'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
 import { englishListingSummary, listingSummary } from '../../../../../lib/plain-text'
@@ -270,7 +271,10 @@ export default async function ListingPage({ params }: Params) {
   // Nightlife, guided tours, car rental, airport transfers: listed, booking coming soon (core BOOKING_COMING_SOON_KINDS). Activities are a listing only.
   const bookingSoon = hasBookingComingSoon(subcategories)
   const tSoon = await getTranslations('comingSoon')
-  const amenities = Array.isArray(listing.amenities) ? (listing.amenities as string[]) : []
+  // Retired amenities (core RETIRED_AMENITY_SLUGS) are never shown.
+  const amenities = Array.isArray(listing.amenities)
+    ? (listing.amenities as string[]).filter((slug) => !RETIRED_AMENITY_SLUGS.includes(slug))
+    : []
   const hours = Array.isArray(publicHours) ? publicHours : []
 
   /** Whether the ruled fact table has any rows, and whether it exists at all. */
