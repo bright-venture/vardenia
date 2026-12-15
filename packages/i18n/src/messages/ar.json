@@ -1562,6 +1562,10 @@
     "menuFailed": "تعذر رفع القائمة. حاول مرة أخرى.",
     "priceRange": "فئة الأسعار",
     "priceRangeHint": "ما يتوقع الضيوف إنفاقه. تظهر في صفحتك وتُستخدم في فلتر الأسعار.",
+    "guestPricesTitle": "الأسعار",
+    "guestPricesHint": "ما يدفعه الزائر بالدولار الأميركي. اتركوا الخانة فارغة إن لم تنطبق. تظهر على صفحتكم.",
+    "guestPriceUsd": "{label} (بالدولار الأميركي)",
+    "freeEntry": "الدخول مجاني",
     "priceRangeNone": "غير محددة",
     "priceRange1": "اقتصادي",
     "priceRange2": "متوسط",
@@ -1718,6 +1722,8 @@
     "otherLink": "أضف مكاناً جديداً"
   },
   "listingExtras": {
+    "pricesTitle": "الأسعار",
+    "freeEntry": "الدخول مجاني",
     "contactTitle": "التواصل",
     "phone": "الهاتف",
     "whatsapp": "واتساب",

@@ -1562,6 +1562,10 @@
     "menuFailed": "مینو اپ لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
     "priceRange": "قیمت کی حد",
     "priceRangeHint": "مہمان کتنا خرچ کرنے کی توقع رکھیں۔ آپ کی لسٹنگ پر دکھائی جاتی ہے اور قیمت کے فلٹر میں استعمال ہوتی ہے۔",
+    "guestPricesTitle": "قیمتیں",
+    "guestPricesHint": "مہمان کتنا ادا کرتا ہے، امریکی ڈالر میں۔ جو لاگو نہ ہو اسے خالی چھوڑیں۔ آپ کی لسٹنگ پر دکھائی جاتی ہیں۔",
+    "guestPriceUsd": "{label} (امریکی ڈالر)",
+    "freeEntry": "داخلہ مفت ہے",
     "priceRangeNone": "مقرر نہیں",
     "priceRange1": "کفایتی",
     "priceRange2": "درمیانی",
@@ -1718,6 +1722,8 @@
     "otherLink": "نئی جگہ شامل کریں"
   },
   "listingExtras": {
+    "pricesTitle": "قیمتیں",
+    "freeEntry": "داخلہ مفت",
     "contactTitle": "رابطہ",
     "phone": "فون",
     "whatsapp": "WhatsApp",

@@ -1562,6 +1562,10 @@
     "menuFailed": "No se pudo subir el menú. Inténtalo de nuevo.",
     "priceRange": "Rango de precios",
     "priceRangeHint": "Lo que los clientes deben esperar gastar. Se muestra en tu ficha y lo usa el filtro de precios.",
+    "guestPricesTitle": "Precios",
+    "guestPricesHint": "Lo que paga un visitante, en dólares estadounidenses. Deja vacía la casilla que no aplique. Se muestra en tu ficha.",
+    "guestPriceUsd": "{label} (dólares estadounidenses)",
+    "freeEntry": "Entrada gratuita",
     "priceRangeNone": "Sin definir",
     "priceRange1": "Económico",
     "priceRange2": "Moderado",
@@ -1718,6 +1722,8 @@
     "otherLink": "Añadir un negocio nuevo"
   },
   "listingExtras": {
+    "pricesTitle": "Precios",
+    "freeEntry": "Entrada gratuita",
     "contactTitle": "Contacto",
     "phone": "Teléfono",
     "whatsapp": "WhatsApp",

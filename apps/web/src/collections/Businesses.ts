@@ -24,6 +24,7 @@ import {
   PAGE_LAYOUT_LABELS,
   SUBCATEGORY_PARENT,
   amenityOptions,
+  guestPriceOptions,
   isValidPoint,
   mapsUrlProblem,
   priceRangeOptions,
@@ -594,6 +595,34 @@ export const Businesses: CollectionConfig = {
               type: 'select',
               index: true,
               options: priceRangeOptions,
+            },
+            {
+              /**
+               * What a visitor pays, in US dollars (15 December 2026): a pool's
+               * entry, a gym's day pass, a tour per person, a festival's
+               * tickets. The kinds a listing may state follow its kind of
+               * place (core guestPricesFor); the partner sets them in Listing
+               * details and the listing page shows them under Prices.
+               */
+              name: 'guestPrices',
+              type: 'array',
+              labels: { singular: 'Price', plural: 'Guest prices' },
+              admin: {
+                description:
+                  'What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.',
+              },
+              fields: [
+                { name: 'kind', type: 'select', required: true, options: guestPriceOptions },
+                { name: 'price', type: 'number', required: true, min: 0.01 },
+              ],
+            },
+            {
+              // Historic sites and festivals (core canBeFreeEntry), shown as
+              // "Free entry" on the listing.
+              name: 'freeEntry',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Free entry',
             },
             {
               /**

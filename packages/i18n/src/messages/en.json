@@ -1562,6 +1562,10 @@
     "menuFailed": "The menu could not be uploaded. Try again.",
     "priceRange": "Price range",
     "priceRangeHint": "What guests should expect to spend. Shown on your listing and used by the price filter.",
+    "guestPricesTitle": "Prices",
+    "guestPricesHint": "What a visitor pays, in US dollars. Leave a box empty if it does not apply. Shown on your listing.",
+    "guestPriceUsd": "{label} (US dollars)",
+    "freeEntry": "Entry is free",
     "priceRangeNone": "Not set",
     "priceRange1": "Budget",
     "priceRange2": "Moderate",
@@ -1718,6 +1722,8 @@
     "otherLink": "Add a new place"
   },
   "listingExtras": {
+    "pricesTitle": "Prices",
+    "freeEntry": "Free entry",
     "contactTitle": "Contact",
     "phone": "Phone",
     "whatsapp": "WhatsApp",

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { GUEST_PRICE_KINDS, canBeFreeEntry, guestPricesFor } from '@vardenia/core/attributes'
 import {
   formatUsd,
   type SeatingAreaKey,
@@ -37,6 +38,32 @@ type Doc = {
   stay?: unknown
   features?: unknown
   seatingAreas?: unknown
+  guestPrices?: unknown
+  freeEntry?: unknown
+}
+
+/**
+ * What a visitor pays (15 December 2026): the listing's guest prices in the
+ * core GUEST_PRICE_KINDS order, only the kinds its kind of place may state
+ * (a price left from an earlier kind stays hidden).
+ */
+function guestPricesView(listing: Doc, locale: Locale) {
+  const subcategories = Array.isArray(listing.subcategories)
+    ? listing.subcategories.map((s) => (typeof s === 'string' ? s : ''))
+    : []
+  const allowed = guestPricesFor(subcategories)
+  const saved = Array.isArray(listing.guestPrices) ? listing.guestPrices : []
+  const rows = GUEST_PRICE_KINDS.filter((kind) => allowed.includes(kind.slug)).flatMap((kind) => {
+    const row = saved.find(
+      (r): r is { kind: string; price: number } =>
+        typeof r === 'object' && r !== null && (r as { kind?: unknown }).kind === kind.slug,
+    )
+    return row && typeof row.price === 'number' && row.price > 0
+      ? [{ label: locale === 'ar' ? kind.ar : kind.en, price: row.price }]
+      : []
+  })
+  const free = listing.freeEntry === true && canBeFreeEntry(subcategories)
+  return rows.length > 0 || free ? { rows, free } : null
 }
 
 const HEADING = 'text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]'
@@ -69,7 +96,8 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
   const facilities = hotelFacilitiesView(listing, locale)
   const stay = stayFactsView(listing)
   const areas = seatingAreaViews(listing)
-  if (links.length === 0 && !facilities && !stay && areas.length === 0) return null
+  const prices = guestPricesView(listing, locale)
+  if (links.length === 0 && !facilities && !stay && areas.length === 0 && !prices) return null
 
   const t = await getTranslations('listingExtras')
   // The owner's weekend nights, in words (14 December 2026).
@@ -88,6 +116,21 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
 
   return (
     <div>
+      {prices ? (
+        <section className="mt-12" aria-labelledby="listing-prices">
+          <h2 id="listing-prices" className={HEADING}>
+            {t('pricesTitle')}
+          </h2>
+          <ul className="text-ink-700 mt-4 space-y-1.5 text-sm">
+            {prices.free ? <li className="text-ink-900 font-medium">{t('freeEntry')}</li> : null}
+            {prices.rows.map((row) => (
+              <li key={row.label}>
+                {row.label}: <span className="text-ink-900 font-medium">{price(row.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {links.length > 0 ? (
         <section className="mt-12" aria-labelledby="listing-contact">
           <h2 id="listing-contact" className={HEADING}>

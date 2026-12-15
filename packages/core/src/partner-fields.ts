@@ -45,6 +45,10 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   // The $ to $$$$ band (9 December 2026): the owner knows it best; the team
   // can still correct it in admin.
   'priceRange',
+  // What a visitor pays and free entry (15 December 2026), for the kinds
+  // core guestPricesFor and canBeFreeEntry name.
+  'guestPrices',
+  'freeEntry',
 ] as const)
 
 export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]

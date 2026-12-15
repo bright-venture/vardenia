@@ -116,6 +116,7 @@ import * as migration_20261211_140000_place_payment_receipts from './20261211_14
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 import * as migration_20261214_120000_combined_staff_request from './20261214_120000_combined_staff_request'
+import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
 
 export const migrations = [
   {
@@ -704,5 +705,11 @@ export const migrations = [
     up: migration_20261214_120000_combined_staff_request.up,
     down: migration_20261214_120000_combined_staff_request.down,
     name: '20261214_120000_combined_staff_request',
+  },
+  {
+    // Guest prices and kind-specific amenities (15 December 2026).
+    up: migration_20261215_100000_guest_prices_amenities.up,
+    down: migration_20261215_100000_guest_prices_amenities.down,
+    name: '20261215_100000_guest_prices_amenities',
   },
 ]

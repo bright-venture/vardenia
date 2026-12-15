@@ -285,9 +285,40 @@ export interface Business {
         | 'vegetarian'
         | 'wifi'
         | 'air-conditioning'
+        | 'showers'
+        | 'lockers'
+        | 'changing-rooms'
+        | 'towels'
+        | 'women-only-hours'
+        | 'group-classes'
+        | 'personal-training'
+        | 'sunbeds'
+        | 'kids-pool'
+        | 'lifeguard'
+        | 'kids-play-area'
+        | 'food-court'
+        | 'cinema'
+        | 'prayer-room'
+        | 'guided-visits'
+        | 'audio-guide'
+        | 'gift-shop'
+        | 'equipment-provided'
+        | 'hotel-pickup'
+        | 'comes-to-you'
       )[]
     | null;
   priceRange?: ('1' | '2' | '3' | '4') | null;
+  /**
+   * What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.
+   */
+  guestPrices?:
+    | {
+        kind: 'entry' | 'per-person' | 'child' | 'ticket' | 'day-pass' | 'week-pass' | 'month-pass' | 'minimum-charge';
+        price: number;
+        id?: string | null;
+      }[]
+    | null;
+  freeEntry?: boolean | null;
   /**
    * Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.
    */
@@ -2440,6 +2471,14 @@ export interface BusinessesSelect<T extends boolean = true> {
   menu?: T;
   amenities?: T;
   priceRange?: T;
+  guestPrices?:
+    | T
+    | {
+        kind?: T;
+        price?: T;
+        id?: T;
+      };
+  freeEntry?: T;
   payments?:
     | T
     | {

@@ -1562,6 +1562,10 @@
     "menuFailed": "मेन्यू अपलोड नहीं हो सका। फिर कोशिश करें।",
     "priceRange": "मूल्य सीमा",
     "priceRangeHint": "मेहमान कितना खर्च करने की उम्मीद रखें। आपकी लिस्टिंग पर दिखती है और मूल्य फ़िल्टर में उपयोग होती है।",
+    "guestPricesTitle": "कीमतें",
+    "guestPricesHint": "मेहमान कितना भुगतान करता है, अमेरिकी डॉलर में। जो लागू न हो उसे खाली छोड़ें। आपकी लिस्टिंग पर दिखता है।",
+    "guestPriceUsd": "{label} (अमेरिकी डॉलर)",
+    "freeEntry": "प्रवेश निःशुल्क है",
     "priceRangeNone": "तय नहीं",
     "priceRange1": "किफ़ायती",
     "priceRange2": "मध्यम",
@@ -1718,6 +1722,8 @@
     "otherLink": "नया स्थान जोड़ें"
   },
   "listingExtras": {
+    "pricesTitle": "कीमतें",
+    "freeEntry": "प्रवेश निःशुल्क",
     "contactTitle": "संपर्क",
     "phone": "फ़ोन",
     "whatsapp": "WhatsApp",

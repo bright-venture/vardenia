@@ -47,6 +47,10 @@ export interface ListingKinds {
    * offers them all.
    */
   amenities?: readonly string[]
+  /** The guest price kinds it may state (core guestPricesFor); missing or empty states none. */
+  guestPrices?: readonly string[]
+  /** It may say its entry is free (core canBeFreeEntry). */
+  freeEntry?: boolean
 }
 
 /**
@@ -186,6 +190,21 @@ export interface ListingDraft {
   menu: MenuDraft | null
   /** Every kind (9 December 2026): core PRICE_RANGES slug, '' when not set. */
   priceRange: string
+  /** What a visitor pays, in US dollars (15 December 2026), one row per kind of price. */
+  guestPrices: GuestPriceRow[]
+  /** Historic sites and festivals: entry is free. */
+  freeEntry: boolean
+}
+
+export interface GuestPriceRow {
+  /** React key; never sent. */
+  key: string
+  /** Payload's row id once saved. */
+  id: string | null
+  /** core GUEST_PRICE_KINDS slug. */
+  kind: string
+  /** As typed; blank is no price. */
+  price: string
 }
 
 export function emptyDraft(): ListingDraft {
@@ -238,6 +257,8 @@ export function emptyDraft(): ListingDraft {
     },
     menu: null,
     priceRange: '',
+    guestPrices: [],
+    freeEntry: false,
   }
 }
 
@@ -459,6 +480,21 @@ function builders(
     }),
     priceRange: (d) => ({ value: d.priceRange || null }),
   }
+  if (kinds.guestPrices && kinds.guestPrices.length > 0) {
+    const allowed = kinds.guestPrices
+    out.guestPrices = (d) => ({
+      // A row with no price is left out rather than refused: an empty box
+      // means the partner has nothing to say for that kind of price.
+      value: d.guestPrices
+        .filter((row) => allowed.includes(row.kind) && row.price.trim() !== '')
+        .map((row, index) => {
+          const price = numberAt(row.price, `guestPrices.${index}.price`, problems)
+          if (price !== null && price <= 0) problems[`guestPrices.${index}.price`] = 'number'
+          return { ...(row.id ? { id: row.id } : {}), kind: row.kind, price }
+        }),
+    })
+  }
+  if (kinds.freeEntry) out.freeEntry = (d) => ({ value: d.freeEntry })
   if (options.descriptionEditable) {
     out.description = (d) => ({
       value: textToDescription(d.description, options.dir),
@@ -701,6 +737,12 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
   const packageIds = ids(isRecord(saved.stay) ? saved.stay.packages : undefined)
   const seasonIds = ids(isRecord(saved.stay) ? saved.stay.seasons : undefined)
   const areaIds = ids(saved.seatingAreas)
+  // By kind, not by position: blank rows are not sent, so positions shift.
+  const priceIds = new Map(
+    (Array.isArray(saved.guestPrices) ? saved.guestPrices : [])
+      .filter(isRecord)
+      .map((row) => [String(row.kind), typeof row.id === 'string' ? row.id : null] as const),
+  )
   return {
     ...draft,
     stay: {
@@ -709,6 +751,10 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
       seasons: draft.stay.seasons.map((row, i) => ({ ...row, id: seasonIds[i] ?? row.id })),
     },
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
+    guestPrices: draft.guestPrices.map((row) => ({
+      ...row,
+      id: row.price.trim() === '' ? null : (priceIds.get(row.kind) ?? row.id),
+    })),
   }
 }
 
@@ -727,6 +773,10 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
     /^priceRange$/,
+    ...(kinds.guestPrices && kinds.guestPrices.length > 0
+      ? [/^guestPrices(\.\d+\.(id|kind|price))?$/]
+      : []),
+    ...(kinds.freeEntry ? [/^freeEntry$/] : []),
   ]
   if (descriptionEditable) out.push(/^description$/)
   if (kinds.hotel) out.push(/^(facilities|popularFacilities|propertyHighlights)(\.\d+)?$/)

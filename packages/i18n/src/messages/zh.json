@@ -1562,6 +1562,10 @@
     "menuFailed": "菜单上传失败，请重试。",
     "priceRange": "价格区间",
     "priceRangeHint": "客人预计的消费水平。显示在您的页面上，并用于价格筛选。",
+    "guestPricesTitle": "价格",
+    "guestPricesHint": "访客需支付的费用，以美元计。不适用的项目请留空。会显示在您的页面上。",
+    "guestPriceUsd": "{label}（美元）",
+    "freeEntry": "免费入场",
     "priceRangeNone": "未设置",
     "priceRange1": "经济",
     "priceRange2": "中等",
@@ -1718,6 +1722,8 @@
     "otherLink": "添加新场所"
   },
   "listingExtras": {
+    "pricesTitle": "价格",
+    "freeEntry": "免费入场",
     "contactTitle": "联系方式",
     "phone": "电话",
     "whatsapp": "WhatsApp",

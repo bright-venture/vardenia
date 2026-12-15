@@ -51,7 +51,37 @@ export const AMENITIES: readonly Labelled[] = [
   { slug: 'vegetarian', en: 'Vegetarian options', ar: 'خيارات نباتية' },
   { slug: 'wifi', en: 'Wi-Fi', ar: 'واي فاي' },
   { slug: 'air-conditioning', en: 'Air conditioning', ar: 'تكييف' },
+  // Kind-specific (15 December 2026), offered by amenitiesFor to the kinds
+  // they fit and left out of the public filter (BASE_AMENITY_SLUGS). Appended,
+  // never inserted: the order is the enum's.
+  { slug: 'showers', en: 'Showers', ar: 'دوش' },
+  { slug: 'lockers', en: 'Lockers', ar: 'خزائن' },
+  { slug: 'changing-rooms', en: 'Changing rooms', ar: 'غرف لتبديل الملابس' },
+  { slug: 'towels', en: 'Towels provided', ar: 'مناشف متوفرة' },
+  { slug: 'women-only-hours', en: 'Women-only hours', ar: 'أوقات مخصصة للنساء' },
+  { slug: 'group-classes', en: 'Group classes', ar: 'حصص جماعية' },
+  { slug: 'personal-training', en: 'Personal training', ar: 'تدريب شخصي' },
+  { slug: 'sunbeds', en: 'Sunbeds', ar: 'أسرّة تشمّس' },
+  { slug: 'kids-pool', en: "Kids' pool", ar: 'مسبح للأطفال' },
+  { slug: 'lifeguard', en: 'Lifeguard on duty', ar: 'منقذ' },
+  { slug: 'kids-play-area', en: "Kids' play area", ar: 'منطقة ألعاب للأطفال' },
+  { slug: 'food-court', en: 'Food court', ar: 'ساحة مطاعم' },
+  { slug: 'cinema', en: 'Cinema', ar: 'سينما' },
+  { slug: 'prayer-room', en: 'Prayer room', ar: 'مصلّى' },
+  { slug: 'guided-visits', en: 'Guided visits', ar: 'زيارات مع مرشد' },
+  { slug: 'audio-guide', en: 'Audio guide', ar: 'دليل صوتي' },
+  { slug: 'gift-shop', en: 'Gift shop', ar: 'متجر هدايا' },
+  { slug: 'equipment-provided', en: 'Equipment provided', ar: 'المعدات متوفرة' },
+  { slug: 'hotel-pickup', en: 'Pickup from your hotel', ar: 'نقل من الفندق' },
+  { slug: 'comes-to-you', en: 'Comes to you', ar: 'خدمة في موقعكم' },
 ]
+
+/**
+ * The first sixteen, which every kind could tick before 15 December 2026: the
+ * public filter and any kind without its own list (restaurants, hotels) keep
+ * to these, so the filter does not grow to thirty-six buttons.
+ */
+export const BASE_AMENITY_SLUGS: readonly string[] = AMENITIES.slice(0, 16).map((a) => a.slug)
 
 /**
  * Price bands.
@@ -89,6 +119,8 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'outdoor-seating',
     'wifi',
     'air-conditioning',
+    'kids-pool',
+    'sunbeds',
   ],
   cafes: [
     'sea-view',
@@ -105,6 +137,7 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'vegetarian',
     'wifi',
     'air-conditioning',
+    'kids-play-area',
   ],
   pools: [
     'sea-view',
@@ -120,6 +153,13 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'halal',
     'vegetarian',
     'wifi',
+    'showers',
+    'lockers',
+    'changing-rooms',
+    'towels',
+    'sunbeds',
+    'kids-pool',
+    'lifeguard',
   ],
   nightlife: [
     'sea-view',
@@ -140,8 +180,19 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'accessible',
     'family-friendly',
     'pet-friendly',
+    'guided-visits',
+    'audio-guide',
+    'gift-shop',
+    'prayer-room',
   ],
-  'guided-tours': ['accessible', 'family-friendly', 'pet-friendly', 'air-conditioning'],
+  'guided-tours': [
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'air-conditioning',
+    'hotel-pickup',
+    'equipment-provided',
+  ],
   festivals: [
     'sea-view',
     'mountain-view',
@@ -154,6 +205,8 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'alcohol',
     'halal',
     'vegetarian',
+    'kids-play-area',
+    'food-court',
   ],
   activities: [
     'sea-view',
@@ -163,6 +216,11 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'accessible',
     'family-friendly',
     'pet-friendly',
+    'equipment-provided',
+    'hotel-pickup',
+    'showers',
+    'lockers',
+    'changing-rooms',
   ],
   malls: [
     'valet-parking',
@@ -172,10 +230,36 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'pet-friendly',
     'wifi',
     'air-conditioning',
+    'food-court',
+    'cinema',
+    'kids-play-area',
+    'prayer-room',
   ],
-  gyms: ['pool', 'spa', 'valet-parking', 'free-parking', 'accessible', 'wifi', 'air-conditioning'],
-  services: ['free-parking', 'accessible', 'wifi', 'air-conditioning'],
-  'car-rental': ['accessible', 'family-friendly', 'pet-friendly', 'wifi', 'air-conditioning'],
+  gyms: [
+    'pool',
+    'spa',
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'wifi',
+    'air-conditioning',
+    'showers',
+    'lockers',
+    'changing-rooms',
+    'towels',
+    'women-only-hours',
+    'group-classes',
+    'personal-training',
+  ],
+  services: ['free-parking', 'accessible', 'wifi', 'air-conditioning', 'comes-to-you'],
+  'car-rental': [
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'wifi',
+    'air-conditioning',
+    'comes-to-you',
+  ],
   'airport-transfers': [
     'accessible',
     'family-friendly',
@@ -183,17 +267,75 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'wifi',
     'air-conditioning',
   ],
-  'private-drivers': ['accessible', 'family-friendly', 'pet-friendly', 'wifi', 'air-conditioning'],
+  'private-drivers': [
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'wifi',
+    'air-conditioning',
+    'hotel-pickup',
+  ],
 }
 
-/** The amenity slugs to offer a listing of these kinds, in the AMENITIES order. */
+/**
+ * The amenity slugs to offer a listing of these kinds, in the AMENITIES order.
+ * A kind with no list here (restaurants, hotels, event planners, other) brings
+ * the first sixteen (BASE_AMENITY_SLUGS).
+ */
 export function amenitiesFor(subcategories: readonly (string | null | undefined)[]): string[] {
   const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
-  if (kinds.length === 0 || kinds.some((slug) => !AMENITIES_BY_KIND[slug]))
-    return [...AMENITY_SLUGS]
-  const wanted = new Set(kinds.flatMap((slug) => AMENITIES_BY_KIND[slug] ?? []))
+  const wanted = new Set(
+    kinds.length === 0
+      ? BASE_AMENITY_SLUGS
+      : kinds.flatMap((slug) => AMENITIES_BY_KIND[slug] ?? BASE_AMENITY_SLUGS),
+  )
   return AMENITY_SLUGS.filter((slug) => wanted.has(slug))
 }
+
+/**
+ * What a visitor pays (15 December 2026), in US dollars like every guest price
+ * on the site. A price says what it is for, so a pool's entry and a gym's
+ * month pass read as what they are rather than as a $ to $$$$ band.
+ */
+export const GUEST_PRICE_KINDS: readonly Labelled[] = [
+  { slug: 'entry', en: 'Entry', ar: 'الدخول' },
+  { slug: 'per-person', en: 'Per person', ar: 'للشخص' },
+  { slug: 'child', en: 'Child', ar: 'الطفل' },
+  { slug: 'ticket', en: 'Tickets from', ar: 'التذاكر ابتداءً من' },
+  { slug: 'day-pass', en: 'Day pass', ar: 'بطاقة يوم' },
+  { slug: 'week-pass', en: 'Week pass', ar: 'بطاقة أسبوع' },
+  { slug: 'month-pass', en: 'Month pass', ar: 'اشتراك شهري' },
+  { slug: 'minimum-charge', en: 'Minimum charge', ar: 'الحد الأدنى للطلب' },
+]
+
+const GUEST_PRICES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
+  pools: ['entry', 'child'],
+  nightlife: ['entry', 'minimum-charge'],
+  'historic-sites': ['entry', 'child'],
+  'guided-tours': ['per-person', 'child'],
+  festivals: ['ticket'],
+  activities: ['per-person', 'child'],
+  gyms: ['day-pass', 'week-pass', 'month-pass'],
+}
+
+/** The guest price kinds a listing of these kinds can state, in GUEST_PRICE_KINDS order; none for most. */
+export function guestPricesFor(subcategories: readonly (string | null | undefined)[]): string[] {
+  const wanted = new Set(
+    subcategories.flatMap((slug) => (slug && GUEST_PRICES_BY_KIND[slug]) || []),
+  )
+  return GUEST_PRICE_KINDS.map((k) => k.slug).filter((slug) => wanted.has(slug))
+}
+
+/** Places whose entry can be free (a historic site, a festival), said in so many words. */
+export function canBeFreeEntry(subcategories: readonly (string | null | undefined)[]): boolean {
+  return subcategories.some((slug) => slug === 'historic-sites' || slug === 'festivals')
+}
+
+export const GUEST_PRICE_SLUGS: readonly string[] = GUEST_PRICE_KINDS.map((k) => k.slug)
+
+/** Payload `options` for the guest price kind. */
+export const guestPriceOptions = GUEST_PRICE_KINDS.map((k) => ({ label: k.en, value: k.slug }))
+
 export const PRICE_SLUGS: readonly string[] = PRICE_RANGES.map((p) => p.slug)
 
 /** Payload `options`, so the collection and the filters cannot describe different things. */

@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { AMENITIES, AMENITY_SLUGS } from '@vardenia/core/attributes'
+import { AMENITIES, AMENITY_SLUGS, BASE_AMENITY_SLUGS } from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import type { Locale } from '@vardenia/i18n'
 import { governorateLabel, cityLabel, subcategoryLabel, amenityLabel } from '../lib/labels'
@@ -234,9 +234,12 @@ const toggled = (list: string[], slug: string) =>
  * should not be seventh.
  */
 const FIRST = 'accessible'
+// The sixteen every kind shares (15 December 2026): a gym's lockers or a
+// pool's lifeguard stay on the listing, not among the filter's buttons.
+const FILTERED = AMENITIES.filter((a) => BASE_AMENITY_SLUGS.includes(a.slug))
 export const displayAmenities = [
-  ...AMENITIES.filter((a) => a.slug === FIRST),
-  ...AMENITIES.filter((a) => a.slug !== FIRST),
+  ...FILTERED.filter((a) => a.slug === FIRST),
+  ...FILTERED.filter((a) => a.slug !== FIRST),
 ]
 
 /** Keep an applied region visible even when it falls beyond the compact row's cap. */

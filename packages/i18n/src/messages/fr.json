@@ -1562,6 +1562,10 @@
     "menuFailed": "Le menu n'a pas pu être téléversé. Réessayez.",
     "priceRange": "Gamme de prix",
     "priceRangeHint": "Ce que les clients doivent prévoir de dépenser. Affiché sur votre fiche et utilisé par le filtre de prix.",
+    "guestPricesTitle": "Prix",
+    "guestPricesHint": "Ce que paie un visiteur, en dollars américains. Laissez une case vide si elle ne s'applique pas. Affiché sur votre fiche.",
+    "guestPriceUsd": "{label} (dollars américains)",
+    "freeEntry": "Entrée gratuite",
     "priceRangeNone": "Non définie",
     "priceRange1": "Économique",
     "priceRange2": "Modéré",
@@ -1718,6 +1722,8 @@
     "otherLink": "Ajouter un nouvel établissement"
   },
   "listingExtras": {
+    "pricesTitle": "Prix",
+    "freeEntry": "Entrée gratuite",
     "contactTitle": "Contact",
     "phone": "Téléphone",
     "whatsapp": "WhatsApp",

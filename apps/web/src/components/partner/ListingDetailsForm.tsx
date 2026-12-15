@@ -20,7 +20,7 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import { MAX_SEATING_AREAS } from '@vardenia/core/seating'
-import { AMENITIES, PRICE_RANGES } from '@vardenia/core/attributes'
+import { AMENITIES, GUEST_PRICE_KINDS, PRICE_RANGES } from '@vardenia/core/attributes'
 import {
   PAYMENT_METHODS,
   adoptRowIds,
@@ -377,6 +377,10 @@ export function ListingDetailsForm({
     }
   }
 
+  // Any guest price refused (`guestPrices.1.price`): one line, under the first box.
+  const priceError =
+    fieldErrors.guestPrices ??
+    Object.entries(fieldErrors).find(([path]) => path.startsWith('guestPrices.'))?.[1]
   // A server refusal names a row (`openingHours.2.opens`); the editor shows one line.
   const hoursError =
     fieldErrors.openingHours ??
@@ -535,6 +539,59 @@ export function ListingDetailsForm({
             </Field>
           </div>
         </fieldset>
+
+        {/* What a visitor pays (15 December 2026): one box per kind of price the
+            place may state (core guestPricesFor), and free entry for historic
+            sites and festivals. A blank box is no price. */}
+        {(kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('guestPricesTitle')}</legend>
+            <p className={HINT}>{t('guestPricesHint')}</p>
+            {(kinds.guestPrices?.length ?? 0) > 0 ? (
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                {draft.guestPrices.map((row, index) => {
+                  const kind = GUEST_PRICE_KINDS.find((k) => k.slug === row.kind)
+                  return (
+                    <Field
+                      key={row.key}
+                      fieldId={id(`price-${row.kind}`)}
+                      title={t('guestPriceUsd', { label: kind ? label(kind) : row.kind })}
+                      {...(priceError && index === 0 ? { error: priceError } : {})}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={row.price}
+                          onChange={(e) =>
+                            update({
+                              guestPrices: draft.guestPrices.map((other) =>
+                                other.key === row.key ? { ...other, price: e.target.value } : other,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                    </Field>
+                  )
+                })}
+              </div>
+            ) : null}
+            {kinds.freeEntry ? (
+              <label className={`${CHECK} mt-4`}>
+                <input
+                  type="checkbox"
+                  checked={draft.freeEntry}
+                  onChange={(e) => update({ freeEntry: e.target.checked })}
+                />
+                {t('freeEntry')}
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
 
         {/* Every kind: price range (9 December 2026), amenities and payment methods */}
         <div className={SECTION}>

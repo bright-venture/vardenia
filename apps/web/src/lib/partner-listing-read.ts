@@ -4,7 +4,9 @@ import {
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
   amenitiesFor,
+  canBeFreeEntry,
   canHaveBrand,
+  guestPricesFor,
   canHaveRoomTypes,
   canHaveSeatingAreas,
   canTakeBookings,
@@ -115,7 +117,11 @@ export function toEditable(
     seating: canHaveSeatingAreas(subcategories),
     canBook: canTakeBookings(subcategories),
     amenities: amenitiesFor(subcategories),
+    guestPrices: guestPricesFor(subcategories),
+    freeEntry: canBeFreeEntry(subcategories),
   }
+  // One box per kind of price this place may state, filled from what is saved.
+  const savedPrices = new Map(rows(doc.guestPrices).map((row) => [str(row.kind), row] as const))
   const paragraphs = descriptionParagraphs(doc.description)
   const contact = (doc.contact ?? {}) as Record<string, unknown>
   const stay = (doc.stay ?? {}) as Record<string, unknown>
@@ -247,6 +253,16 @@ export function toEditable(
       priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
         ? str(doc.priceRange)
         : '',
+      guestPrices: (kinds.guestPrices ?? []).map((kind) => {
+        const row = savedPrices.get(kind)
+        return {
+          key: `price-${kind}`,
+          id: row && typeof row.id === 'string' && row.id ? row.id : null,
+          kind,
+          price: row && row.price !== null && row.price !== undefined ? String(row.price) : '',
+        }
+      }),
+      freeEntry: doc.freeEntry === true,
     },
   }
 }

@@ -1562,6 +1562,10 @@
     "menuFailed": "মেনু আপলোড করা যায়নি। আবার চেষ্টা করুন।",
     "priceRange": "মূল্যসীমা",
     "priceRangeHint": "অতিথিরা কত খরচের আশা করবেন। আপনার তালিকায় দেখানো হয় এবং মূল্য ফিল্টারে ব্যবহৃত হয়।",
+    "guestPricesTitle": "দাম",
+    "guestPricesHint": "একজন অতিথি কত দেন, মার্কিন ডলারে। যা প্রযোজ্য নয় তা ফাঁকা রাখুন। আপনার লিস্টিংয়ে দেখানো হয়।",
+    "guestPriceUsd": "{label} (মার্কিন ডলার)",
+    "freeEntry": "প্রবেশ বিনামূল্যে",
     "priceRangeNone": "নির্ধারিত নয়",
     "priceRange1": "সাশ্রয়ী",
     "priceRange2": "মাঝারি",
@@ -1718,6 +1722,8 @@
     "otherLink": "নতুন প্রতিষ্ঠান যোগ করুন"
   },
   "listingExtras": {
+    "pricesTitle": "দাম",
+    "freeEntry": "প্রবেশ বিনামূল্যে",
     "contactTitle": "যোগাযোগ",
     "phone": "ফোন",
     "whatsapp": "WhatsApp",
