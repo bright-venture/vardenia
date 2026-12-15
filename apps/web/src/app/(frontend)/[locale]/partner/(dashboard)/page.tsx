@@ -117,10 +117,9 @@ export default async function PartnerPage({ params, searchParams }: Props) {
   if (!bookingTabs(listings).bookings) redirect({ href: '/partner/listing', locale })
 
   // Booking switched off on every place here that could book (15 December
-  // 2026): the tab stays, so say why nothing new arrives. A restaurant turns it
-  // on itself in Listing details; for a hotel or guest house it is the team's.
+  // 2026): the tab stays, so say why nothing new arrives. Only the team turns
+  // booking on or off (admin), for every kind of place.
   const bookingOff = listings.length > 0 && !listings.some((l) => l.canBook && l.bookingEnabled)
-  const offBySelf = listings.some((l) => l.canBook && l.restaurant)
 
   const query = await searchParams
   const filter = parseBookingFilter(query)
@@ -171,15 +170,8 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         showing last March can state.
       */}
       {bookingOff ? (
-        <p className={`${NOTICE_INFO} mt-8 flex flex-wrap items-center gap-3`} role="status">
-          <span>
-            {offBySelf ? t('bookingOffSelf', { tab: t('tabDetails') }) : t('bookingOffTeam')}
-          </span>
-          {offBySelf ? (
-            <Link href="/partner/listing/details" className={LINK}>
-              {t('bookingOffLink', { tab: t('tabDetails') })}
-            </Link>
-          ) : null}
+        <p className={`${NOTICE_INFO} mt-8`} role="status">
+          {t('bookingOffTeam')}
         </p>
       ) : null}
 

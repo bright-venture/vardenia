@@ -145,7 +145,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 This listing has booking switched off on purpose.
 
 - **Tabs:** Bookings, Statements, Business profile, Listing details, Scans, Branches, Add-ons (7 tabs). Bookings and Statements stay even with booking off.
-- **Bookings tab:** a note saying booking is off, with a link to the tab where it is turned on.
+- **Bookings tab:** a note saying booking through Vardenia is off and to write to the Vardenia team to turn it on. No link, and Listing details has no way to turn it on (only admin can). Listing details says the same: "Online booking is off. To start taking bookings through Vardenia, contact the Vardenia team."
 - **Statements tab:** opens. It is empty if the place has none.
 - **Listing details:** Opening hours with the restaurant hint, seating areas, booking settings and menu, as before.
 - **Amenities offered:** the original 16 (Sea view to Air conditioning). None of the new ones.
