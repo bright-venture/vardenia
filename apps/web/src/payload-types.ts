@@ -456,23 +456,6 @@ export interface Business {
      * Longest single booking. A hotel needs this in the thousands.
      */
     maxDurationMinutes?: number | null;
-    /**
-     * Old: names only, with no photos, rooms or availability. Use the Rooms tab instead. These show on the page only while the listing has no room types.
-     */
-    roomTypes?:
-      | {
-          label: string;
-          /**
-           * Nightly price "from", in USD. Optional; shown as "from $X".
-           */
-          price?: number | null;
-          /**
-           * Optional, e.g. "Sleeps 2, sea view".
-           */
-          note?: string | null;
-          id?: string | null;
-        }[]
-      | null;
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
@@ -1381,9 +1364,12 @@ export interface Article {
      */
     noIndex?: boolean | null;
   };
+  /**
+   * Only published articles appear on the website.
+   */
+  _status: 'draft' | 'published';
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2481,14 +2467,6 @@ export interface BusinessesSelect<T extends boolean = true> {
         maxAdvanceDays?: T;
         minDurationMinutes?: T;
         maxDurationMinutes?: T;
-        roomTypes?:
-          | T
-          | {
-              label?: T;
-              price?: T;
-              note?: T;
-              id?: T;
-            };
         checkInTime?: T;
         checkOutTime?: T;
         cancellationPolicy?: T;

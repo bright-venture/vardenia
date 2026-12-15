@@ -91,13 +91,6 @@ export interface BookingRules {
   maxAdvanceDays?: number | null
   minDurationMinutes?: number | null
   maxDurationMinutes?: number | null
-  /**
-   * Room or unit types a stay can request (Standard, Deluxe). Presentation only:
-   * the availability check ignores them - capacity stays a single number, and a
-   * room type does not have its own inventory. It is here so the form and the
-   * booking service can read the configured labels from the same rules object.
-   */
-  roomTypes?: ({ label?: string | null; price?: number | null } | null)[] | null
   /** Free-text cancellation terms, shown to the customer. Not enforced. */
   cancellationPolicy?: string | null
   /** "HH:MM". For hotels with room types; see fields/bookingRules. */

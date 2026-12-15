@@ -1,12 +1,12 @@
 import { cache } from 'react'
 import { isReviewListing } from './review-listing'
 import { unstable_cache } from 'next/cache'
-import { getPayload, type Where } from 'payload'
+import { getPayload, type Payload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import { hiddenBranchIds, withBrandCards, withoutIds } from './brand-collapse'
 import { HOME_PAGE_TIERS, tierLimits } from './tier-limits'
-import type { Business } from '../payload-types'
+import type { Business, Media } from '../payload-types'
 import { PUBLISHED_SQL } from '../access'
 import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
@@ -100,11 +100,43 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
       roomTypeList: false,
       roomDateList: false,
       magazinePlaces: false,
+      // Read below in one query. Left in, depth 1 loaded each gallery photo
+      // with its own query: five photos, five queries; forty, forty.
+      gallery: false,
     },
     joins: false,
   })
-  return result.docs[0] ?? null
+  const listing = result.docs[0]
+  if (!listing) return null
+  return { ...listing, gallery: await findGalleryPhotos(payload, listing.id, locale) }
 })
+
+/**
+ * A listing's gallery photos in the owner's order, in two queries however many
+ * there are: the ids, then every photo at once. The same photos the depth 1
+ * read gave, read with the same rules (`overrideAccess: false`), so one the
+ * public may not see is left out as before. Depth 0: a photo's own links stay
+ * ids, as they did when it was populated one level down.
+ */
+async function findGalleryPhotos(payload: Payload, listingId: number, locale: Locale) {
+  const ids = (await payload.findByID({
+    collection: 'businesses',
+    id: listingId,
+    depth: 0,
+    select: { gallery: true },
+    overrideAccess: false,
+    disableErrors: true,
+  })) as { gallery?: (number | { id: number })[] | null } | null
+  const photoIds = (ids?.gallery ?? []).map((photo) =>
+    typeof photo === 'object' ? photo.id : photo,
+  )
+  return findByIdsInOrder<Media>(payload, photoIds, {
+    collection: 'media',
+    locale: dataLocale(locale),
+    depth: 0,
+    overrideAccess: false,
+  })
+}
 
 export interface ListingQuery {
   locale: Locale

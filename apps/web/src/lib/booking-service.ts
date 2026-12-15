@@ -682,19 +682,6 @@ export async function createBooking({
   const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
   if (overLimit) return overLimit
 
-  /**
-   * Keep the requested room type only if the listing actually offers it. The
-   * form sends a label the customer chose from the same list, but a stale page
-   * or a crafted request could send anything, and an arbitrary string on a
-   * booking helps no one. A mismatch is dropped rather than refused - the room
-   * type is a note for the venue, not a condition of the booking.
-   */
-  const roomTypeLabels = (rules?.roomTypes ?? [])
-    .map((entry) => (typeof entry?.label === 'string' ? entry.label.trim() : ''))
-    .filter((label) => label.length > 0)
-  const roomType =
-    request.roomType && roomTypeLabels.includes(request.roomType) ? request.roomType : undefined
-
   try {
     const booking = await payload.create({
       collection: 'bookings',
@@ -704,7 +691,6 @@ export async function createBooking({
         start: start.toISOString(),
         end: end.toISOString(),
         partySize: request.partySize,
-        ...(roomType ? { roomType } : {}),
         ...(area ? { area: area.kind, areaId: area.key } : {}),
         ...(request.notes ? { notes: request.notes } : {}),
 
@@ -738,7 +724,6 @@ export async function createBooking({
       status: (booking as { status: BookingStatus }).status,
       businessId: Number(business.id),
       businessName: String((business as { name?: unknown }).name ?? ''),
-      ...(roomType ? { roomType } : {}),
       // A hotel without room types (Task 12b); no other kind has a notice.
       ...stayNoticeFields(business as { subcategories?: unknown }, rules, false),
     }
