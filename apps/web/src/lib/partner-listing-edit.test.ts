@@ -799,10 +799,9 @@ describe('group sizes, days ahead and price range (9 December 2026)', () => {
     }
   })
 
-  it('sends a changed price range, and null when cleared', () => {
-    const draft = { ...emptyDraft(), priceRange: '3' }
-    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({ priceRange: '3' })
-    expect(buildListingPatch(draft, emptyDraft(), NONE, options).body).toEqual({ priceRange: null })
+  it('never sends a price range: partners no longer set it (15 December 2026)', () => {
+    expect(emptyDraft()).not.toHaveProperty('priceRange')
+    expect(PARTNER_EDITABLE_FIELDS).not.toContain('priceRange')
   })
 })
 

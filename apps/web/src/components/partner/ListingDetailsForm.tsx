@@ -20,7 +20,7 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import { MAX_SEATING_AREAS } from '@vardenia/core/seating'
-import { AMENITIES, GUEST_PRICE_KINDS, PRICE_RANGES } from '@vardenia/core/attributes'
+import { AMENITIES, GUEST_PRICE_KINDS } from '@vardenia/core/attributes'
 import {
   PAYMENT_METHODS,
   adoptRowIds,
@@ -621,31 +621,9 @@ export function ListingDetailsForm({
           </fieldset>
         ) : null}
 
-        {/* Every kind: price range (9 December 2026), amenities and payment methods */}
+        {/* Every kind: amenities and payment methods. Price range ($ to $$$$) left the
+            form on 15 December 2026: guests never see it (no price band, no price filter). */}
         <div className={SECTION}>
-          <div className="mb-6 sm:max-w-xs">
-            <Field
-              fieldId={id('price-range')}
-              title={t('priceRange')}
-              hint={t('priceRangeHint')}
-              {...(fieldErrors.priceRange ? { error: fieldErrors.priceRange } : {})}
-            >
-              {(props) => (
-                <select
-                  {...props}
-                  value={draft.priceRange}
-                  onChange={(e) => update({ priceRange: e.target.value })}
-                >
-                  <option value="">{t('priceRangeNone')}</option>
-                  {PRICE_RANGES.map((range) => (
-                    <option key={range.slug} value={range.slug}>
-                      {range.marks} {t(`priceRange${range.slug}` as 'priceRange1')}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
           <CheckboxGroup
             groupId={id('amenities')}
             legend={t('amenities')}

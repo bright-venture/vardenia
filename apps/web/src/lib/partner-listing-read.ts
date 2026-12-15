@@ -1,6 +1,5 @@
 import {
   CONTACT_FIELDS,
-  PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
   amenitiesFor,
@@ -257,9 +256,6 @@ export function toEditable(
             : '',
       },
       menu: menuDraft(doc.menu),
-      priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
-        ? str(doc.priceRange)
-        : '',
       guestPrices: (kinds.guestPrices ?? []).map((kind) => {
         const row = savedPrices.get(kind)
         return {

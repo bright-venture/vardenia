@@ -194,8 +194,6 @@ export interface ListingDraft {
   booking: BookingDraft
   /** Restaurants only (Task 11): the menu, a PDF or a photo of the owner's own upload. */
   menu: MenuDraft | null
-  /** Every kind (9 December 2026): core PRICE_RANGES slug, '' when not set. */
-  priceRange: string
   /** What a visitor pays, in US dollars (15 December 2026), one row per kind of price. */
   guestPrices: GuestPriceRow[]
   /** Historic sites and festivals: entry is free. */
@@ -334,7 +332,6 @@ export function emptyDraft(): ListingDraft {
       maxNights: '',
     },
     menu: null,
-    priceRange: '',
     guestPrices: [],
     freeEntry: false,
     visit: emptyVisit(),
@@ -559,7 +556,6 @@ function builders(
     payments: (d) => ({
       value: Object.fromEntries(PAYMENT_METHODS.map((method) => [method, d.payments[method]])),
     }),
-    priceRange: (d) => ({ value: d.priceRange || null }),
   }
   if (kinds.guestPrices && kinds.guestPrices.length > 0) {
     const allowed = kinds.guestPrices
@@ -976,7 +972,6 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^googlePlaceId$/,
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
-    /^priceRange$/,
     ...(kinds.guestPrices && kinds.guestPrices.length > 0
       ? [/^guestPrices(\.\d+\.(id|kind|price))?$/]
       : []),

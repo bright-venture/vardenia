@@ -42,9 +42,8 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'seatingAreas',
   'tags',
   'booking',
-  // The $ to $$$$ band (9 December 2026): the owner knows it best; the team
-  // can still correct it in admin.
-  'priceRange',
+  // The $ to $$$$ band was here from 9 to 15 December 2026; guests never see
+  // it, so partners no longer set it (the team still can, in admin).
   // What a visitor pays and free entry (15 December 2026), for the kinds
   // core guestPricesFor and canBeFreeEntry name.
   'guestPrices',
