@@ -27,6 +27,7 @@ import {
   buildListingPatch,
   readSaveErrors,
   splitFieldErrors,
+  editsOpeningHours,
   toggleFacility,
   type BookingDraft,
   type PaymentMethod,
@@ -272,7 +273,7 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
-    if (kinds.seating) {
+    if (editsOpeningHours(kinds)) {
       // Opening hours and booking (Task 6). A time the admin field would refuse,
       // or booking switched on with no hours to book against, is said here
       // rather than saved and discovered by a guest.
@@ -284,7 +285,8 @@ export function ListingDetailsForm({
           ? t('hoursInvalid')
           : // A restaurant-only listing (lib/booking-hours, as the server
             // judges it): a hotel also filed as a restaurant books rooms.
-            !kinds.hotel &&
+            kinds.seating &&
+              !kinds.hotel &&
               draft.booking.enabled &&
               (hoursChanged || bookingChanged) &&
               !hasUsableHours(draft.openingHours)
@@ -563,7 +565,14 @@ export function ListingDetailsForm({
             groupId={id('amenities')}
             legend={t('amenities')}
             error={fieldErrors.amenities}
-            options={AMENITIES.map((option) => ({
+            options={AMENITIES.filter(
+              // The kind's own list (core amenitiesFor), plus any already saved
+              // so it can still be unticked.
+              (option) =>
+                !kinds.amenities ||
+                kinds.amenities.includes(option.slug) ||
+                initial.amenities.includes(option.slug),
+            ).map((option) => ({
               value: option.slug,
               label: label(option),
               checked: draft.amenities.includes(option.slug),
@@ -1353,20 +1362,24 @@ export function ListingDetailsForm({
           </fieldset>
         ) : null}
 
-        {/* Restaurants: opening hours, then booking. Hours first: booking is
-            refused to turn on without them. */}
+        {/* Opening hours: restaurants, and every place that is not a stay
+            (lib/partner-listing-edit editsOpeningHours, 15 December 2026).
+            For a restaurant they come before booking, which is refused to
+            turn on without them. */}
+        {editsOpeningHours(kinds) ? (
+          <fieldset className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
+            <p className={HINT}>{t('hoursHint')}</p>
+            <OpeningHoursEditor
+              value={draft.openingHours}
+              onChange={(next) => update({ openingHours: next })}
+              dir={dir}
+              {...(hoursError ? { error: hoursError } : {})}
+            />
+          </fieldset>
+        ) : null}
         {kinds.seating ? (
           <>
-            <fieldset className={SECTION}>
-              <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
-              <p className={HINT}>{t('hoursHint')}</p>
-              <OpeningHoursEditor
-                value={draft.openingHours}
-                onChange={(next) => update({ openingHours: next })}
-                dir={dir}
-                {...(hoursError ? { error: hoursError } : {})}
-              />
-            </fieldset>
             <fieldset className={SECTION}>
               <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
               <p className={HINT}>{t('bookingHint')}</p>

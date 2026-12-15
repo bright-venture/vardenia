@@ -6,6 +6,7 @@ import {
   adoptRowIds,
   buildListingPatch,
   descriptionParagraphs,
+  editsOpeningHours,
   descriptionText,
   emptyDraft,
   humanisePath,
@@ -614,7 +615,11 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
         },
       })
     }
-    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({})
+    // A place that is neither a stay nor a restaurant (a cafe, a gym) sends its
+    // hours, and nothing about booking (15 December 2026).
+    expect(buildListingPatch(emptyDraft(), draft, NONE, options).body).toEqual({
+      openingHours: [{ day: 'mon', opens: '09:00', closes: '17:00', closed: false }],
+    })
   })
 
   it('a hotel sends nothing when only enabled or duration differ', () => {
@@ -952,5 +957,24 @@ describe('longest stay (10 December 2026)', () => {
         expect.objectContaining({ 'booking.maxNights': 'number' }),
       )
     }
+  })
+})
+
+// Opening hours for every place that is not a stay (15 December 2026).
+describe('editsOpeningHours', () => {
+  const kind = (k: Partial<ListingKinds>): ListingKinds => ({
+    hotel: false,
+    getaway: false,
+    seating: false,
+    ...k,
+  })
+  it('lets restaurants and places that are not stays edit their hours', () => {
+    expect(editsOpeningHours(kind({ seating: true }))).toBe(true)
+    expect(editsOpeningHours(kind({}))).toBe(true)
+    expect(editsOpeningHours(kind({ hotel: true, seating: true }))).toBe(true)
+  })
+  it('leaves hotel and guest house hours to the team', () => {
+    expect(editsOpeningHours(kind({ hotel: true }))).toBe(false)
+    expect(editsOpeningHours(kind({ getaway: true }))).toBe(false)
   })
 })

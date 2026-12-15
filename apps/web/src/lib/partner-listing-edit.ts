@@ -42,6 +42,21 @@ export interface ListingKinds {
    * as bookable.
    */
   canBook?: boolean
+  /**
+   * The amenity slugs to offer (core amenitiesFor), 15 December 2026. Missing
+   * offers them all.
+   */
+  amenities?: readonly string[]
+}
+
+/**
+ * Whether the partner edits the weekly opening hours (15 December 2026):
+ * restaurants, and every place that is not a stay (cafes, pools, gyms, malls,
+ * historic sites, festivals, tours, services). A hotel or guest house has
+ * check-in times instead, so its hours stay with the team.
+ */
+export function editsOpeningHours(kinds: ListingKinds): boolean {
+  return kinds.seating || (!kinds.hotel && !kinds.getaway)
 }
 
 export interface PackageRow {
@@ -511,7 +526,7 @@ function builders(
       })),
     })
   }
-  if (kinds.seating) {
+  if (editsOpeningHours(kinds)) {
     out.openingHours = (d) => ({
       value: d.openingHours.map((row) => ({
         ...(row.id ? { id: row.id } : {}),
@@ -522,6 +537,8 @@ function builders(
           : { opens: (row.opens ?? '').trim(), closes: (row.closes ?? '').trim(), closed: false }),
       })),
     })
+  }
+  if (kinds.seating) {
     // The menu goes by media id only; the guard checks it is the owner's own
     // upload (lib/partner-media). Restaurants only, like the rest of this block.
     out.menu = (d) => ({ value: d.menu?.id ?? null })
@@ -727,10 +744,10 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays|checkInTime|checkOutTime))?$/,
     )
   }
+  if (editsOpeningHours(kinds)) out.push(/^openingHours(\.\d+\.(day|opens|closes|closed))?$/)
   if (kinds.seating) {
     out.push(
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
-      /^openingHours(\.\d+\.(day|opens|closes|closed))?$/,
       /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
       /^menu$/,
     )

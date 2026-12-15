@@ -3,6 +3,7 @@ import {
   PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
+  amenitiesFor,
   canHaveBrand,
   canHaveRoomTypes,
   canHaveSeatingAreas,
@@ -113,6 +114,7 @@ export function toEditable(
     getaway: isWholePropertyStay(subcategories),
     seating: canHaveSeatingAreas(subcategories),
     canBook: canTakeBookings(subcategories),
+    amenities: amenitiesFor(subcategories),
   }
   const paragraphs = descriptionParagraphs(doc.description)
   const contact = (doc.contact ?? {}) as Record<string, unknown>
@@ -204,8 +206,9 @@ export function toEditable(
         tables: num(row.tables),
         label: str(row.label),
       })),
-      // Restaurants only (Task 6). Read for every listing; the form and the
-      // patch builder only use them when `kinds.seating`.
+      // Read for every listing; the form and the patch builder use them for
+      // every place that is not a stay (lib/partner-listing-edit
+      // editsOpeningHours, 15 December 2026).
       openingHours: rows(doc.openingHours).map((row) => ({
         ...(typeof row.id === 'string' && row.id ? { id: row.id } : {}),
         day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : 'mon',

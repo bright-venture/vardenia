@@ -1,4 +1,9 @@
-import { canHaveRoomTypes, canTakeBookings, isRestaurantListing } from '@vardenia/core'
+import {
+  canHaveRoomTypes,
+  canTakeBookings,
+  hasBookingComingSoon,
+  isRestaurantListing,
+} from '@vardenia/core'
 
 /**
  * Which dashboard tabs a partner sees: decided by the kind of place, never by
@@ -22,6 +27,11 @@ export interface TabListing {
 }
 
 /** Whether these kinds of place can take bookings at all (core canTakeBookings). */
+/** Booking through Vardenia is coming for this kind (nightlife, guided tours), core hasBookingComingSoon. */
+export function kindBookingSoon(subcategories: readonly (string | null | undefined)[]): boolean {
+  return hasBookingComingSoon(subcategories)
+}
+
 export function kindCanBook(subcategories: readonly (string | null | undefined)[]): boolean {
   return canTakeBookings(subcategories)
 }

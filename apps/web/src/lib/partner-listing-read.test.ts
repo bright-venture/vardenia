@@ -27,6 +27,7 @@ describe('toEditable', () => {
       getaway: true,
       seating: false,
       canBook: true,
+      amenities: expect.any(Array),
     })
     // A cafe can never book (15 December 2026): its form leaves out payments.
     expect(toEditable({ id: 3, subcategories: ['cafes'] }).kinds.canBook).toBe(false)

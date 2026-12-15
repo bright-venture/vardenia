@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../i18n/routing'
 import { currentOwner } from '../../../../../../lib/session'
-import { LINK } from '../../../../../../components/formStyles'
+import { LINK, NOTICE_INFO } from '../../../../../../components/formStyles'
 import { QrCodePanel } from '../../../../../../components/QrCodePanel'
 
 /**
@@ -57,6 +57,9 @@ export default async function PartnerListingPage({ params }: Props) {
 
   /** Only a published listing has a public page to send anybody to. */
   const published = listings.filter((listing) => listing.published && listing.slug)
+  // Nightlife and guided tours: booking is on its way, so say why there is no
+  // Bookings tab yet (15 December 2026).
+  const bookingSoon = listings.some((listing) => listing.bookingSoon && !listing.canBook)
 
   return (
     <>
@@ -65,6 +68,12 @@ export default async function PartnerListingPage({ params }: Props) {
           {t('tabListing')}
         </h2>
       )}
+      {bookingSoon ? (
+        <p className={`${NOTICE_INFO} mt-8`} role="note">
+          {t('bookingSoonNote')}
+        </p>
+      ) : null}
+
       {/*
         The way out to their own listing, as the public reads it.
 

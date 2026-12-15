@@ -68,6 +68,132 @@ export const PRICE_RANGES: readonly (Labelled & { marks: string })[] = [
 ]
 
 export const AMENITY_SLUGS: readonly string[] = AMENITIES.map((a) => a.slug)
+
+/**
+ * The amenities worth offering each kind of place (15 December 2026): a cafe is
+ * not asked about a spa, a gym not about halal options. A listing filed under
+ * several kinds gets every kind's list; a kind not named here (event planners,
+ * other) gets them all. Only narrows what the partner form offers: the admin
+ * keeps the full list, and an amenity already ticked stays shown.
+ */
+const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
+  getaways: [
+    'sea-view',
+    'mountain-view',
+    'pool',
+    'spa',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'outdoor-seating',
+    'wifi',
+    'air-conditioning',
+  ],
+  cafes: [
+    'sea-view',
+    'mountain-view',
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'outdoor-seating',
+    'live-music',
+    'alcohol',
+    'halal',
+    'vegetarian',
+    'wifi',
+    'air-conditioning',
+  ],
+  pools: [
+    'sea-view',
+    'mountain-view',
+    'spa',
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'outdoor-seating',
+    'live-music',
+    'alcohol',
+    'halal',
+    'vegetarian',
+    'wifi',
+  ],
+  nightlife: [
+    'sea-view',
+    'mountain-view',
+    'pool',
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'outdoor-seating',
+    'live-music',
+    'alcohol',
+    'air-conditioning',
+  ],
+  'historic-sites': [
+    'sea-view',
+    'mountain-view',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+  ],
+  'guided-tours': ['accessible', 'family-friendly', 'pet-friendly', 'air-conditioning'],
+  festivals: [
+    'sea-view',
+    'mountain-view',
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'live-music',
+    'alcohol',
+    'halal',
+    'vegetarian',
+  ],
+  activities: [
+    'sea-view',
+    'mountain-view',
+    'pool',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+  ],
+  malls: [
+    'valet-parking',
+    'free-parking',
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'wifi',
+    'air-conditioning',
+  ],
+  gyms: ['pool', 'spa', 'valet-parking', 'free-parking', 'accessible', 'wifi', 'air-conditioning'],
+  services: ['free-parking', 'accessible', 'wifi', 'air-conditioning'],
+  'car-rental': ['accessible', 'family-friendly', 'pet-friendly', 'wifi', 'air-conditioning'],
+  'airport-transfers': [
+    'accessible',
+    'family-friendly',
+    'pet-friendly',
+    'wifi',
+    'air-conditioning',
+  ],
+  'private-drivers': ['accessible', 'family-friendly', 'pet-friendly', 'wifi', 'air-conditioning'],
+}
+
+/** The amenity slugs to offer a listing of these kinds, in the AMENITIES order. */
+export function amenitiesFor(subcategories: readonly (string | null | undefined)[]): string[] {
+  const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
+  if (kinds.length === 0 || kinds.some((slug) => !AMENITIES_BY_KIND[slug]))
+    return [...AMENITY_SLUGS]
+  const wanted = new Set(kinds.flatMap((slug) => AMENITIES_BY_KIND[slug] ?? []))
+  return AMENITY_SLUGS.filter((slug) => wanted.has(slug))
+}
 export const PRICE_SLUGS: readonly string[] = PRICE_RANGES.map((p) => p.slug)
 
 /** Payload `options`, so the collection and the filters cannot describe different things. */
