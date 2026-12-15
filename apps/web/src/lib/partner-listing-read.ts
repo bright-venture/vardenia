@@ -1,6 +1,5 @@
 import {
   CONTACT_FIELDS,
-  PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
   amenitiesFor,
@@ -257,9 +256,6 @@ export function toEditable(
             : '',
       },
       menu: menuDraft(doc.menu),
-      priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
-        ? str(doc.priceRange)
-        : '',
       guestPrices: (kinds.guestPrices ?? []).map((kind) => {
         const row = savedPrices.get(kind)
         return {
@@ -277,7 +273,12 @@ export function toEditable(
           startsOn: str(row.startsOn),
           endsOn: str(row.endsOn),
           lineup: str(row.lineup),
-          ticketPrice: numText(row.ticketPrice),
+          tickets: rows(row.tickets).map((ticket, t) => ({
+            key: `ticket-${String(ticket.id ?? `${index}-${t}`)}`,
+            id: typeof ticket.id === 'string' && ticket.id ? ticket.id : null,
+            name: str(ticket.name),
+            price: numText(ticket.price),
+          })),
         })),
         lineup: str(visit.lineup),
         ticketUrl: str(visit.ticketUrl),

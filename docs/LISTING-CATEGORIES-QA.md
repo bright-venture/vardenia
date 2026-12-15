@@ -51,7 +51,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Pools (`qa-nb-pools@vardenia.local`)
 
-- **Amenities offered (20):** Sea view, Mountain view, Spa, Valet parking, Free parking, Wheelchair accessible, Family friendly, Outdoor seating, Live music, Alcohol served, Halal options, Vegetarian options, Wi-Fi, Showers, Lockers, Changing rooms, Towels provided, Sunbeds, Kids' pool, Lifeguard on duty. ("Pool" itself is not offered.)
+- **Amenities offered (17):** Sea view, Mountain view, Spa, Valet parking, Free parking, Wheelchair accessible, Family friendly, Live music, Alcohol served, Wi-Fi, Showers, Lockers, Changing rooms, Towels provided, Sunbeds, Kids' pool, Lifeguard on duty. ("Pool", "Outdoor seating", "Halal options" and "Vegetarian options" are not offered.)
 - **Prices:** boxes for Entry and Child (US dollars). Enter Entry 15, leave Child blank. On the listing: a "Prices" section with "Entry: $15" and no Child line.
 - **Visit details:** Season only, with "Open from" and "Open until" month lists (default "Open all year"). Set June to September. On the listing, under Visit details: "Season: June to September".
 - **Branches:** yes.
@@ -95,11 +95,12 @@ Repeat for each kind below; each section then lists what is special to that kind
 ## Festivals (`qa-nb-festivals@vardenia.local`)
 
 - **Listing details:** **no Opening hours editor**. Instead, the Visit details hint says a festival runs on dates.
-- **Amenities offered (13):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Live music, Alcohol served, Halal options, Vegetarian options, Kids' play area, Food court.
+- **Amenities offered (11):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Live music, Alcohol served, Kids' play area, Food court.
 - **Prices:** Tickets from, plus "Entry is free".
-- **Festival dates:** "Add dates". Each edition has First day, Last day, "Tickets from (US dollars)" for that edition, and "Line-up of this edition". Test:
+- **Festival dates:** "Add dates". Each edition has First day, Last day, a "Tickets for this edition" list ("Add a ticket": a name and a price in US dollars, up to 10), and "Line-up of this edition". Test:
   - One edition that includes today: the listing shows its dates with "On now".
-  - One edition next summer with its own line-up and ticket price 45: the listing shows "Tickets from $45" and that line-up under its dates.
+  - One edition next summer with its own line-up and three tickets: VIP 120, General admission 40, Full pass 150. The listing shows them under its dates, cheapest first: "General admission: $40", "VIP: $120", "Full pass: $150", then the line-up.
+  - A ticket with a name and no price, or a price and no name, is refused. A ticket row left wholly blank is ignored.
   - One edition last year: it does not show while a future one exists.
   - Delete all but the past one: the listing shows only it, under "Last edition".
   - Last day before first day: refused.
@@ -144,7 +145,7 @@ Repeat for each kind below; each section then lists what is special to that kind
 This listing has booking switched off on purpose.
 
 - **Tabs:** Bookings, Statements, Business profile, Listing details, Scans, Branches, Add-ons (7 tabs). Bookings and Statements stay even with booking off.
-- **Bookings tab:** a note saying booking is off, with a link to the tab where it is turned on.
+- **Bookings tab:** a note saying booking through Vardenia is off and to write to the Vardenia team to turn it on. No link, and Listing details has no way to turn it on (only admin can). Listing details says the same: "Online booking is off. To start taking bookings through Vardenia, contact the Vardenia team."
 - **Statements tab:** opens. It is empty if the place has none.
 - **Listing details:** Opening hours with the restaurant hint, seating areas, booking settings and menu, as before.
 - **Amenities offered:** the original 16 (Sea view to Air conditioning). None of the new ones.

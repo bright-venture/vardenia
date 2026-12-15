@@ -194,10 +194,15 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
                     {row.now ? (
                       <span className="text-state-success ms-2 font-medium">{t('visitOnNow')}</span>
                     ) : null}
-                    {row.ticketPrice !== null ? (
-                      <span className="text-ink-700 block">
-                        {t('visitEditionTickets', { price: price(row.ticketPrice) })}
-                      </span>
+                    {row.tickets.length > 0 ? (
+                      <ul className="text-ink-700 mt-1 space-y-0.5">
+                        {row.tickets.map((ticket) => (
+                          <li key={ticket.name}>
+                            {ticket.name}:{' '}
+                            <span className="text-ink-900 font-medium">{price(ticket.price)}</span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
                     {row.lineup ? (
                       <span dir="auto" className="text-ink-700 block whitespace-pre-line">

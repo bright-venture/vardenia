@@ -39,7 +39,7 @@ describe('the migrations folder', () => {
   /**
    * Two migrations with the same timestamp prefix run in alphabetical order of
    * their names, not in the order anyone meant: nothing is wrong until one
-   * depends on the other. These four prefixes were shared before this guard
+   * depends on the other. These prefixes were shared before this guard
    * existed and are already applied everywhere, so they cannot be renamed.
    * Any other shared prefix is a new mistake: give the later migration a later
    * timestamp.
@@ -50,6 +50,9 @@ describe('the migrations folder', () => {
       '20261208_100000',
       '20261210_110000',
       '20261214_120000',
+      // function_search_path and guest_prices_amenities, both applied before
+      // the clash was seen (15 December 2026).
+      '20261215_100000',
     ]
     const prefixes = fileNames.map((name) => name.slice(0, 15))
     const shared = [...new Set(prefixes.filter((p, i) => prefixes.indexOf(p) !== i))]
@@ -62,6 +65,7 @@ describe('the migrations folder', () => {
       '20261208_100000': 2,
       '20261210_110000': 2,
       '20261214_120000': 3,
+      '20261215_100000': 2,
     }
     for (const [prefix, count] of Object.entries(KNOWN_COUNTS)) {
       expect(fileNames.filter((n) => n.startsWith(prefix)).length, prefix).toBe(count)

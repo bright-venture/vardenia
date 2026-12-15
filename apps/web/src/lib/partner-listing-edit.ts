@@ -194,8 +194,6 @@ export interface ListingDraft {
   booking: BookingDraft
   /** Restaurants only (Task 11): the menu, a PDF or a photo of the owner's own upload. */
   menu: MenuDraft | null
-  /** Every kind (9 December 2026): core PRICE_RANGES slug, '' when not set. */
-  priceRange: string
   /** What a visitor pays, in US dollars (15 December 2026), one row per kind of price. */
   guestPrices: GuestPriceRow[]
   /** Historic sites and festivals: entry is free. */
@@ -210,10 +208,23 @@ export interface DateRangeRow {
   /** YYYY-MM-DD. */
   startsOn: string
   endsOn: string
-  /** This edition's own line-up and Tickets from price; blank uses the listing's. */
+  /** This edition's own line-up; blank uses the listing's. */
   lineup: string
-  ticketPrice: string
+  /** This edition's kinds of ticket (15 December 2026), for information only. */
+  tickets: TicketRow[]
 }
+
+export interface TicketRow {
+  key: string
+  id: string | null
+  /** General admission, VIP, Full pass... */
+  name: string
+  /** US dollars, as typed. */
+  price: string
+}
+
+/** At most this many kinds of ticket per festival edition. */
+export const MAX_EDITION_TICKETS = 10
 
 export interface EventNightRow {
   key: string
@@ -334,7 +345,6 @@ export function emptyDraft(): ListingDraft {
       maxNights: '',
     },
     menu: null,
-    priceRange: '',
     guestPrices: [],
     freeEntry: false,
     visit: emptyVisit(),
@@ -559,7 +569,6 @@ function builders(
     payments: (d) => ({
       value: Object.fromEntries(PAYMENT_METHODS.map((method) => [method, d.payments[method]])),
     }),
-    priceRange: (d) => ({ value: d.priceRange || null }),
   }
   if (kinds.guestPrices && kinds.guestPrices.length > 0) {
     const allowed = kinds.guestPrices
@@ -598,20 +607,23 @@ function builders(
           if (!ISO_DAY.test(to) || (ISO_DAY.test(from) && to < from)) {
             problems[`visit.festivalDates.${index}.endsOn`] = 'date'
           }
-          const price = numberAt(
-            row.ticketPrice,
-            `visit.festivalDates.${index}.ticketPrice`,
-            problems,
-          )
-          if (price !== null && price <= 0) {
-            problems[`visit.festivalDates.${index}.ticketPrice`] = 'number'
-          }
+          // A ticket row left wholly blank is dropped; a half-filled one is
+          // refused (a name needs a price, a price needs a name).
+          const tickets = row.tickets.flatMap((ticket, t) => {
+            const name = ticket.name.trim()
+            const at = `visit.festivalDates.${index}.tickets.${t}`
+            if (!name && !ticket.price.trim()) return []
+            const price = numberAt(ticket.price, `${at}.price`, problems)
+            if (!name) problems[`${at}.name`] = 'required'
+            if (price === null || price <= 0) problems[`${at}.price`] = 'number'
+            return [{ ...(ticket.id ? { id: ticket.id } : {}), name, price }]
+          })
           return {
             ...(row.id ? { id: row.id } : {}),
             startsOn: from,
             endsOn: to,
             lineup: text(row.lineup),
-            ticketPrice: price,
+            tickets,
           }
         })
       }
@@ -924,10 +936,22 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
     visit: {
       ...draft.visit,
-      festivalDates: draft.visit.festivalDates.map((row, i) => ({
-        ...row,
-        id: dateIds[i] ?? row.id,
-      })),
+      festivalDates: draft.visit.festivalDates.map((row, i) => {
+        // Blank ticket rows are not sent, so the saved ones line up with the
+        // filled rows in order.
+        const savedEdition = Array.isArray(visit.festivalDates) ? visit.festivalDates[i] : null
+        const ticketIds = ids(isRecord(savedEdition) ? savedEdition.tickets : undefined)
+        let next = 0
+        return {
+          ...row,
+          id: dateIds[i] ?? row.id,
+          tickets: row.tickets.map((ticket) =>
+            ticket.name.trim() || ticket.price.trim()
+              ? { ...ticket, id: ticketIds[next++] ?? ticket.id }
+              : ticket,
+          ),
+        }
+      }),
       departures: draft.visit.departures.map((row, i) => ({
         ...row,
         id: departureIds[i] ?? row.id,
@@ -955,7 +979,10 @@ function visitPatterns(kinds: ListingKinds): RegExp[] {
     /^visit$/,
     new RegExp(`^visit\\.(${names.join('|')})$`),
     ...(names.includes('festivalDates')
-      ? [/^visit\.festivalDates\.\d+(\.(id|startsOn|endsOn|lineup|ticketPrice))?$/]
+      ? [
+          /^visit\.festivalDates\.\d+(\.(id|startsOn|endsOn|lineup))?$/,
+          /^visit\.festivalDates\.\d+\.tickets(\.\d+(\.(id|name|price))?)?$/,
+        ]
       : []),
     ...(names.includes('departures') ? [/^visit\.departures\.\d+(\.(id|day|time))?$/] : []),
     ...(names.includes('languages') ? [/^visit\.languages\.\d+$/] : []),
@@ -976,7 +1003,6 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^googlePlaceId$/,
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
-    /^priceRange$/,
     ...(kinds.guestPrices && kinds.guestPrices.length > 0
       ? [/^guestPrices(\.\d+\.(id|kind|price))?$/]
       : []),

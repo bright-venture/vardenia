@@ -51,7 +51,7 @@ export const visitField: Field = {
   type: 'group',
   admin: {
     description:
-      'Festivals: dates (each with its own line-up and ticket price if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.',
+      'Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.',
   },
   fields: [
     {
@@ -89,15 +89,41 @@ export const visitField: Field = {
               },
               admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
             },
+          ],
+        },
+        {
+          // Several kinds of ticket per edition (15 December 2026): for
+          // information only, visitors buy through the ticket link.
+          name: 'tickets',
+          label: 'Tickets',
+          type: 'array',
+          maxRows: 10,
+          labels: { singular: 'Ticket', plural: 'Tickets' },
+          admin: {
+            description:
+              'Each kind of ticket and its price in US dollars, for example General admission, VIP, Full pass.',
+          },
+          fields: [
             {
-              name: 'ticketPrice',
-              label: 'Tickets from (US dollars)',
-              type: 'number',
-              min: 0.01,
-              admin: {
-                width: '25%',
-                description: 'This edition only. Blank uses the listing price.',
-              },
+              type: 'row',
+              fields: [
+                {
+                  name: 'name',
+                  label: 'Ticket',
+                  type: 'text',
+                  required: true,
+                  maxLength: 60,
+                  admin: { width: '50%' },
+                },
+                {
+                  name: 'price',
+                  label: 'Price (US dollars)',
+                  type: 'number',
+                  required: true,
+                  min: 0.01,
+                  admin: { width: '25%' },
+                },
+              ],
             },
           ],
         },
