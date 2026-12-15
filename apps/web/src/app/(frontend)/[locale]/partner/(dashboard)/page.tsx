@@ -83,7 +83,11 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'partner' })
-  return { title: t('title'), robots: { index: false, follow: false } }
+  // A place that never books is sent on to the Business profile: name the tab
+  // it lands on, so the browser tab never reads "Your bookings" on the way.
+  const listings = await placeListings().catch(() => [])
+  const title = bookingTabs(listings).bookings ? t('title') : t('tabListing')
+  return { title, robots: { index: false, follow: false } }
 }
 
 export default async function PartnerPage({ params, searchParams }: Props) {

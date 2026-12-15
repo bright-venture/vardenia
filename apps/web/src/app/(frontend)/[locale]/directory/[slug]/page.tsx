@@ -264,7 +264,7 @@ export default async function ListingPage({ params }: Params) {
   // since the request would be refused anyway (lib/booking-service).
   const bookable =
     resolveRules(listing.booking as BookingRules | null).enabled && canTakeBookings(subcategories)
-  // Activities and Guided Tours: listed, booking coming soon (25 November 2026).
+  // Nightlife, guided tours, car rental, airport transfers: listed, booking coming soon (core BOOKING_COMING_SOON_KINDS). Activities are a listing only.
   const bookingSoon = hasBookingComingSoon(subcategories)
   const tSoon = await getTranslations('comingSoon')
   const amenities = Array.isArray(listing.amenities) ? (listing.amenities as string[]) : []

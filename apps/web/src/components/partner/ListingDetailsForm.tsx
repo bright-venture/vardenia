@@ -1369,7 +1369,8 @@ export function ListingDetailsForm({
         {editsOpeningHours(kinds) ? (
           <fieldset className={SECTION}>
             <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
-            <p className={HINT}>{t('hoursHint')}</p>
+            {/* Lunch and dinner for a restaurant; morning and evening for the rest. */}
+            <p className={HINT}>{t(kinds.seating ? 'hoursHint' : 'hoursHintGeneral')}</p>
             <OpeningHoursEditor
               value={draft.openingHours}
               onChange={(next) => update({ openingHours: next })}

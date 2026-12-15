@@ -1517,6 +1517,7 @@
     "bookingDurationHint": "Two hours, or until the end of the opening session the booking falls in.",
     "hoursTitle": "Opening hours",
     "hoursHint": "Add a row for each time you are open. Lunch and dinner are two rows for the same day. A day with no row is closed.",
+    "hoursHintGeneral": "Add a row for each time you are open. A day you open in the morning and again in the evening gets two rows. A day with no row is closed.",
     "hoursClosedDay": "Closed",
     "hoursClosedAllDay": "Closed all day",
     "hoursOpens": "Opens",

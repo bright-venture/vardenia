@@ -172,9 +172,10 @@ const SUBCATEGORIES: readonly SubCategory[] = CATEGORIES.flatMap((c) => c.childr
  * wait.
  *
  * - `BOOKING_COMING_SOON_KINDS`: kinds whose booking is not open yet. They do
- *   not take bookings (isBookableSubcategory); Activities and Guided Tours are
- *   in the printed magazine, so their listings stay visible, with a "Booking
- *   coming soon" note on the page.
+ *   not take bookings (isBookableSubcategory); their listings stay visible,
+ *   with a "Booking coming soon" note on the page: nightlife, guided tours,
+ *   car rental and airport transfers. Activities are not on the list: they are
+ *   a listing only, with no booking and no note (confirmed 15 December 2026).
  * - `COMING_SOON_CATEGORIES`: whole categories not open yet (Getting Around).
  *   Their listings are hidden from the public (access/index, PUBLISHED_SQL)
  *   and their section page shows a Coming soon banner. Weddings left the list
