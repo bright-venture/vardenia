@@ -34,7 +34,9 @@ describe('amenitiesFor', () => {
       expect.arrayContaining(['showers', 'lockers', 'women-only-hours', 'group-classes']),
     )
     expect(amenitiesFor(['pools'])).toEqual(expect.arrayContaining(['lifeguard', 'sunbeds']))
-    expect(amenitiesFor(['services'])).toContain('comes-to-you')
+    expect(amenitiesFor(['car-rental'])).toContain('comes-to-you')
+    // Services are counters (Whish, OMT): nothing about coming to you.
+    expect(amenitiesFor(['services'])).not.toContain('comes-to-you')
     expect(amenitiesFor(['cafes'])).not.toContain('lockers')
   })
   it('joins the lists of a listing filed under several kinds', () => {

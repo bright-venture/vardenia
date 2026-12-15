@@ -254,7 +254,8 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'group-classes',
     'personal-training',
   ],
-  services: ['free-parking', 'accessible', 'wifi', 'air-conditioning', 'comes-to-you'],
+  // Counters such as Whish and OMT (15 December 2026): nothing about coming to you.
+  services: ['free-parking', 'accessible', 'wifi', 'air-conditioning'],
   'car-rental': [
     'accessible',
     'family-friendly',
@@ -360,8 +361,7 @@ export const priceRangeOptions = PRICE_RANGES.map((p) => ({
  * - activities: duration, minimum age, meeting point and season;
  * - pools and historic sites: the season (open June to September);
  * - nightlife: event nights, weekly or on a date;
- * - services: the kind of service, the regions served and the languages
- *   spoken.
+ * - services (counters such as Whish and OMT): what they do, in a few words.
  *
  * A festival edition may carry its own line-up and ticket price; the
  * listing's line-up and Tickets from price stand for editions without one.
@@ -396,7 +396,9 @@ const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   pools: ['season'],
   'historic-sites': ['season'],
   nightlife: ['eventNights'],
-  services: ['serviceType', 'areaServed', 'languages'],
+  // Counters such as Whish and OMT: what they do, in a few words. Regions
+  // served and languages left them on 15 December 2026.
+  services: ['serviceType'],
 }
 
 /** At most this many event nights on a listing. */

@@ -1608,7 +1608,7 @@
     "visit_ticketPrice": "Price (US dollars)",
     "visit_addTicket": "Add a ticket",
     "visit_serviceType": "Service",
-    "visit_serviceTypeHint": "What you do, in a few words, for example \"Wedding photography\".",
+    "visit_serviceTypeHint": "What you do, in a few words, for example \"Money transfer and bill payment\".",
     "visit_areaServed": "Regions served",
     "visit_areaServedHint": "Tick every region you travel to.",
     "visit_eventNights": "Event nights",

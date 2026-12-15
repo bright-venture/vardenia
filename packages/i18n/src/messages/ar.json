@@ -1608,7 +1608,7 @@
     "visit_ticketPrice": "السعر (بالدولار الأمريكي)",
     "visit_addTicket": "إضافة تذكرة",
     "visit_serviceType": "الخدمة",
-    "visit_serviceTypeHint": "ما تقدّمه في كلمات قليلة، مثل \"تصوير الأعراس\".",
+    "visit_serviceTypeHint": "ما تقدّمه في كلمات قليلة، مثل \"تحويل الأموال ودفع الفواتير\".",
     "visit_areaServed": "المناطق المخدومة",
     "visit_areaServedHint": "حدّد كل منطقة تنتقل إليها.",
     "visit_eventNights": "ليالي الحفلات",

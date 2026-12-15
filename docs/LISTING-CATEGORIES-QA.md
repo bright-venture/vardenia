@@ -131,13 +131,12 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Services (`qa-nb-services@vardenia.local`)
 
-- **Amenities offered (5):** Free parking, Wheelchair accessible, Wi-Fi, Air conditioning, Comes to you.
+Services are counters such as Whish and OMT.
+
+- **Amenities offered (4):** Free parking, Wheelchair accessible, Wi-Fi, Air conditioning.
 - **Prices:** none.
-- **Visit details:**
-  - Service: "Wedding photography".
-  - Regions served: tick Beirut and Keserwan. The listing lists them in map order (Beirut first).
-  - Languages: tick Arabic and English.
-  - On the listing, under Visit details: Service, Regions served, Languages.
+- **Visit details:** only "Service". No Languages and no Regions served.
+  - Service: "Money transfer and bill payment". On the listing, under Visit details: "Service: Money transfer and bill payment".
 - **Branches:** yes.
 
 ## Restaurants, booking off (`qa-nb-restaurants@vardenia.local`)
