@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/listings', () => ({ findAllListingSlugs: vi.fn(async () => ['chez-nouna']) }))
 vi.mock('../lib/articles', () => ({ findAllArticleSlugs: vi.fn(async () => []) }))
-vi.mock('../lib/issues', () => ({ findAllIssueSlugs: async () => [] }))
+vi.mock('../lib/issues', () => ({ findAllIssueSlugs: vi.fn(async () => ['all-lebanon-2026']) }))
 vi.mock('../lib/brand-slugs', () => ({ findPublicBrandSlugs: async () => ['sample-brand'] }))
 vi.mock('../lib/pages', () => ({ CONTENT_PAGE_SLUGS: [] }))
 vi.mock('../lib/hidden-pages', async () => ({
@@ -11,6 +11,7 @@ vi.mock('../lib/hidden-pages', async () => ({
   isHrefHidden: (await import('../lib/hideable-pages')).isHrefHidden,
 }))
 
+const { findAllIssueSlugs } = await import('../lib/issues')
 const { findAllListingSlugs } = await import('../lib/listings')
 const { findAllArticleSlugs } = await import('../lib/articles')
 const { default: sitemap } = await import('./sitemap')
@@ -38,7 +39,24 @@ describe('sitemap SEO signals', () => {
     vi.stubEnv('NEXT_PUBLIC_ALLOW_INDEX', 'true')
     await sitemap()
     expect(findAllListingSlugs).toHaveBeenLastCalledWith({ indexableOnly: true })
+    expect(findAllIssueSlugs).toHaveBeenLastCalledWith({ indexableOnly: true })
     expect(findAllArticleSlugs).toHaveBeenLastCalledWith({ indexableOnly: true })
+  })
+
+  it('omits redirected staff routes and private application forms', async () => {
+    vi.stubEnv('NEXT_PUBLIC_ALLOW_INDEX', 'true')
+    const paths = (await sitemap()).map(({ url }) => new URL(url).pathname)
+    expect(paths).toContain('/magazine/issues/all-lebanon-2026')
+    expect(paths).toContain('/event-staff')
+    for (const path of [
+      '/magazine/issues',
+      '/event-staff/hostesses',
+      '/event-staff/waiters',
+      '/magazine-places',
+      '/website-listing',
+    ]) {
+      expect(paths).not.toContain(path)
+    }
   })
 
   it('uses absolute alternates and the same default URL as page metadata', async () => {

@@ -1,6 +1,13 @@
 import { isReviewListing } from './review-listing'
 import type { MediaField } from './media'
 
+export const ALL_LEBANON_SLUG = 'all-lebanon-2026'
+export const LEGACY_ALL_LEBANON_SLUG = 'all-lebanon'
+
+export function isAllLebanon(slug?: string | null) {
+  return slug === ALL_LEBANON_SLUG || slug === LEGACY_ALL_LEBANON_SLUG
+}
+
 export const ALL_LEBANON_DESCRIPTION =
   'Explore Lebanon through seven regional journeys in Vardenia’s All Lebanon travel magazine. Read all 200 pages online, from Beirut to the South.'
 
@@ -12,7 +19,7 @@ export function issueCover(
   const media = issue.cover as MediaField
   if (
     locale === 'en' &&
-    issue.slug === 'all-lebanon' &&
+    isAllLebanon(issue.slug) &&
     (!media || (typeof media === 'object' && /\/seed-issue-summer-2026[-.]/.test(media.url ?? '')))
   ) {
     return {

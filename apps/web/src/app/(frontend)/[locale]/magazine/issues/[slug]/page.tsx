@@ -2,13 +2,20 @@ import { AllLebanonReader } from '../../../../../../components/magazine/AllLeban
 import { isReviewListing } from '../../../../../../lib/review-listing'
 import { JsonLd } from '../../../../../../components/JsonLd'
 import { issueSchema } from '../../../../../../lib/structured-data'
-import { ALL_LEBANON_DESCRIPTION, issueCover } from '../../../../../../lib/issue-presentation'
+import { Breadcrumbs } from '../../../../../../components/Breadcrumbs'
+import {
+  ALL_LEBANON_DESCRIPTION,
+  ALL_LEBANON_SLUG,
+  LEGACY_ALL_LEBANON_SLUG,
+  isAllLebanon,
+  issueCover,
+} from '../../../../../../lib/issue-presentation'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { hiddenPages, notFoundIfHidden } from '../../../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { LOCALES, formatDate, isLocale, type Locale } from '@vardenia/i18n'
-import { Link } from '../../../../../../i18n/routing'
+import { getPathname } from '../../../../../../i18n/routing'
 import {
   findArticlesInIssue,
   findIssueBySlug,
@@ -66,10 +73,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   // formulaic - so the fallbacks do all the work here.
   const t = await getTranslations({ locale })
   return buildMetadata({
-    seo: undefined,
-    title: locale === 'en' && slug === 'all-lebanon' ? 'All Lebanon travel magazine' : issue.title,
+    seo: { noIndex: isReviewListing({ name: issue.title, slug }) },
+    title: locale === 'en' && isAllLebanon(slug) ? 'All Lebanon travel magazine' : issue.title,
     description:
-      locale === 'en' && slug === 'all-lebanon'
+      locale === 'en' && isAllLebanon(slug)
         ? ALL_LEBANON_DESCRIPTION
         : locale === 'en'
           ? `Explore ${issue.title}, issue ${issue.issueNumber} of Vardenia’s Lebanon travel magazine. Browse the edition and its published contents.`
@@ -88,12 +95,19 @@ export default async function IssuePage({ params }: Params) {
   setRequestLocale(locale)
 
   const issue = await findIssueBySlug(slug, locale)
+  if (
+    !issue &&
+    slug === LEGACY_ALL_LEBANON_SLUG &&
+    (await findIssueBySlug(ALL_LEBANON_SLUG, locale))
+  ) {
+    permanentRedirect(getPathname({ locale, href: `/magazine/issues/${ALL_LEBANON_SLUG}` }))
+  }
   if (!issue) notFound()
 
   const t = await getTranslations()
   const cover = issueCover(issue, locale)
   const borrowedCover = cover !== issue.cover
-  const allLebanon = locale === 'en' && slug === 'all-lebanon'
+  const allLebanon = locale === 'en' && isAllLebanon(slug)
   const [articles, issueListings, hidden] = await Promise.all([
     findArticlesInIssue(issue.id, locale),
     findListingsInIssue(issue.id, locale),
@@ -125,22 +139,28 @@ export default async function IssuePage({ params }: Params) {
     issue.digitalEdition && typeof issue.digitalEdition === 'object' ? issue.digitalEdition : null
   const edition = pdf?.url ? { src: pdf.url } : null
   const hasPdf = pdf?.mimeType === 'application/pdf'
+  // Never mount the static reader beside a published digital edition.
+  const useStaticReader = allLebanon && !edition
 
   return (
     <main className="vd-issue-page mx-auto max-w-6xl px-6 py-16">
-      {locale === 'en' && (
-        <JsonLd
-          data={issueSchema(
-            issue.title,
-            slug,
-            issue.issueNumber,
-            allLebanon ? ALL_LEBANON_DESCRIPTION : undefined,
-          )}
-        />
-      )}
-      <Link href="/magazine#archive" className="text-gold-700 text-xs uppercase tracking-[0.2em]">
-        {t('magazine.issues')}
-      </Link>
+      <JsonLd
+        data={issueSchema({
+          name: issue.title,
+          slug,
+          issueNumber: issue.issueNumber,
+          locale,
+          cover,
+          publishedAt: borrowedCover ? undefined : issue.publishedAt,
+          description: allLebanon ? ALL_LEBANON_DESCRIPTION : undefined,
+        })}
+      />
+      <Breadcrumbs
+        locale={locale}
+        home={t('nav.homepage')}
+        parent={{ path: '/magazine', anchor: '#archive', name: t('magazine.issues') }}
+        current={{ path: `/magazine/issues/${slug}`, name: issue.title }}
+      />
 
       <div className="vd-issue-header mt-6 grid gap-10 md:grid-cols-[260px_minmax(0,1fr)]">
         <MagazineCover media={cover} sizes="(max-width:700px) 100vw, 260px" priority />
@@ -170,18 +190,14 @@ export default async function IssuePage({ params }: Params) {
             ) : null}
           </div>
 
-          {allLebanon && (
+          {useStaticReader && (
             <div className="mt-5 max-w-xl space-y-4 leading-relaxed">
               <p>
                 All Lebanon is Vardenia’s travel magazine for exploring the country by region. Start
                 in Beirut, then turn to Matn, Keserwan, the North, Chouf, the Bekaa and the South
                 for places to stay, eat and visit.
               </p>
-              <a
-                className="vd-text-link"
-                data-sample-primary={!edition}
-                href="#all-lebanon-edition"
-              >
+              <a className="vd-text-link" data-sample-primary href="#all-lebanon-edition">
                 Read the full edition
               </a>
             </div>
@@ -212,7 +228,7 @@ export default async function IssuePage({ params }: Params) {
         />
       ) : null}
 
-      {allLebanon && <AllLebanonReader />}
+      {useStaticReader && <AllLebanonReader />}
 
       {articlesShown && (!allLebanon || articles.length > 0) ? (
         <section className="mt-16">

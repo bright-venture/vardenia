@@ -1,10 +1,10 @@
 import { publicPageCopy } from '../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hiddenPages, isHrefHidden } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
+import { DEFAULT_LOCALE, isLocale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
 import { IssueArchive } from '../../../../components/magazine/IssueArchive'
@@ -92,6 +92,13 @@ export default async function MagazinePage({ params }: Props) {
   if (hidden.includes('magazine')) {
     return (
       <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
+        <PublicPageSchema
+          locale={locale}
+          path="/magazine"
+          name={t('magazine.issues')}
+          description={t('magazine.metaDescription')}
+          type="CollectionPage"
+        />
         <IssueArchive locale={locale} standalone />
       </main>
     )
@@ -101,11 +108,13 @@ export default async function MagazinePage({ params }: Props) {
 
   return (
     <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={'/magazine'}
-        name={publicPageCopy['/magazine'].title}
-        description={publicPageCopy['/magazine'].description}
+        name={locale === 'en' ? publicPageCopy['/magazine'].title : t('magazine.title')}
+        description={
+          locale === 'en' ? publicPageCopy['/magazine'].description : t('magazine.metaDescription')
+        }
         type="CollectionPage"
       />
       <EditorialIntro locale={locale} kind="magazine" />

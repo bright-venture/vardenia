@@ -747,7 +747,7 @@
     "bookletTitle": "Inside Vardenia",
     "magazineA": "Stories,",
     "magazineB": "to keep.",
-    "magazineBody": "Vardenia connects you to the heart of Lebanon through its magazine and digital platform. Discover remarkable destinations, authentic experiences and new reasons to explore the country.",
+    "magazineBody": "Vardenia’s print magazine takes you through Lebanon, region by region. When a guesthouse or restaurant catches your eye, scan its QR code to open the listing in our online directory.",
     "magazinePageA": "Stories",
     "magazinePageB": "Worth Keeping.",
     "magazinePageLead": "Discover Lebanon. One Region. A Thousand Stories.",
@@ -1036,7 +1036,7 @@
     "blockedOversold": "Over-sold by {count, plural, one {# room} other {# rooms}}: guests already booked these rooms on Vardenia. Please check your bookings."
   },
   "eventStaff": {
-    "intro": "Hostesses and waiters for your event, arranged by the Vardenia team. Tell us about your event and we will get back to you.",
+    "intro": "Request hostesses, waiters or both for your event in Lebanon. Tell us when and where it takes place and how many guests you expect. The Vardenia team will get in touch.",
     "chooseRole": "What do you need?",
     "hostessesBody": "Welcome your guests, guide them and look after the room.",
     "waitersBody": "Serve food and drinks to your guests.",

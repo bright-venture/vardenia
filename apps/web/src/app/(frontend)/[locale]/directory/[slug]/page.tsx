@@ -1,8 +1,7 @@
-import { isReviewListing } from '../../../../../lib/review-listing'
+import { isPreviewBusiness } from '../../../../../lib/review-listing'
 import { ResilientPhoto } from '../../../../../components/ui/ResilientPhoto'
 import { Suspense, type ReactNode } from 'react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { Image as ImageIcon } from 'lucide-react'
 import { ListingTags } from '../../../../../components/listing/ListingTags'
@@ -29,6 +28,7 @@ import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { buildMetadata } from '../../../../../lib/seo'
 import { listingSchema } from '../../../../../lib/structured-data'
 import { resolveRules, type BookingRules } from '../../../../../lib/availability'
+import { Breadcrumbs } from '../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../components/JsonLd'
 import {
   amenityLabel,
@@ -146,7 +146,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const editorial = emSherifProfile(listing, locale)
   return buildMetadata({
-    seo: isReviewListing(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
+    seo: isPreviewBusiness(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
     title: editorial?.title ?? listing.name,
     // The tagline when there is one, else the opening of the description: the
     // October cleaning emptied every tagline (lib/plain-text).
@@ -222,7 +222,14 @@ export default async function ListingPage({ params }: Params) {
   // The area, the address and both map links follow the switch; see
   // lib/location-display. `place` is still computed for the related listings.
   // Blank counts as none: spaces alone must not draw an empty address row.
-  const linkToDining = editorial && !(await hiddenPages()).includes('eat-and-drink')
+  const hidden = await hiddenPages()
+  const nav = await getTranslations('nav')
+  const parent =
+    editorial && !hidden.includes('eat-and-drink')
+      ? { path: '/eat-and-drink', name: 'Eat & Drink' }
+      : hidden.includes('directory')
+        ? undefined
+        : { path: '/directory', name: nav('directory') }
   const streetAddress = editorial?.streetAddress ?? listing.address
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
@@ -393,7 +400,7 @@ export default async function ListingPage({ params }: Params) {
     <main>
       <article className="vd-listing">
         {/* Invisible to readers, read by search engines. See lib/structured-data. */}
-        <JsonLd data={restaurantSchema} />
+        {!isPreviewBusiness(listing) && <JsonLd data={restaurantSchema} />}
 
         {/*
           One top for every listing (designer, 1 Dec 2026), after the travel
@@ -429,23 +436,12 @@ export default async function ListingPage({ params }: Params) {
             </figure>
 
             <div className="vd-listing-top-copy flex min-w-0 flex-col">
-              {/*
-            Back to the directory, above the name.
-
-            A reader who arrived from a printed code has no history to go back
-            through - the scan is the first page in the tab - so the browser's
-            own back button does nothing for them. This is the only way off the
-            page other than the suggestions at the foot.
-          */}
-              <Link
-                href={linkToDining ? '/eat-and-drink' : '/directory'}
-                className="text-cedar-100/70 hover:text-surface-base mb-8 inline-flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-              >
-                <span aria-hidden className="rtl:-scale-x-100">
-                  &larr;
-                </span>
-                {linkToDining ? 'Eat & Drink' : t('title')}
-              </Link>
+              <Breadcrumbs
+                locale={locale}
+                home={nav('homepage')}
+                parent={parent}
+                current={{ path: `/directory/${slug}`, name: editorial?.name ?? listing.name }}
+              />
 
               {/*
             The one moment the paper and the site meet.
@@ -927,25 +923,27 @@ export default async function ListingPage({ params }: Params) {
         a code and has read nothing else. Navy, because it is the brand
         speaking rather than the listing.
       */}
-        <section className="bg-cedar-900">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
-            <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
-              {t('ctaBanner')}
-            </p>
-            {/*
+        {!hidden.includes('directory') && (
+          <section className="bg-cedar-900">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
+              <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
+                {t('ctaBanner')}
+              </p>
+              {/*
             Gold outline on navy. The kit's ButtonLink has no variant for this -
             its outline is an ink hairline meant for the ivory ground, and would
             all but vanish here. Worth a variant when a second one appears; not
             worth widening the kit for one button.
           */}
-            <Link
-              href="/directory"
-              className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
-            >
-              {t('browse')}
-            </Link>
-          </div>
-        </section>
+              <Link
+                href="/directory"
+                className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
+              >
+                {t('browse')}
+              </Link>
+            </div>
+          </section>
+        )}
       </article>
     </main>
   )

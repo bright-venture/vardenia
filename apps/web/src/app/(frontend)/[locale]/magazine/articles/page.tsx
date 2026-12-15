@@ -1,5 +1,5 @@
 import { publicPageCopy } from '../../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../../components/PublicPageSchema'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
@@ -60,7 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildMetadata({
     seo: undefined,
     title: locale === 'en' ? publicPageCopy['/magazine/articles'].title : t('magazine.articles'),
-    description: locale === 'en' ? publicPageCopy['/magazine/articles'].description : t('magazine.articlesMetaDescription'),
+    description:
+      locale === 'en'
+        ? publicPageCopy['/magazine/articles'].description
+        : t('magazine.articlesMetaDescription'),
     path: '/magazine/articles',
     locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
   })
@@ -76,7 +79,17 @@ export default async function ArticlesPage({ params, searchParams }: Props) {
 
   return (
     <main className="vd-magazine-index vd-magazine-articles">
-      <EnglishPageSchema locale={locale} path={'/magazine/articles'} name={publicPageCopy['/magazine/articles'].title} description={publicPageCopy['/magazine/articles'].description} type="CollectionPage" />
+      <PublicPageSchema
+        locale={locale}
+        path={'/magazine/articles'}
+        name={locale === 'en' ? publicPageCopy['/magazine/articles'].title : t('magazine.articles')}
+        description={
+          locale === 'en'
+            ? publicPageCopy['/magazine/articles'].description
+            : t('magazine.articlesMetaDescription')
+        }
+        type="CollectionPage"
+      />
       <PageHero
         title={t('magazine.articles')}
         intro={t('magazine.articlesMetaDescription')}

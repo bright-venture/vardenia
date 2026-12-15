@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 // The homepage's own styles, out of the stylesheets every page loads.
 import '../../home.css'
 import '../../approved-home.css'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { DEFAULT_LOCALE, isLocale } from '@vardenia/i18n'
-import { alternatesFor, buildMetadata } from '../../../lib/seo'
+import { buildMetadata } from '../../../lib/seo'
 import { requireLocale } from '../../../lib/require-locale'
 import { findFeaturedListings } from '../../../lib/listings'
 import { findHomeListings } from '../../../lib/home-listings'
@@ -15,6 +15,8 @@ import { HOME_PLACES_DESKTOP_LIMIT } from '../../../lib/home-selection'
 import { HomeSelection } from '../../../components/home/HomeSelection'
 import { Manifesto } from '../../../components/home/Manifesto'
 import { hiddenPages } from '../../../lib/hidden-pages'
+import { JsonLd } from '../../../components/JsonLd'
+import { websiteSchema } from '../../../lib/structured-data'
 
 export const revalidate = 86400
 export async function generateMetadata({
@@ -23,21 +25,22 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>
 }): Promise<Metadata> {
   const { locale } = await params
-  if (locale === 'en') {
-    const title = 'Vardenia | Lebanon Travel Guide & Magazine'
-    return {
-      ...buildMetadata({
-        seo: undefined,
-        title,
-        description:
-          'Explore Lebanon with Vardenia’s travel magazine and local directory. Find coastal towns, mountain stays, restaurants and stories from across the country.',
-        path: '/',
-        locale,
-      }),
-      title: { absolute: title },
-    }
+  const lang = isLocale(locale) ? locale : DEFAULT_LOCALE
+  const t = await getTranslations({ locale: lang, namespace: 'site' })
+  const title = lang === 'en' ? 'Vardenia | Lebanon Travel Guide & Magazine' : t('title')
+  return {
+    ...buildMetadata({
+      seo: undefined,
+      title,
+      description:
+        lang === 'en'
+          ? 'Explore Lebanon with Vardenia’s travel magazine and local directory. Find coastal towns, mountain stays, restaurants and stories from across the country.'
+          : t('description'),
+      path: '/',
+      locale: lang,
+    }),
+    title: { absolute: title },
   }
-  return { alternates: alternatesFor('/', isLocale(locale) ? locale : DEFAULT_LOCALE) }
 }
 /** Published directory/editorial content; visual-review samples live only in review/. */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -56,6 +59,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   })
   return (
     <main className="vd-main-home" id="homepage">
+      <JsonLd data={websiteSchema()} />
       <CinematicJourney
         locale={locale}
         directoryShown={directoryShown}

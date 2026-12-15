@@ -6,7 +6,8 @@ import { ListingGrid } from '../../../../../components/ListingGrid'
 import { BYBLOS_GUIDE_PATH, directoryFor } from '../../../../../components/journey/destinations'
 import { Link } from '../../../../../i18n/routing'
 import { hiddenPages } from '../../../../../lib/hidden-pages'
-import { findIssueBySlug } from '../../../../../lib/issues'
+import { PublicPageSchema } from '../../../../../components/PublicPageSchema'
+import { findAllLebanonIssue } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
 import { buildMetadata } from '../../../../../lib/seo'
 
@@ -58,10 +59,16 @@ export default async function ByblosGuide({ params }: Props) {
   const showDirectory = !hidden.includes('directory')
   const [places, issue] = await Promise.all([
     showDirectory ? findListings({ locale: 'en', city: 'jbeil', perPage: 3 }) : null,
-    hidden.includes('magazine-issues') ? null : findIssueBySlug('all-lebanon', 'en'),
+    hidden.includes('magazine-issues') ? null : findAllLebanonIssue(),
   ])
   return (
     <main className="vd-page-flow">
+      <PublicPageSchema
+        locale="en"
+        name={title}
+        description={description}
+        path={BYBLOS_GUIDE_PATH}
+      />
       <PageHero
         locale="en"
         title="Byblos (Jbeil)"
@@ -120,7 +127,7 @@ export default async function ByblosGuide({ params }: Props) {
             </Link>
           )}
           {issue && (
-            <Link className="underline" href="/magazine/issues/all-lebanon">
+            <Link className="underline" href={`/magazine/issues/${issue.slug}`}>
               Read the All Lebanon issue
             </Link>
           )}

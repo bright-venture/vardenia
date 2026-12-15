@@ -10,6 +10,7 @@ import { findArticleBySlug, findAllArticleSlugs } from '../../../../../../lib/ar
 import { isSeedTitleArt, resolveImage } from '../../../../../../lib/media'
 import { buildMetadata } from '../../../../../../lib/seo'
 import { articleSchema } from '../../../../../../lib/structured-data'
+import { Breadcrumbs } from '../../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../../components/JsonLd'
 import { kindLabel, printCredit } from '../../../../../../lib/editorial'
 import { ListingCard } from '../../../../../../components/ListingCard'
@@ -109,6 +110,12 @@ export default async function ArticlePage({ params }: Params) {
         ) : null}
 
         <div className="vd-article-copy mx-auto max-w-3xl px-6 pt-10">
+          <Breadcrumbs
+            locale={locale}
+            home={t('nav.homepage')}
+            parent={{ path: '/magazine/articles', name: t('magazine.articles') }}
+            current={{ path: `/magazine/articles/${slug}`, name: article.title }}
+          />
           <p className="text-gold-700 text-xs uppercase tracking-[0.2em]">
             {kindLabel(article.kind, locale as Locale)}
           </p>

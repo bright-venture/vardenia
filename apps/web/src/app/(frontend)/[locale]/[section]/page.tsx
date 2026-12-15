@@ -1,4 +1,4 @@
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -24,7 +24,6 @@ import {
   countBySubcategory,
   findListings,
 } from '../../../../lib/listings'
-import { BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import { sectionName, sectionSummary, cityLabel } from '../../../../lib/labels'
 import { sectionSeoCopy } from '../../../../lib/section-seo'
@@ -108,7 +107,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const resolvedLocale = isLocale(locale) ? locale : DEFAULT_LOCALE
   return buildMetadata({
-    seo: undefined,
+    seo: { noIndex: isComingSoonCategory(section.category) },
     ...sectionSeoCopy(section, resolvedLocale),
     path: `/${section.path}`,
     locale: resolvedLocale,
@@ -140,7 +139,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
 
   return (
     <main className="vd-category-page" data-section={section.path}>
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={`/${section.path}`}
         name={nameFor(section, locale)}

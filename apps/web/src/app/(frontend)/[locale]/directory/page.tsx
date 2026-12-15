@@ -1,5 +1,5 @@
 import { publicPageCopy } from '../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import { ResultsSkeleton } from '../../../../components/ResultsSkeleton'
 import type { Metadata } from 'next'
@@ -81,14 +81,19 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
   // An admin can hide the directory (Settings, Pages); its listings stay up.
   await notFoundIfHidden('directory')
   setRequestLocale(locale)
+  const t = await getTranslations({ locale })
 
   return (
     <main className="vd-directory mx-auto max-w-6xl px-6 py-16">
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={'/directory'}
-        name={publicPageCopy['/directory'].title}
-        description={publicPageCopy['/directory'].description}
+        name={locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title')}
+        description={
+          locale === 'en'
+            ? publicPageCopy['/directory'].description
+            : t('directory.metaDescription')
+        }
         type="CollectionPage"
       />
       {/*

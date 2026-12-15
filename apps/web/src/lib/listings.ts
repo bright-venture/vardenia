@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { isReviewListing } from './review-listing'
+import { isPreviewBusiness } from './review-listing'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
@@ -1191,6 +1191,6 @@ export async function findAllListingSlugs({
     )
   }
 
-  const docs = indexableOnly ? result.docs.filter((doc) => !isReviewListing(doc)) : result.docs
+  const docs = indexableOnly ? result.docs.filter((doc) => !isPreviewBusiness(doc)) : result.docs
   return docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
 }
