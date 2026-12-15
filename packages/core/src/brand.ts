@@ -22,11 +22,23 @@ export const MAX_BRANCHES_PER_BRAND = 20
 export const MAX_NEW_BRANCHES_PER_DAY = 5
 
 /**
+ * Kinds of place that never have branches: a historic site is one place
+ * (15 December 2026). A listing filed under one of these and another kind
+ * still may.
+ */
+export const BRANCHLESS_KINDS: readonly string[] = ['historic-sites']
+
+/**
  * Any listing of a kind may belong to a brand (restaurants only until 11
- * December 2026). A listing with no kind yet may not.
+ * December 2026), except one that is only a branchless kind (historic sites,
+ * since 15 December 2026). A listing with no kind yet may not.
  */
 export function canHaveBrand(subcategories: readonly string[] | null | undefined): boolean {
-  return Array.isArray(subcategories) && subcategories.length > 0
+  return (
+    Array.isArray(subcategories) &&
+    subcategories.length > 0 &&
+    !subcategories.every((slug) => BRANCHLESS_KINDS.includes(slug))
+  )
 }
 
 /**

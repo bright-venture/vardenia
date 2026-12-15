@@ -31,6 +31,10 @@ describe('canHaveBrand', () => {
     expect(canHaveBrand([])).toBe(false)
     expect(canHaveBrand(null)).toBe(false)
   })
+  it('is false for a listing that is only a historic site (15 December 2026)', () => {
+    expect(canHaveBrand(['historic-sites'])).toBe(false)
+    expect(canHaveBrand(['historic-sites', 'cafes'])).toBe(true)
+  })
 })
 
 describe('brandKindOf', () => {
