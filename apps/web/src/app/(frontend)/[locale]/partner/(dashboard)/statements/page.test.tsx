@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
     unknown
   >[],
   hasStatements: false,
+  month: null as Record<string, unknown> | null,
   redirected: null as string | null,
 }))
 vi.mock('../../../../../../lib/session', () => ({
@@ -20,6 +21,9 @@ vi.mock('../../../../../../lib/session', () => ({
 vi.mock('../../../../../../lib/owner-statements', () => ({
   ownerStatements: async () => state.statements,
   ownerHasStatements: async () => state.hasStatements,
+}))
+vi.mock('../../../../../../lib/owner-month', () => ({
+  ownerMonthSoFar: async () => state.month,
 }))
 vi.mock('../../../../../../i18n/routing', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
@@ -105,5 +109,40 @@ describe('partner statement states', () => {
     expect(state.redirected).toBeNull()
     state.listings = [{ canBook: true, restaurant: true, bookingEnabled: true }]
     state.hasStatements = false
+  })
+
+  it('shows this month so far, with commission, even before the first statement', async () => {
+    state.statements = []
+    state.month = {
+      period: '2026-12',
+      total: 2,
+      awaitingAmount: 0,
+      lines: [
+        {
+          id: '3',
+          day: '2026-12-15',
+          reference: '7SN2C6AN',
+          guest: 'Kitty T.',
+          base: 20,
+          baseFrom: 'venue',
+          rate: 10,
+          amount: 2,
+        },
+      ],
+    }
+    const container = await render()
+    const section = container.querySelector('[data-section="month-so-far"]')
+    expect(section?.textContent).toContain('7SN2C6AN')
+    expect(section?.textContent).toContain('Kitty T.')
+    expect(section?.textContent).toContain('$20')
+    expect(section?.textContent).toContain('$2')
+    expect(container.textContent).toContain('statementsNone')
+  })
+
+  it('hides it when the venue has no commission rate', async () => {
+    state.statements = []
+    state.month = null
+    const container = await render()
+    expect(container.querySelector('[data-section="month-so-far"]')).toBeNull()
   })
 })
