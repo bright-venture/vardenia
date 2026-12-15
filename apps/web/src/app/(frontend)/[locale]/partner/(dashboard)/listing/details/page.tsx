@@ -130,6 +130,9 @@ export default async function PartnerDetailsPage({ params }: Props) {
         closed.
       */}
       <ClosedDates
+        bookable={
+          listings.length === 0 || listings.some((listing) => listing.kinds.canBook !== false)
+        }
         listings={names.map((listing) => ({ id: listing.id, name: listing.name }))}
         closures={closures.map((closure) => ({
           id: closure.id,

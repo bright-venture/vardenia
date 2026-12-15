@@ -575,18 +575,23 @@ export function ListingDetailsForm({
                 }),
             }))}
           />
-          <CheckboxGroup
-            groupId={id('payments')}
-            legend={t('payments')}
-            hint={t('paymentsHint')}
-            error={fieldErrors.payments}
-            options={PAYMENT_METHODS.map((method) => ({
-              value: method,
-              label: t(PAYMENT_KEY[method]),
-              checked: draft.payments[method],
-              onChange: (checked) => update({ payments: { ...draft.payments, [method]: checked } }),
-            }))}
-          />
+          {/* Shown to guests only next to the Book button (BookingPanel), so a
+              place that can never book has nothing to set here (15 December 2026). */}
+          {kinds.canBook !== false ? (
+            <CheckboxGroup
+              groupId={id('payments')}
+              legend={t('payments')}
+              hint={t('paymentsHint')}
+              error={fieldErrors.payments}
+              options={PAYMENT_METHODS.map((method) => ({
+                value: method,
+                label: t(PAYMENT_KEY[method]),
+                checked: draft.payments[method],
+                onChange: (checked) =>
+                  update({ payments: { ...draft.payments, [method]: checked } }),
+              }))}
+            />
+          ) : null}
         </div>
 
         {/* Hotels: facilities, popular facilities, highlights */}

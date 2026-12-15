@@ -1,4 +1,4 @@
-import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
+import { canHaveRoomTypes, canTakeBookings, isRestaurantListing } from '@vardenia/core'
 
 /**
  * Which dashboard tabs a partner sees (restaurant booking, 4 December 2026).
@@ -11,6 +11,12 @@ import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
  * neither tab. Hotels are unchanged, and so is an owner with a hotel among their
  * listings, because it still has bookings. When the admin switches booking on,
  * both tabs come back.
+ *
+ * Places that can never take bookings (core canTakeBookings: cafes, pools,
+ * historic sites, festivals, activities, malls, gyms, services, and the
+ * "booking soon" kinds such as nightlife until their booking is built) count
+ * the same since 15 December 2026: a cafe owner used to land on an empty
+ * reservation book and a commission statement page that could never apply.
  */
 export interface TabListing {
   /** A restaurant and nothing with rooms or a whole-property stay: see restaurantOnly. */
@@ -19,6 +25,22 @@ export interface TabListing {
   guestHouse?: boolean
   /** The listing's `booking.enabled`. */
   bookingEnabled: boolean
+  /**
+   * Its kind of place can take bookings at all (core canTakeBookings). Optional
+   * so older callers keep today's tabs: missing counts as bookable.
+   */
+  canBook?: boolean
+}
+
+/** A listing with no reservation book: it can never book, or booking is off where that is the admin's switch. */
+export function withoutBookings(l: TabListing): boolean {
+  if (l.canBook === false) return true
+  return (l.restaurant || l.guestHouse === true) && !l.bookingEnabled
+}
+
+/** Whether these kinds of place can take bookings at all (core canTakeBookings). */
+export function kindCanBook(subcategories: readonly (string | null | undefined)[]): boolean {
+  return canTakeBookings(subcategories)
 }
 
 /**
@@ -41,9 +63,6 @@ export function bookingTabs(listings: readonly TabListing[]): {
   bookings: boolean
   statements: boolean
 } {
-  const hidden =
-    listings.length > 0 &&
-    listings.every((l) => l.restaurant || l.guestHouse === true) &&
-    !listings.some((l) => l.bookingEnabled)
+  const hidden = listings.length > 0 && listings.every(withoutBookings)
   return { bookings: !hidden, statements: !hidden }
 }

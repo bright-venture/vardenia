@@ -111,9 +111,10 @@ export default async function DashboardLayout({
         <SignOutButton collection="business-users" redirectTo="/partner/login" />
       </header>
 
-      {/* Bookings is left out for an owner whose every listing is a restaurant
-          with booking off (lib/partner-tabs); /partner then opens on the
-          Business profile. Statements always shows. */}
+      {/* Bookings and Statements are left out for an owner with no reservation
+          book: every listing is a restaurant or guest house with booking off, or
+          a kind of place that never books, like a cafe or a gym (lib/partner-tabs).
+          /partner then opens on the Business profile. */}
       {allListings.length > 1 ? (
         <PlaceTabs
           places={allListings.map((listing) => ({ id: listing.id, name: listing.name }))}

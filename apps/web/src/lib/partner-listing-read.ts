@@ -6,6 +6,7 @@ import {
   canHaveBrand,
   canHaveRoomTypes,
   canHaveSeatingAreas,
+  canTakeBookings,
   isWholePropertyStay,
   weekendNightsOf,
   type StayPackageUnit,
@@ -111,6 +112,7 @@ export function toEditable(
     hotel: canHaveRoomTypes(subcategories),
     getaway: isWholePropertyStay(subcategories),
     seating: canHaveSeatingAreas(subcategories),
+    canBook: canTakeBookings(subcategories),
   }
   const paragraphs = descriptionParagraphs(doc.description)
   const contact = (doc.contact ?? {}) as Record<string, unknown>

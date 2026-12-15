@@ -35,6 +35,13 @@ export interface ListingKinds {
   getaway: boolean
   /** Seating areas (core canHaveSeatingAreas). */
   seating: boolean
+  /**
+   * Its kind of place can take bookings (core canTakeBookings), 15 December
+   * 2026. A cafe, gym or mall cannot, so the form leaves out what only a
+   * booking shows (payment methods sit beside the Book button). Missing counts
+   * as bookable.
+   */
+  canBook?: boolean
 }
 
 export interface PackageRow {

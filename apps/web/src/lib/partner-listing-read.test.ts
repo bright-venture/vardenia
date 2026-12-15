@@ -22,7 +22,14 @@ const getaway = {
 
 describe('toEditable', () => {
   it('reads kinds from the subcategories with the core rules', () => {
-    expect(toEditable(getaway).kinds).toEqual({ hotel: false, getaway: true, seating: false })
+    expect(toEditable(getaway).kinds).toEqual({
+      hotel: false,
+      getaway: true,
+      seating: false,
+      canBook: true,
+    })
+    // A cafe can never book (15 December 2026): its form leaves out payments.
+    expect(toEditable({ id: 3, subcategories: ['cafes'] }).kinds.canBook).toBe(false)
     expect(toEditable({ id: 1, subcategories: ['hotels'] }).kinds.hotel).toBe(true)
     const restaurant = toEditable({ id: 2, subcategories: ['restaurants'] })
     expect(restaurant.kinds.seating).toBe(true)

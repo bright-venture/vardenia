@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingTabs, restaurantOnly } from './partner-tabs'
+import { bookingTabs, kindCanBook, restaurantOnly } from './partner-tabs'
 
 const restaurant = (bookingEnabled: boolean) => ({ restaurant: true, bookingEnabled })
 const hotel = (bookingEnabled: boolean) => ({ restaurant: false, bookingEnabled })
@@ -60,5 +60,41 @@ describe('restaurantOnly', () => {
   it('is false for a hotel and for no kind at all', () => {
     expect(restaurantOnly(['hotels'])).toBe(false)
     expect(restaurantOnly([])).toBe(false)
+  })
+})
+
+// Places that can never book (15 December 2026): cafes, gyms, malls and the
+// other kinds without booking, and "booking soon" kinds such as nightlife.
+describe('places without booking', () => {
+  const noBooking = { restaurant: false, bookingEnabled: false, canBook: false }
+  const tabs = (bookings: boolean) => ({ bookings, statements: bookings })
+
+  it('hides both tabs for an owner whose places can never book', () => {
+    expect(bookingTabs([noBooking])).toEqual(tabs(false))
+    expect(bookingTabs([noBooking, noBooking])).toEqual(tabs(false))
+  })
+  it('hides both with a restaurant that has booking off', () => {
+    expect(bookingTabs([noBooking, restaurant(false)])).toEqual(tabs(false))
+  })
+  it('shows both as soon as one place can take bookings', () => {
+    expect(bookingTabs([noBooking, restaurant(true)])).toEqual(tabs(true))
+    expect(bookingTabs([noBooking, hotel(false)])).toEqual(tabs(true))
+  })
+  it('knows which kinds can book', () => {
+    for (const kind of [
+      'cafes',
+      'pools',
+      'historic-sites',
+      'festivals',
+      'activities',
+      'malls',
+      'gyms',
+      'services',
+      'nightlife',
+      'guided-tours',
+    ]) {
+      expect(kindCanBook([kind])).toBe(false)
+    }
+    for (const kind of ['hotels', 'getaways', 'restaurants']) expect(kindCanBook([kind])).toBe(true)
   })
 })
