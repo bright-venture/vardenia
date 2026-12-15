@@ -1,0 +1,174 @@
+# Listing categories QA (15 December 2026)
+
+What to test for each kind of place after the 15 December work: dashboard tabs by kind, opening hours for every place, amenities per kind, guest prices, visit details, event nights, services, festival editions, and no branches for historic sites.
+
+## Before you start
+
+1. **Run the migration first.** `20261215_100000_guest_prices_amenities` must be applied to the dev/staging database (`pnpm migrate:staging`). Without it, partner sign-in says "That email and password do not match an account", and the directory and listing pages show "Something went wrong".
+2. **Test accounts.** One partner per kind of place, on the dev database:
+   - Email: `qa-nb-<kind>@vardenia.local`, for example `qa-nb-pools@vardenia.local`.
+   - Password: `QA_NB_PARTNER_PASSWORD` in `.env.test-accounts` at the repo root (the same for all of them).
+   - Sign in at `/en/partner/login`, on the Businesses tab.
+3. **The listing page.** Each partner owns the test listing `qa-nb-<kind>`. Find it in the directory by its name.
+4. **Sign out between kinds**, or use a private window, so you are always in the right account.
+
+## Checks for every kind (do these once per account)
+
+Repeat for each kind below; each section then lists what is special to that kind.
+
+**Dashboard tabs** (every kind in this file except Restaurants):
+
+- You see: Business profile, Listing details, Scans, Branches, Add-ons.
+- You do NOT see: Bookings, Statements, Rooms.
+- The browser tab title on `/en/partner` reads "Business profile - Vardenia", never "Your bookings".
+- The header link reads "Partner dashboard".
+
+**Opening hours** (Listing details, every kind except festivals):
+
+- An Opening hours editor with Monday to Sunday.
+- Hint text: the general wording, not the restaurant one about bookings.
+- Save some hours, reload: they stay. On the listing page you see the timetable and, at the right time, "Open now".
+
+**Amenities** (Listing details):
+
+- Only the amenities listed for that kind below. Anything not listed must not be offered.
+- Tick two, save, reload: they stay, and both show on the listing page.
+
+**Closures** (Business profile): the closures text talks about the place being closed, with no booking words.
+
+**QR text and Branches example**: neutral wording, and the branch name example uses the listing's own name (for example "<name> Jounieh").
+
+**Arabic**: switch to `/ar`, open Listing details and the listing page, and check that everything reads right to left and nothing is clipped. Prices and times stay left to right.
+
+---
+
+## Cafes (`qa-nb-cafes@vardenia.local`)
+
+- **Amenities offered (15):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Outdoor seating, Live music, Alcohol served, Halal options, Vegetarian options, Wi-Fi, Air conditioning, Kids' play area.
+- **Prices:** no Prices section. Price range ($ to $$$$) stays.
+- **Visit details:** none.
+- **Branches:** yes.
+
+## Pools (`qa-nb-pools@vardenia.local`)
+
+- **Amenities offered (20):** Sea view, Mountain view, Spa, Valet parking, Free parking, Wheelchair accessible, Family friendly, Outdoor seating, Live music, Alcohol served, Halal options, Vegetarian options, Wi-Fi, Showers, Lockers, Changing rooms, Towels provided, Sunbeds, Kids' pool, Lifeguard on duty. ("Pool" itself is not offered.)
+- **Prices:** boxes for Entry and Child (US dollars). Enter Entry 15, leave Child blank. On the listing: a "Prices" section with "Entry: $15" and no Child line.
+- **Visit details:** Season only, with "Open from" and "Open until" month lists (default "Open all year"). Set June to September. On the listing, under Visit details: "Season: June to September".
+- **Branches:** yes.
+
+## Nightlife (`qa-nb-nightlife@vardenia.local`)
+
+- **Business profile:** a note saying booking through Vardenia is coming soon.
+- **Amenities offered (10):** Sea view, Mountain view, Pool, Valet parking, Free parking, Wheelchair accessible, Outdoor seating, Live music, Alcohol served, Air conditioning.
+- **Prices:** Entry and Minimum charge. Enter Minimum charge 50. The listing shows "Minimum charge: $50".
+- **Event nights:** an "Event nights" list with "Add an event night". Each night has Name, Every (a weekday, or "One date only"), Date, Details. Test:
+  - "Latin night", Every Friday, Details "Salsa lesson at 21:00".
+  - "New Year", One date only, 31 December 2026.
+  - A night with no name: saving says "Give the event night a name."
+  - "One date only" with no date: saving asks you to choose a weekday or a date.
+  - A date already past: it saves, but does not show on the listing.
+  - On the listing, under Visit details then Event nights: "Latin night: Every Friday" with the details below, then "New Year: 31 December 2026". Weekly nights come first, in week order.
+- **Branches:** yes.
+
+## Historic sites (`qa-nb-historic-sites@vardenia.local`)
+
+- **Tabs:** Business profile, Listing details, Scans. **No Branches and no Add-ons** (new). Going to `/en/partner/branches` directly offers no place to copy from.
+- **Amenities offered (10):** Sea view, Mountain view, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Guided visits, Audio guide, Gift shop, Prayer room.
+- **Prices:** Entry and Child, plus a tick box "Entry is free". Tick it: the listing shows "Free entry" under Prices.
+- **Visit details:** Season. Set it, and check it shows on the listing.
+
+## Guided tours (`qa-nb-guided-tours@vardenia.local`)
+
+- **Business profile:** the "booking coming soon" note.
+- **Amenities offered (6):** Wheelchair accessible, Family friendly, Pet friendly, Air conditioning, Pickup from your hotel, Equipment provided.
+- **Prices:** Per person and Child. Enter Per person 40. The listing shows "Per person: $40".
+- **Visit details:**
+  - Meeting point: "Main gate of the Byblos citadel".
+  - Departures: add Saturday 09:30 and Saturday 14:00, plus Monday 09:00. On the listing: "Monday: 09:00" then "Saturday: 09:30, 14:00".
+  - Duration (hours) 3.5. The listing shows "3.5 hours".
+  - Largest group 12. The listing shows "Up to 12 people".
+  - Languages: tick English and French. The listing shows "English and French".
+  - What is included: "Transport, entry tickets". It shows under Included.
+  - Error cases: a departure with no time, and Largest group 0. Both are refused with a message beside the box.
+- **Branches:** yes.
+
+## Festivals (`qa-nb-festivals@vardenia.local`)
+
+- **Listing details:** **no Opening hours editor**. Instead, the Visit details hint says a festival runs on dates.
+- **Amenities offered (13):** Sea view, Mountain view, Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Live music, Alcohol served, Halal options, Vegetarian options, Kids' play area, Food court.
+- **Prices:** Tickets from, plus "Entry is free".
+- **Festival dates:** "Add dates". Each edition has First day, Last day, "Tickets from (US dollars)" for that edition, and "Line-up of this edition". Test:
+  - One edition that includes today: the listing shows its dates with "On now".
+  - One edition next summer with its own line-up and ticket price 45: the listing shows "Tickets from $45" and that line-up under its dates.
+  - One edition last year: it does not show while a future one exists.
+  - Delete all but the past one: the listing shows only it, under "Last edition".
+  - Last day before first day: refused.
+- **Line-up and Ticket link:** the listing line-up shows under Line-up, and a "Buy tickets" button opens the link in a new tab. A link without `https://` is refused.
+- **No Open now:** neither the listing page nor its directory card shows hours or "Open now", and the "Open now" filter in the directory never lists it.
+- **Branches:** yes.
+
+## Activities (`qa-nb-activities@vardenia.local`)
+
+- **Business profile:** no "booking coming soon" note (activities are listing only).
+- **Amenities offered (12):** Sea view, Mountain view, Pool, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Equipment provided, Pickup from your hotel, Showers, Lockers, Changing rooms.
+- **Prices:** Per person and Child.
+- **Visit details:** Duration, Minimum age, Meeting point, Season. Set Minimum age 8: the listing shows "Ages 8 and up".
+- **Branches:** yes.
+
+## Malls (`qa-nb-malls@vardenia.local`)
+
+- **Amenities offered (11):** Valet parking, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Wi-Fi, Air conditioning, Food court, Cinema, Kids' play area, Prayer room.
+- **Prices:** none. **Visit details:** none.
+- **Branches:** yes.
+
+## Gyms (`qa-nb-gyms@vardenia.local`)
+
+- **Amenities offered (14):** Pool, Spa, Valet parking, Free parking, Wheelchair accessible, Wi-Fi, Air conditioning, Showers, Lockers, Changing rooms, Towels provided, Women-only hours, Group classes, Personal training.
+- **Prices:** Day pass, Week pass, Month pass. Enter Day pass 10 and Month pass 60. The listing shows both, Day pass first.
+- **Visit details:** none.
+- **Branches:** yes.
+
+## Services (`qa-nb-services@vardenia.local`)
+
+- **Amenities offered (5):** Free parking, Wheelchair accessible, Wi-Fi, Air conditioning, Comes to you.
+- **Prices:** none.
+- **Visit details:**
+  - Service: "Wedding photography".
+  - Regions served: tick Beirut and Keserwan. The listing lists them in map order (Beirut first).
+  - Languages: tick Arabic and English.
+  - On the listing, under Visit details: Service, Regions served, Languages.
+- **Branches:** yes.
+
+## Restaurants, booking off (`qa-nb-restaurants@vardenia.local`)
+
+This listing has booking switched off on purpose.
+
+- **Tabs:** Bookings, Statements, Business profile, Listing details, Scans, Branches, Add-ons (7 tabs). Bookings and Statements stay even with booking off.
+- **Bookings tab:** a note saying booking is off, with a link to the tab where it is turned on.
+- **Statements tab:** opens. It is empty if the place has none.
+- **Listing details:** Opening hours with the restaurant hint, seating areas, booking settings and menu, as before.
+- **Amenities offered:** the original 16 (Sea view to Air conditioning). None of the new ones.
+- **Prices and Visit details:** none. Price range stays.
+- **Listing page:** no "Request a table" button while booking is off.
+- **Arabic:** the booking off note reads right.
+
+## Hotels and guest houses, booking off (no test account yet)
+
+There is no test listing for these yet. Creating one is a dev database change, so ask first. Once there is one, with booking off:
+
+- **Tabs:** Bookings and Statements stay, plus Rooms for a place with room types. Bookings shows the booking off note.
+- **Listing details:** no Opening hours editor (the team keeps hotel and guest house hours).
+- **Amenities offered:** hotels the original 16. Guest houses (getaways): Sea view, Mountain view, Pool, Spa, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Outdoor seating, Wi-Fi, Air conditioning, Kids' pool, Sunbeds.
+- **Prices and Visit details:** none. Their own room and stay prices are unchanged.
+
+## Directory (public, any visitor)
+
+- The amenity filter still shows only the original 16 amenities.
+- "Open now" never lists a festival.
+- Each test listing shows its Prices and Visit details sections only when something is filled in. A listing with nothing filled in shows neither.
+
+## Not covered by this test
+
+- Booking for nightlife and guided tours: not built yet.
+- Search or filters by the new details (tours in French, festivals this month): not built yet.
+- The partner form text for prices, amenities and visit details is in English and Arabic only; the other 8 languages show English.
