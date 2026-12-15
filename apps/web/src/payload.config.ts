@@ -349,7 +349,8 @@ export default buildConfig({
      */
     // Staging and local dev: Mailtrap's test inbox over SMTP (SMTP_HOST set),
     // with its own allowance, so testing never spends production's Resend limit.
-    // The same send cap and real-inbox filter wrap it; inside them, a short wait
+    // The same send cap wraps it, but not the real-inbox filter (nothing is delivered, and
+    // testers need mail to made-up addresses such as @vardenia.local); inside them, a short wait
     // and resend when Mailtrap refuses a second email sent right after the first. skipVerify: no login to
     // the server on every cold start; a wrong login shows on the first send.
     if (settings.smtp) {
@@ -360,7 +361,7 @@ export default buildConfig({
         skipVerify: true,
         transportOptions: { host, port, secure: port === 465, auth: { user, pass } },
         ...(settings.overrideTo ? { overrideRecipientAddress: settings.overrideTo } : {}),
-      }).then((adapter) => withSendCap(withSmtpRetry(adapter)))
+      }).then((adapter) => withSendCap(withSmtpRetry(adapter), { keepUndeliverable: true }))
     }
 
     return withSendCap(

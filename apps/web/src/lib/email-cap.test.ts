@@ -288,4 +288,21 @@ describe('only real inboxes', () => {
   it('sends nothing when no address is real', async () => {
     expect(await sentTo(['staff@vardenia.local', 'admin@vardenia.local'])).toHaveLength(0)
   })
+
+  it('on an SMTP test inbox, sends to made-up addresses too', async () => {
+    const sent: { to: unknown }[] = []
+    const adapter: EmailAdapter<unknown> = () => ({
+      name: 'test',
+      defaultFromAddress: 'a@vardenia.com',
+      defaultFromName: 'Vardenia',
+      sendEmail: async (message) => {
+        sent.push(message as { to: unknown })
+        return { id: 'sent' }
+      },
+    })
+    const send = withSendCap(adapter, { keepUndeliverable: true })({ payload: {} as never })
+    await send.sendEmail({ to: 'owner@vardenia.local', subject: 'Booking' })
+    await send.sendEmail({ to: 'qa-customer@example.com', subject: 'Booking' })
+    expect(sent.map((m) => m.to)).toEqual(['owner@vardenia.local', 'qa-customer@example.com'])
+  })
 })
