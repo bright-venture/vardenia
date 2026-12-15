@@ -47,7 +47,17 @@ export const Articles: CollectionConfig = {
     defaultColumns: ['title', 'kind', 'publishedAt', '_status'],
     group: 'Magazine',
   },
-  versions: { drafts: true, maxPerDoc: 50 },
+  /**
+   * No versions (15 December 2026), like the listings (17 November).
+   *
+   * Articles used Payload's drafts, which kept every save as a full copy in
+   * the `_articles_v*` tables (up to 50 per article, with translations and
+   * links). Nothing read that history, and nobody kept edits to a live article
+   * waiting as a draft, so the copies were dropped (migration
+   * 20261215_120000_drop_article_versions) and draft/published became the
+   * plain `_status` field below, a column on `articles` itself. Saving changes
+   * the live article at once; a new article stays hidden until it is published.
+   */
   hooks: {
     beforeChange: [datePublished],
     // Staff may use a partner's photo; it becomes public with the article.
@@ -135,5 +145,21 @@ export const Articles: CollectionConfig = {
       ],
     },
     seoField,
+    {
+      name: '_status',
+      label: 'Status',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      index: true,
+      options: [
+        { label: 'Draft (hidden)', value: 'draft' },
+        { label: 'Published (on the website)', value: 'published' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Only published articles appear on the website.',
+      },
+    },
   ],
 }

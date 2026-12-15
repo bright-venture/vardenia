@@ -222,50 +222,6 @@ export const bookingRulesField: Field = {
       ],
     },
 
-    /**
-     * Room or unit types, for a stay.
-     *
-     * Shown only when the minimum duration marks this as a stay rather than a
-     * sitting (>= one day) - the same threshold booking-form uses to decide the
-     * form's shape, so a restaurant never sees a room-types field. Presentation
-     * only: the guest picks one and it is recorded on the booking for the venue
-     * to see, but it does not have its own inventory - capacity stays the single
-     * number above, enforced by the database trigger. Leave empty for a place
-     * with one kind of room.
-     */
-    {
-      name: 'roomTypes',
-      label: 'Simple room labels (old)',
-      type: 'array',
-      access: staffOnly,
-      // Hidden and unused since 18 November 2026: room types replace them
-      // (the Rooms tab). Kept so no saved data is lost.
-      hidden: true,
-      labels: { singular: 'Room label', plural: 'Room labels' },
-      admin: {
-        condition: (_, siblings) =>
-          siblings?.enabled === true && Number(siblings?.minDurationMinutes ?? 0) >= 1440,
-        description:
-          'Old: names only, with no photos, rooms or availability. Use the Rooms tab instead. These show on the page only while the listing has no room types.',
-      },
-      fields: [
-        { name: 'label', type: 'text', required: true },
-        {
-          name: 'price',
-          type: 'number',
-          min: 0,
-          admin: {
-            description: 'Nightly price "from", in USD. Optional; shown as "from $X".',
-          },
-        },
-        {
-          name: 'note',
-          type: 'text',
-          admin: { description: 'Optional, e.g. "Sleeps 2, sea view".' },
-        },
-      ],
-    },
-
     {
       /**
        * When a stay starts and ends on the day (17 November 2026).

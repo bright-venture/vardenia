@@ -399,13 +399,7 @@ describe('the booking fields in the config', () => {
   })
 
   it('keeps auto-confirm, capacity and the other rules with staff', () => {
-    for (const name of [
-      'enabled',
-      'capacity',
-      'minDurationMinutes',
-      'roomTypes',
-      'cancellationPolicy',
-    ]) {
+    for (const name of ['enabled', 'capacity', 'minDurationMinutes', 'cancellationPolicy']) {
       expect(canUpdate(name, owner), name).toBe(false)
       expect(canUpdate(name, staff), name).toBe(true)
     }

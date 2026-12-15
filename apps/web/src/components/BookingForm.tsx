@@ -166,7 +166,6 @@ function BookingFormFields({
   const [time, setTime] = useState(initial.time)
   const [duration, setDuration] = useState(model.durationOptions[0] ?? 60)
   const [nights, setNights] = useState(initial.nights)
-  const [roomType, setRoomType] = useState(model.roomTypes[0]?.label ?? '')
   const [partySize, setPartySize] = useState(initial.partySize)
   const [extra, setExtra] = useState<BookingExtrasValue>({
     area: extras?.areas[0]?.key ?? '',
@@ -291,8 +290,6 @@ function BookingFormFields({
       start: interval.start,
       ...(interval.end ? { end: interval.end } : {}),
       partySize: party,
-      // Only a stay sends one, and only when the listing offers a choice.
-      ...(model.mode === 'nights' && roomType ? { roomType } : {}),
       ...(extra.area ? { area: extra.area } : {}),
       ...(extra.packageId ? { packageId: extra.packageId } : {}),
       ...(phone.trim() ? { phone } : {}),
@@ -547,29 +544,6 @@ function BookingFormFields({
               {model.durationOptions.map((minutes) => (
                 <option key={minutes} value={minutes}>
                   {durationLabel(minutes, dataLocale(locale))}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-
-        {/* Room type, a stay with a choice of rooms only. Presentation: the
-            server keeps it if it matches a configured type, and it does not
-            affect availability. */}
-        {model.mode === 'nights' && model.roomTypes.length > 0 ? (
-          <div>
-            <label className={LABEL} htmlFor={`${ids}-room`}>
-              {t('roomType')}
-            </label>
-            <select
-              id={`${ids}-room`}
-              value={roomType}
-              onChange={(e) => setRoomType(e.target.value)}
-              className={`mt-1.5 ${INPUT}`}
-            >
-              {model.roomTypes.map((room) => (
-                <option key={room.label} value={room.label}>
-                  {room.label}
                 </option>
               ))}
             </select>

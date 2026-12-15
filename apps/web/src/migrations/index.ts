@@ -116,6 +116,9 @@ import * as migration_20261211_140000_place_payment_receipts from './20261211_14
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
 
 import * as migration_20261214_120000_combined_staff_request from './20261214_120000_combined_staff_request'
+import * as migration_20261215_100000_function_search_path from './20261215_100000_function_search_path'
+import * as migration_20261215_110000_drop_old_room_labels from './20261215_110000_drop_old_room_labels'
+import * as migration_20261215_120000_drop_article_versions from './20261215_120000_drop_article_versions'
 
 export const migrations = [
   {
@@ -704,5 +707,20 @@ export const migrations = [
     up: migration_20261214_120000_combined_staff_request.up,
     down: migration_20261214_120000_combined_staff_request.down,
     name: '20261214_120000_combined_staff_request',
+  },
+  {
+    up: migration_20261215_100000_function_search_path.up,
+    down: migration_20261215_100000_function_search_path.down,
+    name: '20261215_100000_function_search_path',
+  },
+  {
+    up: migration_20261215_110000_drop_old_room_labels.up,
+    down: migration_20261215_110000_drop_old_room_labels.down,
+    name: '20261215_110000_drop_old_room_labels',
+  },
+  {
+    up: migration_20261215_120000_drop_article_versions.up,
+    down: migration_20261215_120000_drop_article_versions.down,
+    name: '20261215_120000_drop_article_versions',
   },
 ]
