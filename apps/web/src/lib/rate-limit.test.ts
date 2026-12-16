@@ -97,6 +97,24 @@ describe('checkRate', () => {
     expect(checkRate(headers, now).allowed).toBe(false)
     expect(checkRate(from('1.2.3.4'), now).allowed).toBe(true)
   })
+
+  /**
+   * Security audit, 16 December 2026: on the *.netlify.app address a caller
+   * could send a new cf-connecting-ip with every request and never be limited.
+   */
+  it('cannot be reset by inventing cf-connecting-ip off Cloudflare', () => {
+    const now = Date.now()
+    const attempt = (n: number) =>
+      checkRate(
+        new Headers({
+          'cf-connecting-ip': `198.51.100.${n}`,
+          'x-nf-client-connection-ip': '192.0.2.50',
+        }),
+        now,
+      )
+    for (let i = 0; i < RATE_LIMIT.MAX_PER_WINDOW; i++) attempt(i)
+    expect(attempt(250).allowed).toBe(false)
+  })
 })
 
 describe('withRateLimit', () => {

@@ -142,13 +142,36 @@ describe('finding the client address', () => {
     expect(clientIp(headers)).toBe(IP)
   })
 
-  /** Cloudflare in front of Netlify: the outermost proxy is the one to trust. */
-  it('prefers Cloudflare over Netlify when both are present', () => {
+  /** Cloudflare in front of Netlify: Netlify saw a Cloudflare edge, so Cloudflare's header is real. */
+  it('believes Cloudflare when Netlify saw a Cloudflare address', () => {
     const headers = new Headers({
       'cf-connecting-ip': IP,
-      'x-nf-client-connection-ip': '203.0.113.9',
+      'x-nf-client-connection-ip': '172.68.10.20',
     })
     expect(clientIp(headers)).toBe(IP)
+  })
+
+  it('believes Cloudflare over IPv6 Cloudflare edges too', () => {
+    const headers = new Headers({
+      'cf-connecting-ip': IP,
+      'x-nf-client-connection-ip': '2a06:98c1:3120::3',
+    })
+    expect(clientIp(headers)).toBe(IP)
+  })
+
+  /**
+   * The *.netlify.app address skips Cloudflare, so a caller can send any
+   * cf-connecting-ip they like. Before 16 December 2026 that started a new
+   * rate-limit counter on every request (security audit).
+   */
+  it('ignores a cf-connecting-ip that did not come through Cloudflare', () => {
+    for (const invented of ['1.1.1.1', '8.8.8.8', '203.0.113.77']) {
+      const headers = new Headers({
+        'cf-connecting-ip': invented,
+        'x-nf-client-connection-ip': IP,
+      })
+      expect(clientIp(headers)).toBe(IP)
+    }
   })
 
   it('takes the nearest hop from x-forwarded-for, not the caller-supplied one', () => {

@@ -35,17 +35,34 @@
 /**
  * The supplied path if it is safe to navigate to, otherwise `fallback`.
  *
- * Safe means: a path on this site. One leading slash, and the character after
- * it is neither a slash nor a backslash.
+ * Safe means: a path on this site. One leading slash, no second slash after
+ * it, no backslash or control character anywhere, and it still
+ * resolves to this site when read as a URL.
  */
 export function safeNextPath(next: string | undefined | null, fallback: string): string {
   if (!next) return fallback
   if (!next.startsWith('/')) return fallback
 
-  // `//host` and `/\host` are both external. Everything else with one leading
-  // slash is a path on this site.
-  const second = next[1]
-  if (second === '/' || second === '\\') return fallback
+  // Browsers delete tabs and line breaks from a URL before reading it, so
+  // `/<tab>/evil.com` becomes `//evil.com` after this check has passed it
+  // (security audit, 16 December 2026). A real path never holds a control
+  // character or a backslash, so either sends the reader to the fallback. A
+  // plain space is left alone: a search such as `?q=hotel beirut` arrives
+  // decoded, and browsers encode a space rather than delete it.
+  if (/[\u0000-\u001F\u007F\\]/.test(next)) return fallback
+
+  // `//host` is external. Everything else with one leading slash is a path on
+  // this site.
+  if (next[1] === '/') return fallback
+
+  // Belt and braces: resolve it the way the browser will, and keep it only if
+  // it stays on the same site.
+  const base = 'https://vardenia.invalid'
+  try {
+    if (new URL(next, base).origin !== base) return fallback
+  } catch {
+    return fallback
+  }
 
   return next
 }

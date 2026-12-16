@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isCloudflareAddress } from './cloudflare-ips'
 
 /**
  * Decides whether a scan should count, never whether it should work.
@@ -169,9 +170,11 @@ export function evaluateScan({ code, ip, userAgent, now = Date.now() }: ScanCont
  * or a competitor's, to make the whole dataset look untrustworthy.
  *
  * Order now:
- *  1. `cf-connecting-ip` / `x-nf-client-connection-ip` / `x-real-ip`, which
- *     Cloudflare, Netlify and Vercel set themselves and overwrite if a client
- *     supplies one.
+ *  1. On Netlify, `x-nf-client-connection-ip`, which Netlify overwrites; or
+ *     `cf-connecting-ip` when that Netlify address is one of Cloudflare's, since
+ *     only then did Cloudflare set it (16 December 2026: the *.netlify.app
+ *     address skips Cloudflare, so a caller could invent the header there).
+ *     Elsewhere `cf-connecting-ip` / `x-real-ip`.
  *  2. The RIGHTMOST `x-forwarded-for` entry, appended by the nearest proxy,
  *     rather than the leftmost, which the client controls.
  *
@@ -182,10 +185,15 @@ export function evaluateScan({ code, ip, userAgent, now = Date.now() }: ScanCont
  * can fix.
  */
 export function clientIp(headers: Headers): string | null {
-  const platform =
-    headers.get('cf-connecting-ip') ??
-    headers.get('x-nf-client-connection-ip') ??
-    headers.get('x-real-ip')
+  const cloudflare = headers.get('cf-connecting-ip')?.trim()
+  const netlify = headers.get('x-nf-client-connection-ip')?.trim()
+
+  // On Netlify, Netlify's header is the connection it really saw. Cloudflare's
+  // is believed only when that connection came from Cloudflare: on the
+  // *.netlify.app address it is whatever the caller typed (lib/cloudflare-ips).
+  if (netlify) return cloudflare && isCloudflareAddress(netlify) ? cloudflare : netlify
+
+  const platform = cloudflare || headers.get('x-real-ip')
   if (platform?.trim()) return platform.trim()
 
   const forwarded = headers.get('x-forwarded-for')
