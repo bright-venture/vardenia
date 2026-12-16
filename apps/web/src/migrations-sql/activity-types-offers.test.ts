@@ -9,8 +9,8 @@ const source = readFileSync(join(__dirname, `../migrations/${NAME}.ts`), 'utf8')
 const [up = '', down = ''] = source.split('export async function down')
 
 describe(`migration ${NAME}`, () => {
-  it('is registered, last', () => {
-    expect(migrations.at(-1)?.name).toBe(NAME)
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain(NAME)
   })
 
   it('lists every kind of activity and level core knows, in both enums', () => {

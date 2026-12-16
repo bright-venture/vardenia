@@ -1128,6 +1128,7 @@ export interface Media {
    * Set automatically when a page uses this file. Tick it by hand only for a partner's file used inside article text.
    */
   attached?: boolean | null;
+  fromForm?: boolean | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -3404,6 +3405,7 @@ export interface MediaSelect<T extends boolean = true> {
   usageRights?: T;
   uploadedBy?: T;
   attached?: T;
+  fromForm?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;

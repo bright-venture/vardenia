@@ -295,7 +295,8 @@ export const staffOrOwnedListing: Access = ({ req }) => {
  * Who may read a media row.
  *
  * Staff see everything. Everyone else sees what the team uploaded (no
- * `uploadedBy`) and anything already attached to a page (`attached`, set by
+ * `uploadedBy`, and not `fromForm`: a photo from the public business form has
+ * no uploader either) and anything already attached to a page (`attached`, set by
  * hooks/markMediaAttached when a listing, room type, article or issue is saved
  * pointing at it). A partner also sees their own uploads, so the dashboard can
  * show a photo before it is attached. What nobody but staff and the uploader
@@ -308,7 +309,17 @@ export const staffOrOwnedListing: Access = ({ req }) => {
  */
 export const mediaRead: Access = ({ req }) => {
   if (isStaffUser(req.user)) return true
-  const visible: Where[] = [{ uploadedBy: { exists: false } }, { attached: { equals: true } }]
+  const visible: Where[] = [
+    {
+      and: [
+        { uploadedBy: { exists: false } },
+        // A business-form photo has no uploader either (security audit, 16
+        // December 2026). Rows from before the column are null, hence `or`.
+        { or: [{ fromForm: { equals: false } }, { fromForm: { exists: false } }] },
+      ],
+    },
+    { attached: { equals: true } },
+  ]
   if (collectionOf(req.user) === BUSINESS_USER_COLLECTION && req.user?.id != null) {
     visible.push({ uploadedBy: { equals: req.user.id } })
   }

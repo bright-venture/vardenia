@@ -192,9 +192,17 @@ describe('collection read access', () => {
    * Media stays public for everything the team uploaded and everything a page
    * uses. Only a partner's upload that is on no page yet is held back (Task 3).
    */
-  it('keeps team media and attached media public', () => {
+  it('keeps team media and attached media public, business-form photos not', () => {
     expect(Media.access?.read!(ctx(null))).toEqual({
-      or: [{ uploadedBy: { exists: false } }, { attached: { equals: true } }],
+      or: [
+        {
+          and: [
+            { uploadedBy: { exists: false } },
+            { or: [{ fromForm: { equals: false } }, { fromForm: { exists: false } }] },
+          ],
+        },
+        { attached: { equals: true } },
+      ],
     })
     expect(Media.access?.read!(ctx(staff))).toBe(true)
   })

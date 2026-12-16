@@ -48,7 +48,8 @@ import { reportError } from './report'
  * the commit.
  *
  * Media is created with overrideAccess inside this lib code only, usageRights
- * `supplied`, the business name as alt (written in the default locale, which is
+ * `supplied`, `fromForm` ticked so it stays staff-only until a published page
+ * uses it (security audit, 16 December 2026), the business name as alt (written in the default locale, which is
  * where the form stores the name whatever language the owner used).
  *
  * The emailed "add your photos later" link (purpose 'later', 4 December 2026,
@@ -195,6 +196,8 @@ export async function attachPlacePhoto(args: {
         alt: String(peek?.name ?? ''),
         usageRights: 'supplied',
         attached: false,
+        // Hidden until a published listing uses it (access mediaRead).
+        fromForm: true,
       } as never,
       file: {
         data: checked.data,

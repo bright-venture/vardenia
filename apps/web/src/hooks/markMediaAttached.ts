@@ -15,6 +15,9 @@ import { mediaIdsIn } from '../lib/field-shape'
  * (lib/field-shape mediaIdsIn), so it needs no list of field names. Team
  * uploads (no `uploadedBy`) and ones already flagged are filtered out in the
  * query, so an ordinary save costs one indexed lookup that finds nothing.
+ * Photos from the public business form (`fromForm`) are treated like a
+ * partner's, except that they wait for the page to be published: the form
+ * saves them onto the applicant's draft listing, which is not public.
  *
  * Once attached stays attached: removing the photo later does not hide it
  * again, because it has already been public. Media used only inside rich text
@@ -24,12 +27,21 @@ export const markMediaAttached: CollectionAfterChangeHook = async ({ doc, collec
   const ids = [...new Set(mediaIdsIn(doc, collection.fields))]
   if (ids.length === 0) return doc
 
+  // Collections without drafts (issues) have no `_status`: always public.
+  const status = (doc as { _status?: string })._status
+  const trashed = Boolean((doc as { deletedAt?: unknown }).deletedAt)
+  const formPhotosToo = (status === undefined || status === 'published') && !trashed
+
   await req.payload.update({
     collection: 'media',
     where: {
       and: [
         { id: { in: ids } },
-        { uploadedBy: { exists: true } },
+        // Partner uploads, and photos from the business form (`fromForm`)
+        // once the page is public: the form itself saves them onto a draft.
+        formPhotosToo
+          ? { or: [{ uploadedBy: { exists: true } }, { fromForm: { equals: true } }] }
+          : { uploadedBy: { exists: true } },
         { or: [{ attached: { equals: false } }, { attached: { exists: false } }] },
       ],
     },

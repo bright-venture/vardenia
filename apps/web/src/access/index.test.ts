@@ -420,7 +420,15 @@ describe('staffOrOwnedListing', () => {
  * public; a partner's upload is theirs and the team's until it is attached.
  */
 describe('mediaRead', () => {
-  const PUBLIC = [{ uploadedBy: { exists: false } }, { attached: { equals: true } }]
+  const PUBLIC = [
+    {
+      and: [
+        { uploadedBy: { exists: false } },
+        { or: [{ fromForm: { equals: false } }, { fromForm: { exists: false } }] },
+      ],
+    },
+    { attached: { equals: true } },
+  ]
 
   it('gives staff everything', () => {
     expect(mediaRead(ctx(staff))).toBe(true)
@@ -435,6 +443,15 @@ describe('mediaRead', () => {
     expect(mediaRead(ctx(owner(5, [7])))).toEqual({
       or: [...PUBLIC, { uploadedBy: { equals: 5 } }],
     })
+  })
+
+  /**
+   * Security audit, 16 December 2026: a business-form photo has no uploader
+   * either, and was listed publicly with the business name until this.
+   */
+  it('keeps business-form photos out of the public team uploads', () => {
+    const where = JSON.stringify(mediaRead(ctx(null)))
+    expect(where).toContain('"fromForm":{"equals":false}')
   })
 
   it('does not take a customer with the same id for the uploader', () => {

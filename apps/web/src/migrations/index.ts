@@ -122,6 +122,7 @@ import * as migration_20261215_120000_drop_article_versions from './20261215_120
 import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
 import * as migration_20261215_140000_festival_ticket_types from './20261215_140000_festival_ticket_types'
 import * as migration_20261216_100000_activity_types_offers from './20261216_100000_activity_types_offers'
+import * as migration_20261216_120000_media_from_form from './20261216_120000_media_from_form'
 
 export const migrations = [
   {
@@ -743,5 +744,12 @@ export const migrations = [
     up: migration_20261216_100000_activity_types_offers.up,
     down: migration_20261216_100000_activity_types_offers.down,
     name: '20261216_100000_activity_types_offers',
+  },
+  {
+    // Business-form photos hidden until a published listing uses them
+    // (security audit, 16 December 2026).
+    up: migration_20261216_120000_media_from_form.up,
+    down: migration_20261216_120000_media_from_form.down,
+    name: '20261216_120000_media_from_form',
   },
 ]

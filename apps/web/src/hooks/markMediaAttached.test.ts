@@ -42,6 +42,29 @@ describe('marking media attached', () => {
     expect(where).toContain('"uploadedBy":{"exists":true}')
   })
 
+  /**
+   * Business-form photos (security audit, 16 December 2026): the form saves
+   * them onto the applicant's draft, so they wait for the listing to go live.
+   */
+  it('attaches business-form photos only on a published, untrashed page', async () => {
+    const whereFor = async (doc: Record<string, unknown>) => {
+      const { result, update } = run(Businesses, { id: 10, heroImage: 1, ...doc })
+      await result
+      return JSON.stringify((update.mock.calls[0] as unknown as [{ where: unknown }])[0].where)
+    }
+    expect(await whereFor({ _status: 'published' })).toContain('"fromForm":{"equals":true}')
+    expect(await whereFor({ _status: 'draft' })).not.toContain('fromForm')
+    expect(await whereFor({ _status: 'published', deletedAt: '2026-12-16' })).not.toContain(
+      'fromForm',
+    )
+    // Issues have no drafts: always public.
+    const { result, update } = run(Issues as CollectionConfig, { id: 2, cover: 5 })
+    await result
+    if (update.mock.calls.length) {
+      expect(JSON.stringify(update.mock.calls[0])).toContain('fromForm')
+    }
+  })
+
   it('does nothing when the document names no media', async () => {
     const { update } = run(Businesses, { id: 10, heroImage: null })
     await Promise.resolve()
