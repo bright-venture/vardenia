@@ -1744,7 +1744,8 @@
     "visit_offerPrice": "السعر للشخص (بالدولار الأمريكي)",
     "visit_offerChildPrice": "سعر الطفل (بالدولار الأمريكي)",
     "visit_addOffer": "إضافة سطر",
-    "visitOfferNameRequired": "سمّوا هذا السطر، مثل غطسة تعريفية."
+    "visitOfferNameRequired": "سمّوا هذا السطر، مثل غطسة تعريفية.",
+    "visitOfferKindUnticked": "هذا النوع لم يعد محدداً أعلاه: أعيدوا تحديده أو احذفوا هذا السطر."
   },
   "partnerBranches": {
     "title": "الفروع",

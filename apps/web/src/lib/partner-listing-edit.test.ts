@@ -1201,7 +1201,7 @@ describe('activities: kinds and price list (16 December 2026)', () => {
     ...change,
   })
 
-  it('sends the kinds and the filled lines, dropping blank ones and unticked kinds', () => {
+  it('sends the kinds and the filled lines, dropping blank ones', () => {
     const draft = emptyDraft()
     draft.visit.activityTypes = ['scuba-diving', 'snorkelling']
     draft.visit.activityOffers = [
@@ -1215,7 +1215,7 @@ describe('activities: kinds and price list (16 December 2026)', () => {
         price: '80',
       }),
       line({ key: 'blank' }),
-      line({ name: 'Boat trip', activityType: 'boat-trips', price: '35', childPrice: '20' }),
+      line({ name: 'Boat trip', price: '35', childPrice: '20' }),
     ]
     const { body, problems } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
     expect(problems).toEqual({})
@@ -1261,6 +1261,17 @@ describe('activities: kinds and price list (16 December 2026)', () => {
       'visit.activityOffers.2.durationHours': 'number',
       'visit.activityOffers.2.childPrice': 'number',
     })
+  })
+
+  it('refuses a line whose kind is no longer ticked', () => {
+    const draft = emptyDraft()
+    draft.visit.activityTypes = ['scuba-diving']
+    draft.visit.activityOffers = [
+      line({ name: 'Dive', activityType: 'scuba-diving', price: '80' }),
+      line({ name: 'Snorkel', activityType: 'snorkelling', price: '35' }),
+    ]
+    const { problems } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
+    expect(problems).toEqual({ 'visit.activityOffers.1.activityType': 'unticked' })
   })
 
   it('sends no meeting point, duration or minimum age for the whole listing', () => {

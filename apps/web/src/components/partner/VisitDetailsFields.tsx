@@ -718,16 +718,22 @@ export function VisitDetailsFields({
                     fieldId={fieldId(`offer-${row.key}-type`)}
                     title={t('visit_offerType')}
                     hint={ticked.length === 0 ? t('visit_offerTypeHint') : undefined}
+                    error={fieldErrors[`${at}.activityType`]}
                   >
                     {(props) => (
                       <select
                         {...props}
-                        value={
-                          ticked.some((a) => a.slug === row.activityType) ? row.activityType : ''
-                        }
+                        value={row.activityType}
                         onChange={(e) => setOffer(index, { activityType: e.target.value })}
                       >
                         <option value="">{t('visit_notSet')}</option>
+                        {/* A kind unticked above stays shown on its line, so the
+                            refusal on save names what is wrong. */}
+                        {row.activityType && !ticked.some((a) => a.slug === row.activityType) ? (
+                          <option value={row.activityType}>
+                            {activityTypeLabel(row.activityType, locale as Locale)}
+                          </option>
+                        ) : null}
                         {ticked.map((a) => (
                           <option key={a.slug} value={a.slug}>
                             {activityTypeLabel(a.slug, locale as Locale)}

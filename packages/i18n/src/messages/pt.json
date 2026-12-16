@@ -1744,7 +1744,8 @@
     "visit_offerPrice": "Price per person (US dollars)",
     "visit_offerChildPrice": "Child price (US dollars)",
     "visit_addOffer": "Add a line",
-    "visitOfferNameRequired": "Name this line, for example Discovery dive."
+    "visitOfferNameRequired": "Name this line, for example Discovery dive.",
+    "visitOfferKindUnticked": "This kind of activity is no longer ticked above: tick it again, or remove this line."
   },
   "partnerBranches": {
     "title": "Branches",

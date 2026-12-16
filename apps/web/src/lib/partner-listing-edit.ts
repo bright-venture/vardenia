@@ -453,7 +453,8 @@ export function textToDescription(text: string, dir: 'ltr' | 'rtl'): unknown {
 /* ------------------------------------------------------------------------ */
 
 /** A local problem the server never sees: a number the form could not read. */
-export type DraftProblem = 'number' | 'time' | 'order' | 'date' | 'url' | 'required'
+/** `unticked`: a price list line whose kind of activity is no longer ticked. */
+export type DraftProblem = 'number' | 'time' | 'order' | 'date' | 'url' | 'required' | 'unticked'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -694,7 +695,9 @@ function builders(
       if (has.has('activityTypes')) value.activityTypes = [...v.activityTypes]
       if (has.has('activityOffers')) {
         // A line left wholly blank is dropped; a filled one needs a name and
-        // a price. Its kind is kept only while that kind is still ticked.
+        // a price. A line whose kind was unticked is refused (16 December
+        // 2026): the partner ticks it again or removes the line, so the page
+        // never prices something the tags say is not offered.
         const ticked = new Set(has.has('activityTypes') ? v.activityTypes : [])
         value.activityOffers = v.activityOffers.flatMap((row, index) => {
           const at = `visit.activityOffers.${index}`
@@ -704,6 +707,9 @@ function builders(
           )
           if (!name && !typed) return []
           if (!name) problems[`${at}.name`] = 'required'
+          if (row.activityType && !ticked.has(row.activityType)) {
+            problems[`${at}.activityType`] = 'unticked'
+          }
           const price = numberAt(row.price, `${at}.price`, problems)
           if (price === null || price <= 0) problems[`${at}.price`] = 'number'
           const childPrice = numberAt(row.childPrice, `${at}.childPrice`, problems)

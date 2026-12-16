@@ -123,7 +123,8 @@ Repeat for each kind below; each section then lists what is special to that kind
 - **On the listing:**
   - Tags at the top: "Scuba diving" and "Snorkelling", each with a compass icon.
   - Under Visit details, "Prices": one box per line, name and "$80 per person" on the first row, then "Scuba diving · 3 hours · Beginners welcome · Ages 10 and up". The snorkelling line ends with "Child $20".
-  - Untick Snorkelling and save: its tag goes, and its line keeps its price but loses its kind.
+  - Untick Snorkelling and save: the save is refused, and the snorkelling line says "This kind of activity is no longer ticked above: tick it again, or remove this line." Remove the line (or tick Snorkelling again) and the save goes through; the Snorkelling tag is gone from the listing.
+  - A line with no kind set (for example a gift voucher) saves fine.
 - **Branches:** yes.
 
 ## Malls (`qa-nb-malls@vardenia.local`)
