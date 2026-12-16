@@ -50,7 +50,12 @@ export const ScanEvents: CollectionConfig = {
       type: 'relationship',
       relationTo: 'businesses',
       index: true,
-      admin: { description: 'Denormalised so advertiser analytics need no join.' },
+      admin: {
+        description: 'Denormalised so advertiser analytics need no join.',
+        // A scan of a code that is not a listing's (the home page code on a
+        // cover) says where the code opens instead of "<No Listing>".
+        components: { Cell: '/components/admin/ScanCells#ScanListingCell' },
+      },
     },
     { name: 'scannedAt', type: 'date', required: true, index: true },
     {

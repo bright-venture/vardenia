@@ -54,6 +54,7 @@ import { TemplateBulkAdd as TemplateBulkAdd_eff32680b5aff4d8cba8f5217be964b7 } f
 import { TemplatePageLabel as TemplatePageLabel_654de36002359cd3f49885cb07821948 } from '../../../components/admin/TemplatePageLabel'
 import { RangeGovernorateField as RangeGovernorateField_b43f80d2a716ff028be28e97b1ae724a } from '../../../components/admin/RangeGovernorateField'
 import { AccountHelp as AccountHelp_d5e13084357838e096328882a056e6b4 } from '../../../components/admin/AccountHelp'
+import { ScanListingCell as ScanListingCell_d52747dfe0bff50c9fded0e3a158064a } from '../../../components/admin/ScanCells'
 import { ResolvedCell as ResolvedCell_07f513c68167caf320c51b8dc6c45309 } from '../../../components/admin/ListCells'
 import { ReportsNavLink as ReportsNavLink_c86b84327b33bc42c769fcc4286af7e5 } from '../../../components/admin/ReportsNavLink'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
@@ -122,6 +123,7 @@ export const importMap = {
   "/components/admin/TemplatePageLabel#TemplatePageLabel": TemplatePageLabel_654de36002359cd3f49885cb07821948,
   "/components/admin/RangeGovernorateField#RangeGovernorateField": RangeGovernorateField_b43f80d2a716ff028be28e97b1ae724a,
   "/components/admin/AccountHelp#AccountHelp": AccountHelp_d5e13084357838e096328882a056e6b4,
+  "/components/admin/ScanCells#ScanListingCell": ScanListingCell_d52747dfe0bff50c9fded0e3a158064a,
   "/components/admin/ListCells#ResolvedCell": ResolvedCell_07f513c68167caf320c51b8dc6c45309,
   "/components/admin/ReportsNavLink#ReportsNavLink": ReportsNavLink_c86b84327b33bc42c769fcc4286af7e5,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
