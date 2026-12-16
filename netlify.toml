@@ -131,6 +131,13 @@
 [[plugins]]
   package = "./netlify/plugins/warm-cache"
 
+# Lighthouse report on the deploy, as it ran from Netlify's settings until 16
+# December 2026. Declared here, after warm-cache, because plugins run in this
+# order: it now measures the warmed site, not one cold first visit. Netlify
+# installs it from its plugin directory.
+[[plugins]]
+  package = "@netlify/plugin-lighthouse"
+
 # How long a browser may keep an optimised image.
 #
 # ## THIS BLOCK IS ALSO IGNORED. The setting that works is in Cloudflare.
