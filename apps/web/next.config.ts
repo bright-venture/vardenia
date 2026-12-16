@@ -239,6 +239,16 @@ export default withSentryConfig(withPayload(withNextIntl(nextConfig)), {
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.CI,
   telemetry: false,
+  // Lighter browser code (16 December 2026, Lighthouse: the main script ran
+  // for a second on a phone). The SDK's own debug logging is dropped, and so
+  // is the Session Replay code, which lib/sentry never turns on. Tracing stays:
+  // lib/sentry samples it.
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+    excludeReplayWorker: true,
+  },
   sourcemaps: {
     disable: !sentryUpload,
     deleteSourcemapsAfterUpload: true,

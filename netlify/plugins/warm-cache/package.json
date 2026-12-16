@@ -1,0 +1,6 @@
+{
+  "name": "vardenia-warm-cache",
+  "private": true,
+  "type": "module",
+  "main": "index.js"
+}

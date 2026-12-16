@@ -77,7 +77,7 @@ export function PinnedScenicPhoto({
       <figcaption className="sr-only">{label}</figcaption>
       <img
         className="vd-photo-pin"
-        src="/journey/brass-photo-pin.png"
+        src="/journey/brass-photo-pin.webp"
         width="32"
         height="48"
         alt=""

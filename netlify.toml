@@ -124,6 +124,13 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
+# Opens the home page in every language and the main sections once the deploy
+# is live, so the first reader (and Netlify's Lighthouse run) does not wait for
+# a cold page build: 8.4 s on the home page on 16 December 2026. Never fails
+# the build. See netlify/plugins/warm-cache/index.js.
+[[plugins]]
+  package = "./netlify/plugins/warm-cache"
+
 # How long a browser may keep an optimised image.
 #
 # ## THIS BLOCK IS ALSO IGNORED. The setting that works is in Cloudflare.
