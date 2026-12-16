@@ -123,6 +123,7 @@ import * as migration_20261215_100000_guest_prices_amenities from './20261215_10
 import * as migration_20261215_140000_festival_ticket_types from './20261215_140000_festival_ticket_types'
 import * as migration_20261216_100000_activity_types_offers from './20261216_100000_activity_types_offers'
 import * as migration_20261216_120000_media_from_form from './20261216_120000_media_from_form'
+import * as migration_20261216_130000_row_level_security_new_tables from './20261216_130000_row_level_security_new_tables'
 
 export const migrations = [
   {
@@ -751,5 +752,11 @@ export const migrations = [
     up: migration_20261216_120000_media_from_form.up,
     down: migration_20261216_120000_media_from_form.down,
     name: '20261216_120000_media_from_form',
+  },
+  {
+    // Row level security on the 5 tables made without it (16 December 2026).
+    up: migration_20261216_130000_row_level_security_new_tables.up,
+    down: migration_20261216_130000_row_level_security_new_tables.down,
+    name: '20261216_130000_row_level_security_new_tables',
   },
 ]
