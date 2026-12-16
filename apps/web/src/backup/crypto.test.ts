@@ -4,8 +4,6 @@ import {
   encryptBytes,
   generateBackupKeys,
   isEncrypted,
-  isProtectedKey,
-  protectPrivateKey,
   readPrivateKey,
   readPublicKey,
 } from './crypto'
@@ -61,32 +59,5 @@ describe('backup encryption', () => {
     expect(() => readPublicKey(pem)).not.toThrow()
     expect(() => readPublicKey('')).toThrow()
     expect(keys.publicKeyLine).not.toContain('\n')
-  })
-})
-
-/** Security audit, 16 December 2026: the private key sat in plain beside the backups. */
-describe('a passphrase on the private key', () => {
-  const PASS = 'correct horse battery'
-  const locked = generateBackupKeys(PASS)
-
-  it('writes the key locked, and opens it only with the passphrase', () => {
-    expect(isProtectedKey(locked.privateKeyPem)).toBe(true)
-    expect(locked.privateKeyPem).not.toContain('BEGIN PRIVATE KEY')
-    expect(() => readPrivateKey(locked.privateKeyPem)).toThrow(/passphrase/)
-    expect(() => readPrivateKey(locked.privateKeyPem, 'wrong passphrase!')).toThrow()
-    const key = readPrivateKey(locked.privateKeyPem, PASS)
-    const file = encryptBytes(Buffer.from('guests'), readPublicKey(locked.publicKeyLine))
-    expect(decryptBytes(file, key).toString()).toBe('guests')
-  })
-
-  it('locks an existing plain key to the same key', () => {
-    const relocked = protectPrivateKey(privateKey, PASS)
-    expect(isProtectedKey(relocked)).toBe(true)
-    const der = (k: ReturnType<typeof readPrivateKey>) => k.export({ format: 'der', type: 'pkcs8' })
-    expect(der(readPrivateKey(relocked, PASS)).equals(der(privateKey))).toBe(true)
-  })
-
-  it('refuses a short passphrase', () => {
-    expect(() => protectPrivateKey(privateKey, 'short')).toThrow(/at least/)
   })
 })

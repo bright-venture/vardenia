@@ -63,37 +63,8 @@ export function readPublicKey(value: string): KeyObject {
 }
 
 /** The private key from its PEM file, kept apart from the backups themselves. */
-export function readPrivateKey(pem: string, passphrase?: string): KeyObject {
-  if (isProtectedKey(pem) && !passphrase) {
-    throw new Error(
-      'The private key is protected by a passphrase. Set BACKUP_KEY_PASSPHRASE for this command.',
-    )
-  }
-  return createPrivateKey(passphrase ? { key: pem, passphrase } : pem)
-}
-
-/**
- * The shortest passphrase accepted for the private key.
- *
- * The key used to be written in plain, beside the backups on the same disk, so
- * anyone with a copy of the Desktop could open every weekly backup (security
- * audit, 16 December 2026). A passphrase means the file alone is not enough.
- */
-export const MIN_PASSPHRASE = 12
-
-/** Whether a private key PEM is locked with a passphrase. */
-export function isProtectedKey(pem: string): boolean {
-  return pem.includes('BEGIN ENCRYPTED PRIVATE KEY')
-}
-
-/** The private key as a PEM locked with the passphrase (PKCS#8, AES-256). */
-export function protectPrivateKey(privateKey: KeyObject, passphrase: string): string {
-  if (passphrase.length < MIN_PASSPHRASE) {
-    throw new Error(`The passphrase must be at least ${MIN_PASSPHRASE} characters.`)
-  }
-  return privateKey
-    .export({ format: 'pem', type: 'pkcs8', cipher: 'aes-256-cbc', passphrase })
-    .toString()
+export function readPrivateKey(pem: string): KeyObject {
+  return createPrivateKey(pem)
 }
 
 /** Locks one file's bytes with the public key. */
@@ -140,19 +111,12 @@ export function decryptBytes(locked: Uint8Array, privateKey: KeyObject): Buffer 
 
 /**
  * A new key pair: the public key as the one line `.env.prod` takes, and the
- * private key as a PEM file kept apart from the backups, locked with the
- * passphrase when one is given (keys-cli always gives one).
+ * private key as a PEM file kept apart from the backups.
  */
-export function generateBackupKeys(passphrase?: string): {
-  publicKeyLine: string
-  privateKeyPem: string
-} {
+export function generateBackupKeys(): { publicKeyLine: string; privateKeyPem: string } {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: RSA_BITS })
   return {
     publicKeyLine: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
-    privateKeyPem:
-      passphrase === undefined
-        ? privateKey.export({ format: 'pem', type: 'pkcs8' }).toString()
-        : protectPrivateKey(privateKey, passphrase),
+    privateKeyPem: privateKey.export({ format: 'pem', type: 'pkcs8' }).toString(),
   }
 }

@@ -129,35 +129,17 @@ folder, `Desktop\Vardenia\backup-key\vardenia-backup-private.pem`, apart from
 `Desktop\Vardenia\backups` (the owner's decision, 9 November 2026).
 
 What that protects: a copy of the backup folder on its own, or the backup disk
-on its own, is unreadable. Since 16 December 2026 the private key is also
-locked with a passphrase (security audit: in plain, anyone with a copy of the
-Desktop had the key as well). The file alone no longer opens anything. Moving
-the key to a USB stick later changes nothing in the code; only `--key` points
-somewhere else.
+on its own, is unreadable. What it does not: anyone with the whole computer has
+the key as well. Moving the key to a USB stick later changes nothing in the
+code; only `--key` points somewhere else.
 
-The passphrase is given in the environment variable `BACKUP_KEY_PASSPHRASE`,
-never on the command line, where it would stay in the shell history. In
-PowerShell, for one session: `$env:BACKUP_KEY_PASSPHRASE = Read-Host -AsSecureString | ConvertFrom-SecureString -AsPlainText`,
-or simply type `$env:BACKUP_KEY_PASSPHRASE = '...'` and close the window after.
-
-A key made before 16 December 2026 is in plain. Lock a copy of it with:
-
-```bash
-pnpm --filter @vardenia/web backup:keys protect-key --key <plain key file> --to <new file>
-```
-
-It checks the locked copy opens to the same key before writing it, and leaves
-the plain file alone. Open one week with the new file (`decrypt`, below), then
-delete the plain one.
-
-**Lose the private key, or its passphrase, and no encrypted backup can be
-opened.** Keep a second copy of the key, and the passphrase, somewhere safe,
-away from this computer and not in the same place as each other.
+**Lose the private key and no encrypted backup can be opened.** Keep a second
+copy somewhere safe, away from this computer.
 
 The backup refuses to run without `BACKUP_PUBLIC_KEY`. The keys were made once with:
 
 ```bash
-BACKUP_KEY_PASSPHRASE=... pnpm --filter @vardenia/web backup:keys keygen --private <file outside the repo>
+pnpm --filter @vardenia/web backup:keys keygen --private <file outside the repo>
 ```
 
 It will not replace a key already set, because older backups open only with the

@@ -18,8 +18,6 @@ import {
   encryptBytes,
   generateBackupKeys,
   isEncrypted,
-  isProtectedKey,
-  protectPrivateKey,
   readPrivateKey,
   readPublicKey,
 } from './crypto'
@@ -32,15 +30,6 @@ import { isInside, localObjectPath, type Manifest, type RemoteObject } from './w
  *   pnpm --filter @vardenia/web backup:keys keygen --private <file>
  *   pnpm --filter @vardenia/web backup:keys encrypt-existing --key <private key file>
  *   pnpm --filter @vardenia/web backup:keys decrypt --key <private key file> --run 2026-11-09 --to <folder>
- *   pnpm --filter @vardenia/web backup:keys protect-key --key <private key file> --to <new file>
- *
- * The private key is locked with a passphrase (16 December 2026, security
- * audit: in plain, the key file beside the backups opened all of them). Every
- * command that reads or writes it takes the passphrase from the environment
- * variable BACKUP_KEY_PASSPHRASE, never from the command line, where it would
- * stay in the shell history. protect-key writes a locked copy of a key made
- * before this, checks it opens to the same key, and leaves the old file for
- * you to delete.
  *
  * keygen makes a new pair: the private key goes to the file named, outside the
  * repo and outside the backup folder (Vardenia keeps it in
@@ -84,15 +73,6 @@ function writeWhole(target: string, bytes: Uint8Array) {
   renameSync(`${target}.part`, target)
 }
 
-/** The passphrase for the private key, from the environment only. */
-function passphrase(): string | undefined {
-  return process.env.BACKUP_KEY_PASSPHRASE || undefined
-}
-
-function loadPrivateKey(keyPath: string) {
-  return readPrivateKey(readFileSync(path.resolve(keyPath), 'utf8'), passphrase())
-}
-
 // ---------------------------------------------------------------------------
 
 function keygen(argv: string[]) {
@@ -112,11 +92,7 @@ function keygen(argv: string[]) {
     )
   }
 
-  const secret = passphrase()
-  if (!secret) {
-    throw new Error('Set BACKUP_KEY_PASSPHRASE first: the private key is never written in plain.')
-  }
-  const keys = generateBackupKeys(secret)
+  const keys = generateBackupKeys()
   writeWhole(target, Buffer.from(keys.privateKeyPem))
   const line = [
     '',
@@ -165,7 +141,7 @@ function plainFiles(out: string): string[] {
 function encryptExisting(argv: string[]) {
   const keyPath = value(argv, '--key')
   if (!keyPath) throw new Error('Give the private key, to check each file opens: --key <file>.')
-  const privateKey = loadPrivateKey(keyPath)
+  const privateKey = readPrivateKey(readFileSync(path.resolve(keyPath), 'utf8'))
   const env = parseEnv(readFileSync(envFile(argv)))
   if (!env.BACKUP_PUBLIC_KEY?.trim())
     throw new Error('BACKUP_PUBLIC_KEY is not set in the env file.')
@@ -206,7 +182,7 @@ function decrypt(argv: string[]) {
   if (!keyPath || !run || !to) {
     throw new Error('Usage: decrypt --key <private key file> --run <YYYY-MM-DD> --to <folder>')
   }
-  const privateKey = loadPrivateKey(keyPath)
+  const privateKey = readPrivateKey(readFileSync(path.resolve(keyPath), 'utf8'))
   const out = path.resolve(value(argv, '--out') ?? DEFAULT_OUT)
   const source = path.join(out, run)
   const target = path.resolve(to)
@@ -265,33 +241,6 @@ function decrypt(argv: string[]) {
   )
 }
 
-function protectKey(argv: string[]) {
-  const keyPath = value(argv, '--key')
-  const to = value(argv, '--to')
-  if (!keyPath || !to)
-    throw new Error('Usage: protect-key --key <private key file> --to <new file>')
-  const secret = passphrase()
-  if (!secret) throw new Error('Set BACKUP_KEY_PASSPHRASE to the passphrase to lock the key with.')
-  const pem = readFileSync(path.resolve(keyPath), 'utf8')
-  if (isProtectedKey(pem)) throw new Error(`${keyPath} is already protected by a passphrase.`)
-  const target = path.resolve(to)
-  refuseInsideRepo(target, 'the private key')
-  if (existsSync(target)) throw new Error(`${target} already exists. Choose another file.`)
-
-  const plain = readPrivateKey(pem)
-  const locked = protectPrivateKey(plain, secret)
-  // Opened again with the passphrase and compared, before anything is written.
-  const reopened = readPrivateKey(locked, secret)
-  const same = (key: typeof plain) => key.export({ format: 'der', type: 'pkcs8' })
-  if (!same(reopened).equals(same(plain)))
-    throw new Error('The locked copy did not open to the same key.')
-  writeWhole(target, Buffer.from(locked))
-  console.log(
-    `Locked copy written to ${target}. Check a restore with it, then delete ${path.resolve(keyPath)} ` +
-      'and keep the passphrase somewhere other than this computer.',
-  )
-}
-
 // ---------------------------------------------------------------------------
 
 const [command, ...argv] = process.argv.slice(2)
@@ -299,15 +248,12 @@ const commands: Record<string, (argv: string[]) => void> = {
   keygen,
   'encrypt-existing': encryptExisting,
   decrypt,
-  'protect-key': protectKey,
 }
 
 try {
   const run = command ? commands[command] : undefined
   if (!run)
-    throw new Error(
-      'Commands: keygen, encrypt-existing, decrypt, protect-key. See the top of keys-cli.ts.',
-    )
+    throw new Error('Commands: keygen, encrypt-existing, decrypt. See the top of keys-cli.ts.')
   run(argv)
   process.exit(0)
 } catch (error) {
