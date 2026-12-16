@@ -67,11 +67,12 @@ import { publicWeeklyHours } from '../../../../../lib/hours'
 import { RETIRED_AMENITY_SLUGS } from '@vardenia/core/attributes'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
-import { englishListingSummary, listingSummary } from '../../../../../lib/plain-text'
+import { hasUnverifiedKind, listingArea, listingSearch, localizedListingSeo } from '../../../../../lib/listing-search'
 import { ReviewForm } from '../../../../../components/ReviewForm'
 import type { PaymentsAccepted } from '../../../../../components/BookingPanel'
 import { Eyebrow, Stars } from '../../../../../components/ui'
 import { listingReviews, reviewHighlights, SCORE_MIN_REVIEWS } from '../../../../../lib/reviews'
+import { VisitNotes } from '../../../../../components/listing/VisitNotes'
 import { listingAnswerHours } from '../../../../../lib/answer-time'
 import { getPayload } from 'payload'
 import config from '../../../../../payload.config'
@@ -159,19 +160,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!listing) return {}
 
   const editorial = emSherifProfile(listing, locale)
+  const preview = isPreviewBusiness(listing)
+  const search = listingSearch(listing, locale)
+  const seo = localizedListingSeo(listing.seo, locale)
+  const photo = editorial
+    ? emSherifPhoto(listing.heroImage as MediaField)
+    : (listing.heroImage as MediaField)
   return buildMetadata({
-    seo: isPreviewBusiness(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
-    title: editorial?.title ?? listing.name,
-    // The tagline when there is one, else the opening of the description: the
-    // October cleaning emptied every tagline (lib/plain-text).
-    description:
-      editorial?.description ??
-      (locale === 'en'
-        ? englishListingSummary(listing, categoryLabel(listing.category, locale))
-        : listingSummary(listing)),
-    fallbackImage: editorial
-      ? emSherifPhoto(listing.heroImage as MediaField)
-      : (listing.heroImage as MediaField),
+    seo: preview ? { ...seo, noIndex: true } : seo,
+    title: editorial?.title ?? (preview ? listing.name : search.title),
+    description: editorial?.description ?? (preview ? undefined : search.description),
+    fallbackImage: !isSeedTitleArt(photo) && resolvePhotograph(photo, 'og') ? photo : null,
     path: `/directory/${slug}`,
     locale,
   })
@@ -338,6 +337,7 @@ export default async function ListingPage({ params }: Params) {
         ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
       ]
 
+  const unverified = hasUnverifiedKind(listing)
   // These reads depend only on the listing. A slow related-place lookup
   // should not delay the start of the reviews or availability requests.
   const [realRooms, reviews, answerHours, closedDates, related] = await Promise.all([
@@ -353,7 +353,8 @@ export default async function ListingPage({ params }: Params) {
       locale,
       listing: {
         id: listing.id,
-        category: listing.category,
+        category: unverified ? null : listing.category,
+        subcategories,
         location: listing.location,
         city: listing.city,
         governorate: listing.governorate,
@@ -361,16 +362,36 @@ export default async function ListingPage({ params }: Params) {
     }),
   ])
   const highlights = reviewHighlights(reviews.reviews)
-  // "Nearby" only when it is true of at least one of them: a listing alone in
-  // its region still gets three suggestions, but not the word.
-  const anyNear = related.some((entry) => entry.nearby.near)
+  // Reserve “Nearby” for a group made up entirely of local suggestions.
+  const allNear = related.length > 0 && related.every((entry) => entry.nearby.near)
 
+  const preview = isPreviewBusiness(listing)
+  const area =
+    !preview && !editorial && (locale === 'en' || locale === 'ar')
+      ? listingArea(listing, locale)
+      : undefined
+  const areaUrl = area && directory ? '/directory?' + area.query.toString() : undefined
+  const kindUrl =
+    !unverified &&
+    parent &&
+    subcategories.length === 1 &&
+    !preview &&
+    !editorial &&
+    (locale === 'en' || locale === 'ar')
+      ? parent.path + '?filter=' + encodeURIComponent(subcategories[0]!)
+      : undefined
+  const answer = editorial || preview ? undefined : listingSearch(listing, locale).answer
   const schema = listingSchema(
     {
       ...listing,
-      address: streetAddress,
-      location: point,
-      openingHours: publicHours,
+      relatedSlugs: related.map((doc) => doc.slug).filter((slug): slug is string => !!slug),
+      address,
+      city: SHOW_LOCATION ? listing.city : null,
+      governorate: SHOW_LOCATION ? listing.governorate : null,
+      location: SHOW_LOCATION ? point : null,
+      openingHours: realRooms.length ? null : publicHours,
+      publicAmenities: amenities.map((slug) => amenityLabel(slug, locale)),
+      acceptsRequests: bookable && !bookingSoon,
       heroImage: photo,
     },
     locale,
@@ -426,7 +447,7 @@ export default async function ListingPage({ params }: Params) {
     <main>
       <article className="vd-listing">
         {/* Invisible to readers, read by search engines. See lib/structured-data. */}
-        {!isPreviewBusiness(listing) && <JsonLd data={restaurantSchema} />}
+        {!preview && !listing.seo?.noIndex && <JsonLd data={restaurantSchema} />}
 
         {/*
           One top for every listing (designer, 1 Dec 2026), after the travel
@@ -803,11 +824,33 @@ export default async function ListingPage({ params }: Params) {
             {/* Contact links, hotel facilities, guest house stay and features, restaurant seating areas. */}
             <ListingExtras listing={listing} locale={locale as Locale} />
 
+            {answer && (
+              <p className="text-ink-900 mt-8 max-w-2xl leading-relaxed">
+                {answer}
+                {bookable && !bookingSoon && (
+                  <a href="#book" className="text-gold-700 ms-2 underline underline-offset-4">
+                    {locale === 'ar' ? 'اطلب حجزًا' : 'Request a booking'}
+                  </a>
+                )}
+              </p>
+            )}
             {listing.description ? (
               <div dir="auto" className="prose-vardenia mt-8 max-w-2xl [overflow-wrap:anywhere]">
                 <RichText data={listing.description as never} />
               </div>
             ) : null}
+
+            {area && (areaUrl || kindUrl) && (locale === 'en' || locale === 'ar') && (
+              <VisitNotes
+                locale={locale}
+                area={area.label}
+                areaUrl={areaUrl}
+                kind={kindUrl ? subcategories[0] : undefined}
+                kindUrl={kindUrl}
+                bookable={bookable && !bookingSoon}
+                name={listing.name}
+              />
+            )}
 
             {/*
             Rooms, for a stay. The types the listing offers, with the venue's own
@@ -929,10 +972,10 @@ export default async function ListingPage({ params }: Params) {
         {related.length > 0 ? (
           <section className="bg-surface-raised border-ink-100 border-t">
             <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-              {anyNear ? <Eyebrow>{t('nearby')}</Eyebrow> : null}
+              {allNear ? <Eyebrow>{t('nearby')}</Eyebrow> : null}
               <h2
                 className={
-                  anyNear
+                  allNear
                     ? 'text-ink-900 mt-3 text-3xl sm:text-4xl'
                     : 'text-ink-900 text-3xl sm:text-4xl'
                 }

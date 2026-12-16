@@ -11,11 +11,11 @@
  * # The order
  *
  * 1. Places with coordinates within NEARBY_RADIUS_KM, closest first.
- * 2. The same city, in the directory's own order (tier, then name).
+ * 2. The same city, rotating through local alternatives of the same kind.
  * 3. The same governorate, likewise.
  * 4. Anything else in the category, so a listing with no neighbours still
  *    offers somewhere to go next. These are marked not near, and the page
- *    only calls the section "Nearby" when at least one suggestion is.
+ *    only calls the section "Nearby" when all the suggestions are.
  *
  * Pure: the candidates arrive in directory order and the caller fetches them.
  */
@@ -26,6 +26,7 @@ export const NEARBY_RADIUS_KM = 30
 /** A listing reduced to where it is. `location` is Payload's point: [lng, lat]. */
 export interface Placed {
   id: number
+  subcategories?: readonly string[] | null
   location?: [number, number] | number[] | null
   city?: string | null
   governorate?: string | null
@@ -66,7 +67,18 @@ export function distanceKm(
 }
 
 export function rankNearby(subject: Placed, candidates: Placed[], count = 3): NearbyPick[] {
-  const others = candidates.filter((c) => c.id !== subject.id)
+  const index = candidates.findIndex((c) => c.id === subject.id)
+  // Cycle through equally relevant neighbours so the first three alphabetically
+  // don't receive every inbound link in a town. Prefer fewer relevant matches to unrelated fillers.
+  const kinds = subject.subcategories ?? []
+  const sameKind = (c: Placed) => kinds.some((kind) => c.subcategories?.includes(kind))
+  const ordered =
+    kinds.length && index >= 0
+      ? [...candidates.slice(index + 1), ...candidates.slice(0, index)]
+      : candidates
+  const available = ordered.filter((c) => c.id !== subject.id)
+  const matches = kinds.length ? available.filter(sameKind) : []
+  const others = matches.length ? matches : available
   const here = point(subject.location)
   const picked: NearbyPick[] = []
   const taken = new Set<number>()

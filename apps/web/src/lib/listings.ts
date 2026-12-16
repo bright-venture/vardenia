@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { hasUnverifiedKind } from './listing-search'
 import { isPreviewBusiness } from './review-listing'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Payload, type Where } from 'payload'
@@ -28,6 +29,7 @@ export const CARD_SELECT = {
   slug: true,
   name: true,
   tagline: true,
+  seo: { noIndex: true },
   category: true,
   subcategories: true,
   governorate: true,
@@ -667,6 +669,7 @@ export async function findListings({
     run,
     [
       'listings',
+      'public-visibility-v1',
       locale,
       category ?? '',
       subcategory ?? '',
@@ -894,7 +897,7 @@ export async function findFeaturedListings({
     return (result.docs as ListingSummary[]).slice(0, limit)
   }
 
-  return unstable_cache(run, ['featured-listings', locale], {
+  return unstable_cache(run, ['featured-listings', 'public-visibility-v1', locale], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1071,16 +1074,14 @@ export async function findRelatedListings({
 
   return picks.flatMap((pick) => {
     const doc = pooled.get(pick.id)
-    return doc ? [{ ...doc, nearby: pick }] : []
+    return doc && !doc.seo?.noIndex && !isPreviewBusiness(doc) ? [{ ...doc, nearby: pick }] : []
   })
 }
 
 /**
  * Where every published place in a category is, in directory order.
  *
- * Only the id, the point, the city and the governorate: about 80 bytes a
- * listing, so the largest category (Mount Lebanon's hospitality and food run
- * to a few hundred) is tens of kilobytes. One key per category, the same for
+ * Only place, kind and visibility fields. Skip QR-only demos and hidden pages. One key per category, the same for
  * every language, so a build fills seven entries however many listings it
  * renders. Tagged `businesses`, so a pasted map link reaches its neighbours'
  * suggestions on the next revalidation.
@@ -1088,23 +1089,34 @@ export async function findRelatedListings({
 async function categoryPlaces(category: string): Promise<Placed[]> {
   const run = async () => {
     const payload = await client()
-    const result = await findEvery<Placed>(payload, {
+    const result = await findEvery<Placed & Pick<Business, 'slug' | 'name' | 'seo'>>(payload, {
       collection: 'businesses',
       where: { category: { equals: category } },
       depth: 0,
       sort: ['-tier', 'name'],
       overrideAccess: false,
-      select: { location: true, city: true, governorate: true },
+      select: {
+        slug: true,
+        name: true,
+        seo: { noIndex: true },
+        subcategories: true,
+        location: true,
+        city: true,
+        governorate: true,
+      },
     })
-    return result.docs.map((doc) => ({
-      id: doc.id,
-      location: doc.location ?? null,
-      city: doc.city ?? null,
-      governorate: doc.governorate ?? null,
-    }))
+    return result.docs
+      .filter((doc) => !isPreviewBusiness(doc) && !doc.seo?.noIndex && !hasUnverifiedKind(doc))
+      .map((doc) => ({
+        id: doc.id,
+        subcategories: doc.subcategories,
+        location: doc.location ?? null,
+        city: doc.city ?? null,
+        governorate: doc.governorate ?? null,
+      }))
   }
 
-  return unstable_cache(run, ['category-places', category], {
+  return unstable_cache(run, ['category-places', 'public-kinds-v1', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1175,7 +1187,7 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
     return result.docs
   }
 
-  return unstable_cache(run, ['category-pool', locale, category], {
+  return unstable_cache(run, ['category-pool', 'public-visibility-v1', locale, category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()

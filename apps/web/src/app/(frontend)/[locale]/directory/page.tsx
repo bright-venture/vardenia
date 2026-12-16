@@ -1,3 +1,5 @@
+import { directoryListSchema } from '../../../../lib/structured-data'
+import { JsonLd } from '../../../../components/JsonLd'
 import { checkPageRange, collectionPage } from '../../../../lib/collection-page'
 import { publicPageCopy } from '../../../../lib/public-page-copy'
 import { PublicPageSchema } from '../../../../components/PublicPageSchema'
@@ -47,16 +49,26 @@ interface Props {
   searchParams: Promise<RawFilterParams & { category?: string; page?: string | string[] }>
 }
 
+async function directoryCopy(locale: Locale, collection: ReturnType<typeof collectionPage>) {
+  const t = await getTranslations({ locale })
+  const title = locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title')
+  const description =
+    locale === 'en' ? publicPageCopy['/directory'].description : t('directory.metaDescription')
+  if (collection.filtered || collection.page === 1) return { title, description }
+  const page = collection.page
+  const label = locale === 'ar' ? `الصفحة ${page}` : locale === 'en' ? `Page ${page}` : String(page)
+  return { title: `${title} · ${label}`, description: `${label} · ${description}` }
+}
+
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale, pageNumber } = await params
-  const t = await getTranslations({ locale })
+  const language = isLocale(locale) ? locale : DEFAULT_LOCALE
+  const collection = collectionPage('/directory', pageNumber, await searchParams)
   return buildMetadata({
     seo: undefined,
-    title: locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title'),
-    description:
-      locale === 'en' ? publicPageCopy['/directory'].description : t('directory.metaDescription'),
-    path: collectionPage('/directory', pageNumber, await searchParams).path,
-    locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
+    ...(await directoryCopy(language, collection)),
+    path: collection.path,
+    locale: language,
   })
 }
 
@@ -66,12 +78,13 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
   // An admin can hide the directory (Settings, Pages); its listings stay up.
   const hidden = await notFoundIfHidden('directory')
   setRequestLocale(locale)
-  const t = await getTranslations({ locale })
 
   const collection = collectionPage('/directory', pageNumber, await searchParams)
+  const copy = await directoryCopy(locale, collection)
   const results = (
     <DirectoryResults
       locale={locale}
+      listPath={collection.filtered ? undefined : collection.path}
       page={collection.page}
       hidden={hidden}
       searchParams={searchParams}
@@ -83,12 +96,8 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
       <PublicPageSchema
         locale={locale}
         path={collection.path}
-        name={locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title')}
-        description={
-          locale === 'en'
-            ? publicPageCopy['/directory'].description
-            : t('directory.metaDescription')
-        }
+        name={copy.title}
+        description={copy.description}
         type="CollectionPage"
       />
       <EditorialIntro locale={locale}>
@@ -117,11 +126,13 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
 async function DirectoryResults({
   locale,
   hidden,
+  listPath,
   page,
   searchParams,
 }: {
   locale: Locale
   hidden: readonly HideablePage[]
+  listPath?: string
   page: number
   searchParams: Props['searchParams']
 }) {
@@ -164,6 +175,7 @@ async function DirectoryResults({
   // setting a date does not lose it.
   const tripSuffix = state.trip ? `?${new URLSearchParams(tripParams(state.trip))}` : ''
 
+  const list = listPath && directoryListSchema(result?.docs ?? [], listPath, locale)
   const total = result?.totalDocs ?? 0
   const sections = SECTIONS.filter((section) => !isHrefHidden(`/${section.path}`, hidden))
 
@@ -226,6 +238,7 @@ async function DirectoryResults({
           {t('resultCount', { count: total })}
         </p>
       )}
+      {list && <JsonLd data={list} />}
       <ListingGrid
         listings={result?.docs ?? []}
         townFilter={state.city ? cityLabel(state.city, locale) : null}
