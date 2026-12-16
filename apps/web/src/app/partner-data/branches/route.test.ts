@@ -60,8 +60,6 @@ describe('POST /partner-data/branches', () => {
       brandName: 'Cafe Nour',
       sourceName: 'Cafe Nour',
       paid: false,
-      freeUsed: 1,
-      free: 2,
     })
     process.env.PLACE_SUBMISSION_ALERT_TO = 'team@vardenia.example'
   })
@@ -152,8 +150,6 @@ describe('POST /partner-data/branches', () => {
       listingId: 77,
       brandId: 5,
       paid: false,
-      freeUsed: 1,
-      free: 2,
     })
     expect(vi.mocked(createBranch).mock.calls[0]![0]).toMatchObject({
       partner: { id: 3, email: 'owner@example.com', name: 'Rita', phone: '+96170000000' },

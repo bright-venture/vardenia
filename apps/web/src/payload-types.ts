@@ -3769,11 +3769,7 @@ export interface Setting {
   };
   branchAddOns?: {
     /**
-     * Branches an owner adds free for each brand, besides their first listing. 2 means the third added branch is paid.
-     */
-    freeBranches?: number | null;
-    /**
-     * The price of one extra branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches beyond the free ones (they are told to contact the team).
+     * The price of one branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches (they are told to contact the team).
      */
     extraBranchPrice?: number | null;
   };
@@ -3817,7 +3813,6 @@ export interface SettingsSelect<T extends boolean = true> {
   branchAddOns?:
     | T
     | {
-        freeBranches?: T;
         extraBranchPrice?: T;
       };
   signupsPaused?: T;

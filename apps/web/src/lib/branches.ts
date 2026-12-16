@@ -20,7 +20,6 @@ import { notifyAfterChange } from './place-payment-notify'
 import { formatSubmissionReference } from './submission-reference'
 import { reportError } from './report'
 import { advisoryLock, partnerLockKey } from './partner-lock'
-import { allowanceFor, familyKey, type OwnedListing } from './branch-allowance'
 import { getPlaceSettings } from './place-settings'
 import { addHours } from './place-payment-rules'
 
@@ -93,11 +92,8 @@ export type BranchOutcome =
       brandId: number | null
       brandName: string | null
       sourceName: string
-      /** A paid add-on (beyond the free branches of this brand). */
+      /** A paid add-on: always true since 16 December 2026 (no free branches). */
       paid: boolean
-      /** Free branches of this brand used, this one included, and the allowance. */
-      freeUsed: number
-      free: number
     }
   | { ok: false; code: BranchRefusalCode | 'error'; status: number; message: string }
 
@@ -525,30 +521,11 @@ async function attemptBranch(opts: {
     if (members.totalDocs >= MAX_BRANCHES_PER_BRAND) throw new Refusal('brand-full')
   }
 
-  // 5b. Free or paid: the owner's branches of this brand so far (lib/branch-allowance).
+  // 5b. Every branch is a paid yearly add-on (16 December 2026: no free
+  // branches). Closed while Settings has no branch price.
   const settings = await getPlaceSettings(payload, req)
-  const mine = await payload.find({
-    collection: 'businesses',
-    where: { id: { in: owned } },
-    select: { brand: true, branchOf: true, submission: true },
-    limit: 1000,
-    pagination: false,
-    depth: 0,
-    locale: DEFAULT_LOCALE,
-    overrideAccess: true,
-    req,
-  })
-  const ownedListings = mine.docs as unknown as OwnedListing[]
-  const byId = new Map(ownedListings.map((listing) => [String(listing.id), listing]))
-  const sourceRow: OwnedListing = { id: source.id, brand: source.brand }
-  byId.set(String(source.id), sourceRow)
-  const allowance = allowanceFor(
-    ownedListings,
-    familyKey(byId.get(String(source.id)) ?? sourceRow, byId),
-    settings.freeBranches,
-  )
-  const paid = allowance.nextIsPaid
-  if (paid && settings.extraBranchPrice === null) throw new Refusal('extra-closed')
+  const paid = true
+  if (settings.extraBranchPrice === null) throw new Refusal('extra-closed')
 
   // 6. The branch: the allow-listed copy plus the new place.
   const base = slugBase(input.name, 'branch')
@@ -758,7 +735,5 @@ async function attemptBranch(opts: {
     brandName,
     sourceName,
     paid,
-    freeUsed: Math.min(allowance.branches.length + 1, settings.freeBranches),
-    free: settings.freeBranches,
   }
 }

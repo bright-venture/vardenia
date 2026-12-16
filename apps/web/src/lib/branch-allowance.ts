@@ -1,14 +1,15 @@
 /**
- * How many branches an owner has used for one brand (brands and branches PRD,
- * 11 December 2026). Pure: lib/branches decides from it whether a new branch is
- * free or a paid add-on, and the partner Add-ons page shows it.
+ * The branches an owner has added for one brand (brands and branches PRD,
+ * 11 December 2026). Pure: the partner Add-ons page lists them. Every new
+ * branch is a paid add-on since 16 December 2026 (no free branches); older
+ * free ones keep showing as free.
  *
  * Counted per owner per brand. A branch belongs to the brand it was given on
  * publish; a branch still in review belongs to the brand of the restaurant it
  * was added from, or, when that restaurant has no brand yet, to that
- * restaurant. So an owner's first two branches of "Bella" are free whether or
- * not the Bella brand exists yet, and a franchisee's branches never count
- * against another owner's.
+ * restaurant. So an owner's branches of "Bella" stay together whether or not
+ * the Bella brand exists yet, and a franchisee's branches are never listed
+ * with another owner's.
  *
  * Only branches added from the dashboard count (they carry `branchOf`), and
  * not those that were turned down or never paid: rejected, lapsed, abandoned.
@@ -58,41 +59,23 @@ export interface FamilyAllowance {
   key: string
   /** Branches added from the dashboard that count, oldest first. */
   branches: OwnedListing[]
-  /** Free branches used, at most `free`. */
-  freeUsed: number
-  free: number
-  /** Branches beyond the free ones (paid add-ons). */
-  extra: number
-  /** Whether the next branch added to this brand is a paid add-on. */
-  nextIsPaid: boolean
 }
 
-export function allowanceFor(
-  owned: readonly OwnedListing[],
-  key: string,
-  free: number,
-): FamilyAllowance {
+export function allowanceFor(owned: readonly OwnedListing[], key: string): FamilyAllowance {
   const byId = new Map(owned.map((listing) => [String(listing.id), listing]))
   const branches = owned.filter(
     (listing) => countsAsBranch(listing) && familyKey(listing, byId) === key,
   )
-  return {
-    key,
-    branches,
-    freeUsed: Math.min(branches.length, free),
-    free,
-    extra: Math.max(0, branches.length - free),
-    nextIsPaid: branches.length >= free,
-  }
+  return { key, branches }
 }
 
 /** Every brand (or unbranded restaurant) an owner runs, with its allowance. */
-export function allowances(owned: readonly OwnedListing[], free: number): FamilyAllowance[] {
+export function allowances(owned: readonly OwnedListing[]): FamilyAllowance[] {
   const byId = new Map(owned.map((listing) => [String(listing.id), listing]))
   const keys: string[] = []
   for (const listing of owned) {
     const key = familyKey(listing, byId)
     if (!keys.includes(key)) keys.push(key)
   }
-  return keys.map((key) => allowanceFor(owned, key, free))
+  return keys.map((key) => allowanceFor(owned, key))
 }

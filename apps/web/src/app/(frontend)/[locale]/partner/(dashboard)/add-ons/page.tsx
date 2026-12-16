@@ -10,8 +10,9 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../../../../../components/f
 /**
  * Add-ons (brands and branches PRD, step 2, 11 December 2026): what a
  * restaurant owner's account includes, what they have used, and what they can
- * add. Per brand: the free branches used, the paid extra branches with their
- * renewal dates, and anything waiting for payment or review. Two ways to grow:
+ * add. Per brand: its branches, the paid ones with their renewal dates, and
+ * anything waiting for payment or review. Every new branch is a paid add-on
+ * (16 December 2026: no free branches). Two ways to grow:
  * another branch (the Branches tab) or another restaurant (the website-only
  * form, paid and reviewed). No price is ever shown: the team gives it.
  */
@@ -62,7 +63,6 @@ export default async function PartnerAddOnsPage({ params }: Props) {
           {t('includedTitle')}
         </h3>
         <ul className="text-ink-700 mt-3 list-disc space-y-1 ps-5 text-sm">
-          <li>{t('includedBranches', { free: addOns.free })}</li>
           <li>{t('includedExtra')}</li>
           <li>{t('includedPlace')}</li>
         </ul>
@@ -84,10 +84,6 @@ export default async function PartnerAddOnsPage({ params }: Props) {
                 <h4 dir="auto" className="text-ink-900 text-base font-semibold">
                   {family.name}
                 </h4>
-                <p className="text-ink-700 mt-1 text-sm">
-                  {t('freeUsed', { used: family.freeUsed, free: family.free })}
-                  {family.extra > 0 ? ` · ${t('extraCount', { count: family.extra })}` : ''}
-                </p>
                 {family.branches.length > 0 ? (
                   <ul className="border-ink-100 mt-3 divide-y border-t">
                     {family.branches.map((branch) => (
@@ -119,11 +115,7 @@ export default async function PartnerAddOnsPage({ params }: Props) {
                 ) : null}
                 {family.sourceIds.length > 0 ? (
                   <p className="text-ink-500 mt-3 text-xs">
-                    {family.nextIsPaid
-                      ? addOns.extraOpen
-                        ? t('nextPaid')
-                        : t('extraClosed')
-                      : t('nextFree', { left: family.free - family.freeUsed })}
+                    {addOns.extraOpen ? t('nextPaid') : t('extraClosed')}
                   </p>
                 ) : null}
               </article>

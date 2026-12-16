@@ -164,8 +164,6 @@ export const POST = withRateLimit(
         listingId: outcome.listingId,
         brandId: outcome.brandId,
         paid: outcome.paid,
-        freeUsed: outcome.freeUsed,
-        free: outcome.free,
       },
       201,
     )

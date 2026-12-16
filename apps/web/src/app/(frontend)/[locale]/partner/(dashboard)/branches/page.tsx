@@ -54,30 +54,14 @@ export default async function PartnerBranchesPage({ params }: Props) {
   const sources = placeGroups(groups)
     .map((group) => {
       // The oldest live listing of the brand that can have branches: the
-      // one the brand's free branches are counted against (lib/owner-addons).
+      // brand's main place (lib/owner-addons).
       const live = new Set(addOns?.families.flatMap((f) => f.sourceIds) ?? [])
       const eligible = group.listings.filter((l) => restaurantIds.has(l.id))
       const listing = eligible.find((l) => live.has(Number(l.id))) ?? eligible[0]
       return listing ? { ...listing, name: group.title } : null
     })
     .filter((listing) => listing !== null)
-    .map((listing) => {
-      // The free branches used of this place's brand (no price shown).
-      const family = addOns?.families.find((f) => f.sourceIds.includes(Number(listing.id)))
-      return {
-        id: listing.id,
-        name: listing.name,
-        ...(family
-          ? {
-              allowance: {
-                free: family.free,
-                freeUsed: family.freeUsed,
-                nextIsPaid: family.nextIsPaid,
-              },
-            }
-          : {}),
-      }
-    })
+    .map((listing) => ({ id: listing.id, name: listing.name }))
 
   return (
     <section className="vd-partner-tools mt-10">

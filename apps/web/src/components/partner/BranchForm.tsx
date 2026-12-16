@@ -35,17 +35,13 @@ export function BranchForm({
   extraOpen = true,
 }: {
   /**
-   * The partner's restaurants: a branch is added from one of them, with the
-   * free branches used of its brand (lib/owner-addons). No price, ever.
+   * The partner's restaurants: a branch is added from one of them. Every
+   * branch is a paid add-on (16 December 2026). No price, ever.
    */
-  sources: {
-    id: number
-    name: string
-    allowance?: { free: number; freeUsed: number; nextIsPaid: boolean }
-  }[]
+  sources: { id: number; name: string }[]
   locale: string
   limits: { brand: number; day: number }
-  /** Whether branches beyond the free ones can be requested (Settings). */
+  /** Whether branches can be requested: a branch price is set (Settings). */
   extraOpen?: boolean
 }) {
   const t = useTranslations('partnerBranches')
@@ -62,10 +58,7 @@ export function BranchForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const governorate = GOVERNORATES.find((g) => g.slug === draft.governorate)
-  const allowance = sources.find(
-    (source) => String(source.id) === String(draft.sourceListingId),
-  )?.allowance
-  const blocked = allowance?.nextIsPaid === true && !extraOpen
+  const blocked = !extraOpen
   const named = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
   const update = (change: Partial<BranchDraft>) =>
     setDraft((current) => ({ ...current, ...change }))
@@ -171,19 +164,12 @@ export function BranchForm({
         </Field>
       ) : null}
 
-      {allowance ? (
-        <div
-          className="border-ink-100 text-ink-700 rounded-md border px-4 py-3 text-sm"
-          role="note"
-        >
-          <p>{t('freeUsed', { used: allowance.freeUsed, free: allowance.free })}</p>
-          {allowance.nextIsPaid ? (
-            <p className="text-ink-900 mt-1 font-semibold">
-              {extraOpen ? t('nextPaid') : t('extraClosed')}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <div
+        className="border-ink-100 text-ink-900 rounded-md border px-4 py-3 text-sm font-semibold"
+        role="note"
+      >
+        <p>{extraOpen ? t('nextPaid') : t('extraClosed')}</p>
+      </div>
 
       <Field
         fieldId="branch-name"
