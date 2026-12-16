@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
-import { anyone, isAdmin, isStaff } from '../access/index'
+import { editionsRead } from '../access/editions-read'
+import { isAdmin, isStaff } from '../access/index'
 import { revalidateIssuesAfterChange, revalidateIssuesAfterDelete } from '../hooks/revalidateIssues'
 
 /**
@@ -56,7 +57,8 @@ export const Editions: CollectionConfig = {
       'The PDF of each issue, read on the site like a book. PDF only, up to 200 MB. Attach it to the issue in its Digital edition field.',
   },
   access: {
-    read: anyone,
+    // Staff, or a PDF whose issue is out (access/editions-read).
+    read: editionsRead,
     create: isStaff,
     update: isStaff,
     delete: isAdmin,

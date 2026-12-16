@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { rawDb } from './db'
-import { redact } from './redact'
+import { redact, safePath } from './redact'
 
 /**
  * Where a production error goes.
@@ -241,7 +241,9 @@ export function buildRecord(error: unknown, context: ReportContext): ErrorRecord
     // rest is framework internals that make the row unreadable in a table.
     stack: redact((stack ?? '').split('\n').slice(0, 12).join('\n')).slice(0, 4000),
     source: context.source.slice(0, 120),
-    path: (context.path ?? '').slice(0, 300),
+    // No query string or path token: a visit link's token is a credential
+    // (lib/redact safePath, security audit 16 December 2026).
+    path: safePath(context.path ?? '').slice(0, 300),
     level: context.level ?? 'error',
     extra: redact(safeStringify(context.extra ?? {})).slice(0, 2000),
   }

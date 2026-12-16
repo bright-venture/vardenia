@@ -6,6 +6,7 @@ import { config as loadEnv } from 'dotenv'
 import { securityHeaders } from './src/lib/security-headers'
 import { cdnCacheHeaders } from './src/lib/cdn-cache'
 import { filmBase } from './src/lib/film'
+import { imageRemotePatterns } from './src/lib/image-hosts'
 
 // Next only reads .env from the app directory, but the canonical one lives at
 // the monorepo root so web, seeds, and migrations all share a single file.
@@ -215,13 +216,9 @@ const nextConfig: NextConfig = {
      */
     qualities: [60, 70, 75],
 
-    // next/image refuses any host not listed here, so every storage backend we
-    // might serve uploads from has to be named.
-    remotePatterns: [
-      { protocol: 'https', hostname: '**.supabase.co', pathname: '/storage/v1/object/public/**' },
-      { protocol: 'https', hostname: '**.r2.dev' },
-      { protocol: 'https', hostname: '**.amazonaws.com' },
-    ],
+    // next/image refuses any host not listed here: only our own Supabase
+    // project's public files (lib/image-hosts, security audit 16 December 2026).
+    remotePatterns: imageRemotePatterns(),
   },
 }
 

@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config as loadEnv } from 'dotenv'
 import { buildConfig, type Config } from 'payload'
+import { staffOnlyLocks } from './lib/staff-only-locks'
 import sharp from 'sharp'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -145,7 +146,7 @@ const s3Client = {
 /** The private bucket for receipts; see the second storage plugin below. */
 const receiptsBucket = process.env.S3_RECEIPTS_BUCKET?.trim() || ''
 
-export default buildConfig({
+const built = buildConfig({
   cookiePrefix: PAYLOAD_COOKIE_PREFIX,
   serverURL: process.env.NEXT_PUBLIC_SITE_URL,
   admin: {
@@ -662,3 +663,6 @@ export default buildConfig({
   cors: allowedOrigins(),
   csrf: allowedOrigins(),
 })
+
+// Payload's built-in edit locks, staff only (lib/staff-only-locks).
+export default built.then(staffOnlyLocks)

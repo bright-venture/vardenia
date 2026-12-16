@@ -146,3 +146,22 @@ describe('the security policy and Sentry', () => {
     expect(adminCsp({ NEXT_PUBLIC_SENTRY_DSN: DSN })).toContain('https://o456.ingest.de.sentry.io')
   })
 })
+
+/** Security audit, 16 December 2026. */
+describe('scrubEvent and tokens', () => {
+  it('masks a visit token in extra, where reportError puts the request path', () => {
+    const event = scrubEvent({ extra: { path: '/en/visit/123.AbCdEfGhIjKlMnOpQrStUvWx' } })
+    expect(event.extra!.path).toBe('/en/visit/[token]')
+  })
+
+  it('drops the raw arguments of a console breadcrumb', () => {
+    const event = scrubEvent({
+      breadcrumbs: [
+        { category: 'console', message: 'hello', data: { arguments: ['guest@example.com'] } },
+        { category: 'fetch', data: { url: '/api/x?token=secret' } },
+      ],
+    })
+    expect(event.breadcrumbs![0]!.data).toBeUndefined()
+    expect(event.breadcrumbs![1]!.data!.url).toBe('/api/x')
+  })
+})

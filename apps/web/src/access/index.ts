@@ -218,6 +218,11 @@ export const publishedStaffOrOwned: Access = ({ req }) => {
   const published: Where = {
     and: [
       { _status: { equals: 'published' } },
+      // Payload leaves trashed rows out only when the request does not ask for
+      // them, and the REST API takes `?trash=true` from anyone: a deleted
+      // listing stays `published`, so it was readable that way (security
+      // audit, 16 December 2026).
+      { deletedAt: { exists: false } },
       { category: { not_in: [...NOT_PUBLIC_CATEGORIES] } },
     ],
   }
@@ -241,8 +246,9 @@ export const publishedStaffOrOwned: Access = ({ req }) => {
  * The test "is restated exactly for the SQL counts" in index.test pins that: if
  * the public clause ever gains a condition, it fails and says to change this.
  *
- * The second condition is the trash (17 November 2026). Payload adds it to
- * every query on its own, so the rule above never says it; raw SQL has to. The
+ * The second condition is the trash (17 November 2026). The rule above says it
+ * too since 16 December 2026, because Payload drops it when asked for
+ * `?trash=true`. The
  * third is the coming-soon categories, as in the rule above.
  *
  * Only counts come out of those queries, so getting this wrong would miscount

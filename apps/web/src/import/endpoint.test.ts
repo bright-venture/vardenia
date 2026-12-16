@@ -42,6 +42,7 @@ function manyRows(count: number): string {
 
 interface CallOptions {
   roles?: string[] | null
+  collection?: string
   body?: unknown
   onImport?: (args: Record<string, unknown>) => void
 }
@@ -51,9 +52,9 @@ interface CallOptions {
  * than performed. The mapping is tested elsewhere; what matters here is which
  * options reach runImport.
  */
-function call({ roles = ['admin'], body = {}, onImport }: CallOptions = {}) {
+function call({ roles = ['admin'], collection = 'users', body = {}, onImport }: CallOptions = {}) {
   const req = {
-    user: roles === null ? null : { id: 1, roles },
+    user: roles === null ? null : { id: 1, collection, roles },
     json: async () => body,
     payload: {
       logger: { error: vi.fn(), info: vi.fn() },
@@ -115,6 +116,16 @@ describe('who may call it', () => {
     expect(response.status).toBe(403)
   })
 
+  /** Security audit, 16 December 2026: a role list alone is not enough. */
+  it('refuses a staff role on an account that is not a team account', async () => {
+    const response = await call({
+      roles: ['staff'],
+      collection: 'customers',
+      body: { csv, batch: 'a-batch' },
+    })
+    expect(response.status).toBe(403)
+  })
+
   it('refuses a user with no roles at all', async () => {
     const response = await call({ roles: [], body: { csv, batch: 'a-batch' } })
     expect(response.status).toBe(403)
@@ -136,7 +147,7 @@ describe('who may call it', () => {
 describe('what it accepts', () => {
   it('refuses a body that is not JSON', async () => {
     const req = {
-      user: { roles: ['admin'] },
+      user: { collection: 'users', roles: ['admin'] },
       json: async () => {
         throw new Error('not json')
       },
