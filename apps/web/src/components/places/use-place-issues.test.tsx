@@ -146,7 +146,9 @@ describe('useOpenIssues and useIssuePlaces', () => {
       fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}))
       vi.stubGlobal('fetch', fetchMock)
       await render(null)
-      await act(async () => { await vi.advanceTimersByTimeAsync(15_000) })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000)
+      })
       expect(issues.state).toBe('error')
       await act(async () => issues.reload())
       expect(issues.state).toBe('ready')

@@ -54,8 +54,16 @@ const paletteRgb = new Set(
  * deliberately excluded from the Tailwind content globs, so its colours are not
  * ours to police; the printed QR sheet sets its own ink for a printer, and the
  * place form's QR code is pure black on white so a phone camera reads it.
+ * The magazine viewer's printed listing draws onto the designer's print
+ * template, so it uses that page's own ink and paper (16 December 2026).
  */
-const EXCLUDED = ['components/admin/', 'app/(payload)/', 'app/qr/', 'components/places/PlaceQr.tsx']
+const EXCLUDED = [
+  'components/admin/',
+  'app/(payload)/',
+  'app/qr/',
+  'components/places/PlaceQr.tsx',
+  'components/magazine/PrintedListing.tsx',
+]
 
 const files = execFileSync('git', ['ls-files', 'apps/web/src/components', 'apps/web/src/app'], {
   cwd: path.resolve(here, '../../../..'),

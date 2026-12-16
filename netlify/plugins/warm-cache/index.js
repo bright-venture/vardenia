@@ -12,33 +12,15 @@
  * It asks both addresses of the deploy (its own permalink, which Lighthouse
  * tests, and the branch or production address readers use), because the saved
  * copy is kept per address.
+ *
+ * Only Netlify's event names may be exported from this file; the helpers are
+ * in targets.js.
  */
 
-const LOCALES = ['en', 'ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur']
-const SECTIONS = ['/stay', '/eat-and-drink', '/experiences', '/directory', '/magazine']
+import { warmOrigins, warmPaths } from './targets.js'
+
 const TIMEOUT_MS = 30_000
 const AT_ONCE = 4
-
-/** The paths to open: every language's home page, then the sections in en and ar. */
-export function warmPaths() {
-  const homes = LOCALES.map((locale) => (locale === 'en' ? '/' : `/${locale}`))
-  const sections = ['en', 'ar'].flatMap((locale) =>
-    SECTIONS.map((path) => (locale === 'en' ? path : `/${locale}${path}`)),
-  )
-  return [...homes, ...sections]
-}
-
-/** The deploy's addresses, without duplicates or blanks. */
-export function warmOrigins(env) {
-  const found = [
-    env.DEPLOY_URL,
-    env.DEPLOY_PRIME_URL,
-    env.CONTEXT === 'production' ? env.URL : null,
-  ]
-  return [
-    ...new Set(found.filter((value) => typeof value === 'string' && value.startsWith('http'))),
-  ]
-}
 
 async function open(url) {
   const started = Date.now()

@@ -200,11 +200,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
               {desktop ? 'Scan the QR or select “Follow the code.”' : t('printHint')}
             </p>
             {motion && (
-              <button
-                type="button"
-                className="vd-scan-replay"
-                onClick={replayScan}
-              >
+              <button type="button" className="vd-scan-replay" onClick={replayScan}>
                 <RotateCcw aria-hidden className="size-4" strokeWidth={1.5} />
                 {t('scanReplay')}
               </button>

@@ -876,7 +876,9 @@ function Stepper({
               <span className="vd-place-stepper-mark" data-step-mark aria-hidden>
                 {i < current ? <Check size={16} strokeWidth={2.5} /> : i + 1}
               </span>
-              <span className="vd-place-stepper-label" data-step-title>{title}</span>
+              <span className="vd-place-stepper-label" data-step-title>
+                {title}
+              </span>
             </button>
           </li>
         ))}

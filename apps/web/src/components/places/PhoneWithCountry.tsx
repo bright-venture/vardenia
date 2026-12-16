@@ -88,7 +88,7 @@ export function PhoneWithCountry({
     <div className="mt-1.5 flex gap-2" dir="ltr">
       <select
         aria-label={countryLabel}
-        className={`${INPUT} !w-auto max-w-[8.5rem] sm:max-w-[11rem] shrink-0 ${invalid ? INPUT_ERROR : ''}`}
+        className={`${INPUT} !w-auto max-w-[8.5rem] shrink-0 sm:max-w-[11rem] ${invalid ? INPUT_ERROR : ''}`}
         value={code}
         onChange={(e) => onChange(join(e.target.value, rest))}
       >

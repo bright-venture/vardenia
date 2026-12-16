@@ -733,6 +733,7 @@ export function PlaceSubmissionForm({
                 type="button"
                 disabled={i > current || step !== 1}
                 aria-current={i === current ? 'step' : undefined}
+                // eslint-disable-next-line react-hooks/refs -- a click handler, not render
                 onClick={() => goToPart(i)}
               >
                 <span className="vd-place-stepper-mark" aria-hidden>

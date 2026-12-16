@@ -40,6 +40,7 @@ export function PlaceSearch({
 
   useEffect(() => {
     if (!KEY || text.trim().length < MIN_QUERY) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a too-short query clears the list at once
       setOptions([])
       return
     }

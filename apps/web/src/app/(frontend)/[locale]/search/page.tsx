@@ -52,7 +52,8 @@ function matchingGuide(query: string | null) {
     return {
       href: BEIRUT_GUIDE_PATH,
       title: 'Beirut travel guide',
-      summary: 'Walk from the downtown clock tower to the waterfront and follow the Corniche to Raouché.',
+      summary:
+        'Walk from the downtown clock tower to the waterfront and follow the Corniche to Raouché.',
     }
   }
   if (city === 'byblos' || city === 'jbeil' || city === 'jbail') {
@@ -117,7 +118,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
             {guide && (
               <section className="border-ink-100 border-b py-6">
                 <h2 className="text-ink-900 text-3xl">
-                  <Link className="hover:underline underline-offset-4" href={guide.href}>
+                  <Link className="underline-offset-4 hover:underline" href={guide.href}>
                     {guide.title} <span aria-hidden>↗</span>
                   </Link>
                 </h2>

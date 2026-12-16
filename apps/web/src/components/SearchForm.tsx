@@ -60,10 +60,12 @@ export function SearchForm({
           minLength={compact ? 2 : undefined}
           required={compact}
           maxLength={80}
-          placeholder={compact && locale === 'en' ? 'Hotels, food, articles' : t('search.placeholder')}
+          placeholder={
+            compact && locale === 'en' ? 'Hotels, food, articles' : t('search.placeholder')
+          }
           // The site-wide focus outline would be clipped by this box into a
           // stray gold bar; the box's own ring shows focus instead (9 Dec 2026).
-          className="text-ink-900 placeholder:text-ink-500 min-w-0 w-full bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
+          className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
         />
         <button
           type="submit"

@@ -5,8 +5,10 @@ import { resolveImage, type MediaField } from './media'
 export const emSherifBeirut = {
   title: 'Em Sherif Restaurant in Monot, Beirut',
   name: 'Em Sherif Restaurant',
-  description: 'Em Sherif Restaurant serves Lebanese cuisine on Damascus Street in Monot, Beirut. See the Beirut menu and check service hours before planning a visit.',
-  intro: 'In Beirut’s Monot neighbourhood, the meal at Em Sherif unfolds across small plates of Lebanese classics. Find the restaurant on Damascus Street.',
+  description:
+    'Em Sherif Restaurant serves Lebanese cuisine on Damascus Street in Monot, Beirut. See the Beirut menu and check service hours before planning a visit.',
+  intro:
+    'In Beirut’s Monot neighbourhood, the meal at Em Sherif unfolds across small plates of Lebanese classics. Find the restaurant on Damascus Street.',
   streetAddress: 'Damascus Street, Monot',
   hoursUrl: 'https://emsherifrestaurant.com/menu/',
   menuUrl: 'https://emsherif-menu.com/restaurant',
@@ -16,8 +18,10 @@ export function emSherifProfile(
   listing: { slug?: string | null; category?: string | null; governorate?: string | null },
   locale: string,
 ) {
-  return locale === 'en' && listing.slug === 'em-sherif' &&
-    listing.category === 'food-and-beverage' && listing.governorate === 'beirut'
+  return locale === 'en' &&
+    listing.slug === 'em-sherif' &&
+    listing.category === 'food-and-beverage' &&
+    listing.governorate === 'beirut'
     ? emSherifBeirut
     : null
 }

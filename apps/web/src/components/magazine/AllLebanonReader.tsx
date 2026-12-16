@@ -45,10 +45,7 @@ export function AllLebanonReader() {
   const last = visible[visible.length - 1]!
   const label = first === last ? `Page ${first}` : `Pages ${first}–${last}`
 
-  const go = useCallback(
-    (n: number) => setPage(Math.min(PAGES, Math.max(1, Math.round(n)))),
-    [],
-  )
+  const go = useCallback((n: number) => setPage(Math.min(PAGES, Math.max(1, Math.round(n)))), [])
   const previous = () => go(wide ? (start <= 2 ? 1 : start - 2) : start - 1)
   const next = () => go(start + step)
 
@@ -94,10 +91,22 @@ export function AllLebanonReader() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3" dir="ltr">
         <div className="flex items-center gap-2">
-          <button type="button" className={button} onClick={previous} disabled={start <= 1} aria-label="Previous pages">
+          <button
+            type="button"
+            className={button}
+            onClick={previous}
+            disabled={start <= 1}
+            aria-label="Previous pages"
+          >
             <ChevronLeft aria-hidden className="size-4" strokeWidth={1.5} />
           </button>
-          <button type="button" className={button} onClick={next} disabled={last >= PAGES} aria-label="Next pages">
+          <button
+            type="button"
+            className={button}
+            onClick={next}
+            disabled={last >= PAGES}
+            aria-label="Next pages"
+          >
             <ChevronRight aria-hidden className="size-4" strokeWidth={1.5} />
           </button>
           <span className="text-ink-900 px-2 text-sm tabular-nums" aria-live="polite">
@@ -126,7 +135,7 @@ export function AllLebanonReader() {
               pattern="[0-9]*"
               value={jump}
               onChange={(event) => setJump(event.target.value.replace(/\D/g, '').slice(0, 3))}
-              className="border-ink-100 bg-surface-raised text-ink-900 min-h-11 w-20 border rounded-md px-3 text-base"
+              className="border-ink-100 bg-surface-raised text-ink-900 min-h-11 w-20 rounded-md border px-3 text-base"
             />
             <button type="submit" className={button}>
               Go

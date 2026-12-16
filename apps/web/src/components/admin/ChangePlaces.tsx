@@ -85,6 +85,7 @@ function SpotPicker({
 
   const issue = issues?.find((i) => String(i.issueId) === issueId) ?? null
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new issue clears the choices made for the old one
     setPlaces(null)
     setRegion('')
     setNumbers(null)
@@ -102,6 +103,7 @@ function SpotPicker({
 
   const chosen = places?.find((p) => `${p.governorate}|${p.city ?? ''}` === region) ?? null
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new place clears the layout and number chosen for the old one
     setNumbers(null)
     setLayout('')
     setSlot('')

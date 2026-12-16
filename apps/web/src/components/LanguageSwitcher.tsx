@@ -136,11 +136,13 @@ export function LanguageSwitcherLinks({
               // Not prefetched: one of these is always the page already open,
               // and switching language is rare enough to wait for.
               prefetch={false}
-              href={pathname === BYBLOS_GUIDE_PATH
-                ? getPathname({ href: directoryFor({ where: 'jbeil' }), locale })
-                : pathname === BEIRUT_GUIDE_PATH
-                  ? getPathname({ href: directoryFor({ where: 'beirut' }), locale })
-                  : `${getPathname({ href: pathname, locale })}${search}`}
+              href={
+                pathname === BYBLOS_GUIDE_PATH
+                  ? getPathname({ href: directoryFor({ where: 'jbeil' }), locale })
+                  : pathname === BEIRUT_GUIDE_PATH
+                    ? getPathname({ href: directoryFor({ where: 'beirut' }), locale })
+                    : `${getPathname({ href: pathname, locale })}${search}`
+              }
               hrefLang={locale}
               className="vd-lang-option"
             >

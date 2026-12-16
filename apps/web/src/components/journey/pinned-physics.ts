@@ -40,7 +40,7 @@ export function resistedPinAngle(start: number, delta: number, limit: number): n
 function printStiffness(width: number, height: number, holeY: number): number {
   const distance = Math.max(1, height / 2 - holeY)
   const inertia = (width * width + height * height) / 12 + distance * distance
-  return 7200 * distance / inertia
+  return (7200 * distance) / inertia
 }
 
 /** Scroll adds a small impulse; the spring keeps its velocity when direction changes. */
@@ -53,7 +53,11 @@ export function mountPinnedPhotos(host: HTMLElement): () => void {
     gain: index % 2 ? -0.8 : 1,
     state: { angle: 0, velocity: 0 },
     limit: 8,
-    stiffness: printStiffness(element.offsetWidth, element.offsetHeight, parseFloat(getComputedStyle(element).transformOrigin.split(' ')[1]!)),
+    stiffness: printStiffness(
+      element.offsetWidth,
+      element.offsetHeight,
+      parseFloat(getComputedStyle(element).transformOrigin.split(' ')[1]!),
+    ),
     lift: { angle: 0, velocity: 0 },
     corner: 0,
     blockClicksUntil: 0,
@@ -166,7 +170,8 @@ export function mountPinnedPhotos(host: HTMLElement): () => void {
     item.blockClicksUntil = 0
     const rect = item.element.parentElement!.getBoundingClientRect()
     const [holeX, holeY] = getComputedStyle(item.element).transformOrigin.split(' ').map(parseFloat)
-    const pivotX = rect.left + holeX!, pivotY = rect.top + holeY!
+    const pivotX = rect.left + holeX!,
+      pivotY = rect.top + holeY!
     drag = {
       item,
       id: event.pointerId,
@@ -205,7 +210,8 @@ export function mountPinnedPhotos(host: HTMLElement): () => void {
     const now = performance.now(),
       item = drag.item
     const wall = item.element.parentElement!.getBoundingClientRect()
-    const pivotX = wall.left + drag.holeX, pivotY = wall.top + drag.holeY
+    const pivotX = wall.left + drag.holeX,
+      pivotY = wall.top + drag.holeY
     const radius = Math.hypot(event.clientX - pivotX, event.clientY - pivotY)
     const bearing = angleAt(event.clientX, event.clientY, pivotX, pivotY)
     // Follow the shortest arc across ±180°. Very close to the tack there is
@@ -226,7 +232,10 @@ export function mountPinnedPhotos(host: HTMLElement): () => void {
     const follow = 1 - Math.exp(-elapsed / 0.035)
     item.state = {
       angle: next,
-      velocity: Math.max(-100, Math.min(100, item.state.velocity + (speed - item.state.velocity) * follow)),
+      velocity: Math.max(
+        -100,
+        Math.min(100, item.state.velocity + (speed - item.state.velocity) * follow),
+      ),
     }
     drag.time = now
     paint(item)

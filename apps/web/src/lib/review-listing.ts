@@ -4,6 +4,9 @@ export function isReviewListing(listing: { name?: string | null; slug?: string |
 }
 
 /** Printed demo pages must keep resolving for QR scans, even when the display name is translated. */
-export function isPreviewBusiness(listing: { name?: string | null; slug?: string | null }): boolean {
+export function isPreviewBusiness(listing: {
+  name?: string | null
+  slug?: string | null
+}): boolean {
   return listing.slug === 'nhar-azra2' || isReviewListing(listing)
 }
