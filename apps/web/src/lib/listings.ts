@@ -12,6 +12,7 @@ import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
+import { connectionDrop, retryDeadConnection } from './db-connection-errors'
 import { rankNearby, type NearbyPick, type Placed } from './nearby'
 
 /**
@@ -705,7 +706,9 @@ export async function findListings({
  * under this - a renamed column, a Payload upgrade that changed the adapter -
  * the error is reported and the caller gets `null`, which both ListingFilters
  * and SubcategoryTiles render as "not counted". Reported as an error rather
- * than a warning, because unlike a ceiling it means something is broken.
+ * than a warning, because unlike a ceiling it means something is broken;
+ * except a dropped database connection, which is a warning (and a dead one is
+ * tried once more), see lib/db-connection-errors.
  */
 async function countPublished(
   source: string,
@@ -721,7 +724,9 @@ async function countPublished(
       businesses: `"${db.schema}"."${db.table('businesses')}"`,
       subcategories: `"${db.schema}"."${db.table('businesses_subcategories')}"`,
     })
-    const { rows } = await db.pool.query(sql, values)
+    // A connection that died while idle is tried once more on a fresh one
+    // (lib/db-connection-errors); a connection timeout is not.
+    const { rows } = await retryDeadConnection(() => db.pool.query(sql, values))
 
     const counts: Record<string, number> = {}
     for (const row of rows) {
@@ -729,7 +734,10 @@ async function countPublished(
     }
     return counts
   } catch (error) {
-    await reportError(error, { source, extra })
+    // A dropped connection is the network's, not a broken query: a warning
+    // (Sentry JAVASCRIPT-NEXTJS-P, N, D and 7, 16 December 2026).
+    const level = connectionDrop(error) ? 'warning' : undefined
+    await reportError(error, { source, extra, ...(level ? { level } : {}) })
     return null
   }
 }
