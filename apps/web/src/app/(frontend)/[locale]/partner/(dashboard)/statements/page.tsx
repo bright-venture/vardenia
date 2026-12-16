@@ -4,11 +4,14 @@ import { PageHero } from '../../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { statementReadyOn } from '@vardenia/core'
 import { isLocale } from '@vardenia/i18n'
 import { Link, redirect } from '../../../../../../i18n/routing'
 import { currentOwner } from '../../../../../../lib/session'
 import { bookingTabs } from '../../../../../../lib/partner-tabs'
 import { ownerHasStatements, ownerStatements } from '../../../../../../lib/owner-statements'
+import { beirutCalendarDayLabel } from '../../../../../../lib/beirut'
+import { ownerMonthSoFar } from '../../../../../../lib/owner-month'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../lib/statement-format'
 
 /**
@@ -59,7 +62,8 @@ export default async function PartnerStatementsPage({ params }: Props) {
   }
 
   // The chosen place only (lib/partner-place), for an owner with several.
-  const statements = await ownerStatements(await placeIds())
+  const places = await placeIds()
+  const [statements, month] = await Promise.all([ownerStatements(places), ownerMonthSoFar(places)])
 
   return (
     <>
@@ -71,6 +75,90 @@ export default async function PartnerStatementsPage({ params }: Props) {
       <p className="text-ink-700 mt-8 max-w-prose text-sm leading-relaxed">
         {t('statementsIntro')}
       </p>
+
+      {month ? (
+        <section aria-labelledby="month-so-far" className="mt-8" data-section="month-so-far">
+          <h3 id="month-so-far" className="text-ink-900 text-base font-medium">
+            {t('monthSoFarTitle', { month: monthLabel(month.period, locale) })}
+          </h3>
+          <p className="text-ink-700 mt-2 max-w-prose text-sm leading-relaxed">
+            {t('monthSoFarNote', {
+              date: beirutCalendarDayLabel(statementReadyOn(month.period), locale),
+            })}
+          </p>
+          {month.awaitingAmount > 0 ? (
+            <p className="text-ink-700 mt-2 max-w-prose text-sm leading-relaxed">
+              {t('monthSoFarAwaiting', { count: month.awaitingAmount })}
+            </p>
+          ) : null}
+          {month.lines.length === 0 ? (
+            <p className="text-ink-500 mt-4 text-sm">{t('monthSoFarEmpty')}</p>
+          ) : (
+            <div
+              className="border-ink-100 focus-visible:outline-gold-500 mt-4 overflow-x-auto rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              role="region"
+              aria-labelledby="month-so-far"
+              tabIndex={0}
+            >
+              <table className="w-full min-w-[32rem] text-sm">
+                <caption className="sr-only">
+                  {t('monthSoFarTitle', { month: monthLabel(month.period, locale) })}
+                </caption>
+                <thead>
+                  <tr className="border-ink-100 text-ink-500 border-b text-start text-xs uppercase tracking-wider">
+                    <th scope="col" className="px-4 py-3 text-start font-medium">
+                      {t('monthSoFarDate')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-medium">
+                      {t('monthSoFarBooking')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-start font-medium">
+                      {t('monthSoFarGuest')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-end font-medium">
+                      {t('monthSoFarBill')}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-end font-medium">
+                      {t('monthSoFarCommission')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {month.lines.map((line) => (
+                    <tr key={line.id} className="border-ink-100 border-b">
+                      <td className="text-ink-700 whitespace-nowrap px-4 py-3">
+                        {beirutCalendarDayLabel(line.day, locale)}
+                      </td>
+                      <td className="text-ink-700 px-4 py-3 font-mono text-xs">{line.reference}</td>
+                      <td className="text-ink-700 px-4 py-3">{line.guest}</td>
+                      <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end">
+                        {money(line.base, locale)}
+                      </td>
+                      <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end">
+                        {money(line.amount, locale)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th
+                      scope="row"
+                      colSpan={4}
+                      className="text-ink-700 px-4 py-3 text-end font-medium"
+                    >
+                      {t('monthSoFarTotal')}
+                    </th>
+                    <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end font-medium">
+                      {money(month.total, locale)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
 
       {statements.length === 0 ? (
         <AccountEmptyState kind="receipts" message={t('statementsNone')} />
