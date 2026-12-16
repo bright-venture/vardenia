@@ -121,6 +121,7 @@ import * as migration_20261215_110000_drop_old_room_labels from './20261215_1100
 import * as migration_20261215_120000_drop_article_versions from './20261215_120000_drop_article_versions'
 import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
 import * as migration_20261215_140000_festival_ticket_types from './20261215_140000_festival_ticket_types'
+import * as migration_20261216_100000_activity_types_offers from './20261216_100000_activity_types_offers'
 
 export const migrations = [
   {
@@ -736,5 +737,11 @@ export const migrations = [
     up: migration_20261215_140000_festival_ticket_types.up,
     down: migration_20261215_140000_festival_ticket_types.down,
     name: '20261215_140000_festival_ticket_types',
+  },
+  {
+    // Kinds of activity and a price list for activities (16 December 2026).
+    up: migration_20261216_100000_activity_types_offers.up,
+    down: migration_20261216_100000_activity_types_offers.down,
+    name: '20261216_100000_activity_types_offers',
   },
 ]

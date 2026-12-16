@@ -176,3 +176,59 @@ describe('visitView', () => {
     })
   })
 })
+
+describe('visitView for activities (16 December 2026)', () => {
+  it('shows the kinds in list order and the priced lines, hiding unknown values', () => {
+    const view = visitView(
+      {
+        subcategories: ['activities'],
+        visit: {
+          activityTypes: ['snorkelling', 'scuba-diving', 'made-up'],
+          activityOffers: [
+            {
+              name: 'Discovery dive',
+              activityType: 'scuba-diving',
+              durationHours: 3,
+              minAge: 10,
+              level: 'beginners',
+              price: 80,
+              childPrice: null,
+            },
+            { name: 'No price', price: null },
+            { name: 'Snorkel', activityType: 'nope', level: 'pro', price: 35, childPrice: 20 },
+          ],
+          meetingPoint: 'not for activities',
+          durationHours: 2,
+        },
+      },
+      TODAY,
+    )
+    expect(view?.activityTypes).toEqual(['scuba-diving', 'snorkelling'])
+    expect(view?.activityOffers).toEqual([
+      {
+        name: 'Discovery dive',
+        activityType: 'scuba-diving',
+        durationHours: 3,
+        minAge: 10,
+        level: 'beginners',
+        price: 80,
+        childPrice: null,
+      },
+      {
+        name: 'Snorkel',
+        activityType: null,
+        durationHours: null,
+        minAge: null,
+        level: null,
+        price: 35,
+        childPrice: 20,
+      },
+    ])
+    expect(view?.meetingPoint).toBeNull()
+    expect(view?.durationHours).toBeNull()
+  })
+
+  it('says nothing for an activity with no kinds, lines or season', () => {
+    expect(visitView({ subcategories: ['activities'], visit: {} }, TODAY)).toBeNull()
+  })
+})

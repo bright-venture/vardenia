@@ -111,9 +111,19 @@ Repeat for each kind below; each section then lists what is special to that kind
 ## Activities (`qa-nb-activities@vardenia.local`)
 
 - **Business profile:** no "booking coming soon" note (activities are listing only).
-- **Amenities offered (12):** Sea view, Mountain view, Pool, Free parking, Wheelchair accessible, Family friendly, Pet friendly, Equipment provided, Pickup from your hotel, Showers, Lockers, Changing rooms.
-- **Prices:** Per person and Child.
-- **Visit details:** Duration, Minimum age, Meeting point, Season. Set Minimum age 8: the listing shows "Ages 8 and up".
+  Needs migration `20261216_100000_activity_types_offers` on the database first.
+
+- **Amenities offered (10):** Sea view, Mountain view, Free parking, Wheelchair accessible, Family friendly, Equipment provided, Pickup from your hotel, Showers, Lockers, Changing rooms. No Pool, no Pet friendly.
+- **Prices block:** none. Activities price each line of their price list instead.
+- **Visit details:** Kinds of activity, Price list, Season. No Meeting point, and no Duration or Minimum age for the whole listing.
+  - Kinds of activity: 29 tick boxes in 5 groups (In the air, On and under water, On land, On snow, Other). Tick Scuba diving and Snorkelling.
+  - Price list: "Add a line" up to 15 lines. Each line: What, Kind of activity (only the kinds ticked above), Duration, Minimum age, Level (Beginners welcome or Experience needed), Price per person, Child price.
+  - Add "Discovery dive", Scuba diving, 3 hours, age 10, Beginners welcome, $80. Add "Snorkelling trip", Snorkelling, 2 hours, $35, child $20.
+  - A line with a price but no name: "Name this line, for example Discovery dive." A line with a name but no price is refused. A blank line is ignored.
+- **On the listing:**
+  - Tags at the top: "Scuba diving" and "Snorkelling", each with a compass icon.
+  - Under Visit details, "Prices": one box per line, name and "$80 per person" on the first row, then "Scuba diving · 3 hours · Beginners welcome · Ages 10 and up". The snorkelling line ends with "Child $20".
+  - Untick Snorkelling and save: its tag goes, and its line keeps its price but loses its kind.
 - **Branches:** yes.
 
 ## Malls (`qa-nb-malls@vardenia.local`)

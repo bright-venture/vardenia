@@ -9,7 +9,7 @@ import {
 import type { Locale } from '@vardenia/i18n'
 import { beirutDate, dateLocale } from '../../lib/beirut'
 import { visitView } from '../../lib/visit-public'
-import { governorateLabel } from '../../lib/labels'
+import { activityLevelLabel, activityTypeLabel, governorateLabel } from '../../lib/labels'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { PackageRules } from './PackageRules'
 import {
@@ -180,6 +180,48 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
           <h2 id="listing-visit" className={HEADING}>
             {t('visitTitle')}
           </h2>
+          {visit.activityOffers.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-ink-500 text-xs">{t('visitOffers')}</p>
+              <ul className="mt-1.5 space-y-3 text-sm">
+                {visit.activityOffers.map((offer, index) => {
+                  const details = [
+                    offer.activityType ? activityTypeLabel(offer.activityType, locale) : null,
+                    offer.durationHours !== null
+                      ? t('visitHours', { hours: offer.durationHours })
+                      : null,
+                    offer.level ? activityLevelLabel(offer.level, locale) : null,
+                    offer.minAge !== null ? t('visitAgesFrom', { age: offer.minAge }) : null,
+                  ].filter((part): part is string => part !== null)
+                  return (
+                    <li
+                      key={`${offer.name}-${index}`}
+                      className="border-ink-100 rounded-md border px-4 py-3"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <span dir="auto" className="text-ink-900 font-medium">
+                          {offer.name}
+                        </span>
+                        <span className="text-ink-900 font-medium">
+                          {t('visitOfferPrice', { price: price(offer.price) })}
+                        </span>
+                      </div>
+                      {details.length > 0 || offer.childPrice !== null ? (
+                        <p className="text-ink-700 mt-1 text-xs">
+                          {[
+                            ...details,
+                            ...(offer.childPrice !== null
+                              ? [t('visitOfferChild', { price: price(offer.childPrice) })]
+                              : []),
+                          ].join(' · ')}
+                        </p>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ) : null}
           {visit.editions.length > 0 ? (
             <div className="mt-4">
               <p className="text-ink-500 text-xs">

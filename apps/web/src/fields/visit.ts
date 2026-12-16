@@ -1,11 +1,17 @@
 import type { Field } from 'payload'
-import { GOVERNORATES, tourLanguageOptions } from '@vardenia/core'
+import {
+  GOVERNORATES,
+  MAX_ACTIVITY_OFFERS,
+  activityLevelOptions,
+  activityTypeOptions,
+  tourLanguageOptions,
+} from '@vardenia/core'
 import { isoDay } from './stay'
 
 /**
  * Visit details (15 December 2026): festival dates, line-up and tickets; a
  * tour's meeting point, departures, duration, languages, group size and what
- * is included; an activity's duration and minimum age; the season of a pool,
+ * is included; an activity's kinds and price list; the season of a pool,
  * a historic site or an activity. Which of them a listing states follows its
  * kind of place (core visitFieldsFor); the partner sets them in Listing
  * details and the listing page shows them under Visit details.
@@ -51,7 +57,7 @@ export const visitField: Field = {
   type: 'group',
   admin: {
     description:
-      'Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.',
+      'Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: kinds of activity, price list, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.',
   },
   fields: [
     {
@@ -244,6 +250,99 @@ export const visitField: Field = {
       type: 'select',
       hasMany: true,
       options: GOVERNORATES.map((g) => ({ label: g.en, value: g.slug })),
+    },
+    {
+      // Activities (16 December 2026): skydiving, scuba diving, horse riding...
+      // shown as tags at the top of the listing.
+      name: 'activityTypes',
+      label: 'Kinds of activity',
+      type: 'select',
+      hasMany: true,
+      options: activityTypeOptions,
+    },
+    {
+      // Activities (16 December 2026): one line per thing they sell, each with
+      // its own duration, level, minimum age and prices. Lines on the listing
+      // page, not listings of their own.
+      name: 'activityOffers',
+      label: 'Price list',
+      type: 'array',
+      maxRows: MAX_ACTIVITY_OFFERS,
+      labels: { singular: 'Line', plural: 'Lines' },
+      admin: {
+        description:
+          'Activities: what they offer, for example Discovery dive or Tandem jump, with its price in US dollars.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'name',
+              label: 'What',
+              type: 'text',
+              required: true,
+              maxLength: 80,
+              admin: { width: '50%' },
+            },
+            {
+              name: 'activityType',
+              label: 'Kind of activity',
+              type: 'select',
+              options: activityTypeOptions,
+              admin: { width: '25%' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'durationHours',
+              label: 'Duration (hours)',
+              type: 'number',
+              min: 0.25,
+              max: 240,
+              admin: { width: '25%' },
+            },
+            {
+              name: 'minAge',
+              label: 'Minimum age',
+              type: 'number',
+              min: 0,
+              max: 99,
+              admin: { width: '25%' },
+            },
+            {
+              name: 'level',
+              label: 'Level',
+              type: 'select',
+              options: activityLevelOptions,
+              admin: { width: '25%' },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'price',
+              label: 'Price per person (US dollars)',
+              type: 'number',
+              required: true,
+              min: 0.01,
+              admin: { width: '25%' },
+            },
+            {
+              name: 'childPrice',
+              label: 'Child price (US dollars)',
+              type: 'number',
+              min: 0.01,
+              admin: { width: '25%' },
+            },
+          ],
+        },
+      ],
     },
     { type: 'row', fields: [month('seasonFrom', 'Season from'), month('seasonTo', 'Season to')] },
   ],

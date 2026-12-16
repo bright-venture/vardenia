@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_LEVEL_SLUGS,
+  ACTIVITY_TYPES,
+  ACTIVITY_TYPE_SLUGS,
   AMENITY_SLUGS,
   BASE_AMENITY_SLUGS,
   GUEST_PRICE_SLUGS,
@@ -7,6 +11,7 @@ import {
   amenitiesFor,
   canBeFreeEntry,
   guestPricesFor,
+  visitFieldsFor,
 } from './attributes'
 
 // Amenities per kind of place, for the partner form (15 December 2026).
@@ -85,5 +90,31 @@ describe('guestPricesFor', () => {
     expect(canBeFreeEntry(['historic-sites'])).toBe(true)
     expect(canBeFreeEntry(['festivals'])).toBe(true)
     expect(canBeFreeEntry(['pools'])).toBe(false)
+  })
+})
+
+describe('activities (16 December 2026)', () => {
+  it('state their kinds of activity, a price list and the season, nothing else', () => {
+    expect(visitFieldsFor(['activities'])).toEqual(['activityTypes', 'activityOffers', 'season'])
+    expect(guestPricesFor(['activities'])).toEqual([])
+  })
+
+  it('offer no pool and no pets', () => {
+    expect(amenitiesFor(['activities'])).not.toContain('pool')
+    expect(amenitiesFor(['activities'])).not.toContain('pet-friendly')
+    expect(amenitiesFor(['activities'])).toContain('equipment-provided')
+  })
+
+  it('have unique kinds, each in a known group, with an Arabic name', () => {
+    expect(new Set(ACTIVITY_TYPE_SLUGS).size).toBe(ACTIVITY_TYPES.length)
+    const groups = ACTIVITY_GROUPS.map((g) => g.slug)
+    for (const kind of ACTIVITY_TYPES) {
+      expect(groups).toContain(kind.group)
+      expect(kind.ar.trim()).not.toBe('')
+    }
+    expect(ACTIVITY_TYPE_SLUGS).toEqual(
+      expect.arrayContaining(['skydiving', 'scuba-diving', 'horse-riding', 'skiing']),
+    )
+    expect(ACTIVITY_LEVEL_SLUGS).toEqual(['beginners', 'experienced'])
   })
 })

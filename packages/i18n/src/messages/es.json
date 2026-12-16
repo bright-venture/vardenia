@@ -1720,7 +1720,21 @@
     "previewPackageDates": "Este paquete no se ofrece en estas fechas. Cambia el día de llegada de arriba o sus condiciones.",
     "maxNights": "Estancia más larga (noches, opcional)",
     "maxNightsHint": "El máximo de noches que un huésped puede reservar. Déjelo vacío para hasta 30 noches.",
-    "maxNightsInvalid": "Introduzca noches enteras de 1 a 365, no menos que el mínimo de noches."
+    "maxNightsInvalid": "Introduzca noches enteras de 1 a 365, no menos que el mínimo de noches.",
+    "visit_activityTypes": "Kinds of activity",
+    "visit_activityTypesHint": "Tick everything you offer. They show as tags at the top of your listing.",
+    "visit_activityOffers": "Price list",
+    "visit_activityOffersHint": "One line per thing you sell, for example Discovery dive or Tandem jump, with its price per person in US dollars. Leave a box blank if it does not apply.",
+    "visit_offerName": "What",
+    "visit_offerNamePlaceholder": "Discovery dive",
+    "visit_offerType": "Kind of activity",
+    "visit_offerTypeHint": "Tick your kinds of activity above to choose one here.",
+    "visit_notSet": "Not set",
+    "visit_offerLevel": "Level",
+    "visit_offerPrice": "Price per person (US dollars)",
+    "visit_offerChildPrice": "Child price (US dollars)",
+    "visit_addOffer": "Add a line",
+    "visitOfferNameRequired": "Name this line, for example Discovery dive."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1838,7 +1852,10 @@
     "cleaningFee": "Tarifa de limpieza: {price} por estancia",
     "cleaningNights": "{count, plural, =1 {La noche antes y después de cada estancia queda libre para limpiar} other {# noches antes y después de cada estancia quedan libres para limpiar}}",
     "seasonsTitle": "Precios de temporada",
-    "seasonDates": "Del {from} al {to}"
+    "seasonDates": "Del {from} al {to}",
+    "visitOffers": "Prices",
+    "visitOfferPrice": "{price} per person",
+    "visitOfferChild": "Child {price}"
   },
   "bookingExtras": {
     "area": "Zona de mesas",

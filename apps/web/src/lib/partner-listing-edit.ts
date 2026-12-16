@@ -226,6 +226,24 @@ export interface TicketRow {
 /** At most this many kinds of ticket per festival edition. */
 export const MAX_EDITION_TICKETS = 10
 
+/** One line of an activity's price list (16 December 2026). */
+export interface ActivityOfferRow {
+  key: string
+  id: string | null
+  /** Discovery dive, Tandem jump... */
+  name: string
+  /** One of the listing's ticked kinds of activity, or ''. */
+  activityType: string
+  /** Hours, as typed. */
+  durationHours: string
+  minAge: string
+  /** 'beginners', 'experienced' or ''. */
+  level: string
+  /** US dollars per person, as typed. */
+  price: string
+  childPrice: string
+}
+
 export interface EventNightRow {
   key: string
   id: string | null
@@ -263,6 +281,10 @@ export interface VisitDraft {
   serviceType: string
   /** Governorate slugs. */
   areaServed: string[]
+  /** Activities: the kinds ticked (core ACTIVITY_TYPES slugs). */
+  activityTypes: string[]
+  /** Activities: the price list. */
+  activityOffers: ActivityOfferRow[]
 }
 
 export function emptyVisit(): VisitDraft {
@@ -282,6 +304,8 @@ export function emptyVisit(): VisitDraft {
     eventNights: [],
     serviceType: '',
     areaServed: [],
+    activityTypes: [],
+    activityOffers: [],
   }
 }
 
@@ -667,6 +691,45 @@ function builders(
       }
       if (has.has('serviceType')) value.serviceType = text(v.serviceType)
       if (has.has('areaServed')) value.areaServed = [...v.areaServed]
+      if (has.has('activityTypes')) value.activityTypes = [...v.activityTypes]
+      if (has.has('activityOffers')) {
+        // A line left wholly blank is dropped; a filled one needs a name and
+        // a price. Its kind is kept only while that kind is still ticked.
+        const ticked = new Set(has.has('activityTypes') ? v.activityTypes : [])
+        value.activityOffers = v.activityOffers.flatMap((row, index) => {
+          const at = `visit.activityOffers.${index}`
+          const name = row.name.trim()
+          const typed = [row.durationHours, row.minAge, row.price, row.childPrice].some(
+            (field) => field.trim() !== '',
+          )
+          if (!name && !typed) return []
+          if (!name) problems[`${at}.name`] = 'required'
+          const price = numberAt(row.price, `${at}.price`, problems)
+          if (price === null || price <= 0) problems[`${at}.price`] = 'number'
+          const childPrice = numberAt(row.childPrice, `${at}.childPrice`, problems)
+          if (childPrice !== null && childPrice <= 0) problems[`${at}.childPrice`] = 'number'
+          const durationHours = numberAt(row.durationHours, `${at}.durationHours`, problems)
+          if (durationHours !== null && (durationHours < 0.25 || durationHours > 240)) {
+            problems[`${at}.durationHours`] = 'number'
+          }
+          const minAge = numberAt(row.minAge, `${at}.minAge`, problems)
+          if (minAge !== null && (minAge < 0 || minAge > 99 || !Number.isInteger(minAge))) {
+            problems[`${at}.minAge`] = 'number'
+          }
+          return [
+            {
+              ...(row.id ? { id: row.id } : {}),
+              name,
+              activityType: ticked.has(row.activityType) ? row.activityType : null,
+              durationHours,
+              minAge,
+              level: row.level === 'beginners' || row.level === 'experienced' ? row.level : null,
+              price,
+              childPrice,
+            },
+          ]
+        })
+      }
       if (has.has('season')) {
         value.seasonFrom = v.seasonFrom ? Number(v.seasonFrom) : null
         value.seasonTo = v.seasonTo ? Number(v.seasonTo) : null
@@ -920,6 +983,7 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
   const dateIds = ids(visit.festivalDates)
   const departureIds = ids(visit.departures)
   const nightIds = ids(visit.eventNights)
+  const offerIds = ids(visit.activityOffers)
   // By kind, not by position: blank rows are not sent, so positions shift.
   const priceIds = new Map(
     (Array.isArray(saved.guestPrices) ? saved.guestPrices : [])
@@ -957,6 +1021,17 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
         id: departureIds[i] ?? row.id,
       })),
       eventNights: draft.visit.eventNights.map((row, i) => ({ ...row, id: nightIds[i] ?? row.id })),
+      // Blank lines are not sent, so the saved ones line up with the filled
+      // lines in order.
+      activityOffers: (() => {
+        let next = 0
+        return draft.visit.activityOffers.map((row) =>
+          row.name.trim() ||
+          [row.durationHours, row.minAge, row.price, row.childPrice].some((f) => f.trim())
+            ? { ...row, id: offerIds[next++] ?? row.id }
+            : row,
+        )
+      })(),
     },
     guestPrices: draft.guestPrices.map((row) => ({
       ...row,
@@ -990,6 +1065,12 @@ function visitPatterns(kinds: ListingKinds): RegExp[] {
       ? [/^visit\.eventNights\.\d+(\.(id|name|day|date|details))?$/]
       : []),
     ...(names.includes('areaServed') ? [/^visit\.areaServed\.\d+$/] : []),
+    ...(names.includes('activityTypes') ? [/^visit\.activityTypes\.\d+$/] : []),
+    ...(names.includes('activityOffers')
+      ? [
+          /^visit\.activityOffers\.\d+(\.(id|name|activityType|durationHours|minAge|level|price|childPrice))?$/,
+        ]
+      : []),
   ]
 }
 

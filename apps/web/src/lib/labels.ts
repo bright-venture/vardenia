@@ -7,7 +7,12 @@
  * a data problem visible on the page instead of silently blank.
  */
 
-import { AMENITIES } from '@vardenia/core/attributes'
+import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_LEVELS,
+  ACTIVITY_TYPES,
+  AMENITIES,
+} from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { type SiteSection } from '@vardenia/core/sections'
 import { TAXONOMY } from '@vardenia/core/taxonomy'
@@ -76,6 +81,24 @@ export function placeLabel(
 export function amenityLabel(slug: string, locale: Locale): string {
   const found = AMENITIES.find((a) => a.slug === slug)
   return found ? localize(found, locale) : slug
+}
+
+/** A kind of activity (skydiving, scuba diving...), 16 December 2026. */
+export function activityTypeLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_TYPES.find((a) => a.slug === slug)
+  return found ? localize(found, locale) : slug
+}
+
+/** The heading a kind of activity is grouped under (In the air, On land...). */
+export function activityGroupLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_GROUPS.find((a) => a.slug === slug)
+  return found ? pick(found, locale) : slug
+}
+
+/** Beginners welcome, or Experience needed. */
+export function activityLevelLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_LEVELS.find((a) => a.slug === slug)
+  return found ? pick(found, locale) : slug
 }
 
 /** What sectionName and sectionSummary read; Event Staff has no category. */

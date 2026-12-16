@@ -3,6 +3,7 @@ import {
   Accessibility,
   AirVent,
   BadgeCheck,
+  Compass,
   Car,
   Leaf,
   Mountain,
@@ -45,8 +46,8 @@ const AMENITY_ICONS: Record<string, LucideIcon> = {
 
 export interface ListingTag {
   label: string
-  /** `type` and `cuisine` have their own icon; anything else is an amenity slug. */
-  kind: 'type' | 'cuisine' | string
+  /** `type`, `cuisine` and `activity` have their own icon; anything else is an amenity slug. */
+  kind: 'type' | 'cuisine' | 'activity' | string
 }
 
 export function ListingTags({ tags }: { tags: ListingTag[] }) {
@@ -57,9 +58,11 @@ export function ListingTags({ tags }: { tags: ListingTag[] }) {
         const Icon =
           tag.kind === 'type'
             ? Store
-            : tag.kind === 'cuisine'
-              ? Utensils
-              : (AMENITY_ICONS[tag.kind] ?? BadgeCheck)
+            : tag.kind === 'activity'
+              ? Compass
+              : tag.kind === 'cuisine'
+                ? Utensils
+                : (AMENITY_ICONS[tag.kind] ?? BadgeCheck)
         return (
           <li
             key={`${tag.kind}-${tag.label}`}

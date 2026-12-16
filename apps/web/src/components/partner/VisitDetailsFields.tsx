@@ -1,10 +1,21 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { MAX_EVENT_NIGHTS, TOUR_LANGUAGES, type VisitField } from '@vardenia/core/attributes'
+import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_LEVELS,
+  ACTIVITY_TYPES,
+  MAX_ACTIVITY_OFFERS,
+  MAX_EVENT_NIGHTS,
+  TOUR_LANGUAGES,
+  type VisitField,
+} from '@vardenia/core/attributes'
+import type { Locale } from '@vardenia/i18n'
+import { activityGroupLabel, activityLevelLabel, activityTypeLabel } from '../../lib/labels'
 import { DAY_ORDER, type DayKey } from '../../lib/hours'
 import {
   MAX_EDITION_TICKETS,
+  type ActivityOfferRow,
   type DateRangeRow,
   type EventNightRow,
   type TicketRow,
@@ -21,7 +32,8 @@ import { HINT, LINK, SECONDARY_BUTTON } from '../formStyles'
  * - festivals: dates of each edition, line-up, ticket link;
  * - guided tours: meeting point, departures, duration, languages, largest
  *   group, what is included;
- * - activities: duration, minimum age, meeting point, season;
+ * - activities: the kinds of activity, a price list (each line with its
+ *   duration, minimum age, level and prices) and the season;
  * - pools and historic sites: season.
  *
  * Day, month and language names come from Intl in the reader's language, so
@@ -75,6 +87,13 @@ export function VisitDetailsFields({
         i === ticket ? { ...row, ...change } : row,
       ),
     })
+  const setOffer = (index: number, change: Partial<ActivityOfferRow>) =>
+    set({
+      activityOffers: value.activityOffers.map((row, i) =>
+        i === index ? { ...row, ...change } : row,
+      ),
+    })
+  const ticked = ACTIVITY_TYPES.filter((a) => value.activityTypes.includes(a.slug))
   const setNight = (index: number, change: Partial<EventNightRow>) =>
     set({
       eventNights: value.eventNights.map((row, i) => (i === index ? { ...row, ...change } : row)),
@@ -613,6 +632,169 @@ export function VisitDetailsFields({
               }
             >
               {t('visit_addNight')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {has('activityTypes') ? (
+        <div className={GROUP}>
+          <h3 className={GROUP_TITLE}>{t('visit_activityTypes')}</h3>
+          <p className={HINT}>{t('visit_activityTypesHint')}</p>
+          {ACTIVITY_GROUPS.map((group) => (
+            <CheckboxGroup
+              key={group.slug}
+              groupId={fieldId(`visit-activity-${group.slug}`)}
+              legend={activityGroupLabel(group.slug, locale as Locale)}
+              options={ACTIVITY_TYPES.filter((a) => a.group === group.slug).map((a) => ({
+                value: a.slug,
+                label: activityTypeLabel(a.slug, locale as Locale),
+                checked: value.activityTypes.includes(a.slug),
+                onChange: (checked) =>
+                  set({
+                    activityTypes: checked
+                      ? [...value.activityTypes, a.slug]
+                      : value.activityTypes.filter((slug) => slug !== a.slug),
+                  }),
+              }))}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {has('activityOffers') ? (
+        <div className={GROUP}>
+          <h3 className={GROUP_TITLE}>{t('visit_activityOffers')}</h3>
+          <p className={HINT}>{t('visit_activityOffersHint')}</p>
+          <ul className="mt-3 space-y-4">
+            {value.activityOffers.map((row, index) => {
+              const at = `visit.activityOffers.${index}`
+              const numberInput = (
+                name: 'durationHours' | 'minAge' | 'price' | 'childPrice',
+                title: string,
+              ) => (
+                <Field
+                  key={name}
+                  fieldId={fieldId(`offer-${row.key}-${name}`)}
+                  title={title}
+                  error={fieldErrors[`${at}.${name}`]}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      dir="ltr"
+                      type="text"
+                      inputMode={name === 'minAge' ? 'numeric' : 'decimal'}
+                      autoComplete="off"
+                      value={row[name]}
+                      onChange={(e) => setOffer(index, { [name]: e.target.value })}
+                    />
+                  )}
+                </Field>
+              )
+              return (
+                <li
+                  key={row.key}
+                  className="border-ink-100 grid gap-4 rounded-md border p-4 sm:grid-cols-2"
+                >
+                  <Field
+                    fieldId={fieldId(`offer-${row.key}-name`)}
+                    title={t('visit_offerName')}
+                    error={fieldErrors[`${at}.name`]}
+                  >
+                    {(props) => (
+                      <input
+                        {...props}
+                        dir="auto"
+                        type="text"
+                        maxLength={80}
+                        placeholder={t('visit_offerNamePlaceholder')}
+                        value={row.name}
+                        onChange={(e) => setOffer(index, { name: e.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    fieldId={fieldId(`offer-${row.key}-type`)}
+                    title={t('visit_offerType')}
+                    hint={ticked.length === 0 ? t('visit_offerTypeHint') : undefined}
+                  >
+                    {(props) => (
+                      <select
+                        {...props}
+                        value={
+                          ticked.some((a) => a.slug === row.activityType) ? row.activityType : ''
+                        }
+                        onChange={(e) => setOffer(index, { activityType: e.target.value })}
+                      >
+                        <option value="">{t('visit_notSet')}</option>
+                        {ticked.map((a) => (
+                          <option key={a.slug} value={a.slug}>
+                            {activityTypeLabel(a.slug, locale as Locale)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  {numberInput('durationHours', t('visit_durationHours'))}
+                  {numberInput('minAge', t('visit_minAge'))}
+                  <Field fieldId={fieldId(`offer-${row.key}-level`)} title={t('visit_offerLevel')}>
+                    {(props) => (
+                      <select
+                        {...props}
+                        value={row.level}
+                        onChange={(e) => setOffer(index, { level: e.target.value })}
+                      >
+                        <option value="">{t('visit_notSet')}</option>
+                        {ACTIVITY_LEVELS.map((level) => (
+                          <option key={level.slug} value={level.slug}>
+                            {activityLevelLabel(level.slug, locale as Locale)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {numberInput('price', t('visit_offerPrice'))}
+                    {numberInput('childPrice', t('visit_offerChildPrice'))}
+                  </div>
+                  <button
+                    type="button"
+                    className={`${LINK} min-h-[44px] justify-self-end text-sm sm:col-span-2`}
+                    onClick={() =>
+                      set({ activityOffers: value.activityOffers.filter((_, i) => i !== index) })
+                    }
+                  >
+                    {t('visit_remove')}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {value.activityOffers.length < MAX_ACTIVITY_OFFERS ? (
+            <button
+              type="button"
+              className={`${SECONDARY_BUTTON} mt-4 px-4 py-2 text-xs`}
+              onClick={() =>
+                set({
+                  activityOffers: [
+                    ...value.activityOffers,
+                    {
+                      key: newKey('offer'),
+                      id: null,
+                      name: '',
+                      activityType: '',
+                      durationHours: '',
+                      minAge: '',
+                      level: '',
+                      price: '',
+                      childPrice: '',
+                    },
+                  ],
+                })
+              }
+            >
+              {t('visit_addOffer')}
             </button>
           ) : null}
         </div>

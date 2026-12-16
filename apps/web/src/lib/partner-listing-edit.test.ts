@@ -14,6 +14,7 @@ import {
   splitFieldErrors,
   textToDescription,
   toggleFacility,
+  type ActivityOfferRow,
   type ListingDraft,
   type ListingKinds,
 } from './partner-listing-edit'
@@ -1178,5 +1179,112 @@ describe('event nights, services and festival editions (15 December 2026)', () =
     expect(Object.keys(splitFieldErrors(errors, festival, true).placed)).toEqual([
       'visit.festivalDates.0.tickets.1.price',
     ])
+  })
+})
+
+describe('activities: kinds and price list (16 December 2026)', () => {
+  const OPTS = { descriptionEditable: true, dir: 'ltr' as const }
+  const activities: ListingKinds = {
+    ...NONE,
+    visit: ['activityTypes', 'activityOffers', 'season'],
+  }
+  const line = (change: Partial<ActivityOfferRow>): ActivityOfferRow => ({
+    key: 'k',
+    id: null,
+    name: '',
+    activityType: '',
+    durationHours: '',
+    minAge: '',
+    level: '',
+    price: '',
+    childPrice: '',
+    ...change,
+  })
+
+  it('sends the kinds and the filled lines, dropping blank ones and unticked kinds', () => {
+    const draft = emptyDraft()
+    draft.visit.activityTypes = ['scuba-diving', 'snorkelling']
+    draft.visit.activityOffers = [
+      line({
+        id: 'o-1',
+        name: ' Discovery dive ',
+        activityType: 'scuba-diving',
+        durationHours: '3',
+        minAge: '10',
+        level: 'beginners',
+        price: '80',
+      }),
+      line({ key: 'blank' }),
+      line({ name: 'Boat trip', activityType: 'boat-trips', price: '35', childPrice: '20' }),
+    ]
+    const { body, problems } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
+    expect(problems).toEqual({})
+    expect(body.visit).toMatchObject({
+      activityTypes: ['scuba-diving', 'snorkelling'],
+      activityOffers: [
+        {
+          id: 'o-1',
+          name: 'Discovery dive',
+          activityType: 'scuba-diving',
+          durationHours: 3,
+          minAge: 10,
+          level: 'beginners',
+          price: 80,
+          childPrice: null,
+        },
+        {
+          name: 'Boat trip',
+          activityType: null,
+          durationHours: null,
+          minAge: null,
+          level: null,
+          price: 35,
+          childPrice: 20,
+        },
+      ],
+    })
+    expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()
+  })
+
+  it('refuses a line with no name, no price, or a number out of range', () => {
+    const draft = emptyDraft()
+    draft.visit.activityOffers = [
+      line({ price: '50' }),
+      line({ name: 'Tandem jump' }),
+      line({ name: 'Ride', price: '25', minAge: '120', durationHours: '0.1', childPrice: '0' }),
+    ]
+    const { problems } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
+    expect(problems).toEqual({
+      'visit.activityOffers.0.name': 'required',
+      'visit.activityOffers.1.price': 'number',
+      'visit.activityOffers.2.minAge': 'number',
+      'visit.activityOffers.2.durationHours': 'number',
+      'visit.activityOffers.2.childPrice': 'number',
+    })
+  })
+
+  it('sends no meeting point, duration or minimum age for the whole listing', () => {
+    const draft = emptyDraft()
+    draft.visit.meetingPoint = 'Batroun port'
+    draft.visit.durationHours = '2'
+    draft.visit.minAge = '12'
+    const { body } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
+    const visit = (body.visit ?? {}) as Record<string, unknown>
+    expect(visit).not.toHaveProperty('meetingPoint')
+    expect(visit).not.toHaveProperty('durationHours')
+    expect(visit).not.toHaveProperty('minAge')
+  })
+
+  it('takes the saved ids of the filled lines, in order', () => {
+    const draft = emptyDraft()
+    draft.visit.activityOffers = [
+      line({ key: 'a', name: 'Dive', price: '80' }),
+      line({ key: 'b' }),
+      line({ key: 'c', name: 'Snorkel', price: '35' }),
+    ]
+    const next = adoptRowIds(draft, {
+      visit: { activityOffers: [{ id: 'x-1' }, { id: 'x-2' }] },
+    })
+    expect(next.visit.activityOffers.map((row) => row.id)).toEqual(['x-1', null, 'x-2'])
   })
 })

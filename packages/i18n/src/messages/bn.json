@@ -1720,7 +1720,21 @@
     "previewPackageDates": "এই প্যাকেজটি এই তারিখগুলোতে দেওয়া হয় না। উপরে আসার দিন বদলান বা এর শর্ত।",
     "maxNights": "সবচেয়ে দীর্ঘ থাকা (রাত, ঐচ্ছিক)",
     "maxNightsHint": "একজন অতিথি সর্বোচ্চ কত রাত বুক করতে পারেন। খালি রাখলে ৩০ রাত পর্যন্ত।",
-    "maxNightsInvalid": "১ থেকে ৩৬৫ পর্যন্ত পূর্ণ রাত লিখুন, সর্বনিম্ন রাতের কম নয়।"
+    "maxNightsInvalid": "১ থেকে ৩৬৫ পর্যন্ত পূর্ণ রাত লিখুন, সর্বনিম্ন রাতের কম নয়।",
+    "visit_activityTypes": "Kinds of activity",
+    "visit_activityTypesHint": "Tick everything you offer. They show as tags at the top of your listing.",
+    "visit_activityOffers": "Price list",
+    "visit_activityOffersHint": "One line per thing you sell, for example Discovery dive or Tandem jump, with its price per person in US dollars. Leave a box blank if it does not apply.",
+    "visit_offerName": "What",
+    "visit_offerNamePlaceholder": "Discovery dive",
+    "visit_offerType": "Kind of activity",
+    "visit_offerTypeHint": "Tick your kinds of activity above to choose one here.",
+    "visit_notSet": "Not set",
+    "visit_offerLevel": "Level",
+    "visit_offerPrice": "Price per person (US dollars)",
+    "visit_offerChildPrice": "Child price (US dollars)",
+    "visit_addOffer": "Add a line",
+    "visitOfferNameRequired": "Name this line, for example Discovery dive."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1838,7 +1852,10 @@
     "cleaningFee": "পরিষ্কারের ফি: প্রতি থাকায় {price}",
     "cleaningNights": "{count, plural, =1 {প্রতিটি থাকার আগে ও পরের রাত পরিষ্কারের জন্য খালি রাখা হয়} other {প্রতিটি থাকার আগে ও পরে # রাত পরিষ্কারের জন্য খালি রাখা হয়}}",
     "seasonsTitle": "মৌসুমি দাম",
-    "seasonDates": "{from} থেকে {to}"
+    "seasonDates": "{from} থেকে {to}",
+    "visitOffers": "Prices",
+    "visitOfferPrice": "{price} per person",
+    "visitOfferChild": "Child {price}"
   },
   "bookingExtras": {
     "area": "বসার জায়গা",

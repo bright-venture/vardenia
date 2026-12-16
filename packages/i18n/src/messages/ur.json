@@ -1720,7 +1720,21 @@
     "previewPackageDates": "یہ پیکج ان تاریخوں پر دستیاب نہیں۔ اوپر آنے کا دن بدلیں یا اس کی شرائط۔",
     "maxNights": "سب سے طویل قیام (راتیں، اختیاری)",
     "maxNightsHint": "ایک مہمان زیادہ سے زیادہ کتنی راتیں بک کر سکتا ہے۔ خالی چھوڑیں تو 30 راتوں تک۔",
-    "maxNightsInvalid": "1 سے 365 تک پوری راتیں لکھیں، کم از کم راتوں سے کم نہیں۔"
+    "maxNightsInvalid": "1 سے 365 تک پوری راتیں لکھیں، کم از کم راتوں سے کم نہیں۔",
+    "visit_activityTypes": "Kinds of activity",
+    "visit_activityTypesHint": "Tick everything you offer. They show as tags at the top of your listing.",
+    "visit_activityOffers": "Price list",
+    "visit_activityOffersHint": "One line per thing you sell, for example Discovery dive or Tandem jump, with its price per person in US dollars. Leave a box blank if it does not apply.",
+    "visit_offerName": "What",
+    "visit_offerNamePlaceholder": "Discovery dive",
+    "visit_offerType": "Kind of activity",
+    "visit_offerTypeHint": "Tick your kinds of activity above to choose one here.",
+    "visit_notSet": "Not set",
+    "visit_offerLevel": "Level",
+    "visit_offerPrice": "Price per person (US dollars)",
+    "visit_offerChildPrice": "Child price (US dollars)",
+    "visit_addOffer": "Add a line",
+    "visitOfferNameRequired": "Name this line, for example Discovery dive."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1838,7 +1852,10 @@
     "cleaningFee": "صفائی کی فیس: {price} فی قیام",
     "cleaningNights": "{count, plural, =1 {ہر قیام سے پہلے اور بعد کی رات صفائی کے لیے خالی رکھی جاتی ہے} other {ہر قیام سے پہلے اور بعد # راتیں صفائی کے لیے خالی رکھی جاتی ہیں}}",
     "seasonsTitle": "موسمی قیمتیں",
-    "seasonDates": "{from} سے {to}"
+    "seasonDates": "{from} سے {to}",
+    "visitOffers": "Prices",
+    "visitOfferPrice": "{price} per person",
+    "visitOfferChild": "Child {price}"
   },
   "bookingExtras": {
     "area": "بیٹھنے کی جگہ",

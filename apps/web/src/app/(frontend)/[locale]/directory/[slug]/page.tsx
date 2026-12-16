@@ -42,6 +42,7 @@ import {
 import { Breadcrumbs } from '../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../components/JsonLd'
 import {
+  activityTypeLabel,
   amenityLabel,
   categoryLabel,
   placeLabel,
@@ -64,7 +65,11 @@ import { bookingFormModel } from '../../../../../lib/booking-form'
 import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
 import { publicWeeklyHours } from '../../../../../lib/hours'
-import { RETIRED_AMENITY_SLUGS } from '@vardenia/core/attributes'
+import {
+  ACTIVITY_TYPE_SLUGS,
+  RETIRED_AMENITY_SLUGS,
+  visitFieldsFor,
+} from '@vardenia/core/attributes'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
 import { englishListingSummary, listingSummary } from '../../../../../lib/plain-text'
@@ -410,12 +415,24 @@ export default async function ListingPage({ params }: Params) {
     </>
   ) : null
 
+  const visitGroup = (listing as { visit?: { activityTypes?: unknown } | null }).visit
+  const activityTypesTicked = Array.isArray(visitGroup?.activityTypes)
+    ? (visitGroup.activityTypes as string[])
+    : []
   const topTags = [
     ...subcategories.map((sub) => ({
       label: subcategoryLabel(sub, locale as Locale),
       kind: 'type',
     })),
     ...(editorial ? [{ label: 'Lebanese', kind: 'cuisine' }] : []),
+    // The kinds of activity ticked (16 December 2026), only where the kind of
+    // place states them.
+    ...(visitFieldsFor(subcategories).includes('activityTypes')
+      ? ACTIVITY_TYPE_SLUGS.filter((slug) => activityTypesTicked.includes(slug)).map((slug) => ({
+          label: activityTypeLabel(slug, locale as Locale),
+          kind: 'activity',
+        }))
+      : []),
     ...amenities.map((amenity) => ({
       label: amenityLabel(amenity, locale as Locale),
       kind: amenity,

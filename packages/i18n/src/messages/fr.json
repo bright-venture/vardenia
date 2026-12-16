@@ -1720,7 +1720,21 @@
     "previewPackageDates": "Cette formule n'est pas proposée à ces dates. Changez le jour d'arrivée ci-dessus ou ses conditions.",
     "maxNights": "Séjour le plus long (nuits, facultatif)",
     "maxNightsHint": "Le nombre maximal de nuits qu'un client peut réserver. Laissez vide pour 30 nuits au plus.",
-    "maxNightsInvalid": "Saisissez un nombre entier de nuits de 1 à 365, pas moins que le minimum de nuits."
+    "maxNightsInvalid": "Saisissez un nombre entier de nuits de 1 à 365, pas moins que le minimum de nuits.",
+    "visit_activityTypes": "Kinds of activity",
+    "visit_activityTypesHint": "Tick everything you offer. They show as tags at the top of your listing.",
+    "visit_activityOffers": "Price list",
+    "visit_activityOffersHint": "One line per thing you sell, for example Discovery dive or Tandem jump, with its price per person in US dollars. Leave a box blank if it does not apply.",
+    "visit_offerName": "What",
+    "visit_offerNamePlaceholder": "Discovery dive",
+    "visit_offerType": "Kind of activity",
+    "visit_offerTypeHint": "Tick your kinds of activity above to choose one here.",
+    "visit_notSet": "Not set",
+    "visit_offerLevel": "Level",
+    "visit_offerPrice": "Price per person (US dollars)",
+    "visit_offerChildPrice": "Child price (US dollars)",
+    "visit_addOffer": "Add a line",
+    "visitOfferNameRequired": "Name this line, for example Discovery dive."
   },
   "partnerBranches": {
     "title": "Branches",
@@ -1838,7 +1852,10 @@
     "cleaningFee": "Frais de ménage : {price} par séjour",
     "cleaningNights": "{count, plural, =1 {La nuit avant et après chaque séjour est laissée libre pour le ménage} other {# nuits avant et après chaque séjour sont laissées libres pour le ménage}}",
     "seasonsTitle": "Prix de saison",
-    "seasonDates": "Du {from} au {to}"
+    "seasonDates": "Du {from} au {to}",
+    "visitOffers": "Prices",
+    "visitOfferPrice": "{price} per person",
+    "visitOfferChild": "Child {price}"
   },
   "bookingExtras": {
     "area": "Espace",

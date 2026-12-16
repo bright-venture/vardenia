@@ -308,6 +308,18 @@ export function toEditable(
         })),
         serviceType: str(visit.serviceType),
         areaServed: list(visit.areaServed),
+        activityTypes: list(visit.activityTypes),
+        activityOffers: rows(visit.activityOffers).map((row, index) => ({
+          key: `offer-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          name: str(row.name),
+          activityType: str(row.activityType),
+          durationHours: numText(row.durationHours),
+          minAge: numText(row.minAge),
+          level: str(row.level),
+          price: numText(row.price),
+          childPrice: numText(row.childPrice),
+        })),
       },
     },
   }

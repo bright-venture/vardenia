@@ -1,4 +1,9 @@
-import { TOUR_LANGUAGES, visitFieldsFor } from '@vardenia/core/attributes'
+import {
+  ACTIVITY_LEVEL_SLUGS,
+  ACTIVITY_TYPE_SLUGS,
+  TOUR_LANGUAGES,
+  visitFieldsFor,
+} from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { DAY_ORDER, type DayKey } from './hours'
 
@@ -35,6 +40,18 @@ export type VisitView = {
   serviceType: string | null
   /** Governorate slugs, in the GOVERNORATES order. */
   areaServed: string[]
+  /** Activities: the kinds ticked, in the core ACTIVITY_TYPES order. */
+  activityTypes: string[]
+  /** Activities: the price list, in the owner's order. */
+  activityOffers: {
+    name: string
+    activityType: string | null
+    durationHours: number | null
+    minAge: number | null
+    level: string | null
+    price: number
+    childPrice: number | null
+  }[]
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -148,8 +165,36 @@ export function visitView(
           (slug) => Array.isArray(visit.areaServed) && visit.areaServed.includes(slug),
         )
       : [],
+    activityTypes: fields.has('activityTypes')
+      ? ACTIVITY_TYPE_SLUGS.filter(
+          (slug) => Array.isArray(visit.activityTypes) && visit.activityTypes.includes(slug),
+        )
+      : [],
+    activityOffers: fields.has('activityOffers')
+      ? rows(visit.activityOffers).flatMap((row): VisitView['activityOffers'] => {
+          const name = text(row.name)
+          const price = num(row.price)
+          if (!name || price === null || price <= 0) return []
+          const child = num(row.childPrice)
+          const type = typeof row.activityType === 'string' ? row.activityType : ''
+          const level = typeof row.level === 'string' ? row.level : ''
+          return [
+            {
+              name,
+              activityType: ACTIVITY_TYPE_SLUGS.includes(type) ? type : null,
+              durationHours: num(row.durationHours),
+              minAge: num(row.minAge),
+              level: ACTIVITY_LEVEL_SLUGS.includes(level) ? level : null,
+              price,
+              childPrice: child !== null && child > 0 ? child : null,
+            },
+          ]
+        })
+      : [],
   }
   const empty =
+    view.activityTypes.length === 0 &&
+    view.activityOffers.length === 0 &&
     view.editions.length === 0 &&
     !view.lineup &&
     !view.ticketUrl &&

@@ -320,7 +320,7 @@ export interface Business {
     | null;
   freeEntry?: boolean | null;
   /**
-   * Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: duration, minimum age, meeting point, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
+   * Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: kinds of activity, price list, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
    */
   visit?: {
     festivalDates?:
@@ -376,6 +376,86 @@ export interface Business {
       | null;
     serviceType?: string | null;
     areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
+    activityTypes?:
+      | (
+          | 'skydiving'
+          | 'paragliding'
+          | 'zip-line'
+          | 'hot-air-balloon'
+          | 'scuba-diving'
+          | 'snorkelling'
+          | 'jet-ski'
+          | 'kayaking'
+          | 'paddle-board'
+          | 'rafting'
+          | 'sailing'
+          | 'boat-trips'
+          | 'fishing'
+          | 'horse-riding'
+          | 'hiking'
+          | 'rock-climbing'
+          | 'caving'
+          | 'quad-biking'
+          | 'mountain-biking'
+          | 'archery'
+          | 'paintball'
+          | 'karting'
+          | 'skiing'
+          | 'snowboarding'
+          | 'snowshoeing'
+          | 'cooking-class'
+          | 'wine-tasting'
+          | 'pottery-crafts'
+          | 'escape-room'
+        )[]
+      | null;
+    /**
+     * Activities: what they offer, for example Discovery dive or Tandem jump, with its price in US dollars.
+     */
+    activityOffers?:
+      | {
+          name: string;
+          activityType?:
+            | (
+                | 'skydiving'
+                | 'paragliding'
+                | 'zip-line'
+                | 'hot-air-balloon'
+                | 'scuba-diving'
+                | 'snorkelling'
+                | 'jet-ski'
+                | 'kayaking'
+                | 'paddle-board'
+                | 'rafting'
+                | 'sailing'
+                | 'boat-trips'
+                | 'fishing'
+                | 'horse-riding'
+                | 'hiking'
+                | 'rock-climbing'
+                | 'caving'
+                | 'quad-biking'
+                | 'mountain-biking'
+                | 'archery'
+                | 'paintball'
+                | 'karting'
+                | 'skiing'
+                | 'snowboarding'
+                | 'snowshoeing'
+                | 'cooking-class'
+                | 'wine-tasting'
+                | 'pottery-crafts'
+                | 'escape-room'
+              )
+            | null;
+          durationHours?: number | null;
+          minAge?: number | null;
+          level?: ('beginners' | 'experienced') | null;
+          price: number;
+          childPrice?: number | null;
+          id?: string | null;
+        }[]
+      | null;
     /**
      * 1 is January, 12 is December.
      */
@@ -2575,6 +2655,19 @@ export interface BusinessesSelect<T extends boolean = true> {
             };
         serviceType?: T;
         areaServed?: T;
+        activityTypes?: T;
+        activityOffers?:
+          | T
+          | {
+              name?: T;
+              activityType?: T;
+              durationHours?: T;
+              minAge?: T;
+              level?: T;
+              price?: T;
+              childPrice?: T;
+              id?: T;
+            };
         seasonFrom?: T;
         seasonTo?: T;
       };

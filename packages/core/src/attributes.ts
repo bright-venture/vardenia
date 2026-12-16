@@ -212,14 +212,13 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
     'kids-play-area',
     'food-court',
   ],
+  // No pool and no pets (16 December 2026): neither fits a dive, a jump or a ride.
   activities: [
     'sea-view',
     'mountain-view',
-    'pool',
     'free-parking',
     'accessible',
     'family-friendly',
-    'pet-friendly',
     'equipment-provided',
     'hotel-pickup',
     'showers',
@@ -318,7 +317,8 @@ const GUEST_PRICES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
   'historic-sites': ['entry', 'child'],
   'guided-tours': ['per-person', 'child'],
   festivals: ['ticket'],
-  activities: ['per-person', 'child'],
+  // Activities price each offer on their own price list (visit.activityOffers,
+  // 16 December 2026), not with one price for the whole listing.
   gyms: ['day-pass', 'week-pass', 'month-pass'],
 }
 
@@ -358,7 +358,9 @@ export const priceRangeOptions = PRICE_RANGES.map((p) => ({
  *   line-up and a ticket link;
  * - guided tours: meeting point, departure days and times, duration,
  *   languages, largest group and what is included;
- * - activities: duration, minimum age, meeting point and season;
+ * - activities: the kinds of activity (skydiving, scuba diving...), a price
+ *   list of what they offer (each line with its duration, level, minimum age
+ *   and prices) and the season;
  * - pools and historic sites: the season (open June to September);
  * - nightlife: event nights, weekly or on a date;
  * - services (counters such as Whish and OMT): what they do, in a few words.
@@ -381,6 +383,8 @@ export type VisitField =
   | 'eventNights'
   | 'serviceType'
   | 'areaServed'
+  | 'activityTypes'
+  | 'activityOffers'
 
 const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   festivals: ['festivalDates', 'lineup', 'ticketUrl'],
@@ -392,7 +396,10 @@ const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
     'maxGroupSize',
     'included',
   ],
-  activities: ['durationHours', 'minAge', 'meetingPoint', 'season'],
+  // 16 December 2026: kinds of activity and a price list. Duration and
+  // minimum age moved onto each line; no meeting point, the address is where
+  // the activity happens.
+  activities: ['activityTypes', 'activityOffers', 'season'],
   pools: ['season'],
   'historic-sites': ['season'],
   nightlife: ['eventNights'],
@@ -443,3 +450,68 @@ export const tourLanguageOptions = TOUR_LANGUAGES.map((code) => ({
   label: new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code,
   value: code,
 }))
+
+/**
+ * The kinds of activity a listing under Activities can offer (16 December
+ * 2026), grouped as the partner form and the listing show them. A listing
+ * ticks several (a dive centre: scuba diving, snorkelling, boat trips). Only
+ * the team adds a kind: a new slug needs a migration, as the database keeps
+ * the list.
+ */
+export const ACTIVITY_GROUPS: readonly Labelled[] = [
+  { slug: 'air', en: 'In the air', ar: 'في الجو' },
+  { slug: 'water', en: 'On and under water', ar: 'في الماء' },
+  { slug: 'land', en: 'On land', ar: 'على البر' },
+  { slug: 'snow', en: 'On snow', ar: 'على الثلج' },
+  { slug: 'other', en: 'Other', ar: 'غير ذلك' },
+]
+
+export const ACTIVITY_TYPES: readonly (Labelled & { group: string })[] = [
+  { slug: 'skydiving', group: 'air', en: 'Skydiving', ar: 'القفز المظلي' },
+  { slug: 'paragliding', group: 'air', en: 'Paragliding', ar: 'الطيران الشراعي' },
+  { slug: 'zip-line', group: 'air', en: 'Zip-line', ar: 'الانزلاق على الحبل' },
+  { slug: 'hot-air-balloon', group: 'air', en: 'Hot-air balloon', ar: 'منطاد الهواء الساخن' },
+  { slug: 'scuba-diving', group: 'water', en: 'Scuba diving', ar: 'الغوص' },
+  { slug: 'snorkelling', group: 'water', en: 'Snorkelling', ar: 'الغطس السطحي' },
+  { slug: 'jet-ski', group: 'water', en: 'Jet ski', ar: 'الدراجة المائية' },
+  { slug: 'kayaking', group: 'water', en: 'Kayaking', ar: 'الكاياك' },
+  { slug: 'paddle-board', group: 'water', en: 'Paddle board', ar: 'التجديف وقوفاً' },
+  { slug: 'rafting', group: 'water', en: 'Rafting', ar: 'التجديف في الأنهار' },
+  { slug: 'sailing', group: 'water', en: 'Sailing', ar: 'الإبحار الشراعي' },
+  { slug: 'boat-trips', group: 'water', en: 'Boat trips', ar: 'رحلات بالقارب' },
+  { slug: 'fishing', group: 'water', en: 'Fishing', ar: 'صيد السمك' },
+  { slug: 'horse-riding', group: 'land', en: 'Horse riding', ar: 'ركوب الخيل' },
+  { slug: 'hiking', group: 'land', en: 'Hiking', ar: 'المشي في الطبيعة' },
+  { slug: 'rock-climbing', group: 'land', en: 'Rock climbing', ar: 'تسلق الصخور' },
+  { slug: 'caving', group: 'land', en: 'Caving', ar: 'استكشاف المغاور' },
+  { slug: 'quad-biking', group: 'land', en: 'Quad biking', ar: 'الدراجات الرباعية' },
+  { slug: 'mountain-biking', group: 'land', en: 'Mountain biking', ar: 'الدراجات الجبلية' },
+  { slug: 'archery', group: 'land', en: 'Archery', ar: 'الرماية بالقوس' },
+  { slug: 'paintball', group: 'land', en: 'Paintball', ar: 'البينتبول' },
+  { slug: 'karting', group: 'land', en: 'Karting', ar: 'الكارتينغ' },
+  { slug: 'skiing', group: 'snow', en: 'Skiing', ar: 'التزلج' },
+  { slug: 'snowboarding', group: 'snow', en: 'Snowboarding', ar: 'التزلج على اللوح' },
+  { slug: 'snowshoeing', group: 'snow', en: 'Snowshoeing', ar: 'المشي على الثلج' },
+  { slug: 'cooking-class', group: 'other', en: 'Cooking class', ar: 'دروس الطبخ' },
+  { slug: 'wine-tasting', group: 'other', en: 'Wine tasting', ar: 'تذوق النبيذ' },
+  { slug: 'pottery-crafts', group: 'other', en: 'Pottery and crafts', ar: 'الفخار والحرف' },
+  { slug: 'escape-room', group: 'other', en: 'Escape room', ar: 'غرفة الهروب' },
+]
+
+export const ACTIVITY_TYPE_SLUGS: readonly string[] = ACTIVITY_TYPES.map((a) => a.slug)
+
+/** Payload `options` for the kinds of activity. */
+export const activityTypeOptions = ACTIVITY_TYPES.map((a) => ({ label: a.en, value: a.slug }))
+
+/** Who a line of the price list is for. */
+export const ACTIVITY_LEVELS: readonly Labelled[] = [
+  { slug: 'beginners', en: 'Beginners welcome', ar: 'مناسب للمبتدئين' },
+  { slug: 'experienced', en: 'Experience needed', ar: 'يتطلب خبرة سابقة' },
+]
+
+export const ACTIVITY_LEVEL_SLUGS: readonly string[] = ACTIVITY_LEVELS.map((a) => a.slug)
+
+export const activityLevelOptions = ACTIVITY_LEVELS.map((a) => ({ label: a.en, value: a.slug }))
+
+/** At most this many lines on an activity's price list. */
+export const MAX_ACTIVITY_OFFERS = 15
