@@ -10,8 +10,9 @@
  * Our "governorate" values are the seven regions of ./regions, not Google's
  * official governorates ("Mount Lebanon" alone covers three of ours), so the
  * region comes from the city when Google's locality, sub-locality or district
- * names one of ours (cityForPlace). Only when no city matches does Google's own
- * region decide, and only where it is unambiguous. Otherwise the governorate is
+ * names one of ours (cityForPlace). Only when no city matches does Google's
+ * district decide (Mount Lebanon's, see REGION_BY_DISTRICT), then Google's own
+ * region, and only where it is unambiguous. Otherwise the governorate is
  * null and the form asks for it. The city is never invented: it is null when
  * Google's is not in our list.
  */
@@ -52,12 +53,42 @@ const REGION_BY_GOOGLE: Readonly<Record<string, GovernorateSlug>> = {
   'baalbek hermel': 'beqaa',
   south: 'south-lebanon',
   nabatieh: 'south-lebanon',
+  nabatiyeh: 'south-lebanon',
+  // The official name since 2017; our Keserwan region carries Jbeil too.
+  'keserwan jbeil': 'keserwan',
 }
+
+/**
+ * Google's districts (administrative_area_level_2) in Mount Lebanon, which
+ * Google's region ("Mount Lebanon Governorate") cannot split into ours. Used only
+ * when no city matched, so a village such as Bqaatouta (Keserwan District) or
+ * Kfar Him (Chouf) still gets its region (17 December 2026).
+ */
+const REGION_BY_DISTRICT: Readonly<Record<string, GovernorateSlug>> = {
+  matn: 'matn',
+  metn: 'matn',
+  baabda: 'matn',
+  aley: 'matn',
+  aalay: 'matn',
+  keserwan: 'keserwan',
+  kesrouan: 'keserwan',
+  kesrwan: 'keserwan',
+  jbeil: 'keserwan',
+  byblos: 'keserwan',
+  chouf: 'chouf',
+  shouf: 'chouf',
+}
+
+/** "Keserwan District", "Rashaya District", "Bsous Municipality": the plain name. */
+const plainName = (name: string) =>
+  placeKey(name).replace(/ (district|municipality|governorate|caza|qada)$/, '')
 
 const CITY_TYPES = [
   'locality',
   'sublocality',
   'sublocality_level_1',
+  // Where Google puts some towns, Dbayeh among them.
+  'administrative_area_level_3',
   'administrative_area_level_2',
   'neighborhood',
 ]
@@ -69,7 +100,7 @@ export function resolvePlace(details: GoogleDetails): PlaceResult | { error: 'ou
   let city: string | null = null
   for (const type of CITY_TYPES) {
     for (const part of details.addressComponents.filter((c) => c.types.includes(type))) {
-      city = cityForPlace(part.longText)
+      city = cityForPlace(part.longText) ?? cityForPlace(plainName(part.longText))
       if (city) break
     }
     if (city) break
@@ -79,11 +110,16 @@ export function resolvePlace(details: GoogleDetails): PlaceResult | { error: 'ou
   if (city) {
     governorate = GOVERNORATES.find((g) => g.cities.some((c) => c.slug === city))?.slug ?? null
   } else {
+    const district = details.addressComponents.find((c) =>
+      c.types.includes('administrative_area_level_2'),
+    )
     const region = details.addressComponents.find((c) =>
       c.types.includes('administrative_area_level_1'),
     )
-    const key = region ? placeKey(region.longText).replace(/ governorate$/, '') : ''
-    governorate = REGION_BY_GOOGLE[key] ?? null
+    governorate =
+      (district ? REGION_BY_DISTRICT[plainName(district.longText)] : undefined) ??
+      (region ? REGION_BY_GOOGLE[plainName(region.longText)] : undefined) ??
+      null
   }
 
   return {

@@ -79,4 +79,147 @@ describe('the map link Google returns', () => {
     const { mapsUrlProblem } = await import('./maps-link')
     expect(mapsUrlProblem('https://maps.google.com/?cid=1234567890123456789')).toBeNull()
   })
+
+  /**
+   * Google's own address parts for our cities and a few villages, as Places API
+   * (New) returned them on 17 December 2026: each of the 39 cities must come
+   * back as itself, and a village outside the list must still get its region.
+   */
+  describe('real Google answers', () => {
+    const at = (...parts: [string, string][]) =>
+      resolvePlace(
+        base({
+          addressComponents: parts.map(([longText, type]) => ({ longText, types: [type] })),
+        }),
+      )
+    const L1 = 'administrative_area_level_1'
+    const L2 = 'administrative_area_level_2'
+    const L3 = 'administrative_area_level_3'
+
+    it.each([
+      [
+        'Dbayeh',
+        [
+          ['Dbayeh', L3],
+          ['Matn', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'dbayeh',
+        'matn',
+      ],
+      [
+        'Bikfaya',
+        [
+          ['Bikfaiya', 'locality'],
+          ['Matn', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'bikfaya',
+        'matn',
+      ],
+      [
+        'Bassour',
+        [
+          ['Baisour', 'locality'],
+          ['Aalay', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'bassour',
+        'matn',
+      ],
+      [
+        'Akkar',
+        [
+          ['Aakkar', L2],
+          ['North Governorate', L1],
+        ],
+        'akkar',
+        'north-lebanon',
+      ],
+      [
+        'Beiteddine',
+        [
+          ['Beit ed-Dine', 'locality'],
+          ['Chouf', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'beiteddine',
+        'chouf',
+      ],
+      [
+        'Baakline',
+        [
+          ['Baakleen', 'locality'],
+          ['Chouf', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'baakline',
+        'chouf',
+      ],
+      [
+        'West Bekaa',
+        [
+          ['Western Beqaa District', L2],
+          ['Beqaa Governorate', L1],
+        ],
+        'western-beqaa',
+        'beqaa',
+      ],
+      [
+        'Bsous (Aley district)',
+        [
+          ['Bsous', 'locality'],
+          ['Aalay', L2],
+          ['Mount Lebanon Governorate', L1],
+        ],
+        'aley',
+        'matn',
+      ],
+      [
+        'Rashaya',
+        [
+          ['Rachaiya', 'locality'],
+          ['Rashaya District', L2],
+          ['Beqaa Governorate', L1],
+        ],
+        'western-beqaa',
+        'beqaa',
+      ],
+    ] as [string, [string, string][], string, string][])(
+      '%s',
+      (_name, parts, city, governorate) => {
+        expect(at(...parts)).toMatchObject({ city, governorate })
+      },
+    )
+
+    it('gives a village outside the list its region from its Mount Lebanon district', () => {
+      expect(
+        at(['Bqaatouta', 'locality'], ['Keserwan District', L2], ['Mount Lebanon Governorate', L1]),
+      ).toMatchObject({ city: null, governorate: 'keserwan' })
+      expect(
+        at(['Kfar Him', 'locality'], ['Chouf', L2], ['Mount Lebanon Governorate', L1]),
+      ).toMatchObject({ city: null, governorate: 'chouf' })
+      expect(at(['Qartaboun', 'locality'], ['Jbeil', L2], ['Jabal Lubnan', L1])).toMatchObject({
+        city: 'jbeil',
+        governorate: 'keserwan',
+      })
+    })
+
+    it('still leaves the region empty where Google gives nothing to split Mount Lebanon by', () => {
+      expect(at(['Somewhere', 'locality'], ['Mount Lebanon Governorate', L1])).toMatchObject({
+        city: null,
+        governorate: null,
+      })
+    })
+
+    it("reads the south's other spelling", () => {
+      expect(
+        at(
+          ['Rachaya Al Foukhar', 'locality'],
+          ['Hasbaya District', L2],
+          ['Nabatiyeh Governorate', L1],
+        ),
+      ).toMatchObject({ city: null, governorate: 'south-lebanon' })
+    })
+  })
 })
