@@ -1,3 +1,4 @@
+import { directoryCopy } from '../../../../../lib/directory-public'
 import { isPreviewBusiness } from '../../../../../lib/review-listing'
 import { ResilientPhoto } from '../../../../../components/ui/ResilientPhoto'
 import { Suspense, type ReactNode } from 'react'
@@ -67,7 +68,12 @@ import { publicWeeklyHours } from '../../../../../lib/hours'
 import { RETIRED_AMENITY_SLUGS } from '@vardenia/core/attributes'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
-import { hasUnverifiedKind, listingArea, listingSearch, localizedListingSeo } from '../../../../../lib/listing-search'
+import {
+  hasUnverifiedKind,
+  listingArea,
+  listingSearch,
+  localizedListingSeo,
+} from '../../../../../lib/listing-search'
 import { ReviewForm } from '../../../../../components/ReviewForm'
 import type { PaymentsAccepted } from '../../../../../components/BookingPanel'
 import { Eyebrow, Stars } from '../../../../../components/ui'
@@ -184,6 +190,7 @@ export default async function ListingPage({ params }: Params) {
   const listing = await findListingBySlug(slug, locale)
   if (!listing) notFound()
 
+  const copy = directoryCopy(slug, locale)
   const t = await getTranslations('directory')
   const tBrand = await getTranslations('brandPage')
   // A branch of a restaurant brand: "Part of <brand>", linking to the brand
@@ -300,7 +307,7 @@ export default async function ListingPage({ params }: Params) {
   const bookable =
     resolveRules(listing.booking as BookingRules | null).enabled && canTakeBookings(subcategories)
   // Nightlife, guided tours, car rental, airport transfers: listed, booking coming soon (core BOOKING_COMING_SOON_KINDS). Activities are a listing only.
-  const bookingSoon = hasBookingComingSoon(subcategories)
+  const bookingSoon = !copy && hasBookingComingSoon(subcategories)
   const tSoon = await getTranslations('comingSoon')
   // Retired amenities (core RETIRED_AMENITY_SLUGS) are never shown.
   const amenities = Array.isArray(listing.amenities)
@@ -349,21 +356,24 @@ export default async function ListingPage({ params }: Params) {
       { id: listing.id, subcategories, bookable },
       beirutDate(),
     ),
-    findRelatedListings({
-      locale,
-      listing: {
-        id: listing.id,
-        category: unverified ? null : listing.category,
-        subcategories,
-        location: listing.location,
-        city: listing.city,
-        governorate: listing.governorate,
-      },
-    }),
+    copy?.held
+      ? []
+      : findRelatedListings({
+          locale,
+          listing: {
+            id: listing.id,
+            category: unverified ? null : listing.category,
+            subcategories,
+            location: listing.location,
+            city: listing.city,
+            governorate: listing.governorate,
+          },
+        }),
   ])
   const highlights = reviewHighlights(reviews.reviews)
-  // Reserve “Nearby” for a group made up entirely of local suggestions.
-  const allNear = related.length > 0 && related.every((entry) => entry.nearby.near)
+  // "Nearby" only when it is true of every suggestion: a listing alone in
+  // its region still gets three suggestions, but not the word.
+  const anyNear = !copy && related.length > 0 && related.every((entry) => entry.nearby.near)
 
   const preview = isPreviewBusiness(listing)
   const area =
@@ -380,10 +390,13 @@ export default async function ListingPage({ params }: Params) {
     (locale === 'en' || locale === 'ar')
       ? parent.path + '?filter=' + encodeURIComponent(subcategories[0]!)
       : undefined
+  const localKindUrl = kindUrl && area ? kindUrl + '&' + area.query.toString() : undefined
+  const tagline = listing.tagline
   const answer = editorial || preview ? undefined : listingSearch(listing, locale).answer
   const schema = listingSchema(
     {
       ...listing,
+      directoryAreaOnly: Boolean(copy),
       relatedSlugs: related.map((doc) => doc.slug).filter((slug): slug is string => !!slug),
       address,
       city: SHOW_LOCATION ? listing.city : null,
@@ -465,24 +478,26 @@ export default async function ListingPage({ params }: Params) {
             {/* Always a carousel frame (designer, 1 Dec 2026): until a place
                 has its own photographs it shows a placeholder, so every
                 listing page has the same shape. */}
-            <figure className="vd-listing-top-photo bg-surface-sunken relative overflow-hidden">
-              {topImages.length > 0 ? (
-                <ListingCarousel
-                  images={topImages}
-                  prevLabel={tRooms('prev')}
-                  nextLabel={tRooms('next')}
-                />
-              ) : (
-                <div
-                  aria-hidden
-                  className="vd-listing-photo-placeholder absolute inset-0 grid place-items-center"
-                >
-                  <ImageIcon className="text-ink-300 size-10" strokeWidth={1.25} />
-                </div>
-              )}
-            </figure>
+            {(!copy || topImages.length > 0) && (
+              <figure className="vd-listing-top-photo bg-surface-sunken relative overflow-hidden">
+                {topImages.length > 0 ? (
+                  <ListingCarousel
+                    images={topImages}
+                    prevLabel={tRooms('prev')}
+                    nextLabel={tRooms('next')}
+                  />
+                ) : (
+                  <div
+                    aria-hidden
+                    className="vd-listing-photo-placeholder absolute inset-0 grid place-items-center"
+                  >
+                    <ImageIcon className="text-ink-300 size-10" strokeWidth={1.25} />
+                  </div>
+                )}
+              </figure>
+            )}
 
-            <div className="vd-listing-top-copy flex min-w-0 flex-col">
+            <div className="vd-listing-top-copy flex min-w-0 flex-col only:col-span-full">
               <Breadcrumbs
                 locale={locale}
                 home={nav('homepage')}
@@ -505,9 +520,14 @@ export default async function ListingPage({ params }: Params) {
               </Suspense>
 
               <Eyebrow>
-                {[categoryLabel(listing.category, locale as Locale), SHOW_LOCATION ? place : null]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {copy?.held
+                  ? copy.text.tagline
+                  : [
+                      categoryLabel(listing.category, locale as Locale),
+                      SHOW_LOCATION ? place : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
               </Eyebrow>
 
               {/* `dir="auto"` rather than a fixed direction, on every field that
@@ -524,6 +544,7 @@ export default async function ListingPage({ params }: Params) {
               <h1
                 dir="auto"
                 className="text-surface-base mt-4 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]"
+                style={{ textAlign: locale === 'ar' ? 'right' : 'left' }}
               >
                 {editorial?.name ?? listing.name}
               </h1>
@@ -545,7 +566,7 @@ export default async function ListingPage({ params }: Params) {
                 </p>
               )}
 
-              <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm empty:hidden">
                 {/*
               A dot and a word, per the design. `state.success` rather than a
               brand colour: "open" is a status, and it should stay green if the
@@ -598,7 +619,7 @@ export default async function ListingPage({ params }: Params) {
               </div>
               {/* Tags at the top (designer, 1 Dec 2026): the kind of place,
                   the cuisine and the amenities, in one row of chips. */}
-              <ListingTags tags={topTags} />
+              {!copy && <ListingTags tags={topTags} />}
               {bookable ? (
                 <BookingSlot at="top">
                   <div id="book" className="vd-listing-top-booking mt-8 scroll-mt-24">
@@ -653,9 +674,9 @@ export default async function ListingPage({ params }: Params) {
             it reads as a caption nobody stops for. It is also the only prose
             most listings have.
           */}
-            {listing.tagline ? (
+            {tagline && !copy?.held ? (
               <p dir="auto" className="font-display text-ink-700 text-2xl leading-snug lg:text-3xl">
-                {listing.tagline}
+                {tagline}
               </p>
             ) : null}
 
@@ -824,7 +845,7 @@ export default async function ListingPage({ params }: Params) {
             {/* Contact links, hotel facilities, guest house stay and features, restaurant seating areas. */}
             <ListingExtras listing={listing} locale={locale as Locale} />
 
-            {answer && (
+            {!copy && answer && (
               <p className="text-ink-900 mt-8 max-w-2xl leading-relaxed">
                 {answer}
                 {bookable && !bookingSoon && (
@@ -840,15 +861,50 @@ export default async function ListingPage({ params }: Params) {
               </div>
             ) : null}
 
+            {copy?.text.note && <p className="mt-4 max-w-2xl">{copy.text.note}</p>}
+            {copy?.held && directory && (
+              <Link className="vd-text-link mt-6 inline-block" href="/directory">
+                {locale === 'ar' ? 'تصفّح الدليل' : 'Browse the directory'}
+              </Link>
+            )}
+            {copy && copy.text.links.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-5">
+                {copy.text.links.map(([label, href]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="vd-text-link"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            )}
+            {copy?.text.suggestion && (
+              <div className="mt-5 max-w-2xl">
+                <p>{copy.text.suggestion}</p>
+                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                  {copy.also.map(([other, label]) => (
+                    <Link key={other} className="vd-text-link" href={'/directory/' + other}>
+                      <bdi>{label}</bdi>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             {area && (areaUrl || kindUrl) && (locale === 'en' || locale === 'ar') && (
               <VisitNotes
                 locale={locale}
                 area={area.label}
                 areaUrl={areaUrl}
-                kind={kindUrl ? subcategories[0] : undefined}
+                kind={!unverified && subcategories.length === 1 ? subcategories[0] : undefined}
                 kindUrl={kindUrl}
-                bookable={bookable && !bookingSoon}
+                localKindUrl={localKindUrl}
+                bookable={copy ? undefined : bookable && !bookingSoon}
                 name={listing.name}
+                pastEvent={listing.slug === 'beirut-kelna-sawa'}
               />
             )}
 
@@ -972,10 +1028,10 @@ export default async function ListingPage({ params }: Params) {
         {related.length > 0 ? (
           <section className="bg-surface-raised border-ink-100 border-t">
             <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-              {allNear ? <Eyebrow>{t('nearby')}</Eyebrow> : null}
+              {anyNear ? <Eyebrow>{t('nearby')}</Eyebrow> : null}
               <h2
                 className={
-                  allNear
+                  anyNear
                     ? 'text-ink-900 mt-3 text-3xl sm:text-4xl'
                     : 'text-ink-900 text-3xl sm:text-4xl'
                 }

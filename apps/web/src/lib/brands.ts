@@ -1,3 +1,4 @@
+import { publicFields } from './directory-public'
 import type { Payload } from 'payload'
 import { MAX_BRANCHES_PER_BRAND, brandKindOf } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
@@ -139,7 +140,7 @@ export async function publicBrand(
     logo,
     description: text(brand.description),
     branches: listings.docs.map((doc) => {
-      const row = doc as Record<string, unknown>
+      const row = publicFields(doc, locale) as Record<string, unknown>
       return {
         id: Number(row.id),
         name: String(row.name ?? ''),

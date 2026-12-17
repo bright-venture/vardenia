@@ -1,3 +1,5 @@
+import review from './directory-review.json'
+
 /** The preview fixtures carry an explicit QA label and a numbered run suffix in the slug. */
 export function isReviewListing(listing: { name?: string | null; slug?: string | null }): boolean {
   return /^QA\s/.test(listing.name ?? '') && /^qa-.+-\d+$/.test(listing.slug ?? '')
@@ -6,7 +8,7 @@ export function isReviewListing(listing: { name?: string | null; slug?: string |
 // Public listings explicitly marked as fictional in the magazine import.
 // Match exact QR slugs across languages. The staff-only isSample field is
 // unavailable to the public page and sitemap, and translations can omit the notice.
-const magazineDemos = new Set([
+export const directoryDemos = [
   'bayn-el-ghaym',
   'bayt-el-daw',
   'dafa-el-may',
@@ -39,7 +41,10 @@ const magazineDemos = new Set([
   'ta7t-el-nakhl',
   'tawlet-el-ref2a',
   'zawe-defye',
-])
+]
+
+// Keep review pages accessible from the directory and printed QR links.
+const magazineDemos = new Set([...directoryDemos, ...review])
 
 /** Printed demo pages must keep resolving for QR scans, even when the display name is translated. */
 export function isPreviewBusiness(listing: {

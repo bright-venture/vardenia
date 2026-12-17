@@ -1,3 +1,9 @@
+import {
+  publicFields,
+  directoryWhere,
+  countExclusions,
+  categoryOverrides,
+} from './directory-public'
 import { cache } from 'react'
 import { hasUnverifiedKind } from './listing-search'
 import { isPreviewBusiness } from './review-listing'
@@ -110,7 +116,10 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
   })
   const listing = result.docs[0]
   if (!listing) return null
-  return { ...listing, gallery: await findGalleryPhotos(payload, listing.id, locale) }
+  return {
+    ...publicFields(listing, locale),
+    gallery: await findGalleryPhotos(payload, listing.id, locale),
+  }
 })
 
 /**
@@ -272,7 +281,7 @@ export async function buildListingWhere(
   >,
 ): Promise<Where> {
   const where: Where = {}
-  if (category) where.category = { equals: category }
+
   /**
    * `subcategories`, plural, and `in` rather than `equals`.
    *
@@ -283,7 +292,7 @@ export async function buildListingWhere(
    * failure buried in the streamed body. Worth remembering: a 200 from a
    * streamed route says nothing about whether the query ran.
    */
-  if (subcategory) where.subcategories = { in: [subcategory] }
+
   if (governorate) where.governorate = { equals: governorate }
   if (city) where.city = { equals: city }
   // The same switch the Book panel reads; public, like the rest of the rules.
@@ -324,7 +333,12 @@ export async function buildListingWhere(
     where.id = ids.length ? { in: ids } : { equals: -1 }
   }
 
-  return where
+  return directoryWhere(
+    where,
+    category,
+    subcategory,
+    Boolean(amenities?.length || where['booking.enabled']),
+  )
 }
 
 /**
@@ -446,7 +460,7 @@ async function readOpenNowCandidates(
     depth: 0,
     sort: LISTING_SORT,
     overrideAccess: false,
-    select: { openingHours: true, subcategories: true },
+    select: { openingHours: true, subcategories: true, slug: true },
   })
 
   /**
@@ -462,7 +476,7 @@ async function readOpenNowCandidates(
     )
   }
 
-  return candidates.docs
+  return candidates.docs.map((doc) => publicFields(doc, locale))
 }
 
 /**
@@ -506,7 +520,7 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
       return readOpenNowCandidates(payload, where, locale, filters)
     },
     [
-      'open-now-candidates',
+      'open-now-candidates-v5',
       locale,
       filters.category ?? '',
       filters.subcategory ?? '',
@@ -558,7 +572,7 @@ export async function findListings({
       : await unstable_cache(
           findHidden,
           [
-            'hidden-branches',
+            'hidden-branches-v5',
             locale,
             category ?? '',
             subcategory ?? '',
@@ -616,7 +630,11 @@ export async function findListings({
       )
 
       return {
-        docs: await withBrandCards(payload, docs, locale),
+        docs: await withBrandCards(
+          payload,
+          docs.map((doc) => publicFields(doc, locale)),
+          locale,
+        ),
         totalDocs,
         totalPages,
         page: current,
@@ -640,7 +658,14 @@ export async function findListings({
       overrideAccess: false,
       ...CARD_READ,
     })
-    return { ...result, docs: await withBrandCards(payload, result.docs, locale) }
+    return {
+      ...result,
+      docs: await withBrandCards(
+        payload,
+        result.docs.map((doc) => publicFields(doc, locale)),
+        locale,
+      ),
+    }
   }
 
   /**
@@ -669,7 +694,7 @@ export async function findListings({
     run,
     [
       'listings',
-      'public-visibility-v1',
+      'directory-v5',
       locale,
       category ?? '',
       subcategory ?? '',
@@ -806,19 +831,20 @@ async function countByPlace(
     countPublished(
       `listings.${column}-counts`,
       ({ businesses, subcategories }) => {
-        const values: unknown[] = []
-        const where = [PUBLISHED_SQL, `b.${column} is not null`]
+        const values: unknown[] =
+          category || subcategory ? [countExclusions, categoryOverrides] : [countExclusions]
+        const where = [PUBLISHED_SQL, 'b.slug <> all($1::text[])', `b.${column} is not null`]
 
         if (category) {
           values.push(category)
-          where.push(`b.category::text = $${values.length}`)
+          where.push(`coalesce($2::jsonb -> b.slug ->> 0,b.category::text) = $${values.length}`)
         }
         // A listing may carry several subcategories, so this is a membership
         // test rather than a join - a join would count it once per match.
         if (subcategory) {
           values.push(subcategory)
           where.push(
-            `exists (select 1 from ${subcategories} s where s.parent_id = b.id and s.value::text = $${values.length})`,
+            `exists (select 1 from ${subcategories} s where s.parent_id = b.id and coalesce($2::jsonb -> b.slug ->> 1,s.value::text) = $${values.length})`,
           )
         }
 
@@ -839,7 +865,7 @@ async function countByPlace(
    */
   const counts = await unstable_cache(
     run,
-    [`${column}-counts`, category ?? '', subcategory ?? ''],
+    [`${column}-counts-v5`, category ?? '', subcategory ?? ''],
     { revalidate: LISTINGS_TTL, tags: ['businesses'] },
   )()
 
@@ -894,10 +920,10 @@ export async function findFeaturedListings({
 
     // `pagination: false` returns every match whatever the limit, so cut it
     // here: if the places were lowered, the band still shows only that many.
-    return (result.docs as ListingSummary[]).slice(0, limit)
+    return (result.docs as ListingSummary[]).slice(0, limit).map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['featured-listings', 'public-visibility-v1', locale], {
+  return unstable_cache(run, ['featured-listings', 'directory-v5', locale], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -937,13 +963,13 @@ export async function countBySubcategory({
          * twice. The in-memory tally it replaced did count it twice. No row in
          * either database carries a duplicate, so no number changes today.
          */
-        sql: `select s.value::text as key, count(distinct b.id)::int as n from ${businesses} b join ${subcategories} s on s.parent_id = b.id where ${PUBLISHED_SQL} and b.category::text = $1 group by 1`,
-        values: [category],
+        sql: `select coalesce($3::jsonb -> b.slug ->> 1,s.value::text) as key, count(distinct b.id)::int as n from ${businesses} b join ${subcategories} s on s.parent_id = b.id where ${PUBLISHED_SQL} and b.slug <> all($2::text[]) and coalesce($3::jsonb -> b.slug ->> 0,b.category::text) = $1 group by 1`,
+        values: [category, countExclusions, categoryOverrides],
       }),
       { category },
     )
 
-  return unstable_cache(run, ['subcategory-counts', category], {
+  return unstable_cache(run, ['subcategory-counts-v5', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1069,7 +1095,7 @@ export async function findRelatedListings({
       // A join field left out of `select` is not read.
       select: CARD_SELECT,
     })
-    for (const doc of docs) pooled.set(doc.id, doc)
+    for (const doc of docs) pooled.set(doc.id, publicFields(doc, locale))
   }
 
   return picks.flatMap((pick) => {
@@ -1091,7 +1117,7 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
     const payload = await client()
     const result = await findEvery<Placed & Pick<Business, 'slug' | 'name' | 'seo'>>(payload, {
       collection: 'businesses',
-      where: { category: { equals: category } },
+      where: directoryWhere({}, category),
       depth: 0,
       sort: ['-tier', 'name'],
       overrideAccess: false,
@@ -1106,6 +1132,7 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
       },
     })
     return result.docs
+      .map((doc) => publicFields(doc, 'en'))
       .filter((doc) => !isPreviewBusiness(doc) && !doc.seo?.noIndex && !hasUnverifiedKind(doc))
       .map((doc) => ({
         id: doc.id,
@@ -1116,7 +1143,7 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
       }))
   }
 
-  return unstable_cache(run, ['category-places', 'public-kinds-v1', category], {
+  return unstable_cache(run, ['category-places', 'directory-kinds-v5', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1175,7 +1202,7 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
 
     const result = await payload.find({
       collection: 'businesses',
-      where: { category: { equals: category } },
+      where: directoryWhere({}, category),
       locale: dataLocale(locale),
       depth: 1,
       ...CARD_READ,
@@ -1184,10 +1211,10 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
       overrideAccess: false,
     })
 
-    return result.docs
+    return result.docs.map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['category-pool', 'public-visibility-v1', locale, category], {
+  return unstable_cache(run, ['category-pool', 'directory-v5', locale, category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()

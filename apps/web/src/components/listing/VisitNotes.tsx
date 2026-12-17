@@ -55,48 +55,65 @@ export function VisitNotes({
   areaUrl,
   kind,
   kindUrl,
+  localKindUrl,
   bookable,
   name,
+  pastEvent,
 }: {
   locale: 'en' | 'ar'
   area: string
   areaUrl?: string
   kind?: string
   kindUrl?: string
-  bookable: boolean
+  localKindUrl?: string
+  bookable?: boolean
   name: string
+  pastEvent: boolean
 }) {
   const ar = locale === 'ar'
-  const tip = kind && checks[kind]?.[ar ? 1 : 0]
+  const tip = pastEvent
+    ? ar
+      ? 'توثّق هذه الصفحة حفلة سابقة في بيروت.'
+      : 'This archive entry covers a past concert in Beirut.'
+    : kind && checks[kind]?.[ar ? 1 : 0]
   return (
     <section className="border-ink-100 mt-8 max-w-2xl border-y py-5">
       <h2 className="text-ink-900 font-display text-2xl">{ar ? 'قبل الزيارة' : 'Before you go'}</h2>
       <div className="text-ink-700 mt-3 text-sm leading-relaxed">
         {tip && <p>{tip}</p>}
-        <details className="mb-4 mt-3">
-          <summary className="text-ink-900 mb-3 cursor-pointer py-3 font-semibold">
-            {ar ? 'هل يمكنني الحجز عبر فاردينيا؟' : 'Can I book through Vardenia?'}
-          </summary>
-          {bookable ? (
-            <a className="vd-text-link" href="#book">
-              {ar
-                ? 'أرسل طلب حجز وانتظر تأكيده.'
-                : 'Send a booking request and wait for confirmation.'}
-            </a>
-          ) : (
-            <p>
-              {ar ? (
-                'لا يتوفّر الحجز عبر فاردينيا حالياً.'
-              ) : (
-                <>
-                  Bookings for <bdi>{name}</bdi> aren’t available through Vardenia at the moment.
-                </>
-              )}
-            </p>
-          )}
-        </details>
+        {bookable !== undefined && (
+          <details className="mb-4 mt-3">
+            <summary className="text-ink-900 mb-3 cursor-pointer py-3 font-semibold">
+              {ar ? 'هل يمكنني الحجز عبر فاردينيا؟' : 'Can I book through Vardenia?'}
+            </summary>
+            {bookable ? (
+              <a className="vd-text-link" href="#book">
+                {ar
+                  ? 'أرسل طلب حجز وانتظر تأكيده.'
+                  : 'Send a booking request and wait for confirmation.'}
+              </a>
+            ) : (
+              <p>
+                {ar ? (
+                  'لا يتوفّر الحجز عبر فاردينيا حالياً.'
+                ) : (
+                  <>
+                    Bookings for <bdi>{name}</bdi> aren’t available through Vardenia at the moment.
+                  </>
+                )}
+              </p>
+            )}
+          </details>
+        )}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {localKindUrl && kind && (
+          <Link className="vd-text-link" href={localKindUrl}>
+            {ar
+              ? `${subcategoryLabel(kind, locale)} في منطقة ${area}`
+              : `${subcategoryLabel(kind, locale)} in the ${area} area`}
+          </Link>
+        )}
         {areaUrl && (
           <Link className="vd-text-link" href={areaUrl}>
             {ar ? `استكشف منطقة ${area}` : `Explore ${area}`}

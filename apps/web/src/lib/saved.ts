@@ -1,3 +1,4 @@
+import { publicFields } from './directory-public'
 import { cache } from 'react'
 import { headers as nextHeaders } from 'next/headers'
 import { getPayload, type TypedUser } from 'payload'
@@ -113,7 +114,7 @@ export async function savedListingsForCurrent(
     joins: false,
   })
 
-  const byId = new Map(listings.docs.map((doc) => [String(doc.id), doc]))
+  const byId = new Map(listings.docs.map((doc) => [String(doc.id), publicFields(doc, locale)]))
   return ids
     .map((id) => byId.get(String(id)))
     .filter((doc): doc is (typeof listings.docs)[number] => Boolean(doc)) as ListingSummary[]

@@ -219,6 +219,7 @@ function openingHours(hours: OpeningHour[] | null | undefined): Json[] {
 }
 
 export interface ListingForSchema {
+  directoryAreaOnly?: boolean
   seo?: { title?: string | null; description?: string | null } | null
   relatedSlugs?: string[]
   name?: string | null
@@ -295,6 +296,22 @@ export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
   const related = listing.relatedSlugs
     ?.filter((slug) => slug && slug !== listing.slug)
     .map((slug) => absolute('/directory/' + slug, locale))
+  // Directory sections do not verify an exact business address or a booking policy.
+  if (listing.directoryAreaOnly) {
+    return compact({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': url ? url + '#webpage' : undefined,
+      url,
+      inLanguage: locale,
+      name: seo?.title || listing.name,
+      description,
+      image: imageUrl(listing.heroImage),
+      isPartOf: website,
+      publisher,
+      relatedLink: related,
+    })
+  }
   // A festival without dates or a specific venue is not a physical business.
   const place = type !== 'Thing'
   return compact({

@@ -1,0 +1,17 @@
+{
+  "a-petit-pas": ["lifestyle", "gyms"],
+  "beirut-afloat": ["tourism", "activities"],
+  "blue-interval": ["tourism", "activities"],
+  "en-forme": ["lifestyle", "gyms"],
+  "forme-libre": ["lifestyle", "gyms"],
+  "le-declic": ["lifestyle", "gyms"],
+  "le-tempo": ["lifestyle", "gyms"],
+  "matbakh-loulou": ["food-and-beverage", "restaurants"],
+  "mawjet-beirut": ["tourism", "activities"],
+  "mouvement": ["lifestyle", "gyms"],
+  "move-sans-pose": ["lifestyle", "gyms"],
+  "move-ya-7ay": ["lifestyle", "gyms"],
+  "qasaatna": ["food-and-beverage", "restaurants"],
+  "sabhet-hala": ["food-and-beverage", "pools"],
+  "seaways": ["food-and-beverage", "pools"]
+}
