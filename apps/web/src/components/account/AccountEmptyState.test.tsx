@@ -7,7 +7,7 @@ import { AccountEmptyState } from './AccountEmptyState'
 vi.mock('../../i18n/routing', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }))
 
 describe('account empty states', () => {
-  it.each(['saved', 'bookings', 'receipts', 'scans'] as const)(
+  it.each(['saved', 'bookings', 'receipts', 'statements', 'scans'] as const)(
     'renders a quiet %s state without inventing an action',
     (kind) => {
       const container = document.createElement('div')

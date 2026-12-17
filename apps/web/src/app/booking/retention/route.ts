@@ -3,6 +3,7 @@ import config from '../../../payload.config'
 import { isSchedulerRequest } from '../../../lib/booking-expiry'
 import { applyRetention } from '../../../lib/retention'
 import { hideLapsedListings } from '../../../lib/contract-lapse'
+import { drawUpDueStatements } from '../../../lib/statement-schedule'
 import { reportError } from '../../../lib/report'
 
 /**
@@ -16,7 +17,9 @@ import { reportError } from '../../../lib/report'
  * Since 17 November 2026 it also hides listings whose contract has ended (see
  * lib/contract-lapse). Run here rather than from a fourth scheduled function,
  * because both are once a day and every scheduled run costs Netlify credits.
- * Each step runs even if the other fails.
+ * Since 17 December 2026 it also drafts last month's commission statements on
+ * the day they can first be drawn up (lib/statement-schedule), for the same
+ * reason. Each step runs even if another fails.
  *
  * `?dry=1` counts what a run would do and changes nothing.
  */
@@ -48,6 +51,23 @@ export async function POST(request: Request) {
     await reportError(error, { source: 'contract.lapse', path: '/booking/retention' })
   }
 
+  let statements: Awaited<ReturnType<typeof drawUpDueStatements>> = null
+  if (!dryRun) {
+    try {
+      const payload = await getPayload({ config })
+      statements = await drawUpDueStatements(payload)
+      if (statements && statements.incomplete.length > 0) {
+        await reportError(new Error('Some venues could not be billed automatically'), {
+          source: 'billing.auto',
+          level: 'warning',
+          extra: { period: statements.period, incomplete: statements.incomplete },
+        })
+      }
+    } catch (error) {
+      await reportError(error, { source: 'billing.auto', path: '/booking/retention' })
+    }
+  }
+
   try {
     const payload = await getPayload({ config })
     const result = await applyRetention(payload, { dryRun })
@@ -58,9 +78,9 @@ export async function POST(request: Request) {
         extra: { ...result },
       })
     }
-    return json({ ok: true, ...result, lapsed })
+    return json({ ok: true, ...result, lapsed, statements })
   } catch (error) {
     await reportError(error, { source: 'booking.retention', path: '/booking/retention' })
-    return json({ ok: false, lapsed }, 500)
+    return json({ ok: false, lapsed, statements }, 500)
   }
 }

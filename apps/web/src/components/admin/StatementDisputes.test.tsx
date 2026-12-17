@@ -141,7 +141,7 @@ describe('StatementDisputes', () => {
     )
     expect(text).toContain('Billed on $120.00 spent')
     expect(text).toContain('$84.50')
-    expect(text).toContain('The guest did not send a receipt for this visit.')
+    expect(text).not.toContain('did not send a receipt')
     vi.unstubAllGlobals()
   })
 

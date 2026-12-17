@@ -29,10 +29,11 @@ import {
 /**
  * A photo (or PDF) of what a guest paid, attached to one booking.
  *
- * What the commission is taken of (core/booking-fees) is the amount spent, and
- * a receipt is the best evidence of it there is. This collection is only the
- * storage; the guest uploads through lib/receipts, and billing takes its total
- * first, through the copy kept on the booking (hooks/stampReceiptAmount).
+ * Not used for billing any more (since 8 December 2026): a visit is completed by
+ * the guest scanning the venue's code and billed on the venue's entry, else the
+ * guest's estimate (core/booking-fees). A receipt on a booking is never read
+ * there. This collection is kept for the receipts already stored and for staff
+ * who add one by hand; it is only the storage.
  *
  * # Private, unlike every other upload
  *

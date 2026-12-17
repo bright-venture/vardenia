@@ -20,8 +20,8 @@ import { venueOwnerEmails } from './booking-email'
 /**
  * Drawing up a month of statements, and sending them.
  *
- * Staff run this from Commissions in the admin (/admin/billing) on or after the
- * 8th of the next month. It does
+ * Staff run this from Commissions in the admin (/admin/billing), any day of a
+ * month that has begun; the automatic run does it on the 8th of the next month. It does
  * three things, in order:
  *
  * A booking belongs to the month it ENDS in (see the query below for why).
@@ -134,12 +134,34 @@ export function assertReady(period: string, now: Date): void {
   }
 }
 
+/**
+ * Refuses only a month that has not begun. What staff may draw up by hand, on
+ * any day (17 December 2026): the month under way as well as the closed ones.
+ * Safe because each booking is judged against `now`: a visit still inside its
+ * seven days is left off, not billed early, and is picked up by a later month's
+ * statement (below, `candidates` takes everything that ended before that month
+ * was out, and a booking already on a live statement is never billed again).
+ */
+export function assertStarted(period: string, now: Date): void {
+  if (!isPeriod(period)) throw new NotReadyError(`"${period}" is not a month like 2026-10.`)
+  const { first } = periodBounds(period)
+  if (beirutDate(now) < first) {
+    throw new NotReadyError(`${period} has not begun yet, so there is nothing to bill.`)
+  }
+}
+
 export async function drawUpStatements(
   payload: Payload,
   period: string,
   now: Date = new Date(),
+  /**
+   * `early`: staff pressing the button, any day of a month that has begun. The
+   * automatic run leaves it off and keeps to the day the month is settled.
+   */
+  options: { early?: boolean } = {},
 ): Promise<DrawUpResult> {
-  assertReady(period, now)
+  if (options.early) assertStarted(period, now)
+  else assertReady(period, now)
 
   const { next } = periodBounds(period)
   const to = beirutInstant(next, '00:00')

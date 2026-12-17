@@ -161,7 +161,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
       ) : null}
 
       {statements.length === 0 ? (
-        <AccountEmptyState kind="receipts" message={t('statementsNone')} />
+        <AccountEmptyState kind="statements" message={t('statementsNone')} />
       ) : (
         <div
           className="border-ink-100 focus-visible:outline-gold-500 mt-8 overflow-x-auto rounded-md border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"

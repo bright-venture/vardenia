@@ -176,7 +176,7 @@ export const Settings: GlobalConfig = {
         {
           label: 'Commission',
           description:
-            'Each guest who books through Vardenia and comes is billed to the venue as a percentage of what they spent: the total on the receipt the guest sent, else what the venue entered, else what the guest says. Bills are prepared each month from Monthly billing.',
+            'Each guest who books through Vardenia and comes is billed to the venue as a percentage of what they spent: what the venue entered when it confirmed the visit, else what the guest says. Bills are prepared each month from Monthly billing.',
           fields: [
             {
               name: 'defaultRate',
