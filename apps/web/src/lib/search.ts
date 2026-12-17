@@ -1,3 +1,5 @@
+import { publicFields } from './directory-public'
+import { directoryDemos } from './review-listing'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
@@ -175,6 +177,7 @@ const listingCandidates = (locale: Locale) =>
       const payload = await client()
       const candidates = await findEvery<ListingCandidate>(payload, {
         collection: 'businesses',
+        where: { slug: { not_in: directoryDemos } },
         locale: dataLocale(locale),
         depth: 0,
         // Paying listings first, then alphabetical - the same order the
@@ -182,16 +185,16 @@ const listingCandidates = (locale: Locale) =>
         // you arrived.
         sort: ['-tier', 'name'],
         overrideAccess: false,
-        select: { name: true, tagline: true },
+        select: { name: true, tagline: true, slug: true },
       })
 
       // Inside the cache, so it is said once per rebuild rather than on every
       // search for the hour the short answer is held.
       if (!candidates.complete) await reportIncomplete('listings')
 
-      return candidates.docs
+      return candidates.docs.map((doc) => publicFields(doc, locale))
     },
-    ['search-candidates', 'businesses', locale],
+    ['search-candidates', 'directory-v5', locale],
     { revalidate: 60 * 60, tags: ['businesses'] },
   )()
 
@@ -214,7 +217,7 @@ async function searchListings(locale: Locale, q: string, limit: number, page: nu
     },
   )
 
-  return { ...ranked, docs }
+  return { ...ranked, docs: docs.map((doc) => publicFields(doc, locale)) }
 }
 
 /**

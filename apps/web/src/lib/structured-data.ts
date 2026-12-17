@@ -1,9 +1,17 @@
 import { LOCALES, type Locale } from '@vardenia/i18n'
-import { categoryLabel, cityLabel, governorateLabel } from './labels'
+import { cityLabel, governorateLabel } from './labels'
 import { isSeedTitleArt, resolvePhotograph, type MediaField } from './media'
 import { LINKTREE_URL } from './contact'
 import { localizedPath } from './seo'
-import { articleSummary, englishListingSummary, listingSummary } from './plain-text'
+import { isPreviewBusiness } from './review-listing'
+import { articleSummary } from './plain-text'
+import {
+  hasUnverifiedKind,
+  listingKind,
+  listingSearch,
+  localizedListingSeo,
+} from './listing-search'
+import { isValidTime } from './hours'
 
 /** The publisher, named once, so markup and the organisation block agree. */
 const SITE_NAME = 'Vardenia'
@@ -193,24 +201,35 @@ function openingHours(hours: OpeningHour[] | null | undefined): Json[] {
   if (!Array.isArray(hours)) return []
 
   return hours
-    .filter((h) => h?.day && DAY_NAMES[h.day])
+    .filter(
+      (h) =>
+        h?.day &&
+        Object.hasOwn(DAY_NAMES, h.day) &&
+        (h.closed || (isValidTime(h.opens) && isValidTime(h.closes))),
+    )
     .map((h) =>
       compact({
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: `https://schema.org/${DAY_NAMES[h.day as string]}`,
-        opens: h.closed ? '00:00' : h.opens,
-        closes: h.closed ? '00:00' : h.closes,
+        opens: h.closed ? '00:00' : h.opens?.trim(),
+        closes: h.closed ? '00:00' : h.closes?.trim(),
       }),
     )
     .filter((h) => h.opens && h.closes)
 }
 
 export interface ListingForSchema {
+  directoryAreaOnly?: boolean
+  seo?: { title?: string | null; description?: string | null } | null
+  relatedSlugs?: string[]
   name?: string | null
   slug?: string | null
   tagline?: string | null
   description?: unknown
   category?: string | null
+  subcategories?: readonly string[] | null
+  publicAmenities?: string[]
+  acceptsRequests?: boolean
   governorate?: string | null
   city?: string | null
   address?: string | null
@@ -266,26 +285,74 @@ export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
   // address, and asserting it in markup is worse than staying quiet.
   const hasAddress = Boolean(street || locality || region)
 
+  const kind = listingKind(listing)
+  const type =
+    listing.slug === 'beirut-kelna-sawa' || hasUnverifiedKind(listing)
+      ? 'Thing'
+      : (kind?.type ?? SCHEMA_TYPE[listing.category ?? ''] ?? 'LocalBusiness')
+  const search = listingSearch(listing, locale)
+  const seo = localizedListingSeo(listing.seo, locale)
+  const description = seo?.description || search.description
+  const related = listing.relatedSlugs
+    ?.filter((slug) => slug && slug !== listing.slug)
+    .map((slug) => absolute('/directory/' + slug, locale))
+  // Directory sections do not verify an exact business address or a booking policy.
+  if (listing.directoryAreaOnly) {
+    return compact({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': url ? url + '#webpage' : undefined,
+      url,
+      inLanguage: locale,
+      name: seo?.title || listing.name,
+      description,
+      image: imageUrl(listing.heroImage),
+      isPartOf: website,
+      publisher,
+      relatedLink: related,
+    })
+  }
+  // A festival without dates or a specific venue is not a physical business.
+  const place = type !== 'Thing'
   return compact({
     '@context': 'https://schema.org',
-    '@type': SCHEMA_TYPE[listing.category ?? ''] ?? 'LocalBusiness',
+    '@type': type,
     name: listing.name,
-    description:
-      locale === 'en'
-        ? englishListingSummary(listing, categoryLabel(listing.category, locale))
-        : listingSummary(listing),
+    description,
+    acceptsReservations: type === 'Restaurant' && listing.acceptsRequests ? true : undefined,
+    amenityFeature: place
+      ? listing.publicAmenities?.map((name) => ({
+          '@type': 'LocationFeatureSpecification',
+          name,
+          value: true,
+        }))
+      : undefined,
     url,
     '@id': path ? `${absolute(path, 'en')}#place` : undefined,
     mainEntityOfPage: url
-      ? { '@type': 'WebPage', url, inLanguage: locale, isPartOf: website }
+      ? compact({
+          '@type': 'WebPage',
+          '@id': url + '#webpage',
+          url,
+          name: listing.name,
+          inLanguage: locale,
+          description,
+          isPartOf: website,
+          publisher,
+          relatedLink: related,
+        })
       : undefined,
     image: imageUrl(listing.heroImage),
-    address: hasAddress ? address : undefined,
+    address: place && hasAddress ? address : undefined,
     geo:
-      typeof lat === 'number' && typeof lng === 'number'
+      place &&
+      typeof lat === 'number' &&
+      Math.abs(lat) <= 90 &&
+      typeof lng === 'number' &&
+      Math.abs(lng) <= 180
         ? { '@type': 'GeoCoordinates', latitude: lat, longitude: lng }
         : undefined,
-    openingHoursSpecification: openingHours(listing.openingHours),
+    openingHoursSpecification: place ? openingHours(listing.openingHours) : undefined,
   })
 }
 
@@ -370,4 +437,32 @@ export function issueSchema(issue: {
     isPartOf: magazine,
     publisher,
   })
+}
+
+export function directoryListSchema(
+  listings: Array<{
+    slug?: string | null
+    name?: string | null
+    seo?: { noIndex?: boolean | null } | null
+    brandCard?: { slug: string; name: string } | null
+  }>,
+  path: string,
+  locale: Locale,
+) {
+  const entries = listings.filter((doc) => doc.slug && !doc.seo?.noIndex && !isPreviewBusiness(doc))
+  if (!entries.length) return null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    mainEntityOfPage: { '@id': absolute(path, locale) + '#webpage' },
+    itemListElement: entries.map((doc, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: doc.brandCard?.name ?? doc.name,
+      url: absolute(
+        doc.brandCard ? '/brands/' + doc.brandCard.slug : '/directory/' + doc.slug,
+        locale,
+      ),
+    })),
+  }
 }

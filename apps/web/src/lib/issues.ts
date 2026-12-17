@@ -1,3 +1,4 @@
+import { publicFields } from './directory-public'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
@@ -169,10 +170,10 @@ export async function findListingsInIssue(
       select: CARD_SELECT,
       joins: false,
     })
-    return result.docs as ListingSummary[]
+    return result.docs.map((doc) => publicFields(doc, locale)) as ListingSummary[]
   }
 
-  return unstable_cache(run, ['issue-listings', String(issueId), locale], {
+  return unstable_cache(run, ['issue-listings-v5', String(issueId), locale], {
     revalidate: 60 * 60,
     tags: ['businesses', 'issues'],
   })()

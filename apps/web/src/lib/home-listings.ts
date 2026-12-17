@@ -1,3 +1,4 @@
+import { publicFields } from './directory-public'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
@@ -111,10 +112,11 @@ export async function findHomeListings({
   const cacheKey = ['home-listings', locale, excluded.join(',')]
   if (limit !== HOME_PLACES_LIMIT) cacheKey.push(String(limit))
   try {
-    return await unstable_cache(run, cacheKey, {
+    const cards = await unstable_cache(run, cacheKey, {
       revalidate: 3600,
       tags: ['businesses', 'media'],
     })()
+    return cards.map((card) => publicFields(card, locale))
   } catch (error) {
     // Keep the rest of the homepage useful. A failed read is not an empty
     // directory, so do not show the old "directory is taking shape" message.

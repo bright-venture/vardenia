@@ -1,3 +1,4 @@
+import review from '../lib/directory-review.json'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
@@ -118,6 +119,7 @@ export function ListingCard({
 }: Props) {
   const t = useTranslations('directory')
   const tBrand = useTranslations('brandPage')
+  const underReview = !category && review.includes(slug)
   const booking = useTranslations('booking')
   // Hidden for now; see lib/location-display.
   const place = SHOW_LOCATION ? placeLabel(governorate, city, locale) : null
@@ -161,7 +163,7 @@ export function ListingCard({
         */}
         <div className="vd-card-labels pointer-events-none absolute inset-x-3 top-3 flex items-start gap-2">
           <span className="vd-card-category bg-surface-base/95 text-ink-900 min-w-0 truncate px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
-            {categoryLabel(category, locale)}
+            {underReview ? tagline : categoryLabel(category, locale)}
           </span>
 
           {signature ? (
@@ -296,7 +298,7 @@ export function ListingCard({
           choose more than the tighter grid does. Clamped to two lines so it
           cannot unbalance a row. Worth putting back to the designer.
         */}
-        {tagline ? (
+        {tagline && !underReview ? (
           <p
             dir="auto"
             className="vd-card-body text-ink-500 mt-2 line-clamp-2 text-sm leading-relaxed"
