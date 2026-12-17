@@ -462,6 +462,23 @@ describe('sending a month', () => {
     expect(h.updates.map((u) => u.id)).toEqual([1, 2])
   })
 
+  it('sends an early draft when staff ask to, but not on the automatic path', async () => {
+    // 17 December: December is still under way, and the admin may send what it drew up.
+    const mid = new Date('2026-12-17T09:00:00Z')
+    await expect(
+      sendDrafts(sending({ 10: ['a@venue.lb'], 20: ['b@venue.lb'] }).payload, '2026-12', mid),
+    ).rejects.toThrow(NotReadyError)
+    await expect(
+      sendDrafts(sending({ 10: ['a@venue.lb'], 20: ['b@venue.lb'] }).payload, '2026-12', mid, {
+        early: true,
+      }),
+    ).resolves.toEqual({ sent: 2, noRecipient: [] })
+    // A month that has not begun still has nothing to send.
+    await expect(sendDrafts(sending({}).payload, '2027-01', mid, { early: true })).rejects.toThrow(
+      NotReadyError,
+    )
+  })
+
   it('leaves a venue with no partner account as a draft, and names it', async () => {
     const h = sending({ 10: ['a@venue.lb'] })
     await expect(sendDrafts(h.payload, '2026-10', NOW)).resolves.toEqual({

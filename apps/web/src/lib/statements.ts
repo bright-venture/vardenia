@@ -394,14 +394,18 @@ export async function sendDrafts(
   payload: Payload,
   period: string,
   now: Date = new Date(),
+  /** `early`: staff pressing Send, as with drawing up, any day of a month that has begun. */
+  options: { early?: boolean } = {},
 ): Promise<SendResult> {
   if (!isPeriod(period)) return { sent: 0, noRecipient: [] }
   /*
-   * The same readiness rule as drawing up. A draft can exist early - drawn up by
-   * hand, or from a run before the rule moved - and sending it would bill a
-   * month whose bookings have not had their seven days to be marked.
+   * Without `early`, the same readiness rule as drawing up, for anything that
+   * sends by itself: a draft that exists early would bill a month whose
+   * bookings have not had their seven days to be marked. Staff decide that for
+   * themselves from the admin (17 December 2026), so the button asks for `early`.
    */
-  assertReady(period, now)
+  if (options.early) assertStarted(period, now)
+  else assertReady(period, now)
 
   const drafts = await findEvery<{ id: number; business?: unknown }>(payload, {
     collection: 'statements',

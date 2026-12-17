@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { monthBookingsWhere, monthSoFar, type MonthBooking } from './owner-month'
+import { describe, expect, it, vi } from 'vitest'
+import type { Payload } from 'payload'
+import { guestAmountsFor, monthBookingsWhere, monthSoFar, type MonthBooking } from './owner-month'
 
 const now = new Date('2026-12-15T15:00:00Z')
 
@@ -129,5 +130,34 @@ describe('monthBookingsWhere', () => {
         },
       ],
     })
+  })
+})
+
+describe('guestAmountsFor', () => {
+  it("reads only the guest's own figure, for just these bookings, past the staff-only field rule", async () => {
+    const find = vi.fn(async () => ({
+      docs: [
+        { id: 4, guestAmount: 20 },
+        { id: 9, guestAmount: null },
+      ],
+    }))
+    const amounts = await guestAmountsFor({ find } as unknown as Payload, [4, 9])
+
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'bookings',
+        where: { id: { in: [4, 9] } },
+        select: { guestAmount: true },
+        overrideAccess: true,
+      }),
+    )
+    expect(amounts.get('4')).toBe(20)
+    expect(amounts.has('9')).toBe(false)
+  })
+
+  it('reads nothing for no bookings', async () => {
+    const find = vi.fn()
+    expect((await guestAmountsFor({ find } as unknown as Payload, [])).size).toBe(0)
+    expect(find).not.toHaveBeenCalled()
   })
 })
