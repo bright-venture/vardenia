@@ -14,7 +14,7 @@ import {
 import config from '../payload.config'
 import { BUSINESS_USER_COLLECTION } from '../access/index'
 import { beirutDate, beirutInstant } from './beirut'
-import { reviewAuthorName } from './review-service'
+import { statementGuestNames } from './statement-guests'
 
 /**
  * A partner's "this month so far" (15 December 2026): the visits already
@@ -132,6 +132,28 @@ export function monthSoFar(
   return result
 }
 
+/**
+ * The bookings a month's list is read from: the same two conditions a statement
+ * draws up with (lib/statements `candidates`), so the list and the bill cannot
+ * disagree about which visits are in. A visit the venue marked a no-show but
+ * staff decided the guest came to is billed, so it is listed.
+ */
+export function monthBookingsWhere(venueId: number | string, from: Date, to: Date): Where {
+  return {
+    and: [
+      { business: { equals: venueId } },
+      { end: { greater_than_equal: from.toISOString() } },
+      { end: { less_than: to.toISOString() } },
+      {
+        or: [
+          { status: { in: ['confirmed', 'completed'] } },
+          { attendanceVerdict: { equals: 'guest' } },
+        ],
+      },
+    ],
+  }
+}
+
 interface BookingDoc {
   id: number | string
   business?: unknown
@@ -145,7 +167,6 @@ interface BookingDoc {
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
   problemReportedAt?: string | null
-  customer?: unknown
 }
 
 const idOf = (value: unknown): string | null => {
@@ -173,9 +194,10 @@ export async function ownerMonthSoFar(
     if (!user || user.collection !== BUSINESS_USER_COLLECTION) return null
 
     const period = beirutDate(now).slice(0, 7)
-    const { first } = periodBounds(period)
+    const { first, next } = periodBounds(period)
     const from = beirutInstant(first, '00:00')
-    if (!from) return null
+    const to = beirutInstant(next, '00:00')
+    if (!from || !to) return null
 
     // The default rate is a single number from Settings; nothing else is read.
     const settings = (await payload
@@ -205,30 +227,24 @@ export async function ownerMonthSoFar(
       if (rate === null || rate <= 0) continue
       anyRate = true
 
-      const where: Where = {
-        and: [
-          { business: { equals: venue.id } },
-          { end: { greater_than_equal: from.toISOString() } },
-          { end: { less_than: now.toISOString() } },
-          { status: { in: ['confirmed', 'completed'] } },
-        ],
-      }
       const found = await payload.find({
         collection: 'bookings',
-        where,
-        depth: 1,
+        where: monthBookingsWhere(venue.id, from, to),
+        depth: 0,
         limit: 500,
         pagination: false,
         sort: 'start',
         overrideAccess: false,
         user,
       })
-      const rows: MonthBooking[] = (found.docs as unknown as BookingDoc[]).map((doc) => {
-        const customer = doc.customer
-        const name =
-          typeof customer === 'object' && customer !== null
-            ? String((customer as { name?: unknown }).name ?? '').trim()
-            : ''
+      const docs = found.docs as unknown as BookingDoc[]
+      // An owner cannot read the guests' accounts, so the names come through the
+      // same helper the statement uses, for the bookings read just above.
+      const names = await statementGuestNames(
+        payload,
+        docs.map((doc) => doc.id),
+      ).catch(() => new Map<string, string>())
+      const rows: MonthBooking[] = docs.map((doc) => {
         return {
           id: doc.id,
           reference: doc.reference ?? idOf(doc.id) ?? '',
@@ -241,7 +257,7 @@ export async function ownerMonthSoFar(
           guestAnswer: doc.guestAnswer ?? null,
           attendanceVerdict: doc.attendanceVerdict ?? null,
           problemReportedAt: doc.problemReportedAt ?? null,
-          guest: name ? reviewAuthorName(name) : '',
+          guest: names.get(String(doc.id)) ?? '',
         }
       })
       const month = monthSoFar(

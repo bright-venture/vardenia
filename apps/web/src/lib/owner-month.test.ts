@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthSoFar, type MonthBooking } from './owner-month'
+import { monthBookingsWhere, monthSoFar, type MonthBooking } from './owner-month'
 
 const now = new Date('2026-12-15T15:00:00Z')
 
@@ -48,6 +48,42 @@ describe('monthSoFar', () => {
     expect(month.total).toBe(0)
   })
 
+  it('bills what the statement bills after staff decided: the guest came, or the venue was right', () => {
+    const month = monthSoFar(
+      [
+        // The venue marked a no-show, the guest said they came, staff sided with the guest.
+        done({
+          id: 4,
+          reference: 'PDEX15T2',
+          status: 'no-show',
+          amount: null,
+          guestAmount: 20,
+          guestAnswer: 'came',
+          attendanceVerdict: 'guest',
+        }),
+        // A reported problem that staff have settled in the guest's favour.
+        done({
+          id: 7,
+          reference: 'B22AFSSN',
+          amount: 10,
+          guestAnswer: 'came',
+          attendanceVerdict: 'guest',
+          problemReportedAt: '2026-12-15T15:30:00Z',
+        }),
+        // A reported problem that staff settled for the venue.
+        done({ id: 3, attendanceVerdict: 'venue', problemReportedAt: '2026-12-15T15:30:00Z' }),
+      ],
+      { rate: 10, waivedUntil: null },
+      later,
+    )
+    expect(month.lines.map((line) => [line.reference, line.amount])).toEqual([
+      ['7SN2C6AN', 2],
+      ['B22AFSSN', 1],
+      ['PDEX15T2', 2],
+    ])
+    expect(month.total).toBe(5)
+  })
+
   it('leaves out a visit inside a waiver', () => {
     const month = monthSoFar([done()], { rate: 10, waivedUntil: '2027-01-01' }, later)
     expect(month.lines).toHaveLength(0)
@@ -70,5 +106,28 @@ describe('monthSoFar', () => {
       later,
     )
     expect(month.total).toBeCloseTo(3.06, 10)
+  })
+})
+
+describe('monthBookingsWhere', () => {
+  const from = new Date('2026-11-30T22:00:00.000Z')
+  const to = new Date('2026-12-31T22:00:00.000Z')
+
+  it('takes what a statement draws from: the visit as marked, or as staff decided for the guest', () => {
+    expect(monthBookingsWhere(11, from, to)).toEqual({
+      and: [
+        { business: { equals: 11 } },
+        { end: { greater_than_equal: '2026-11-30T22:00:00.000Z' } },
+        // Up to the end of the month, not up to now: a visit already completed
+        // that ends later today is on the statement too.
+        { end: { less_than: '2026-12-31T22:00:00.000Z' } },
+        {
+          or: [
+            { status: { in: ['confirmed', 'completed'] } },
+            { attendanceVerdict: { equals: 'guest' } },
+          ],
+        },
+      ],
+    })
   })
 })

@@ -142,13 +142,9 @@ export default async function PartnerStatementsPage({ params }: Props) {
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th
-                      scope="row"
-                      colSpan={4}
-                      className="text-ink-700 px-4 py-3 text-end font-medium"
-                    >
+                    <td colSpan={4} className="text-ink-700 px-4 py-3 text-end font-medium">
                       {t('monthSoFarTotal')}
-                    </th>
+                    </td>
                     <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end font-medium">
                       {money(month.total, locale)}
                     </td>
