@@ -3,6 +3,7 @@ import { LOCALE_CODES } from './locales'
 import { LISTING_GOVERNORATES } from './listing-numbers'
 import { PAGE_LAYOUTS } from './page-layouts'
 import { GOVERNORATES } from './regions'
+import { WEBSITE_REGIONS, type WebsiteRegionSlug } from './website-location'
 import { CONTACT_FIELDS, checkContactValue, normaliseContact, type ContactField } from './contact'
 import { isSubmittableKind, type SubmittableKindSlug } from './taxonomy'
 
@@ -235,32 +236,46 @@ export type PlaceSubmission = z.infer<typeof placeSubmissionSchema>
 /**
  * The website-only form (7 December 2026): a listing on the Vardenia website
  * with no magazine page (tier bronze). The same business, contact and owner
- * fields as the magazine form, without any issue, layout or number. The owner
- * picks the region and the city, since no issue decides them.
+ * fields as the magazine form, without any issue, layout or number. Its
+ * location is the website's (core website-location, 18 December 2026): the
+ * place picked on Google, else the region chosen and the town typed. It has no
+ * magazine region or city.
  *
  * `plan: 'website'` is what tells the two forms apart on the wire. It only
  * chooses the path: the server sets the tier itself, never from the request.
  */
-export const websiteSubmissionSchema = z
-  .object({
-    plan: z.literal('website'),
-    name: z.string().trim().min(1, 'required').max(160, 'too long'),
-    tagline: optionalText(120),
-    description: optionalText(2000),
-    kind: z.custom<SubmittableKindSlug>(isSubmittableKind, UNAVAILABLE_KIND_MESSAGE),
-    governorate: z.enum(LISTING_GOVERNORATES),
-    city: z.string().trim().min(1, 'required').max(64, 'too long'),
-    address: z.string().trim().min(1, 'required').max(300, 'too long'),
-    payVardenia: z.enum(PAY_VARDENIA_METHODS, 'required'),
-    publicPhone: contactValue('phone'),
-    instagram: contactValue('instagram'),
-    facebook: contactValue('facebook'),
-    ownerName: z.string().trim().min(1, 'required').max(120, 'too long'),
-    ownerEmail: emailAddress,
-    ownerPhone: z.string().trim().min(1, 'required').max(40, 'too long'),
-    locale: z.enum(LOCALE_CODES),
-  })
-  .superRefine((value, ctx) => checkCity(value, ctx, ['city']))
+const WEBSITE_REGION_ENUM = WEBSITE_REGIONS.map((r) => r.slug) as [
+  WebsiteRegionSlug,
+  ...WebsiteRegionSlug[],
+]
+
+export const websiteSubmissionSchema = z.object({
+  plan: z.literal('website'),
+  name: z.string().trim().min(1, 'required').max(160, 'too long'),
+  tagline: optionalText(120),
+  description: optionalText(2000),
+  kind: z.custom<SubmittableKindSlug>(isSubmittableKind, UNAVAILABLE_KIND_MESSAGE),
+  region: z.enum(WEBSITE_REGION_ENUM, 'required'),
+  town: z.string().trim().min(1, 'required').max(80, 'too long'),
+  townAr: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().max(80, 'too long').optional(),
+  ),
+  /** The place picked on Google; the server reads it again on save. */
+  googlePlaceId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{10,300}$/, 'not a place id')
+    .optional(),
+  address: z.string().trim().min(1, 'required').max(300, 'too long'),
+  payVardenia: z.enum(PAY_VARDENIA_METHODS, 'required'),
+  publicPhone: contactValue('phone'),
+  instagram: contactValue('instagram'),
+  facebook: contactValue('facebook'),
+  ownerName: z.string().trim().min(1, 'required').max(120, 'too long'),
+  ownerEmail: emailAddress,
+  ownerPhone: z.string().trim().min(1, 'required').max(40, 'too long'),
+  locale: z.enum(LOCALE_CODES),
+})
 
 export type WebsiteSubmission = z.infer<typeof websiteSubmissionSchema>
 

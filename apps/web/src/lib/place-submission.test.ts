@@ -1344,8 +1344,9 @@ describe('the website-only form (7 December 2026)', () => {
       tagline: 'Good coffee',
       description: 'First line.',
       kind: 'cafes',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+      googlePlaceId: 'ChIJabcdefghij',
       address: 'Main road',
       payVardenia: 'whish',
       publicPhone: '+9611',
@@ -1383,8 +1384,14 @@ describe('the website-only form (7 December 2026)', () => {
     expect(out).toMatchObject({ ok: true, price: 120, downpaymentAmount: 120 })
     const data = created(s, 'businesses')[0].data
     expect(data.tier).toBe('bronze')
-    expect(data.governorate).toBe('keserwan')
-    expect(data.city).toBe('jounieh')
+    // The website's location and the Google place; no magazine region or city.
+    expect(data).toMatchObject({
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+      googlePlaceId: 'ChIJabcdefghij',
+    })
+    expect(data).not.toHaveProperty('governorate')
+    expect(data).not.toHaveProperty('city')
     expect(data.submission).toMatchObject({
       status: 'incomplete',
       plan: 'website',

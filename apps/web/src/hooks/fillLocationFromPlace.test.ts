@@ -8,6 +8,10 @@ const place = {
   address: 'Jounieh, Lebanon',
   governorate: 'keserwan' as const,
   city: 'jounieh' as string | null,
+  region: 'keserwan-jbeil' as const,
+  town: 'Jounieh' as string | null,
+  townAr: 'جونية' as string | null,
+  townSlug: 'jounieh' as string | null,
 }
 const run = async (
   data: Record<string, unknown>,
@@ -25,55 +29,52 @@ const run = async (
 }
 
 describe('fillLocationFromPlace', () => {
-  it('fills point, link, address, region and city from the server lookup, ignoring a forged point', async () => {
+  it('fills point, link, address and the website region and town, ignoring a forged point', async () => {
     const { out, lookup } = await run({ googlePlaceId: 'ChIJabcdefghij', location: [0, 0] })
     expect(lookup).toHaveBeenCalledWith('ChIJabcdefghij')
     expect(out).toMatchObject({
       location: [35.6178, 33.9808],
       mapUrl: 'https://maps.google.com/?cid=1',
       address: 'Jounieh, Lebanon',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+      townAr: 'جونية',
+      townSlug: 'jounieh',
     })
   })
 
-  it('sets the city to null when Google gave none of ours', async () => {
-    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', city: 'beirut' }, undefined, {
-      ...place,
-      city: null,
-    })
-    expect(out.city).toBeNull()
-    expect(out.governorate).toBe('keserwan')
-  })
-
-  it('keeps the chosen region when Google could not give one', async () => {
-    const { out } = await run(
-      { googlePlaceId: 'ChIJabcdefghij', governorate: 'chouf' },
-      undefined,
-      {
-        ...place,
-        governorate: null,
-        city: null,
-      },
-    )
-    expect(out.governorate).toBe('chouf')
-    expect(out.city).toBeNull()
-  })
-
-  it('never touches region or city of a magazine form listing, but still fills the point', async () => {
-    const { out } = await run(
-      { googlePlaceId: 'ChIJabcdefghij', governorate: 'matn', city: 'dbayeh' },
-      { submission: { status: 'draft' }, googlePlaceId: null },
-    )
-    expect(out).toMatchObject({ governorate: 'matn', city: 'dbayeh', location: [35.6178, 33.9808] })
-  })
-
-  it('applies region and city to a website-only listing, which is not a magazine form', async () => {
-    const { out } = await run(
+  it('never writes the magazine region or city, on any listing', async () => {
+    const website = await run(
       { googlePlaceId: 'ChIJabcdefghij' },
       { submission: { status: 'awaiting_downpayment', plan: 'website' } },
     )
-    expect(out).toMatchObject({ governorate: 'keserwan', city: 'jounieh' })
+    expect(website.out).not.toHaveProperty('governorate')
+    expect(website.out).not.toHaveProperty('city')
+    const magazine = await run(
+      { googlePlaceId: 'ChIJabcdefghij', governorate: 'matn', city: 'dbayeh' },
+      { submission: { status: 'draft' }, googlePlaceId: null },
+    )
+    expect(magazine.out).toMatchObject({
+      governorate: 'matn',
+      city: 'dbayeh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+    })
+  })
+
+  it('empties the town when Google names none, so it must be typed', async () => {
+    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', town: 'Old' }, undefined, {
+      ...place,
+      town: null,
+      townAr: null,
+      townSlug: null,
+    })
+    expect(out).toMatchObject({
+      town: null,
+      townAr: null,
+      townSlug: null,
+      region: 'keserwan-jbeil',
+    })
   })
 
   it('does nothing when the id is unchanged or absent', async () => {
@@ -84,9 +85,9 @@ describe('fillLocationFromPlace', () => {
   })
 
   it('leaves the write as it was when the lookup fails or the place is outside Lebanon', async () => {
-    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', city: 'beirut' }, undefined, {
+    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', town: 'Beirut' }, undefined, {
       error: 'unavailable',
     })
-    expect(out).toEqual({ googlePlaceId: 'ChIJabcdefghij', city: 'beirut' })
+    expect(out).toEqual({ googlePlaceId: 'ChIJabcdefghij', town: 'Beirut' })
   })
 })

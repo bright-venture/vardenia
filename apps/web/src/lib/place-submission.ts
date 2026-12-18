@@ -951,9 +951,21 @@ export async function startPlaceSubmission(args: {
       category: categoryOfKind(input.kind),
       subcategories: [input.kind],
       ...(website ? { tier: 'bronze' } : {}),
-      // As the issue decided them: no city for an All Lebanon listing.
-      governorate: first ? first.governorate : input.governorate,
-      city: (first ? first.city : input.city) ?? undefined,
+      // A magazine form: the magazine region and city as the issue decided
+      // them (no city for an All Lebanon listing); the website location starts
+      // from them (hooks/fillWebsiteLocation). The website-only form: the
+      // website region and town, and the Google place, which the server reads
+      // again on save (hooks/fillLocationFromPlace). It has no magazine place.
+      ...(first
+        ? { governorate: first.governorate, city: first.city ?? undefined }
+        : website
+          ? {
+              region: input.region,
+              town: input.town,
+              ...(input.townAr ? { townAr: input.townAr } : {}),
+              ...(input.googlePlaceId ? { googlePlaceId: input.googlePlaceId } : {}),
+            }
+          : {}),
       address: input.address,
       payments: { cash: false, card: false, whish: false, omt: false },
       _status: 'draft',

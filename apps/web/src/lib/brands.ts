@@ -14,8 +14,10 @@ export interface PublicBranch {
   name: string
   slug: string
   address: string | null
-  governorate: string | null
-  city: string | null
+  /** The website's region and town (core website-location). */
+  region: string | null
+  town: string | null
+  townAr: string | null
   mapUrl: string | null
   /** [longitude, latitude], as Payload stores a point. */
   location: [number, number] | null
@@ -97,8 +99,9 @@ export async function publicBrand(
       name: true,
       slug: true,
       address: true,
-      governorate: true,
-      city: true,
+      region: true,
+      town: true,
+      townAr: true,
       mapUrl: true,
       location: true,
       openingHours: true,
@@ -146,8 +149,9 @@ export async function publicBrand(
         name: String(row.name ?? ''),
         slug: String(row.slug ?? ''),
         address: text(row.address),
-        governorate: text(row.governorate),
-        city: text(row.city),
+        region: text(row.region),
+        town: text(row.town),
+        townAr: text(row.townAr),
         mapUrl: text(row.mapUrl),
         location: point(row.location),
         openingHours: hours(row.openingHours),

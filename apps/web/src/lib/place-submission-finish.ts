@@ -55,6 +55,8 @@ interface BusinessDoc {
   name?: unknown
   governorate?: unknown
   city?: unknown
+  region?: unknown
+  town?: unknown
   listingNumber?: unknown
   issue?: unknown
   heroImage?: unknown
@@ -389,8 +391,9 @@ async function sendTeamAlert(args: {
       const emails = websiteSubmissionEmails({
         businessId,
         businessName: String(business.name ?? ''),
-        governorate: String(business.governorate ?? ''),
-        city: typeof business.city === 'string' ? business.city : '',
+        governorate: '',
+        region: String(business.region ?? ''),
+        town: typeof business.town === 'string' ? business.town : '',
         ownerName: String(business.submission.ownerName ?? ''),
         ownerEmail: String(business.submission.ownerEmail ?? ''),
         ownerPhone: String(business.submission.ownerPhone ?? ''),

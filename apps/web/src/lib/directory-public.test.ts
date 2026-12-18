@@ -64,7 +64,7 @@ describe('Public directory verification', () => {
       'en',
     )
     expect(doc.seo.noIndex).toBe(true)
-    const schema = listingSchema({ ...doc, directoryAreaOnly: true, city: 'sidon' }, 'en')
+    const schema = listingSchema({ ...doc, directoryAreaOnly: true, town: 'Saida' }, 'en')
     expect(schema['@type']).toBe('WebPage')
     expect(schema).not.toHaveProperty('address')
   })

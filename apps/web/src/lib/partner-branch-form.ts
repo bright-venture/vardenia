@@ -18,8 +18,11 @@ import { OUTSIDE_LEBANON_LINK } from '@vardenia/core/maps-link'
 export interface BranchDraft {
   sourceListingId: string
   name: string
-  governorate: string
-  city: string
+  /** The website region and town (core website-location), from the Google place or typed. */
+  region: string
+  town: string
+  /** Google's Arabic name for the town, when the place search gave one. */
+  townAr: string
   address: string
   mapUrl: string
   /** The Google place picked in the search box ('' when the link was typed). */
@@ -33,8 +36,9 @@ export function emptyBranchDraft(sourceListingId: number | null): BranchDraft {
   return {
     sourceListingId: sourceListingId === null ? '' : String(sourceListingId),
     name: '',
-    governorate: '',
-    city: '',
+    region: '',
+    town: '',
+    townAr: '',
     address: '',
     mapUrl: '',
     googlePlaceId: '',
@@ -50,9 +54,10 @@ export function buildBranchBody(draft: BranchDraft, locale: string): Record<stri
   const body: Record<string, unknown> = {
     sourceListingId: Number(draft.sourceListingId),
     name: draft.name.trim(),
-    governorate: draft.governorate,
+    region: draft.region,
+    town: draft.town.trim(),
   }
-  if (draft.city.trim()) body.city = draft.city.trim()
+  if (draft.townAr.trim()) body.townAr = draft.townAr.trim()
   body.address = draft.address.trim()
   if (draft.mapUrl.trim()) body.mapUrl = draft.mapUrl.trim()
   if (draft.googlePlaceId) body.googlePlaceId = draft.googlePlaceId
@@ -119,8 +124,8 @@ export function branchIssueKey(path: string, message: string): string {
     if (message === 'too long') return 'errTooLong'
     return 'errInvalid'
   }
-  if (path === 'governorate') return 'errGovernorate'
-  if (path === 'city') return 'errCity'
+  if (path === 'region') return 'errGovernorate'
+  if (path === 'town') return 'errTown'
   if (path === 'location') return 'errMapOutside'
   if (path === 'mapUrl') {
     if (message === OUTSIDE_LEBANON_LINK) return 'errMapOutside'
@@ -140,7 +145,8 @@ export function branchIssueKey(path: string, message: string): string {
 export function validateBranchDraft(draft: BranchDraft): Record<string, string> {
   const out: Record<string, string> = {}
   if (!draft.name.trim()) out.name = 'errRequired'
-  if (!draft.governorate) out.governorate = 'errGovernorate'
+  if (!draft.region) out.region = 'errGovernorate'
+  if (!draft.town.trim()) out.town = 'errTown'
   if (!draft.address.trim()) out.address = 'errRequired'
   if (!draft.mapUrl.trim() && !draft.googlePlaceId) out.mapUrl = 'errMapRequired'
   return out

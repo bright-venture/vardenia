@@ -66,4 +66,27 @@ describe('lookupPlace', () => {
       error: 'outside-lebanon',
     })
   })
+
+  it('reads the town in Arabic with a second, address-only request', async () => {
+    const fetcher = vi.fn(async (url: string) =>
+      Response.json(
+        url.includes('languageCode=ar')
+          ? { addressComponents: [{ longText: 'زوق مصبح', types: ['locality'] }] }
+          : { ...details, addressComponents: [{ longText: 'Zouk Mosbeh', types: ['locality'] }] },
+      ),
+    )
+    const r = await lookupPlace('ChIJabcdefghij', { key: 'k', fetcher: fetcher as never })
+    expect(r).toMatchObject({ town: 'Zouk Mosbeh', townAr: 'زوق مصبح', townSlug: 'zouk-mosbeh' })
+    const [, init] = fetcher.mock.calls[1] as unknown as [string, RequestInit]
+    expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('addressComponents')
+  })
+
+  it('still answers when the Arabic read fails', async () => {
+    let calls = 0
+    const fetcher = vi.fn(async () =>
+      calls++ === 0 ? Response.json(details) : new Response('no', { status: 500 }),
+    )
+    const r = await lookupPlace('ChIJabcdefghij', { key: 'k', fetcher: fetcher as never })
+    expect(r).toMatchObject({ town: 'Jounieh', townAr: 'جونية', townSlug: 'jounieh' })
+  })
 })

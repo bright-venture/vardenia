@@ -1,6 +1,6 @@
 import { dirFor, type Locale } from '@vardenia/i18n'
 import { oneLine } from './email-content'
-import { cityLabel, governorateLabel } from './labels'
+import { websiteRegionName } from '@vardenia/core'
 import { emailLayout } from './place-submission-email'
 
 /**
@@ -20,8 +20,9 @@ export interface BranchEmailArgs {
   brandName: string | null
   /** An extra branch beyond the free ones: paid before review. */
   paid: boolean
-  governorate: string
-  city?: string
+  /** The website region (core website-location) and town. */
+  region: string
+  town: string
   address: string
   partnerName: string
   partnerEmail: string
@@ -92,8 +93,8 @@ export function branchRequestEmails(args: BranchEmailArgs): {
         ['Brand', args.brandName ?? 'Chosen on publish'],
         ['Add-on', args.paid ? 'Paid extra branch' : 'Free branch'],
         // Names, not slugs (14 December 2026): the email showed "keserwan".
-        ['Governorate', governorateLabel(args.governorate, 'en')],
-        ['City', args.city ? cityLabel(args.city, 'en') : ''],
+        ['Region', websiteRegionName(args.region, 'en')],
+        ['Town', args.town],
         ['Address', args.address],
         ['Partner', args.partnerName],
         ['Email', args.partnerEmail],

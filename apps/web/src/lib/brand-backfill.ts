@@ -3,7 +3,7 @@ import { brandKindOf, canHaveBrand } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { brandNameFor } from './branch-kind'
 import { capName, freeSlug, slugBase } from './branches'
-import { cityLabel, governorateLabel } from './labels'
+import { cityLabel, governorateLabel, websiteRegionLabel } from './labels'
 import { similarBrands } from '../hooks/brandBranchOnPublish'
 
 /**
@@ -45,6 +45,8 @@ interface Row {
   subcategories?: string[] | null
   city?: unknown
   governorate?: unknown
+  town?: unknown
+  region?: unknown
 }
 
 export async function backfillPlaceBrands(
@@ -63,6 +65,8 @@ export async function backfillPlaceBrands(
       subcategories: true,
       city: true,
       governorate: true,
+      town: true,
+      region: true,
     },
     pagination: false,
     limit: 10000,
@@ -79,10 +83,16 @@ export async function backfillPlaceBrands(
   for (const row of rows.filter((r) => idOf(r.branchOf) === null)) {
     const listing = String(row.name ?? '').trim()
     const name = capName(
-      brandNameFor(listing, [
-        cityLabel(typeof row.city === 'string' ? row.city : null, 'en'),
-        governorateLabel(typeof row.governorate === 'string' ? row.governorate : null, 'en'),
-      ]),
+      // The website town and region first, then the magazine's.
+      brandNameFor(
+        listing,
+        [
+          typeof row.town === 'string' ? row.town : '',
+          websiteRegionLabel(typeof row.region === 'string' ? row.region : null, 'en'),
+          cityLabel(typeof row.city === 'string' ? row.city : null, 'en'),
+          governorateLabel(typeof row.governorate === 'string' ? row.governorate : null, 'en'),
+        ].filter(Boolean),
+      ),
     )
     if (!name) continue
     const similar = await similarBrands(req, name, brandKindOf(row.category))

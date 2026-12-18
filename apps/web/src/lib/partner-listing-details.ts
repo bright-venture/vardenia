@@ -43,6 +43,15 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
       address: true,
       mapUrl: true,
       googlePlaceId: true,
+      // The website's region and town, which the partner edits, and the
+      // magazine's, read only, for the note under the pin.
+      region: true,
+      town: true,
+      townAr: true,
+      governorate: true,
+      city: true,
+      submission: true,
+      paidWith: true,
       amenities: true,
       payments: true,
       guestPrices: true,

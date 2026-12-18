@@ -7,8 +7,10 @@ import { normaliseErrors } from './form-model'
  * The website-only form as data (7 December 2026): its state, what it sends
  * and its check. Pure, so it is tested without a browser; WebsiteListingForm
  * only renders it. The same fields as the magazine form's business, place,
- * details and owner sections, without any issue, layout or number: the owner
- * chooses the region and the city.
+ * details and owner sections, without any issue, layout or number. Its
+ * location is the website's (core website-location, 18 December 2026): the
+ * place picked on Google fills the region and town, or the owner chooses the
+ * region and types the town.
  *
  * Plain strings, built as `unknown` and checked with the schema the server
  * runs, as in form-model.
@@ -18,8 +20,11 @@ export interface WebsiteFormState {
   tagline: string
   description: string
   kind: string
-  governorate: string
-  city: string
+  /** The website region and town; Google's Arabic town name; the place picked. */
+  region: string
+  town: string
+  townAr: string
+  googlePlaceId: string
   address: string
   payVardenia: '' | 'whish' | 'cash'
   publicPhone: string
@@ -36,8 +41,10 @@ export function initialWebsiteState(): WebsiteFormState {
     tagline: '',
     description: '',
     kind: '',
-    governorate: '',
-    city: '',
+    region: '',
+    town: '',
+    townAr: '',
+    googlePlaceId: '',
     address: '',
     payVardenia: '',
     publicPhone: '',
@@ -49,11 +56,6 @@ export function initialWebsiteState(): WebsiteFormState {
   }
 }
 
-/** A new region: the city chosen for the old one no longer belongs to it. */
-export function withGovernorate(state: WebsiteFormState, governorate: string): WebsiteFormState {
-  return governorate === state.governorate ? state : { ...state, governorate, city: '' }
-}
-
 /** What the form sends as `data`: `plan: 'website'` picks the server's schema. */
 export function buildWebsiteSubmission(state: WebsiteFormState, locale: Locale): unknown {
   return {
@@ -62,8 +64,10 @@ export function buildWebsiteSubmission(state: WebsiteFormState, locale: Locale):
     tagline: state.tagline,
     description: state.description,
     kind: state.kind,
-    governorate: state.governorate,
-    city: state.city,
+    region: state.region,
+    town: state.town,
+    ...(state.townAr.trim() ? { townAr: state.townAr } : {}),
+    ...(state.googlePlaceId ? { googlePlaceId: state.googlePlaceId } : {}),
     address: state.address,
     ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
     publicPhone: state.publicPhone,
@@ -88,7 +92,7 @@ export function checkWebsiteSubmission(
   const parsed = websiteSubmissionSchema.safeParse(data)
   if (parsed.success) return { ok: true, data }
   const errors = normaliseErrors(fieldErrors(parsed.error))
-  for (const key of ['kind', 'governorate', 'city', 'payVardenia'] as const) {
+  for (const key of ['kind', 'region', 'town', 'payVardenia'] as const) {
     if (errors[key] && !state[key]) errors[key] = 'required'
   }
   return { ok: false, errors }
@@ -97,7 +101,7 @@ export function checkWebsiteSubmission(
 /** The four sections of the form, in order, and the inputs each holds. */
 export const WEBSITE_PARTS: readonly (readonly (keyof WebsiteFormState)[])[] = [
   ['name', 'tagline', 'description', 'kind'],
-  ['governorate', 'city', 'address'],
+  ['region', 'town', 'address'],
   ['payVardenia', 'publicPhone', 'instagram', 'facebook'],
   ['ownerName', 'ownerEmail', 'ownerPhone'],
 ]

@@ -47,8 +47,9 @@ describe('passport layout', () => {
       name: 'Cedar House',
       slug: 'cedar',
       category: null,
-      governorate: null,
-      city: null,
+      region: null,
+      town: null,
+      townAr: null,
     }
     const container = await render({
       ...empty,

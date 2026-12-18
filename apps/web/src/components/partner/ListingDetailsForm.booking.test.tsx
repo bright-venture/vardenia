@@ -35,7 +35,8 @@ async function mount(kinds: DetailsFormListing['kinds'], initial: Partial<Listin
     kinds,
     descriptionEditable: true,
     requiredName: null,
-    initial: { ...emptyDraft(), ...initial },
+    // A listing on the website has a region and town (core website-location).
+    initial: { ...emptyDraft(), region: 'beirut', town: 'Beirut', ...initial },
   }
   container = document.createElement('div')
   document.body.append(container)

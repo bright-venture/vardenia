@@ -7,7 +7,7 @@
  * 2am is a class of bug worth designing out entirely.
  */
 
-import { CATEGORIES, GOVERNORATES } from '@vardenia/core'
+import { CATEGORIES, GOVERNORATES, WEBSITE_REGIONS } from '@vardenia/core'
 
 interface Option {
   label: string
@@ -39,3 +39,9 @@ export const cityOptions: Option[] = GOVERNORATES.flatMap((governorate) =>
     value: city.slug,
   })),
 )
+
+/** The website's regions: Lebanon's nine governorates (core website-location). */
+export const websiteRegionOptions: Option[] = WEBSITE_REGIONS.map((r) => ({
+  label: r.en,
+  value: r.slug,
+}))

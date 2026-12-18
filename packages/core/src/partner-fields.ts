@@ -33,6 +33,12 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   // region and city from it (hooks/fillLocationFromPlace).
   'googlePlaceId',
   'location',
+  // The website's region and town (core website-location): filled from the
+  // Google place, chosen or typed when Google gives none. The magazine's
+  // governorate and city stay the team's.
+  'region',
+  'town',
+  'townAr',
   'contact',
   'facilities',
   'popularFacilities',
@@ -142,6 +148,8 @@ export const STAFF_ONLY_LISTING_FIELDS = Object.freeze([
   'subcategories',
   'governorate',
   'city',
+  // Made from the town on save (hooks/fillWebsiteLocation), never sent.
+  'townSlug',
   'brand',
   'branchOf',
   'paidWith',

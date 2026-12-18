@@ -14,6 +14,7 @@ import {
   AMENITIES,
 } from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { websiteRegionName, websiteTownName } from '@vardenia/core/website-location'
 import { type SiteSection } from '@vardenia/core/sections'
 import { TAXONOMY } from '@vardenia/core/taxonomy'
 import { sectionDescription, sectionLabel, taxonomyLabel, type Locale } from '@vardenia/i18n'
@@ -76,6 +77,35 @@ export function placeLabel(
   const d = cityLabel(city, locale)
   if (d && g && d !== g) return `${d}, ${g}`
   return d || g
+}
+
+/**
+ * The website's region name (one of the nine governorates, core
+ * website-location), in English or Arabic like the magazine's regions. An old
+ * magazine region slug still names itself, so nothing reads blank.
+ */
+export function websiteRegionLabel(slug: string | null | undefined, locale: Locale): string {
+  if (!slug) return ''
+  return websiteRegionName(slug, locale) || governorateLabel(slug, locale)
+}
+
+/** A listing's town on the website, in Arabic when there is one, else Google's English. */
+export function townLabel(
+  listing: { town?: string | null; townAr?: string | null },
+  locale: Locale,
+): string {
+  return websiteTownName(listing, locale)
+}
+
+/** "Jounieh, Keserwan-Jbeil", or the region alone: where a listing is on the website. */
+export function websitePlaceLabel(
+  listing: { region?: string | null; town?: string | null; townAr?: string | null },
+  locale: Locale,
+): string {
+  const r = websiteRegionLabel(listing.region, locale)
+  const town = townLabel(listing, locale)
+  if (town && r && town !== r) return `${town}, ${r}`
+  return town || r
 }
 
 export function amenityLabel(slug: string, locale: Locale): string {

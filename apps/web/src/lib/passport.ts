@@ -42,8 +42,10 @@ export interface PassportPlace {
   /** Empty for a listing that is no longer published, which renders unlinked. */
   slug: string
   category: string | null
-  governorate: string | null
-  city: string | null
+  /** The website's region and town (core website-location). */
+  region: string | null
+  town: string | null
+  townAr: string | null
 }
 
 export interface PassportView {
@@ -67,7 +69,9 @@ interface BookingRow {
         slug?: string | null
         category?: string | null
         governorate?: string | null
-        city?: string | null
+        region?: string | null
+        town?: string | null
+        townAr?: string | null
         _status?: string | null
       }
     | null
@@ -104,7 +108,9 @@ export async function passportForCurrent(locale: Locale): Promise<PassportView |
         slug: true,
         category: true,
         governorate: true,
-        city: true,
+        region: true,
+        town: true,
+        townAr: true,
         _status: true,
       },
     },
@@ -121,8 +127,9 @@ export async function passportForCurrent(locale: Locale): Promise<PassportView |
       name: business.name ?? '',
       slug: business._status === 'draft' ? '' : (business.slug ?? ''),
       category: business.category ?? null,
-      governorate: business.governorate ?? null,
-      city: business.city ?? null,
+      region: business.region ?? null,
+      town: business.town ?? null,
+      townAr: business.townAr ?? null,
     })
   }
 

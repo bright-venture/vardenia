@@ -11,8 +11,8 @@ import { PARTNER_EDITABLE_FIELDS, STAFF_ONLY_LISTING_FIELDS } from './partner-fi
 const valid = {
   sourceListingId: 12,
   name: 'Cafe Nour Jounieh',
-  governorate: 'keserwan',
-  city: 'jounieh',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Main road, Jounieh',
   mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
 }
@@ -93,14 +93,22 @@ describe('branchRequestSchema', () => {
     expect(parse({ mapUrl: 'https://www.google.com/maps/@48.85,2.35,15z' }).success).toBe(false)
   })
 
-  it('refuses a city of another governorate', () => {
-    const r = parse({ governorate: 'beirut', city: 'jounieh' })
+  it('needs a town, any town Google or the partner names (18 December 2026)', () => {
+    expect(parse({ town: 'Jal El Dib', townAr: 'جل الديب' }).success).toBe(true)
+    const r = parse({ town: '  ' })
     expect(r.success).toBe(false)
-    if (!r.success) expect(r.error.issues[0]!.path).toEqual(['city'])
+    if (!r.success) expect(r.error.issues[0]!.path).toEqual(['town'])
   })
 
-  it('refuses an unknown governorate', () => {
-    expect(parse({ governorate: 'atlantis' }).success).toBe(false)
+  it("refuses an unknown region, and the magazine's own regions", () => {
+    expect(parse({ region: 'atlantis' }).success).toBe(false)
+    expect(parse({ region: 'matn' }).success).toBe(false)
+    expect(parse({ region: 'nabatieh' }).success).toBe(true)
+  })
+
+  it('no longer takes the magazine region or city', () => {
+    expect(parse({ governorate: 'keserwan' }).success).toBe(false)
+    expect(parse({ city: 'jounieh' }).success).toBe(false)
   })
 
   it('refuses unknown keys instead of stripping them', () => {

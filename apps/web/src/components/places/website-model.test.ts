@@ -5,7 +5,6 @@ import {
   firstPartWithError,
   initialWebsiteState,
   partErrors,
-  withGovernorate,
   type WebsiteFormState,
 } from './website-model'
 
@@ -13,8 +12,8 @@ const filled = (over: Partial<WebsiteFormState> = {}): WebsiteFormState => ({
   ...initialWebsiteState(),
   name: 'Cafe Cedar',
   kind: 'cafes',
-  governorate: 'keserwan',
-  city: 'jounieh',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Main road',
   payVardenia: 'whish',
   ownerName: 'Sami',
@@ -38,24 +37,30 @@ describe('the website-only form model', () => {
 
   it('reports unchosen selects and the pay choice as required', () => {
     const checked = checkWebsiteSubmission(
-      filled({ kind: '', governorate: '', city: '', payVardenia: '' }),
+      filled({ kind: '', region: '', town: '', payVardenia: '' }),
       'en',
     )
     expect(checked.ok).toBe(false)
     if (!checked.ok) {
       expect(checked.errors).toMatchObject({
         kind: 'required',
-        governorate: 'required',
-        city: 'required',
+        region: 'required',
+        town: 'required',
         payVardenia: 'required',
       })
     }
   })
 
-  it('clears the city when the region changes', () => {
-    expect(withGovernorate(filled(), 'beirut')).toMatchObject({ governorate: 'beirut', city: '' })
-    const same = filled()
-    expect(withGovernorate(same, 'keserwan')).toBe(same)
+  it('sends the Google place and its Arabic town only when there is one', () => {
+    const plain = buildWebsiteSubmission(filled(), 'en') as Record<string, unknown>
+    expect(plain).not.toHaveProperty('googlePlaceId')
+    expect(plain).not.toHaveProperty('townAr')
+    const picked = buildWebsiteSubmission(
+      filled({ googlePlaceId: 'ChIJabcdefghij', townAr: 'جونية' }),
+      'en',
+    ) as Record<string, unknown>
+    expect(picked).toMatchObject({ googlePlaceId: 'ChIJabcdefghij', townAr: 'جونية' })
+    expect(checkWebsiteSubmission(filled({ googlePlaceId: 'ChIJabcdefghij' }), 'en').ok).toBe(true)
   })
 
   it('finds the first section with a mistake, and keeps Next to its own section', () => {

@@ -100,8 +100,8 @@ const partner: BranchPartner = {
 const input = (over: Partial<BranchRequest> = {}): BranchRequest => ({
   sourceListingId: 10,
   name: 'Cafe Nour Jounieh',
-  governorate: 'keserwan',
-  city: 'jounieh',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Main road, Jounieh',
   mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
   openingHours: [{ day: 'tue', opens: '09:00', closes: '23:00', closed: false }],
@@ -224,8 +224,8 @@ describe('createBranch: the first branch', () => {
       name: 'Cafe Nour Jounieh',
       branchOf: 10,
       _status: 'draft',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
       address: 'Main road, Jounieh',
       mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
       booking: { enabled: false },
@@ -447,7 +447,7 @@ describe('createBranch: the brand and the payment', () => {
     const { payload, run, emails } = setup()
     const first = await run()
     const second = await run(
-      input({ name: 'Cafe Nour Batroun', governorate: 'north-lebanon', city: 'batroun' }),
+      input({ name: 'Cafe Nour Batroun', region: 'north-lebanon', town: 'Batroun' }),
     )
     expect(first).toMatchObject({ ok: true, paid: true })
     expect(second).toMatchObject({ ok: true, paid: true })

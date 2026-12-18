@@ -156,8 +156,9 @@ export function ListingGrid({
             name={listing.name ?? ''}
             tagline={listing.tagline}
             category={listing.category}
-            governorate={listing.governorate}
-            city={listing.city}
+            region={listing.region}
+            town={listing.town}
+            townAr={listing.townAr}
             verified={listing.verified}
             heroImage={listing.heroImage as never}
             openingHours={publicWeeklyHours(listing.openingHours, listing.subcategories)}

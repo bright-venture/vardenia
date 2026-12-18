@@ -1838,7 +1838,8 @@
     "successPaid": "Thank you. This branch is a paid add-on: the Vardenia team will contact you about it, then review and publish it.",
     "otherTitle": "A different business?",
     "otherText": "A branch is another location of the same business. For a different business, add a new place: it gets its own brand and its own page.",
-    "otherLink": "Add a new place"
+    "otherLink": "Add a new place",
+    "errTown": "Type the town."
   },
   "listingExtras": {
     "pricesTitle": "Prices",
@@ -2100,5 +2101,15 @@
     "amountDiffers": "The amount is different",
     "amountLabel": "The amount you paid (USD)",
     "amountHint": "Type what you actually paid, for example 45 or 45.50."
+  },
+  "websiteLocation": {
+    "region": "Region",
+    "chooseRegion": "Choose the region",
+    "town": "Town",
+    "townHint": "As Google Maps names it. Type it if the search did not find it.",
+    "errRegion": "Choose the region.",
+    "errTown": "Type the town.",
+    "searchHint": "Search the place on Google Maps: it fills the region, town, address and map.",
+    "magazineNote": "Your magazine place is in {magazine}, but this pin is in {pin}. The pin is shown on the website; your magazine page still says {magazine}."
   }
 }

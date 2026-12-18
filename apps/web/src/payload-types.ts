@@ -541,10 +541,32 @@ export interface Business {
    * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
    */
   tags?: string[] | null;
-  governorate: 'beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon';
   /**
-   * The city or place guests filter by (Jounieh, Faqra / Faraya). Only the cities of the governorate above are offered.
+   * One of the nine governorates. Filled from the Google place; choose it when Google gives none.
    */
+  region?:
+    | (
+        | 'beirut'
+        | 'mount-lebanon'
+        | 'keserwan-jbeil'
+        | 'north-lebanon'
+        | 'akkar'
+        | 'beqaa'
+        | 'baalbek-hermel'
+        | 'south-lebanon'
+        | 'nabatieh'
+      )
+    | null;
+  /**
+   * The town guests filter by, as Google names it. Type it when Google gives none.
+   */
+  town?: string | null;
+  /**
+   * From Google. Optional: the English name is shown when empty.
+   */
+  townAr?: string | null;
+  townSlug?: string | null;
+  governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   city?:
     | (
         | 'beirut'
@@ -625,7 +647,7 @@ export interface Business {
    */
   booking?: {
     /**
-     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
+     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, nightlife, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
      */
     enabled?: boolean | null;
     /**
@@ -1947,7 +1969,7 @@ export interface Booking {
     quotedAt?: string | null;
   };
   /**
-   * Set automatically when a nightlife booking is made.
+   * Set when a nightlife booking is made. Staff can correct it.
    */
   nightlife?: {
     eventName?: string | null;
@@ -2017,7 +2039,13 @@ export interface Booking {
    * The guest reported a problem with this visit. Billing waits for staff.
    */
   problemReportedAt?: string | null;
+  /**
+   * Why the guest reported it. If the team sides with the guest: "did not come" bills nothing, "amount differs" bills the amount below.
+   */
   problemReason?: ('did-not-come' | 'amount-differs') | null;
+  /**
+   * Only for "the amount differs".
+   */
   problemAmount?: number | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
@@ -2801,6 +2829,10 @@ export interface BusinessesSelect<T extends boolean = true> {
   branchOf?: T;
   paidWith?: T;
   tags?: T;
+  region?: T;
+  town?: T;
+  townAr?: T;
+  townSlug?: T;
   governorate?: T;
   city?: T;
   address?: T;

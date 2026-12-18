@@ -1838,7 +1838,8 @@
     "successPaid": "Merci. Cette succursale est une option payante : l’équipe Vardenia vous contactera, puis l’examinera et la publiera.",
     "otherTitle": "Une autre entreprise ?",
     "otherText": "Une succursale est un autre emplacement de la même entreprise. Pour une autre entreprise, ajoutez un nouvel établissement : il aura sa propre marque et sa propre page.",
-    "otherLink": "Ajouter un nouvel établissement"
+    "otherLink": "Ajouter un nouvel établissement",
+    "errTown": "Saisissez la ville."
   },
   "listingExtras": {
     "pricesTitle": "Prix",
@@ -2100,5 +2101,15 @@
     "amountDiffers": "Le montant est différent",
     "amountLabel": "Le montant que vous avez payé (USD)",
     "amountHint": "Saisissez ce que vous avez réellement payé, par exemple 45 ou 45,50."
+  },
+  "websiteLocation": {
+    "region": "Région",
+    "chooseRegion": "Choisissez la région",
+    "town": "Ville",
+    "townHint": "Comme Google Maps la nomme. Saisissez-la si la recherche ne l'a pas trouvée.",
+    "errRegion": "Choisissez la région.",
+    "errTown": "Saisissez la ville.",
+    "searchHint": "Cherchez le lieu sur Google Maps : il remplit la région, la ville, l'adresse et la carte.",
+    "magazineNote": "Votre emplacement dans le magazine est à {magazine}, mais ce repère est à {pin}. Le repère apparaît sur le site ; votre page du magazine indique toujours {magazine}."
   }
 }

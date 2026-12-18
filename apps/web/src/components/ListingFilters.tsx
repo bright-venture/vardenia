@@ -1,8 +1,9 @@
 import { getTranslations } from 'next-intl/server'
 import { AMENITIES, AMENITY_SLUGS, BASE_AMENITY_SLUGS } from '@vardenia/core/attributes'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { WEBSITE_REGIONS, readWebsiteRegion } from '@vardenia/core/website-location'
 import type { Locale } from '@vardenia/i18n'
-import { governorateLabel, cityLabel, subcategoryLabel, amenityLabel } from '../lib/labels'
+import { cityLabel, subcategoryLabel, amenityLabel, websiteRegionLabel } from '../lib/labels'
+import type { TownCount } from '../lib/listings'
 import { Link } from '../i18n/routing'
 import { beirutDate } from '../lib/beirut'
 import { parseTrip, tripParams, type Trip } from '../lib/trip'
@@ -43,11 +44,12 @@ import { FilterSheet } from './FilterSheet'
  * The chips outside the sheet are plain links and keep working with no
  * JavaScript; the sheet does not, which is a degradation rather than a break.
  *
- * # Cities appear only once a governorate is chosen
+ * # Towns appear only once a region is chosen
  *
- * There are twenty-eight of them. Shown all at once they are noise, and most
- * would return nothing; shown under their governorate they are the natural next
- * question after "Mount Lebanon".
+ * Since 18 December 2026 the regions are Lebanon's nine governorates and the
+ * towns are Google's, from the listings' pins (core website-location), not the
+ * magazine's. Shown all at once the towns are noise; shown under their region
+ * they are the natural next question after "Mount Lebanon".
  *
  * # Wheelchair access is first, not alphabetical
  *
@@ -195,9 +197,10 @@ export function parseFilterState(
   raw: RawFilterParams,
   subcategories: readonly { slug: string }[],
 ): FilterState {
-  const governorate = GOVERNORATES.some((g) => g.slug === raw.where) ? raw.where : undefined
+  // A website region, or an old magazine one from a shared link (?where=matn
+  // is Mount Lebanon now).
+  const governorate = readWebsiteRegion(raw.where)
   const subcategory = subcategories.some((c) => c.slug === raw.filter) ? raw.filter : undefined
-  const cities = GOVERNORATES.find((g) => g.slug === governorate)?.cities ?? []
 
   return {
     subcategory,
@@ -205,7 +208,14 @@ export function parseFilterState(
     // Older links still work: ?district=jounieh (the name until 26 November
     // 2026), and ?area=jounieh from the time of the Areas list when that place
     // is now a city.
-    city: [raw.city, raw.district, raw.area].find((slug) => cities.some((d) => d.slug === slug)),
+    // A town is Google's, so any town slug is read, but only within a region:
+    // without one the pair could not be shown. A view with a town is never
+    // cached (lib/listings), so a crafted slug costs one empty read, no entry.
+    city: governorate
+      ? [raw.city, raw.district, raw.area].find(
+          (slug): slug is string => typeof slug === 'string' && TOWN_SLUG.test(slug),
+        )
+      : undefined,
     amenities: (raw.has ?? '')
       .split(',')
       .filter((slug) => AMENITY_SLUGS.includes(slug))
@@ -219,6 +229,9 @@ export function parseFilterState(
     trip: parseTrip(raw, beirutDate(new Date())),
   }
 }
+
+/** A town slug as core townSlugOf makes them. */
+const TOWN_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** Adding an amenity if it is off, removing it if it is on. */
 const toggled = (list: string[], slug: string) =>
@@ -244,12 +257,23 @@ export const displayAmenities = [
 
 /** Keep an applied region visible even when it falls beyond the compact row's cap. */
 export function inlineRegions(counts: Record<string, number> | undefined, selected?: string) {
-  if (!counts) return GOVERNORATES
-  const chosen = GOVERNORATES.find((region) => region.slug === selected)
-  const others = GOVERNORATES.filter(
+  if (!counts) return WEBSITE_REGIONS
+  const chosen = WEBSITE_REGIONS.find((region) => region.slug === selected)
+  const others = WEBSITE_REGIONS.filter(
     (region) => region !== chosen && (counts[region.slug] ?? 0) > 0,
   ).slice(0, chosen ? 4 : 5)
-  return GOVERNORATES.filter((region) => region === chosen || others.includes(region))
+  return WEBSITE_REGIONS.filter((region) => region === chosen || others.includes(region))
+}
+
+/** A town's name from the counted towns, else our city name, else the slug. */
+export function townFilterLabel(
+  slug: string,
+  towns: TownCount[] | undefined,
+  locale: Locale,
+): string {
+  const found = towns?.find((town) => town.slug === slug)
+  if (found) return locale === 'ar' && found.ar ? found.ar : found.en
+  return cityLabel(slug, locale)
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -265,7 +289,7 @@ export async function ListingFilters({
   state,
   locale,
   counts,
-  cityCounts,
+  towns,
   showBookable = false,
 }: {
   base: string
@@ -279,8 +303,8 @@ export async function ListingFilters({
    * lib/listings.countByGovernorate for what the numbers mean.
    */
   counts?: Record<string, number>
-  /** Listings per city, passed to the Filters sheet. */
-  cityCounts?: Record<string, number>
+  /** The towns with listings, per region, passed to the Filters sheet. */
+  towns?: TownCount[]
   /**
    * The "Online booking only" chip, on the whole directory (18 November
    * 2026): many places there take no bookings. Not on Stay, where hotels and
@@ -350,14 +374,14 @@ export async function ListingFilters({
 
             {state.governorate ? (
               <FilterChip href={href({ governorate: undefined })} active>
-                {governorateLabel(state.governorate, locale)}
+                {websiteRegionLabel(state.governorate, locale)}
                 <Cross />
               </FilterChip>
             ) : null}
 
             {state.city ? (
               <FilterChip href={href({ city: undefined })} active>
-                {cityLabel(state.city, locale)}
+                {townFilterLabel(state.city, towns, locale)}
                 <Cross />
               </FilterChip>
             ) : null}
@@ -422,13 +446,7 @@ export async function ListingFilters({
           : null}
 
         {/* Region, city and the amenities live in here. */}
-        <FilterSheet
-          base={base}
-          state={state}
-          locale={locale}
-          counts={counts}
-          cityCounts={cityCounts}
-        />
+        <FilterSheet base={base} state={state} locale={locale} counts={counts} towns={towns} />
       </div>
     </div>
   )

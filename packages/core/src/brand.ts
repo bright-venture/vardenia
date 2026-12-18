@@ -1,5 +1,5 @@
 import { z } from './zod'
-import { GOVERNORATES } from './regions'
+import { WEBSITE_REGIONS, type WebsiteRegionSlug } from './website-location'
 import { isValidPoint, mapsUrlProblem } from './maps-link'
 import { LOCALE_CODES } from './locales'
 import { contactInputSchema, openingHourShape } from './place-submission'
@@ -51,8 +51,6 @@ export function brandKindOf(category: unknown): string | null {
   return typeof category === 'string' && category.trim() !== '' ? category : null
 }
 
-const GOVERNORATE_SLUGS = GOVERNORATES.map((g) => g.slug) as [string, ...string[]]
-
 const blankToUndefined = (value: unknown) =>
   value === null || (typeof value === 'string' && value.trim() === '') ? undefined : value
 
@@ -66,16 +64,23 @@ const blankToUndefined = (value: unknown) =>
  * so this is the first of two walls, not the only one.
  *
  * A map link or a point is required (both may be sent; the link wins when it
- * carries coordinates, as on the listing). The city must be one of the
- * governorate's, as in the public submission.
+ * carries coordinates, as on the listing). A branch is a website listing:
+ * its region and town are the website's (core website-location), from the
+ * Google place or typed when Google gives none (18 December 2026).
  */
+const WEBSITE_REGION_ENUM = WEBSITE_REGIONS.map((r) => r.slug) as [
+  WebsiteRegionSlug,
+  ...WebsiteRegionSlug[],
+]
+
 export const branchRequestSchema = z
   .strictObject({
     sourceListingId: z.number().int().positive(),
     /** The branch's full name, e.g. "Cafe Nour Jounieh". */
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
-    governorate: z.enum(GOVERNORATE_SLUGS),
-    city: z.preprocess(blankToUndefined, z.string().trim().max(64).optional()),
+    region: z.enum(WEBSITE_REGION_ENUM),
+    town: z.string().trim().min(1, 'required').max(80, 'too long'),
+    townAr: z.preprocess(blankToUndefined, z.string().trim().max(80, 'too long').optional()),
     address: z.string().trim().min(1, 'required').max(300, 'too long'),
     mapUrl: z.preprocess(
       blankToUndefined,
@@ -109,16 +114,6 @@ export const branchRequestSchema = z
         path: ['mapUrl'],
         message: 'paste a Google Maps link or give the map point',
       })
-    }
-    if (value.city) {
-      const gov = GOVERNORATES.find((g) => g.slug === value.governorate)
-      if (!gov || !gov.cities.some((d) => d.slug === value.city)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['city'],
-          message: 'is not in the chosen governorate',
-        })
-      }
     }
   })
 

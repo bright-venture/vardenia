@@ -15,13 +15,13 @@ export const emSherifBeirut = {
 }
 
 export function emSherifProfile(
-  listing: { slug?: string | null; category?: string | null; governorate?: string | null },
+  listing: { slug?: string | null; category?: string | null; region?: string | null },
   locale: string,
 ) {
   return locale === 'en' &&
     listing.slug === 'em-sherif' &&
     listing.category === 'food-and-beverage' &&
-    listing.governorate === 'beirut'
+    listing.region === 'beirut'
     ? emSherifBeirut
     : null
 }

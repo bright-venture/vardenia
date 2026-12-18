@@ -7,26 +7,20 @@ import { lookupPlace } from '../lib/google-places'
  *
  * Runs only when the write carries a `googlePlaceId` that differs from the
  * saved one. The place is read again here, on the server (lib/google-places),
- * so a point, region or city posted by the browser is overwritten, never
+ * so a point, region or town posted by the browser is overwritten, never
  * trusted. A failed lookup, or a place outside Lebanon, leaves the write
  * exactly as it was: the editor can still fill the place by hand.
  *
- * Region and city follow the rule in core resolvePlace: the city is null when
- * Google's is not in our list; the region stays as chosen when Google could not
- * name one. A listing that came from a magazine form (it has a submission) keeps
- * its governorate and city whatever the place says, because the magazine prints
- * its own: only the point, map link and address are filled.
+ * Since 18 December 2026 a pin fills the website location only (region, town,
+ * core website-location): the magazine's region and city are what the
+ * magazine form sold and are never touched here, whichever listing it is. When
+ * Google names no region or town, that field is left empty and the listing
+ * cannot be published until someone chooses or types it.
  *
  * After fillLocationFromMapUrl, so the picked place wins over a link typed in
  * the same write.
  */
 type Lookup = (id: string) => Promise<PlaceResult | { error: string }>
-
-/** A magazine form (plan 'magazine', or a form sent before plans existed). A website-only listing is not. */
-const hasSubmission = (doc: unknown) => {
-  const s = (doc as { submission?: { status?: unknown; plan?: unknown } } | undefined)?.submission
-  return Boolean(s && s.status && s.plan !== 'website')
-}
 
 export const makeFillLocationFromPlace =
   (lookup: Lookup): CollectionBeforeValidateHook =>
@@ -49,10 +43,10 @@ export const makeFillLocationFromPlace =
     data.location = result.location
     data.mapUrl = result.mapUrl
     data.address = result.address
-    if (!hasSubmission(originalDoc) && !hasSubmission(data)) {
-      if (result.governorate) data.governorate = result.governorate
-      data.city = result.city
-    }
+    data.region = result.region
+    data.town = result.town
+    data.townAr = result.townAr
+    data.townSlug = result.townSlug
     return data
   }
 
