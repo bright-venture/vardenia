@@ -625,7 +625,7 @@ export interface Business {
    */
   booking?: {
     /**
-     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
+     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, nightlife, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
      */
     enabled?: boolean | null;
     /**
@@ -1947,7 +1947,7 @@ export interface Booking {
     quotedAt?: string | null;
   };
   /**
-   * Set automatically when a nightlife booking is made.
+   * Set when a nightlife booking is made. Staff can correct it.
    */
   nightlife?: {
     eventName?: string | null;
@@ -2017,7 +2017,13 @@ export interface Booking {
    * The guest reported a problem with this visit. Billing waits for staff.
    */
   problemReportedAt?: string | null;
+  /**
+   * Why the guest reported it. If the team sides with the guest: "did not come" bills nothing, "amount differs" bills the amount below.
+   */
   problemReason?: ('did-not-come' | 'amount-differs') | null;
+  /**
+   * Only for "the amount differs".
+   */
   problemAmount?: number | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
