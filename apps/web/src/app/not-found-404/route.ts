@@ -87,7 +87,7 @@ function page(): string {
   }
   h1 { font-size: 1.5rem; margin: 0; font-weight: 600; }
   p { margin: 0; opacity: 0.75; }
-  a { color: inherit; }
+  a { color: inherit; display:inline-flex; min-height:44px; align-items:center; box-sizing:border-box; }
   .ar { direction: rtl; }
   hr { width: 3rem; border: 0; border-top: 1px solid currentColor; opacity: 0.2; margin: 1rem 0; }
   @media (min-width: 1051px) {
@@ -111,7 +111,7 @@ function page(): string {
   <div class="ar" lang="ar">
     <h1>${escape(COPY.ar.title)}</h1>
     <p>${escape(COPY.ar.body)}</p>
-    <p><a href="/">${escape(COPY.ar.home)}</a></p>
+    <p><a href="/ar">${escape(COPY.ar.home)}</a></p>
   </div>
 </body>
 </html>`

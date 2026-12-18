@@ -836,8 +836,8 @@ export default async function ListingPage({ params }: Params) {
                   </span>
                 </div>
               ) : hours.length > 0 ? (
-                <details className="border-ink-100 group border-b py-3">
-                  <summary className="grid cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                <details className="border-ink-100 group border-b">
+                  <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                     <span className="text-ink-500 text-xs">{t('openingHours')}</span>
                     <span className="text-ink-700 text-sm">
                       {t('showWeek')}
@@ -849,7 +849,7 @@ export default async function ListingPage({ params }: Params) {
                       </span>
                     </span>
                   </summary>
-                  <div className="mt-3 sm:ps-[180px]">
+                  <div className="pb-3 sm:ps-[180px]">
                     <OpeningHoursTable hours={hours as never} />
                   </div>
                 </details>

@@ -76,7 +76,7 @@ export function CinematicJourney({
   // Pressed Play themselves, which overrides holding the film back on a slow line.
   const userStarted = useRef(false)
   const postcards = useRef<HTMLDivElement>(null)
-  const [motion, toggleMotion] = useJourneyMotion(),
+  const [motion, toggleMotion, systemReduced] = useJourneyMotion(),
     [playing, setPlaying] = useState(false),
     [failed, setFailed] = useState(false),
     // The film starts muted: phones and tablets only let a page play sound
@@ -91,6 +91,24 @@ export function CinematicJourney({
   }, [motion, englishHome])
   const [feeling, setFeeling] = useState<Feeling>('all'),
     [active, setActive] = useState<string>('batroun-harbour')
+  const interestBar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const bar = interestBar.current
+    const current = bar?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+    if (!bar || !current || typeof ResizeObserver === 'undefined') return
+    const position = () => {
+      bar.style.setProperty(
+        '--interest-x',
+        `${current.offsetLeft + current.offsetWidth / 2 - 10}px`,
+      )
+      bar.style.setProperty('--interest-y', `${current.offsetTop + current.offsetHeight - 6}px`)
+    }
+    const observer = new ResizeObserver(position)
+    observer.observe(bar)
+    bar.querySelectorAll('button').forEach((button) => observer.observe(button))
+    position()
+    return () => observer.disconnect()
+  }, [feeling])
   const [cityIndex, setCityIndex] = useState(2)
   const cityRoot = useRef<HTMLElement>(null)
   const [cityHover, setCityHover] = useState(false)
@@ -393,10 +411,12 @@ export function CinematicJourney({
     const el = strip.current
     const i = available.findIndex((p) => p.id === place?.id)
     const slide = el?.children[i] as HTMLElement | undefined
-    if (!el || !slide || Math.abs(el.scrollLeft - slide.offsetLeft) < 4) return
+    if (!el || !slide) return
+    const left = slide.offsetLeft - ((el.children[0] as HTMLElement)?.offsetLeft ?? 0)
+    if (Math.abs(el.scrollLeft - left) < 4) return
     stripLock.current = Date.now()
-    el.scrollTo({ left: slide.offsetLeft, behavior: 'smooth' })
-  }, [place?.id, feeling]) // eslint-disable-line react-hooks/exhaustive-deps
+    el.scrollTo({ left, behavior: motion ? 'smooth' : 'instant' })
+  }, [place?.id, feeling, motion]) // eslint-disable-line react-hooks/exhaustive-deps
   const onStripScroll = () => {
     const el = strip.current
     if (!el || el.clientWidth === 0 || Date.now() - stripLock.current < 700) return
@@ -642,7 +662,7 @@ export function CinematicJourney({
                   {playing ? t('pause') : t('play')}
                 </button>
               )}
-              <button aria-pressed={motion} onClick={toggleMotion}>
+              <button aria-pressed={motion} disabled={systemReduced} onClick={toggleMotion}>
                 {motion ? t('motionOn') : t('motionOff')}
               </button>
             </div>
@@ -753,8 +773,10 @@ export function CinematicJourney({
           aria-label={t('citySlider')}
           aria-roledescription="carousel"
           data-city-motion={motion}
-          onPointerDownCapture={() => setCityFocus(false)}
-          onFocusCapture={(event) => setCityFocus(event.target.matches(':focus-visible'))}
+          onPointerDownCapture={() => setCityHover(true)}
+          onPointerUpCapture={() => setCityHover(false)}
+          onPointerCancel={() => setCityHover(false)}
+          onFocusCapture={() => setCityFocus(true)}
           onBlurCapture={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setCityFocus(false)
           }}
@@ -842,13 +864,18 @@ export function CinematicJourney({
                 {t('featuredDestinations')}
               </h3>
             </div>
-            <div className="vd-feelings" role="group" aria-label={t('atlasB')}>
+            <div ref={interestBar} className="vd-feelings" role="group" aria-label={t('atlasB')}>
               {feelings.map(([key, label]) => (
                 <button
                   key={key}
                   aria-pressed={feeling === key}
                   onClick={(e) => {
                     setPointerMotion(e.detail > 0)
+                    e.currentTarget.scrollIntoView?.({
+                      behavior: motion ? 'smooth' : 'instant',
+                      block: 'nearest',
+                      inline: 'nearest',
+                    })
                     setFeeling(feeling === key ? 'all' : key)
                   }}
                 >

@@ -43,13 +43,8 @@ export async function IssueArchive({
   }
 
   return (
-    <section
-      id="archive"
-      aria-labelledby="archive-title"
-      tabIndex={-1}
-      className="border-ink-100 mt-12 scroll-mt-28 border-t pt-10"
-    >
-      <Heading id="archive-title" className="font-display text-4xl">
+    <section aria-labelledby="archive" className="border-ink-100 mt-12 scroll-mt-28 border-t pt-10">
+      <Heading tabIndex={-1} id="archive" className="font-display scroll-mt-28 text-4xl">
         {t('magazine.issues')}
       </Heading>
       {result.docs.length === 0 ? (

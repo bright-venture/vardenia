@@ -267,6 +267,16 @@
 
 /* The compact directory row marks the current category with an underline. */
 @media (max-width: 1050px) {
+  /* Keep the inset keyboard outline clear of both ends of each word. */
+  html body .vd-directory .vd-directory-categories {
+    column-gap: 6px;
+  }
+  html body .vd-directory-categories > a.vd-filter-chip {
+    padding-inline: 6px;
+    min-inline-size: 44px;
+    align-items: center;
+    justify-content: center;
+  }
   .vd-directory-categories > .vd-filter-chip[aria-current] {
     background: transparent;
   }
@@ -289,7 +299,7 @@
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
-    min-height: 40px;
+    min-height: 44px;
     height: auto;
     padding: 8px 0;
     border: 0;
@@ -312,8 +322,8 @@
     font-size: 15px;
   }
   html body .vd-subcategories li span + span {
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 0.875rem;
+    opacity: 1;
   }
   html body .vd-directory-categories {
     margin-top: 24px;
@@ -960,8 +970,8 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body {
     font-size: 15px;
   }
   html body .vd-subcategories li span + span {
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 0.875rem;
+    opacity: 1;
   }
   html body .vd-directory-categories {
     margin-top: 24px;

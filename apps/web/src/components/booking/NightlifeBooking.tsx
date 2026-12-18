@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { eventNightFor, nightOf, quoteNightlife } from '@vardenia/core/nightlife'
 import { formatUsd } from '@vardenia/core/price-quote'
-import { Link, usePathname } from '../../i18n/routing'
+import { RegistrationInvite } from '../RegistrationInvite'
+import { useBookingReturn } from '../useBookingReturn'
+import { Link } from '../../i18n/routing'
 import { bookingRequestTimes, newAttemptId, type BookingFormModel } from '../../lib/booking-form'
 import type { NightlifePublic } from '../../lib/nightlife-config'
 import { trackEvent } from '../../lib/analytics'
@@ -72,7 +74,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   const b = useTranslations('booking')
   const common = useTranslations('common')
   const ids = useId()
-  const next = usePathname()
+  const next = useBookingReturn('book')
 
   const steps: Step[] = [
     'night',
@@ -108,6 +110,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   const [rules, setRules] = useState(false)
 
   const [busy, setBusy] = useState(false)
+  const sending = useRef(false)
   const attempt = useRef<{ key: string; id: string } | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -215,6 +218,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   }
 
   async function send() {
+    if (sending.current) return
     setRefusal(null)
     setErrors({})
     if (!times) {
@@ -230,7 +234,6 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
       return
     }
 
-    setBusy(true)
     const details = {
       business: businessId,
       start: times.start,
@@ -247,6 +250,8 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
     const key = JSON.stringify(details)
     if (attempt.current?.key !== key) attempt.current = { key, id: newAttemptId() }
 
+    sending.current = true
+    setBusy(true)
     try {
       const response = await fetch('/booking/request', {
         method: 'POST',
@@ -291,6 +296,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
       reportClientError(failure, 'booking.form')
       setRefusal(common('error'))
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -689,7 +695,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
 
       <div className="flex flex-wrap items-center gap-3">
         {at > 0 ? (
-          <button type="button" className={SECONDARY_BUTTON} onClick={() => go(-1)}>
+          <button type="button" disabled={busy} className={SECONDARY_BUTTON} onClick={() => go(-1)}>
             {t('back')}
           </button>
         ) : null}
@@ -709,12 +715,14 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
           </button>
         ) : (
           <div className="vd-account-gate-mini flex flex-wrap gap-2">
-            <Link
-              href={{ pathname: '/account/signup', query: { next } }}
-              className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
-            >
-              {b('accountCreate')}
-            </Link>
+            <RegistrationInvite>
+              <Link
+                href={{ pathname: '/account/signup', query: { next } }}
+                className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
+              >
+                {b('accountCreate')}
+              </Link>
+            </RegistrationInvite>
             <Link
               href={{ pathname: '/account/login', query: { next } }}
               className="border-ink-300 text-ink-900 hover:border-ink-900 inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium"

@@ -110,6 +110,21 @@ afterEach(async () => {
 })
 
 describe('NightlifeBooking steps', () => {
+  it('allows only one request while waiting for the booking receipt', async () => {
+    document.cookie = 'vd_session=c'
+    const send = vi.fn(() => new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', send)
+    await mount(bare)
+    await next()
+    const form = container.querySelector('form')!
+    await act(async () => {
+      for (let n = 0; n < 2; n++)
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(send.mock.calls).toHaveLength(1)
+    expect(byText('Back')?.disabled).toBe(true)
+  })
+
   it('starts on the night, with the step count', async () => {
     await mount(full)
     expect(container.textContent).toContain('Step 1 of 4')

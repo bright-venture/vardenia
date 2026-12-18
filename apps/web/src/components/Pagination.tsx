@@ -21,7 +21,10 @@ export function Pagination({
 }) {
   if (totalPages <= 1) return null
   return (
-    <nav className={`${className} flex items-center justify-center gap-2`} aria-label="Pagination">
+    <nav
+      className={`${className} flex flex-wrap items-center justify-center gap-1 sm:gap-2`}
+      aria-label="Pagination"
+    >
       {pageWindow(page, totalPages).map((n, i) =>
         n === 'gap' ? (
           <span key={`gap-${i}`} aria-hidden className="text-ink-500 px-1">
@@ -44,8 +47,8 @@ export function Pagination({
             aria-current={n === page ? 'page' : undefined}
             className={
               n === page
-                ? 'bg-cedar-900 text-surface-base inline-flex h-10 w-10 items-center justify-center rounded-md font-mono text-xs tabular-nums'
-                : 'text-ink-500 hover:bg-surface-raised hover:text-ink-900 inline-flex h-10 w-10 items-center justify-center font-mono text-xs tabular-nums transition-colors'
+                ? 'bg-cedar-900 text-surface-base inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-mono text-xs tabular-nums'
+                : 'text-ink-500 hover:bg-surface-raised hover:text-ink-900 inline-flex min-h-11 min-w-11 items-center justify-center font-mono text-xs tabular-nums transition-colors'
             }
           >
             {n}

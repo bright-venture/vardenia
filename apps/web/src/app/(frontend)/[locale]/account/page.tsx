@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../components/RegistrationInvite'
 import { ReaderDeskNav } from '../../../../components/account/ReaderDeskNav'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
@@ -77,9 +78,11 @@ export default async function AccountPage({
           <Link href="/account/login" className="vd-button">
             {t('signIn')} <span aria-hidden>↗</span>
           </Link>
-          <Link href="/account/signup" className="vd-text-link">
-            {t('signUp')}
-          </Link>
+          <RegistrationInvite>
+            <Link href="/account/signup" className="vd-text-link">
+              {t('signUp')}
+            </Link>
+          </RegistrationInvite>
         </PageHero>
       </main>
     )

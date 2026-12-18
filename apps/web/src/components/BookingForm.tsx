@@ -1,9 +1,11 @@
 'use client'
 
+import { RegistrationInvite } from './RegistrationInvite'
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { dataLocale, type Locale } from '@vardenia/i18n'
-import { Link, usePathname } from '../i18n/routing'
+import { useBookingReturn } from './useBookingReturn'
+import { Link } from '../i18n/routing'
 import { BookingExtras, PackagePicker, type BookingExtrasValue } from './booking/BookingExtras'
 import { StayCalendar } from './booking/StayCalendar'
 import type { BookingExtrasConfig } from '../lib/listing-public'
@@ -244,7 +246,7 @@ function BookingFormFields({
    * reader on their account page and they have to find the place again -
    * which, if they arrived from a printed code, they may not be able to.
    */
-  const next = usePathname()
+  const next = useBookingReturn('book')
 
   const field = (key: string) => (errors[key] ? `${INPUT} ${INPUT_ERROR}` : INPUT)
   const describedBy = (key: string) => (errors[key] ? `${ids}-${key}-error` : undefined)
@@ -691,12 +693,14 @@ function BookingFormFields({
       ) : (
         // Just the two ways in (designer, 1 Dec 2026): no box, no text.
         <div className="vd-account-gate-mini flex flex-wrap gap-2">
-          <Link
-            href={{ pathname: '/account/signup', query: { next } }}
-            className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
-          >
-            {t('accountCreate')}
-          </Link>
+          <RegistrationInvite>
+            <Link
+              href={{ pathname: '/account/signup', query: { next } }}
+              className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
+            >
+              {t('accountCreate')}
+            </Link>
+          </RegistrationInvite>
           <Link
             href={{ pathname: '/account/login', query: { next } }}
             className="border-ink-300 text-ink-900 hover:border-ink-900 inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium"

@@ -4,7 +4,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Check, ImageUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { isLaterHash, tokenFromHash } from '../../lib/place-upload-url'
-import { ERROR_TEXT, HINT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS } from '../formStyles'
+import {
+  SECONDARY_BUTTON,
+  ERROR_TEXT,
+  HINT,
+  LABEL,
+  NOTICE_ERROR,
+  NOTICE_SUCCESS,
+} from '../formStyles'
 import { PHOTO_ACCEPT, preparePhoto } from './photos'
 import { postStatus } from './flow-client'
 import { postPlacePhoto, type PhotoSlot, type UploadResult } from './upload-client'
@@ -77,6 +84,9 @@ const serverToken = () => undefined
 
 export function PlacePhotoUpload() {
   const t = useTranslations('magazinePlaces.upload')
+  const common = useTranslations('common')
+  const retryFiles = useRef<Partial<Record<PhotoSlot, File>>>({})
+  const pending = useRef(new Set<PhotoSlot>())
   // undefined until the browser has read it; null when there is none.
   const token = useSyncExternalStore(subscribe, captureToken, serverToken)
   const [expired, setExpired] = useState(false)
@@ -88,6 +98,11 @@ export function PlacePhotoUpload() {
   // old or ended link says so as soon as it is opened, not only after the
   // owner picks a photo. A network error shows the page as before; the
   // upload still checks.
+  const [slots, setSlots] = useState<Record<PhotoSlot, SlotState>>({
+    logo: { kind: 'idle' },
+    hero: { kind: 'idle' },
+  })
+
   const [checked, setChecked] = useState(false)
   useEffect(() => {
     if (!token) return
@@ -95,8 +110,12 @@ export function PlacePhotoUpload() {
     void postStatus(token).then((status) => {
       if (!active) return
       if (status.kind === 'gone' || (status.kind === 'ok' && !status.live)) setExpired(true)
-      else if (status.kind === 'ok' && status.logoReceived && status.heroReceived) {
-        setServerDone(true)
+      else if (status.kind === 'ok') {
+        setSlots({
+          logo: { kind: status.logoReceived ? 'received' : 'idle' },
+          hero: { kind: status.heroReceived ? 'received' : 'idle' },
+        })
+        if (status.logoReceived && status.heroReceived) setServerDone(true)
       }
       setChecked(true)
     })
@@ -104,11 +123,6 @@ export function PlacePhotoUpload() {
       active = false
     }
   }, [token])
-  const [slots, setSlots] = useState<Record<PhotoSlot, SlotState>>({
-    logo: { kind: 'idle' },
-    hero: { kind: 'idle' },
-  })
-
   const [picked, setPicked] = useState<Partial<Record<PhotoSlot, Picked>>>({})
   const previews = useRef<string[]>([])
   // The previews are local object URLs: free them when the page goes.
@@ -120,7 +134,14 @@ export function PlacePhotoUpload() {
   async function choose(slot: PhotoSlot, event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.target
     const file = input.files?.[0]
-    if (!file || !token) return
+    input.value = ''
+    if (file) await send(slot, file)
+  }
+
+  async function send(slot: PhotoSlot, file: File) {
+    if (!token || expired || pending.current.has(slot)) return
+    pending.current.add(slot)
+    delete retryFiles.current[slot]
     set(slot, { kind: 'sending' })
     let result: UploadResult
     try {
@@ -129,7 +150,8 @@ export function PlacePhotoUpload() {
     } catch {
       result = { kind: 'bad-file' }
     }
-    input.value = ''
+    pending.current.delete(slot)
+    if (result.kind === 'failed') retryFiles.current[slot] = file
     if (result.kind === 'ok') {
       const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null
       if (preview) previews.current.push(preview)
@@ -161,7 +183,7 @@ export function PlacePhotoUpload() {
 
   // A moment while the link is checked, so the photo buttons do not flash up
   // on a link that has ended.
-  if (!checked) return null
+  if (!checked) return <p role="status">{common('loading')}</p>
 
   const bothDone =
     (slots.logo.kind === 'received' && slots.hero.kind === 'received') || (later && serverDone)
@@ -213,7 +235,7 @@ export function PlacePhotoUpload() {
                 }`}
               >
                 <ImageUp aria-hidden className="size-4" />
-                {picked[slot] ? t('replace') : t('choose')}
+                {picked[slot] || state.kind === 'received' ? t('replace') : t('choose')}
               </label>
               {picked[slot] ? (
                 <span className="flex min-w-0 items-center gap-2" data-picked>
@@ -230,7 +252,9 @@ export function PlacePhotoUpload() {
                   </span>
                 </span>
               ) : (
-                <span className="text-ink-500 text-sm">{t('noFile')}</span>
+                <span className="text-ink-500 text-sm">
+                  {state.kind === 'received' ? null : t('noFile')}
+                </span>
               )}
             </div>
             <p id={`${id}-hint`} className={HINT}>
@@ -248,8 +272,21 @@ export function PlacePhotoUpload() {
               {state.kind === 'sending' ? t('sending') : null}
               {state.kind === 'received' ? t('received') : null}
             </p>
+            {state.kind === 'error' && state.reason === 'failed' ? (
+              <button
+                type="button"
+                className={SECONDARY_BUTTON}
+                aria-describedby={id + '-error'}
+                onClick={() => {
+                  const file = retryFiles.current[slot]
+                  if (file) void send(slot, file)
+                }}
+              >
+                {common('retry')}
+              </button>
+            ) : null}
             {state.kind === 'error' ? (
-              <p className={ERROR_TEXT} role="alert">
+              <p id={id + '-error'} className={ERROR_TEXT} role="alert">
                 {t(
                   state.reason === 'bad-file'
                     ? 'badFile'

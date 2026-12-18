@@ -124,7 +124,14 @@ async function ArticleResults({ locale, page }: { locale: Locale; page: number }
   return (
     <>
       {result.docs.length === 0 ? (
-        <p className="vd-archive-empty text-ink-500 mt-16">{t('magazine.noArticles')}</p>
+        <div className="vd-archive-empty text-ink-500 mt-16">
+          <p>{t('magazine.noArticles')}</p>
+          {!(await hiddenPages()).includes('magazine') && (
+            <Link className="vd-text-link" href="/magazine#archive">
+              {t('magazine.issues')}
+            </Link>
+          )}
+        </div>
       ) : (
         <div className="vd-editorial-grid mt-10 grid gap-8 sm:grid-cols-2">
           {result.docs.map((article) => (

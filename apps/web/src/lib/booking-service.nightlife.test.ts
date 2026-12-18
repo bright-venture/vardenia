@@ -72,8 +72,7 @@ const request = (over: Record<string, unknown> = {}) => ({
 })
 const book = (h: ReturnType<typeof harness>, over: Record<string, unknown> = {}) =>
   createBooking({ payload: h.payload, request: request(over) as never, customerId: 5, now: NOW })
-const data = (h: ReturnType<typeof harness>, n = 0) =>
-  (h.create.mock.calls[n] as unknown as [{ data: Record<string, any> }])[0].data
+const data = (h: ReturnType<typeof harness>, n = 0) => h.create.mock.calls[n]![0].data
 
 describe('createBooking at a nightlife venue', () => {
   it('books table only: no price, no estimate, event and table remembered', async () => {
@@ -90,7 +89,7 @@ describe('createBooking at a nightlife venue', () => {
       tableTypeId: 't1',
       tableTypeName: 'Lounge seating',
     })
-    expect(d.nightlife.rulesAcceptedAt).toBeTruthy()
+    expect((d.nightlife as Record<string, unknown>).rulesAcceptedAt).toBeTruthy()
   })
 
   it('stores the package price lines and copies the total to the guest estimate', async () => {
@@ -99,7 +98,7 @@ describe('createBooking at a nightlife venue', () => {
     expect(out.ok && out.total).toBe(190)
     const d = data(h)
     expect(d.price).toMatchObject({ total: 190, currency: 'USD' })
-    expect(d.price.lines).toHaveLength(2)
+    expect((d.price as Record<string, unknown>).lines).toHaveLength(2)
     expect(d.guestAmount).toBe(190)
     expect(d.nightlife).toMatchObject({ packageId: 'p2', extraId: 'e1' })
   })
@@ -107,7 +106,7 @@ describe('createBooking at a nightlife venue', () => {
   it('ignores a total or price sent by the client', async () => {
     const h = harness(bar())
     await book(h, { packageId: 'p1', total: 1, price: { total: 1 }, guestAmount: 1 })
-    expect(data(h).price.total).toBe(30)
+    expect(data(h).price).toHaveProperty('total', 30)
     expect(data(h).guestAmount).toBe(30)
   })
 
@@ -115,8 +114,8 @@ describe('createBooking at a nightlife venue', () => {
     const business = bar()
     const h = harness(business)
     await book(h, { packageId: 'p1' })
-    ;(business.nightlife as any).packages[0].price = 99
-    expect(data(h).price.total).toBe(30)
+    business.nightlife.packages[0]!.price = 99
+    expect(data(h).price).toHaveProperty('total', 30)
     expect(h.rows[0]!.guestAmount).toBe(30)
   })
 
@@ -154,7 +153,7 @@ describe('createBooking at a nightlife venue', () => {
     const h = harness(bar())
     const out = await book(h, { start: at('2026-12-19', '22:00').toISOString() })
     expect(out.ok).toBe(true)
-    expect(data(h).nightlife.eventName).toBeUndefined()
+    expect((data(h).nightlife as Record<string, unknown>).eventName).toBeUndefined()
   })
 
   it('books a venue with no setup at all as table only', async () => {

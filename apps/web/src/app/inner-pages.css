@@ -253,9 +253,10 @@
   background: #eeeae2;
 }
 .vd-question summary {
+  min-height: 44px;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 24px;
   cursor: pointer;
   list-style: none;

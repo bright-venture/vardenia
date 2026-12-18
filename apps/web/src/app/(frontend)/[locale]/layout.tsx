@@ -12,6 +12,8 @@ import { SiteHeader } from '../../../components/SiteHeader'
 import { SiteAnnouncements } from '../../../components/header/SiteAnnouncements'
 import { SiteFooter } from '../../../components/SiteFooter'
 import { WhatsAppButton } from '../../../components/WhatsAppButton'
+import { siteAvailability } from '../../../lib/hidden-pages'
+import { RegistrationProvider } from '../../../components/RegistrationInvite'
 import { SavedProvider } from '../../../components/SavedProvider'
 import { getPathname } from '../../../i18n/routing'
 import { Analytics } from '../../../components/Analytics'
@@ -135,6 +137,7 @@ export default async function FrontendLayout({
   // from the router. Nothing here reads a cookie, so the layout - and every page
   // under it - stays statically rendered. See components/SavedProvider.
   const t = await getTranslations('common')
+  const { chosen, paused } = await siteAvailability()
   const loginPath = getPathname({ locale, href: '/account/login' })
 
   return (
@@ -162,18 +165,22 @@ export default async function FrontendLayout({
         <TitleFitter />
 
         <NextIntlClientProvider locale={locale} messages={publicMessages(getMessages(locale))}>
-          <SavedProvider loginPath={loginPath} saveLabel={t('save')} savedLabel={t('saved')}>
-            {/* The slim strip of messages above the header; it scrolls away, the
+          <RegistrationProvider
+            value={{ paused, contact: !chosen.includes('contact'), faq: !chosen.includes('faq') }}
+          >
+            <SavedProvider loginPath={loginPath} saveLabel={t('save')} savedLabel={t('saved')}>
+              {/* The slim strip of messages above the header; it scrolls away, the
                 header stays (components/header/AnnouncementBar). */}
-            <SiteAnnouncements />
-            <SiteHeader locale={locale as Locale} />
-            <div id="vd-content" className="flex-1" tabIndex={-1}>
-              <PageMotion>{children}</PageMotion>
-            </div>
-            <SiteFooter locale={locale as Locale} />
-            {/* Renders nothing until NEXT_PUBLIC_WHATSAPP_NUMBER is set. */}
-            <WhatsAppButton />
-          </SavedProvider>
+              <SiteAnnouncements />
+              <SiteHeader locale={locale as Locale} />
+              <div id="vd-content" className="flex-1" tabIndex={-1}>
+                <PageMotion>{children}</PageMotion>
+              </div>
+              <SiteFooter locale={locale as Locale} />
+              {/* Renders nothing until NEXT_PUBLIC_WHATSAPP_NUMBER is set. */}
+              <WhatsAppButton />
+            </SavedProvider>
+          </RegistrationProvider>
         </NextIntlClientProvider>
       </body>
     </html>

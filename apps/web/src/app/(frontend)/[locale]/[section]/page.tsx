@@ -3,7 +3,7 @@ import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
+import { hiddenPages, notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import {
   SECTION_PATHS,
@@ -228,6 +228,8 @@ async function SectionResults({
   page: number
   searchParams: Props['searchParams']
 }) {
+  const hidden = await hiddenPages()
+  const more = await getTranslations('comingSoon')
   const raw = await searchParams
   const t = await getTranslations('directory')
 
@@ -300,9 +302,11 @@ async function SectionResults({
               ? 'No wedding planners are listed yet.'
               : t('emptySection')}
           </p>
-          <Link className="vd-text-link" href="/directory">
-            Explore the directory <span aria-hidden>↗</span>
-          </Link>
+          {!hidden.includes('directory') && (
+            <Link className="vd-text-link" href="/directory">
+              Explore the directory <span aria-hidden>↗</span>
+            </Link>
+          )}
           {/* Somewhere to go in the meantime (designer, 29 Nov 2026). */}
           <nav className="vd-empty-suggestions" aria-label="In the meantime">
             <h3>In the meantime</h3>
@@ -406,6 +410,10 @@ async function SectionResults({
                 className={LINK}
               >
                 {jbeilOnly ? 'Browse Eat & Drink across Lebanon' : t('clearFilters')}
+              </Link>
+            ) : !hidden.includes('directory') ? (
+              <Link href="/directory" className="vd-text-link">
+                {more('explore')}
               </Link>
             ) : null
           }

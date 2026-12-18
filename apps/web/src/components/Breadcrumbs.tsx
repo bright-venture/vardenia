@@ -34,14 +34,17 @@ export function Breadcrumbs({ locale, home, directory, parent, current }: Props)
     ...(parent ? [parent] : []),
   ]
   return (
-    <nav aria-label={labels[locale]} className="text-ink-500 text-xs leading-5">
+    <nav aria-label={labels[locale]} className="text-ink-500 text-sm leading-5">
       <JsonLd data={breadcrumbSchema([...ancestors, current], locale)} />
-      <ol className="flex flex-wrap items-center gap-x-3">
+      <ol className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-3">
         {ancestors.map(({ name, path, anchor }) => (
-          <li key={path} className="flex items-center gap-3">
+          <li
+            key={path}
+            className="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere] sm:gap-3"
+          >
             <Link
               href={path + (anchor ?? '')}
-              className="hover:text-ink-900 inline-flex min-h-10 items-center underline-offset-4 hover:underline"
+              className="hover:text-ink-900 inline-flex min-h-11 min-w-11 items-center justify-center underline-offset-4 hover:underline"
             >
               {name}
             </Link>

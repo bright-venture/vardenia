@@ -1,4 +1,5 @@
 'use client'
+import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -468,7 +469,7 @@ export function PlaceSubmissionForm({
     event.preventDefault()
     if (submitting.current) return
     if (salesView && part < lastStage) {
-      if (part !== numberStage || pick || hasPlaces) goToPart(part + 1)
+      if (!requirement) goToPart(part + 1)
       return
     }
     setProblem(null)
@@ -660,14 +661,7 @@ export function PlaceSubmissionForm({
     }
     setPart(to)
     setProblem(null)
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      formRef.current
-        ?.closest('[data-place-form]')
-        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => focusPart(formRef.current))
   }
 
   const dir = dirFor(locale)
@@ -732,6 +726,7 @@ export function PlaceSubmissionForm({
               <button
                 type="button"
                 disabled={i > current || step !== 1}
+                aria-label={title}
                 aria-current={i === current ? 'step' : undefined}
                 // eslint-disable-next-line react-hooks/refs -- a click handler, not render
                 onClick={() => goToPart(i)}
@@ -844,6 +839,37 @@ export function PlaceSubmissionForm({
   const byCity = state.issue?.coverage === 'governorate'
   const placeKey = byCity ? 'city' : 'governorate'
   const placeValue = byCity ? state.city : state.governorate
+  function nextRequirement() {
+    if (hasPlaces || busy) return null
+    if (part === 0 && !placeValue) {
+      if (!state.issue) {
+        if (openIssues.state === 'loading') return t('form.issuesLoading')
+        if (openIssues.state === 'error') return t('form.issuesError')
+        return openIssues.issues.length ? t('numbers.chooseIssue') : t('form.noIssues')
+      }
+      if (issuePlaces.state === 'loading') return t('form.placesLoading')
+      if (issuePlaces.state === 'error') return t('form.placesError')
+      if (issuePlaces.state === 'ready' && !issuePlaces.places.length) return t('numbers.noRange')
+      return t(byCity ? 'numbers.chooseCity' : 'numbers.chooseRegion')
+    }
+    if ((part === stages[1] && !state.layout) || (part === numberStage && !pick)) {
+      if (numbers.state === 'loading') return t('numbers.loading')
+      if (numbers.state === 'error') return t('numbers.error')
+      if (numbers.state === 'ready' && !numbers.issues.length) return t('numbers.noRange')
+      if (!state.layout) return t('numbers.chooseLayout')
+      return t('flow.nextNeeds')
+    }
+    return null
+  }
+  const requirement = nextRequirement()
+  // The issue field already explains why the next step is unavailable.
+  const issueNotice =
+    !!requirement &&
+    part === 0 &&
+    !state.issue &&
+    (openIssues.state === 'loading' ||
+      openIssues.state === 'error' ||
+      (openIssues.state === 'ready' && !openIssues.issues.length))
   const issueText = (issue: { title: string; coverage: string; governorate: string | null }) => {
     const where =
       issue.coverage === 'governorate'
@@ -921,18 +947,27 @@ export function PlaceSubmissionForm({
                 ))}
               </select>
               {openIssues.state === 'loading' ? (
-                <p className={HINT} role="status">
+                <p id={issueNotice ? fid('next-needs') : undefined} className={HINT} role="status">
                   {t('form.issuesLoading')}
                 </p>
               ) : openIssues.state === 'error' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <p className="text-state-danger text-sm">{t('form.issuesError')}</p>
+                  <p
+                    id={issueNotice ? fid('next-needs') : undefined}
+                    className="text-state-danger text-sm"
+                  >
+                    {t('form.issuesError')}
+                  </p>
                   <button type="button" className={SECONDARY_BUTTON} onClick={openIssues.reload}>
                     {t('numbers.retry')}
                   </button>
                 </div>
               ) : openIssues.state === 'ready' && openIssues.issues.length === 0 ? (
-                <p className={`${NOTICE_INFO} mt-2`} role="status">
+                <p
+                  id={issueNotice ? fid('next-needs') : undefined}
+                  className={`${NOTICE_INFO} mt-2`}
+                  role="status"
+                >
                   {t('form.noIssues')}
                 </p>
               ) : null}
@@ -1804,11 +1839,8 @@ export function PlaceSubmissionForm({
                 <button
                   type="button"
                   className={PRIMARY_BUTTON}
-                  disabled={
-                    (part === 0 && !placeValue && !hasPlaces) ||
-                    (part === stages[1] && !state.layout && !hasPlaces) ||
-                    (part === numberStage && !pick && !hasPlaces)
-                  }
+                  disabled={!!requirement}
+                  aria-describedby={requirement ? fid('next-needs') : undefined}
                   onClick={() => goToPart(part + 1)}
                 >
                   {t('flow.next')}
@@ -1817,16 +1849,16 @@ export function PlaceSubmissionForm({
                 <button
                   type="submit"
                   disabled={!canNext}
-                  aria-describedby={canNext ? undefined : fid('next-needs')}
+                  aria-describedby={canNext || busy ? undefined : fid('next-needs')}
                   className={PRIMARY_BUTTON}
                 >
                   {busy ? t('form.sending') : t('form.submitRequest')}
                 </button>
               )}
             </div>
-            {part === numberStage && !pick && !hasPlaces && (!salesView || state.layout) ? (
-              <p id={fid('next-needs')} className={HINT}>
-                {t('flow.nextNeeds')}
+            {(requirement && !issueNotice) || (part === lastStage && !canNext && !busy) ? (
+              <p id={fid('next-needs')} role="status" className={HINT}>
+                {requirement ?? t('flow.nextNeeds')}
               </p>
             ) : null}
           </div>

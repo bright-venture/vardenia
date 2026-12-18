@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../../components/RegistrationInvite'
 import { ReaderDeskNav } from '../../../../../components/account/ReaderDeskNav'
 import { AccountEmptyState } from '../../../../../components/account/AccountEmptyState'
 import { PageHero } from '../../../../../components/editorial/PageHero'
@@ -50,9 +51,11 @@ export default async function SavedPage({ params }: { params: Promise<{ locale: 
           <Link href="/account/login?next=/account/saved" className="vd-button">
             {t('signIn')} <span aria-hidden>↗</span>
           </Link>
-          <Link href="/account/signup" className="vd-text-link">
-            {t('signUp')}
-          </Link>
+          <RegistrationInvite>
+            <Link href="/account/signup" className="vd-text-link">
+              {t('signUp')}
+            </Link>
+          </RegistrationInvite>
         </PageHero>
       </main>
     )

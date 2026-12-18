@@ -2,8 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { ROUTE_PLACES } from './destinations'
 const routeKey = 'vardenia-discovery-route',
-  routeEvent = 'vardenia:discovery-route',
-  motionEvent = 'vardenia:motion'
+  routeEvent = 'vardenia:discovery-route'
 const emptyRoute: string[] = []
 let cachedRoute: string[] = emptyRoute,
   cachedRaw: string | null = null
@@ -53,33 +52,5 @@ export function useDiscoveryRoute() {
   const route = useSyncExternalStore(subscribeRoute, readRoute, () => emptyRoute)
   return [route, updateRoute] as const
 }
-let memoryMotion = true
-function readMotion() {
-  let off = !memoryMotion
-  try {
-    off = localStorage.getItem('vardenia-motion') === 'off'
-  } catch {}
-  return !off && !matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-function subscribeMotion(callback: () => void) {
-  const media = matchMedia('(prefers-reduced-motion: reduce)')
-  media.addEventListener('change', callback)
-  window.addEventListener('storage', callback)
-  window.addEventListener(motionEvent, callback)
-  return () => {
-    media.removeEventListener('change', callback)
-    window.removeEventListener('storage', callback)
-    window.removeEventListener(motionEvent, callback)
-  }
-}
-export function useJourneyMotion() {
-  const enabled = useSyncExternalStore(subscribeMotion, readMotion, () => true)
-  const toggle = () => {
-    try {
-      memoryMotion = !enabled
-      localStorage.setItem('vardenia-motion', enabled ? 'off' : 'on')
-    } catch {}
-    window.dispatchEvent(new Event(motionEvent))
-  }
-  return [enabled, toggle] as const
-}
+
+export { useJourneyMotion } from '../motion-preference'

@@ -38,7 +38,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
     if (desktop && phone.current) {
       const bounds = phone.current.getBoundingClientRect()
       if (bounds.top < 80 || bounds.bottom > innerHeight) {
-        phone.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        phone.current.scrollIntoView({ block: 'nearest', behavior: motion ? 'smooth' : 'instant' })
       }
     }
     replay()

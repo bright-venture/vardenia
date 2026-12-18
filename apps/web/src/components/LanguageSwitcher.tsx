@@ -1,4 +1,5 @@
 'use client'
+import { motionAllowed } from './motion-preference'
 
 import NextLink from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -161,7 +162,10 @@ export function LanguageSwitcherLinks({
         // It opens at the foot of the sheet: bring the choices into view.
         onToggle={(event) => {
           if (event.currentTarget.open) {
-            event.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            event.currentTarget.scrollIntoView({
+              block: 'nearest',
+              behavior: motionAllowed() ? 'smooth' : 'instant',
+            })
           }
         }}
       >

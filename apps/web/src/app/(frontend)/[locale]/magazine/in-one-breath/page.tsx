@@ -36,7 +36,11 @@ export default async function InOneBreath({ params }: Props) {
 
   return (
     <main className={styles.game} lang="en" dir="ltr">
-      <Link className={styles.back} href="/magazine" lang={locale}>
+      <Link
+        className={`${styles.back} inline-flex min-h-11 items-center`}
+        href="/magazine"
+        lang={locale}
+      >
         {t('magazine.title')}
       </Link>
       <h1 className={styles.pair}>

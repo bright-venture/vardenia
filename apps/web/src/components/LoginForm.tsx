@@ -1,8 +1,9 @@
 'use client'
 
+import { RegistrationInvite } from './RegistrationInvite'
 import { PasswordInput } from './account/PasswordInput'
 import { useId, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { Lock, Mail } from 'lucide-react'
 import { Link, useRouter } from '../i18n/routing'
 import {
@@ -14,7 +15,7 @@ import {
   NOTICE_ERROR,
   PRIMARY_BUTTON,
 } from './formStyles'
-import { safeNextPath } from '../lib/safe-next'
+import { loginReturn } from '../lib/safe-next'
 import { markSignedIn } from '../lib/session-hint'
 
 /**
@@ -42,6 +43,7 @@ import { markSignedIn } from '../lib/session-hint'
  * localStorage, where any script on the page could read it.
  */
 export function LoginForm({ next }: { next?: string }) {
+  const locale = useLocale()
   const t = useTranslations('account')
   const common = useTranslations('common')
   const router = useRouter()
@@ -123,7 +125,7 @@ export function LoginForm({ next }: { next?: string }) {
         router.refresh()
         // See lib/safe-next. `?next=` is attacker-supplied, and the guard this
         // replaced accepted `//evil.com` as an internal path.
-        router.push(safeNextPath(next, '/account'))
+        router.push(loginReturn(next, locale))
         return
       }
 
@@ -248,12 +250,14 @@ export function LoginForm({ next }: { next?: string }) {
         {busy ? t('working') : t('submitSignIn')}
       </button>
 
-      <p className={`${HINT} text-center`}>
-        {t('noAccount')}{' '}
-        <Link href="/account/signup" className={LINK}>
-          {t('signUp')}
-        </Link>
-      </p>
+      <RegistrationInvite>
+        <p className={`${HINT} text-center`}>
+          {t('noAccount')}{' '}
+          <Link href="/account/signup" className={LINK}>
+            {t('signUp')}
+          </Link>
+        </p>
+      </RegistrationInvite>
     </form>
   )
 }

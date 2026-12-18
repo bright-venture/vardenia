@@ -33,7 +33,7 @@
 
 /** Every text input, select and textarea. */
 export const INPUT =
-  'block w-full border rounded-md border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
+  'block min-h-11 w-full border rounded-md border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
 
 /**
  * An input whose value is wrong.
@@ -56,7 +56,7 @@ export const INPUT_ERROR = 'border-state-danger focus:border-state-danger'
  * The reference this is adapted from uses `left-3` and `pl-10` throughout, which
  * is the single most common way a bilingual form breaks.
  */
-export const INPUT_ICON = `${'block w-full border rounded-md border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
+export const INPUT_ICON = `${'block min-h-11 w-full border rounded-md border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
 
 /** The icon itself. `start-3` is logical, for the same reason as above. */
 export const FIELD_ICON =
