@@ -93,11 +93,12 @@ describe('branchRequestSchema', () => {
     expect(parse({ mapUrl: 'https://www.google.com/maps/@48.85,2.35,15z' }).success).toBe(false)
   })
 
-  it('needs a town, any town Google or the partner names (18 December 2026)', () => {
+  it('takes any town Google or the partner names, and none (18 December 2026)', () => {
     expect(parse({ town: 'Jal El Dib', townAr: 'جل الديب' }).success).toBe(true)
-    const r = parse({ town: '  ' })
-    expect(r.success).toBe(false)
-    if (!r.success) expect(r.error.issues[0]!.path).toEqual(['town'])
+    const blank = parse({ town: '  ' })
+    expect(blank.success).toBe(true)
+    if (blank.success) expect(blank.data.town).toBeUndefined()
+    expect(parse({ town: 'x'.repeat(81) }).success).toBe(false)
   })
 
   it("refuses an unknown region, and the magazine's own regions", () => {

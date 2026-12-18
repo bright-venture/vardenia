@@ -961,7 +961,7 @@ export async function startPlaceSubmission(args: {
         : website
           ? {
               region: input.region,
-              town: input.town,
+              ...(input.town ? { town: input.town } : {}),
               ...(input.townAr ? { townAr: input.townAr } : {}),
               ...(input.googlePlaceId ? { googlePlaceId: input.googlePlaceId } : {}),
             }

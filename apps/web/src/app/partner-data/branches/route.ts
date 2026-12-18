@@ -130,7 +130,7 @@ export const POST = withRateLimit(
       brandName: outcome.brandName,
       paid: outcome.paid,
       region: input.region,
-      town: input.town,
+      town: input.town ?? '',
       address: input.address,
       partnerName: partner.name || partner.email,
       partnerEmail: partner.email,

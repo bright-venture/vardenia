@@ -94,7 +94,7 @@ export function branchRequestEmails(args: BranchEmailArgs): {
         ['Add-on', args.paid ? 'Paid extra branch' : 'Free branch'],
         // Names, not slugs (14 December 2026): the email showed "keserwan".
         ['Region', websiteRegionName(args.region, 'en')],
-        ['Town', args.town],
+        ['Town', args.town || 'Not given'],
         ['Address', args.address],
         ['Partner', args.partnerName],
         ['Email', args.partnerEmail],

@@ -558,7 +558,7 @@ export interface Business {
       )
     | null;
   /**
-   * The town guests filter by, as Google names it. Type it when Google gives none.
+   * Optional. The town guests filter by, as Google names it. Type it when Google gives none.
    */
   town?: string | null;
   /**

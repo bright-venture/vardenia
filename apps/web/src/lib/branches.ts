@@ -532,7 +532,7 @@ async function attemptBranch(opts: {
   const base = slugBase(input.name, 'branch')
   const slug = await freeSlug(req, 'businesses', [
     base,
-    `${base}-${townSlugOf(input.town) || input.region}`,
+    `${base}-${townSlugOf(input.town ?? '') || input.region}`,
     `${base}-${hex()}`,
     `${base}-${hex()}`,
   ])
@@ -564,7 +564,7 @@ async function attemptBranch(opts: {
     // The website's location; a branch has no magazine place, so no magazine
     // region or city (core website-location).
     region: input.region,
-    town: input.town,
+    ...(input.town ? { town: input.town } : {}),
     ...(input.townAr ? { townAr: input.townAr } : {}),
     address: input.address,
     mapUrl: input.mapUrl,

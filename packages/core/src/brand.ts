@@ -79,7 +79,9 @@ export const branchRequestSchema = z
     /** The branch's full name, e.g. "Cafe Nour Jounieh". */
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
     region: z.enum(WEBSITE_REGION_ENUM),
-    town: z.string().trim().min(1, 'required').max(80, 'too long'),
+    // Optional (18 December 2026): only the region is needed to publish. A
+    // magazine listing with no city has no town until one is typed or pinned.
+    town: z.preprocess(blankToUndefined, z.string().trim().max(80, 'too long').optional()),
     townAr: z.preprocess(blankToUndefined, z.string().trim().max(80, 'too long').optional()),
     address: z.string().trim().min(1, 'required').max(300, 'too long'),
     mapUrl: z.preprocess(

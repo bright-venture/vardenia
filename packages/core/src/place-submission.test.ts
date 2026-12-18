@@ -404,8 +404,9 @@ describe('websiteSubmissionSchema (7 December 2026)', () => {
     expect(parseWebsite({ plan: 'magazine' }).success).toBe(false)
   })
 
-  it('requires a website region and a town, any town (18 December 2026)', () => {
-    expect(parseWebsite({ town: '' }).success).toBe(false)
+  it('requires a website region; the town is optional (18 December 2026)', () => {
+    expect(parseWebsite({ town: '' }).success).toBe(true)
+    expect(parseWebsite({ region: '' }).success).toBe(false)
     expect(parseWebsite({ region: 'keserwan' }).success).toBe(false)
     expect(parseWebsite({ region: 'nabatieh', town: 'Kfar Roummane' }).success).toBe(true)
   })

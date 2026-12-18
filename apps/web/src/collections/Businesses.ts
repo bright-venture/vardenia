@@ -848,10 +848,10 @@ export const Businesses: CollectionConfig = {
               label: 'Town (website)',
               type: 'text',
               maxLength: 80,
-              validate: requiredToPublish('Type the town, or pick the place on Google.'),
+              // Optional (18 December 2026): only the region is needed to publish.
               admin: {
                 description:
-                  'The town guests filter by, as Google names it. Type it when Google gives none.',
+                  'Optional. The town guests filter by, as Google names it. Type it when Google gives none.',
               },
             },
             {

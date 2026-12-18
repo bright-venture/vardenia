@@ -146,7 +146,6 @@ export function validateBranchDraft(draft: BranchDraft): Record<string, string> 
   const out: Record<string, string> = {}
   if (!draft.name.trim()) out.name = 'errRequired'
   if (!draft.region) out.region = 'errGovernorate'
-  if (!draft.town.trim()) out.town = 'errTown'
   if (!draft.address.trim()) out.address = 'errRequired'
   if (!draft.mapUrl.trim() && !draft.googlePlaceId) out.mapUrl = 'errMapRequired'
   return out

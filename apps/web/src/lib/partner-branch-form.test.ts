@@ -121,7 +121,6 @@ describe('localized branch errors (review M3)', () => {
     expect(validateBranchDraft(emptyBranchDraft(12))).toEqual({
       name: 'errRequired',
       region: 'errGovernorate',
-      town: 'errTown',
       address: 'errRequired',
       mapUrl: 'errMapRequired',
     })

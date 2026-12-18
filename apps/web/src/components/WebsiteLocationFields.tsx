@@ -76,7 +76,6 @@ export function WebsiteLocationFields({
             id={id('town')}
             className={`${INPUT} mt-1 ${errors.town ? INPUT_ERROR : ''}`}
             dir="auto"
-            required
             maxLength={80}
             value={town}
             aria-invalid={errors.town ? true : undefined}

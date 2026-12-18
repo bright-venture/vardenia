@@ -45,9 +45,10 @@ describe('the website-only form model', () => {
       expect(checked.errors).toMatchObject({
         kind: 'required',
         region: 'required',
-        town: 'required',
         payVardenia: 'required',
       })
+      // The town is optional (18 December 2026).
+      expect(checked.errors.town).toBeUndefined()
     }
   })
 

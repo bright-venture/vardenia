@@ -294,10 +294,9 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
-    // The website's region and town: from the Google place, or chosen and typed.
+    // The website's region, from the Google place or chosen. The town is optional.
     const placeMissing = {
       ...(draft.region ? {} : { region: locT('errRegion') }),
-      ...(draft.town.trim() ? {} : { town: locT('errTown') }),
     }
     if (Object.keys(placeMissing).length > 0) {
       setFieldErrors(placeMissing)
