@@ -14,9 +14,6 @@
 
 .vd-footer-mast {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
   border-block-end: var(--footer-rule);
 }
 .vd-footer .vd-footer-word {
@@ -29,15 +26,6 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   padding-block-end: 12px;
-}
-.vd-footer-mast img {
-  display: block;
-  width: 58%;
-  height: auto;
-  align-self: end;
-}
-.vd-footer-mast:dir(rtl) img {
-  transform: scaleX(-1);
 }
 .vd-footer-links {
   display: grid;
@@ -135,18 +123,12 @@
     margin-block-start: 32px;
   }
   .vd-footer-mast {
-    flex-direction: column;
-    gap: 16px;
-    overflow: hidden;
+    justify-content: center;
+    padding-block-end: 16px;
   }
   .vd-footer .vd-footer-word {
     font-size: clamp(28px, 9vw, 48px);
     padding: 0;
-  }
-  .vd-footer-mast img {
-    width: 125%;
-    max-width: none;
-    align-self: end;
   }
   .vd-footer-links {
     display: block;
