@@ -234,6 +234,14 @@
     "calendarClashClosed": "यह दिन बंद है। कृपया कोई दूसरा दिन चुनें।"
   },
   "account": {
+    "navBookings": "बुकिंग",
+    "removedPlace": "{name} को सहेजी गई जगहों से हटाया गया।",
+    "undoRemove": "पूर्ववत करें",
+    "navSaved": "सहेजे गए",
+    "navPassport": "पासपोर्ट",
+    "navProfile": "प्रोफ़ाइल",
+    "showPassword": "पासवर्ड दिखाएँ",
+    "hidePassword": "पासवर्ड छिपाएँ",
     "title": "आपका खाता",
     "signIn": "साइन इन करें",
     "signUp": "खाता बनाएँ",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "अनुभाग पर जाएँ",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

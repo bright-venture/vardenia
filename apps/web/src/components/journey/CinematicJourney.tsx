@@ -470,7 +470,7 @@ export function CinematicJourney({
                 ? `${assets + p.image.replace('.webp', '-m.webp')} 640w, ${assets + p.image} 1600w`
                 : undefined
             }
-            sizes="(max-width:700px) calc(100vw - 48px), 60vw"
+            sizes="auto, (max-width:700px) calc(100vw - 48px), 60vw"
             alt={p.alt}
             width="1600"
             height="1200"

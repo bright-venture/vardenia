@@ -234,6 +234,14 @@
     "calendarClashClosed": "This day is closed. Please choose another day."
   },
   "account": {
+    "navBookings": "Bookings",
+    "removedPlace": "Removed {name} from saved places.",
+    "undoRemove": "Undo",
+    "navSaved": "Saved",
+    "navPassport": "Passport",
+    "navProfile": "Profile",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "title": "Your account",
     "signIn": "Sign in",
     "signUp": "Create an account",
@@ -475,7 +483,7 @@
     "pagePrev": "Previous",
     "pageNext": "Next",
     "pageOf": "Page {page} of {pages}",
-    "noUpcoming": "Nothing coming up. Earlier bookings are under",
+    "noUpcoming": "No upcoming bookings.",
     "tabRooms": "Rooms",
     "tabBranches": "Branches",
     "editDetails": "Edit listing details",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "Jump to section",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

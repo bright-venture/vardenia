@@ -234,6 +234,14 @@
     "calendarClashClosed": "یہ دن بند ہے۔ براہ کرم کوئی اور دن چنیں۔"
   },
   "account": {
+    "navBookings": "بکنگ",
+    "removedPlace": "{name} محفوظ جگہوں سے ہٹا دیا گیا۔",
+    "undoRemove": "واپس لائیں",
+    "navSaved": "محفوظ",
+    "navPassport": "پاسپورٹ",
+    "navProfile": "پروفائل",
+    "showPassword": "پاس ورڈ دکھائیں",
+    "hidePassword": "پاس ورڈ چھپائیں",
     "title": "آپ کا اکاؤنٹ",
     "signIn": "سائن اِن کریں",
     "signUp": "اکاؤنٹ بنائیں",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "حصے پر جائیں",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

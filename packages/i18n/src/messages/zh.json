@@ -234,6 +234,14 @@
     "calendarClashClosed": "这一天不营业，请选择其他日期。"
   },
   "account": {
+    "navBookings": "预订",
+    "removedPlace": "已从收藏中移除{name}。",
+    "undoRemove": "撤销",
+    "navSaved": "收藏",
+    "navPassport": "护照",
+    "navProfile": "个人资料",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
     "title": "您的账户",
     "signIn": "登录",
     "signUp": "创建账户",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "跳转到栏目",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

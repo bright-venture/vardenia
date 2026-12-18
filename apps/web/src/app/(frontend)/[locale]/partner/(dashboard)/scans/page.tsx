@@ -76,11 +76,7 @@ export default async function PartnerScansPage({ params }: Props) {
   if (report.total === 0) {
     return (
       <>
-        {locale === 'en' && (
-          <h2 hidden className="vd-desk-heading" data-desk="scans">
-            {t('tabScans')}
-          </h2>
-        )}
+        <h1>{t('tabScans')}</h1>
         <p className="text-ink-700 mt-8 text-sm leading-relaxed">{t('scansIntro')}</p>
         <AccountEmptyState kind="scans" message={t('scansNone')} />
       </>
@@ -89,11 +85,7 @@ export default async function PartnerScansPage({ params }: Props) {
 
   return (
     <>
-      {locale === 'en' && (
-        <h2 hidden className="vd-desk-heading" data-desk="scans">
-          {t('tabScans')}
-        </h2>
-      )}
+      <h1>{t('tabScans')}</h1>
       <p className="text-ink-700 mt-8 text-sm leading-relaxed">{t('scansIntro')}</p>
 
       {/* The three numbers first, before the breakdowns. */}

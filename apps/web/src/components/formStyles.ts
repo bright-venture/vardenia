@@ -33,7 +33,7 @@
 
 /** Every text input, select and textarea. */
 export const INPUT =
-  'block w-full border rounded-md border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
+  'block w-full border rounded-md border-ink-100 bg-surface-base px-3 py-2.5 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'
 
 /**
  * An input whose value is wrong.
@@ -42,8 +42,7 @@ export const INPUT =
  * the input by `aria-describedby` - because a red border on its own tells a
  * colour-blind reader nothing and a screen reader less than that.
  */
-export const INPUT_ERROR =
-  'border-state-danger focus:border-state-danger focus:ring-state-danger/30'
+export const INPUT_ERROR = 'border-state-danger focus:border-state-danger'
 
 /**
  * An input with an icon sitting inside its leading edge.
@@ -57,7 +56,7 @@ export const INPUT_ERROR =
  * The reference this is adapted from uses `left-3` and `pl-10` throughout, which
  * is the single most common way a bilingual form breaks.
  */
-export const INPUT_ICON = `${'block w-full border rounded-md border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 focus:border-ink-300 focus:outline-none focus:ring-2 focus:ring-gold-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
+export const INPUT_ICON = `${'block w-full border rounded-md border-ink-100 bg-surface-base py-2.5 pe-3 ps-10 text-sm text-ink-900 transition-colors placeholder:text-ink-300 disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-ink-500'}`
 
 /** The icon itself. `start-3` is logical, for the same reason as above. */
 export const FIELD_ICON =

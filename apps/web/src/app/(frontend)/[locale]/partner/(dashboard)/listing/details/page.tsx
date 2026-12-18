@@ -77,49 +77,59 @@ export default async function PartnerDetailsPage({ params }: Props) {
     local || names.find((listing) => listing.id === id)?.name || ''
 
   return (
-    <section className="vd-partner-tools mt-10">
+    <section className="partner-tools partner-details">
+      <h1>{t('title')}</h1>
       <p className="text-sm">
         <Link href="/partner/listing" className={LINK}>
           {t('backToListing')}
         </Link>
       </p>
-      <h2 className="font-display text-ink-900 mt-4 text-2xl">{t('title')}</h2>
       <p className="text-ink-500 mt-2 text-sm">{t('intro')}</p>
       <p className="text-ink-500 mt-1 text-sm">
         {t('editingLanguage', { language: LOCALE_META[locale].nativeLabel })}
       </p>
 
-      {/* Photos first (9 December 2026): what a guest sees before anything
-          else, and each change saves on its own, apart from the form below. */}
-      {photos.map((listing) => (
-        <ListingPhotos key={listing.id} listing={listing} showName={photos.length > 1} />
-      ))}
-
-      {listings.length === 0 ? (
-        <p className="text-ink-500 mt-6 text-sm">{t('none')}</p>
-      ) : (
-        listings.map((listing) => (
-          <ListingDetailsForm
-            key={listing.id}
-            locale={locale}
-            dir={dirFor(locale)}
-            showName={listings.length > 1}
-            listing={{
-              id: listing.id,
-              name: nameOf(listing.id, listing.name),
-              kinds: listing.kinds,
-              descriptionEditable: listing.descriptionEditable,
-              // Off the default language, the name goes with every change
-              // (lib/partner-listing-edit PatchOptions).
-              requiredName: offDefault
-                ? listing.requiredName || nameOf(listing.id, listing.name) || null
-                : null,
-              initial: listing.initial,
-            }}
-          />
-        ))
+      {listings.length > 0 && (
+        <nav className="partner-shortcuts" aria-label={t('jump')}>
+          {photos.length > 0 && <a href="#partner-photos">{t('photosTitle')}</a>}
+          <a href="#partner-info">{partner('editDetails')}</a>
+          <a href="#closed-dates">{partner('closedTitle')}</a>
+        </nav>
       )}
 
+      {/* Photos first (9 December 2026): what a guest sees before anything
+          else, and each change saves on its own, apart from the form below. */}
+      <div id="partner-photos">
+        {photos.map((listing) => (
+          <ListingPhotos key={listing.id} listing={listing} showName={photos.length > 1} />
+        ))}
+      </div>
+      <div id="partner-info">
+        {listings.length === 0 ? (
+          <p className="text-ink-500 mt-6 text-sm">{t('none')}</p>
+        ) : (
+          listings.map((listing) => (
+            <ListingDetailsForm
+              key={listing.id}
+              locale={locale}
+              dir={dirFor(locale)}
+              showName={listings.length > 1}
+              listing={{
+                id: listing.id,
+                name: nameOf(listing.id, listing.name),
+                kinds: listing.kinds,
+                descriptionEditable: listing.descriptionEditable,
+                // Off the default language, the name goes with every change
+                // (lib/partner-listing-edit PatchOptions).
+                requiredName: offDefault
+                  ? listing.requiredName || nameOf(listing.id, listing.name) || null
+                  : null,
+                initial: listing.initial,
+              }}
+            />
+          ))
+        )}
+      </div>
       {/*
         Holidays and one-off closures (moved here from Business profile on 9
         December 2026): right after the details form, whose opening hours are

@@ -64,8 +64,8 @@ export default async function PartnerBranchesPage({ params }: Props) {
     .map((listing) => ({ id: listing.id, name: listing.name }))
 
   return (
-    <section className="vd-partner-tools mt-10">
-      <h2 className="font-display text-ink-900 text-2xl">{t('title')}</h2>
+    <section className="partner-tools partner-branches">
+      <h1>{t('title')}</h1>
 
       {sources.length === 0 ? (
         <p className="border-ink-100 text-ink-700 mt-4 border-s-2 ps-4 text-sm">
@@ -75,7 +75,13 @@ export default async function PartnerBranchesPage({ params }: Props) {
         <>
           <p className="text-ink-500 mt-2 text-sm">{t('intro')}</p>
 
-          <section className="mt-8" aria-labelledby="your-listings">
+          <a
+            className="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            href="#add-branch"
+          >
+            {t('addTitle')}
+          </a>
+          <section className="mt-4" aria-labelledby="your-listings">
             <h3
               id="your-listings"
               className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]"
@@ -84,9 +90,11 @@ export default async function PartnerBranchesPage({ params }: Props) {
             </h3>
             {placeGroups(groups).map((group) => (
               <div key={group.listings[0]?.id ?? group.title} className="mt-4">
-                <p className="text-ink-900 text-sm font-semibold" dir="auto">
-                  {group.title}
-                </p>
+                {(group.listings.length !== 1 || group.listings[0]?.name !== group.title) && (
+                  <p className="text-ink-900 text-sm font-semibold" dir="auto">
+                    {group.title}
+                  </p>
+                )}
                 {/* Only before the first publish: an older live place without a
                     brand gets one from the team (lib/brand-backfill). */}
                 {group.pending && !group.listings[0]?.published ? (

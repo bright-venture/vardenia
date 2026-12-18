@@ -894,58 +894,9 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 }
 
 
-@media (min-width: 701px) {
-  body.vd-public .vd-footer:lang(en) .vd-footer-top {
-    margin-bottom: 44px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-top > .vd-button {
-    display: none;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-links {
-    /* Discover gets two columns of its own (designer, 29 Nov 2026). */
-    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-    max-width: 1100px;
-    gap: 24px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul {
-    margin-top: 8px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul > li {
-    margin-block: 0;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-link {
-    min-height: 28px;
-  }
-
-  body.vd-public .vd-footer:lang(en) [data-directory-slot='desktop'] {
-    display: list-item;
-  }
-
-  body.vd-public .vd-footer:lang(en) :is(
-    [data-directory-slot='standard'],
-    .vd-footer-column:has(> ul > [data-directory-slot='standard']:only-child)
-  ) {
-    display: none;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-word {
-    margin-block: 40px 24px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-bottom {
-    padding-inline-end: max(32px, calc(112px - var(--vd-gutter)));
-  }
-}
-
-
 .vd-magazine-edition:has(.vd-magazine-spread-frame) > .vd-magazine-art { display:none; }
 .vd-home .vd-scene-image {border-radius:6px;}
-.vd-home :is(.vd-button,.vd-feelings button), .vd-footer .vd-button {border-radius:6px;}
+.vd-home :is(.vd-button,.vd-feelings button) {border-radius:6px;}
 .vd-postcard-return { display: none; }
 @media (max-width: 700px) {
   .vd-header[data-home] .vd-header-inner { padding-inline: var(--vd-gutter); }
@@ -1213,9 +1164,6 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
   .vd-postcard-return { display: inline; }
   .vd-home .vd-magazine-edition:has(.vd-magazine-spread-frame) { padding-block-start: 20px; }
-  .vd-footer-top h2 { font-size: clamp(32px,9.5vw,62px); white-space: nowrap; }
-  .vd-footer-top h2 br, .vd-footer-top > .vd-button, .vd-footer [data-directory-slot='standard'] { display: none; }
-  .vd-footer [data-directory-slot='desktop'] { display: list-item; }
 }
 
 }

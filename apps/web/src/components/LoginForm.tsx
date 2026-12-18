@@ -1,5 +1,6 @@
 'use client'
 
+import { PasswordInput } from './account/PasswordInput'
 import { useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Lock, Mail } from 'lucide-react'
@@ -220,9 +221,8 @@ export function LoginForm({ next }: { next?: string }) {
           <span className={FIELD_ICON} aria-hidden>
             <Lock className="size-4" strokeWidth={1.75} />
           </span>
-          <input
+          <PasswordInput
             id={`${ids}-password`}
-            type="password"
             required
             disabled={busy || resending}
             autoComplete="current-password"

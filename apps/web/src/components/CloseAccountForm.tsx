@@ -1,5 +1,6 @@
 'use client'
 
+import { PasswordInput } from './account/PasswordInput'
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link, useRouter } from '../i18n/routing'
@@ -111,9 +112,8 @@ export function CloseAccountForm({ upcoming }: { upcoming: number }) {
         <label className={LABEL} htmlFor={`${ids}-password`}>
           {t('password')}
         </label>
-        <input
+        <PasswordInput
           id={`${ids}-password`}
-          type="password"
           required
           autoComplete="current-password"
           value={password}

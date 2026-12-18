@@ -67,11 +67,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
 
   return (
     <>
-      {locale === 'en' && (
-        <h2 hidden className="vd-desk-heading" data-desk="statements">
-          {t('tabStatements')}
-        </h2>
-      )}
+      <h1>{t('tabStatements')}</h1>
       <p className="text-ink-700 mt-8 max-w-prose text-sm leading-relaxed">
         {t('statementsIntro')}
       </p>
@@ -100,7 +96,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
               aria-labelledby="month-so-far"
               tabIndex={0}
             >
-              <table className="w-full min-w-[32rem] text-sm">
+              <table className="partner-ledger w-full min-w-[32rem] text-sm">
                 <caption className="sr-only">
                   {t('monthSoFarTitle', { month: monthLabel(month.period, locale) })}
                 </caption>
@@ -126,15 +122,31 @@ export default async function PartnerStatementsPage({ params }: Props) {
                 <tbody>
                   {month.lines.map((line) => (
                     <tr key={line.id} className="border-ink-100 border-b">
-                      <td className="text-ink-700 whitespace-nowrap px-4 py-3">
+                      <td
+                        data-label={t('monthSoFarDate')}
+                        className="text-ink-700 whitespace-nowrap px-4 py-3"
+                      >
                         {beirutCalendarDayLabel(line.day, locale)}
                       </td>
-                      <td className="text-ink-700 px-4 py-3 font-mono text-xs">{line.reference}</td>
-                      <td className="text-ink-700 px-4 py-3">{line.guest}</td>
-                      <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end">
+                      <td
+                        data-label={t('monthSoFarBooking')}
+                        className="text-ink-700 px-4 py-3 font-mono text-xs"
+                      >
+                        {line.reference}
+                      </td>
+                      <td data-label={t('monthSoFarGuest')} className="text-ink-700 px-4 py-3">
+                        {line.guest}
+                      </td>
+                      <td
+                        data-label={t('monthSoFarBill')}
+                        className="text-ink-900 whitespace-nowrap px-4 py-3 text-end"
+                      >
                         {money(line.base, locale)}
                       </td>
-                      <td className="text-ink-900 whitespace-nowrap px-4 py-3 text-end">
+                      <td
+                        data-label={t('monthSoFarCommission')}
+                        className="text-ink-900 whitespace-nowrap px-4 py-3 text-end"
+                      >
                         {money(line.amount, locale)}
                       </td>
                     </tr>
@@ -165,7 +177,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
           aria-label={t('tabStatements')}
           tabIndex={0}
         >
-          <table className="w-full min-w-[36rem] text-sm">
+          <table className="partner-ledger w-full min-w-[36rem] text-sm">
             <caption className="sr-only">{t('tabStatements')}</caption>
             <thead>
               <tr className="border-ink-100 text-ink-500 border-b text-start text-xs uppercase tracking-wider">
@@ -186,7 +198,7 @@ export default async function PartnerStatementsPage({ params }: Props) {
             <tbody>
               {statements.map((statement) => (
                 <tr key={statement.id} className="border-ink-100 border-b">
-                  <td className="px-4 py-4">
+                  <td data-label={t('statementMonth')} className="px-4 py-4">
                     <Link
                       href={`/partner/statements/${statement.id}`}
                       className="text-ink-900 hover:text-gold-700 underline underline-offset-4"
@@ -197,11 +209,19 @@ export default async function PartnerStatementsPage({ params }: Props) {
                       <span className="text-ink-500 block text-xs">{statement.venue}</span>
                     ) : null}
                   </td>
-                  <td className="text-ink-700 px-4 py-4 font-mono text-xs">{statement.number}</td>
-                  <td className="text-ink-900 whitespace-nowrap px-4 py-4 text-end">
+                  <td
+                    data-label={t('statementNumber')}
+                    className="text-ink-700 px-4 py-4 font-mono text-xs"
+                  >
+                    {statement.number}
+                  </td>
+                  <td
+                    data-label={t('statementTotal')}
+                    className="text-ink-900 whitespace-nowrap px-4 py-4 text-end"
+                  >
                     {money(statement.total, locale)}
                   </td>
-                  <td className="px-4 py-4">
+                  <td data-label={t('statementDue')} className="px-4 py-4">
                     {statement.state === 'draft' ? null : (
                       <span
                         className={

@@ -8,8 +8,10 @@ import { isLocale, type Locale } from '@vardenia/i18n'
 import { Link } from '../../../../../i18n/routing'
 import { currentCustomer } from '../../../../../lib/session'
 import { savedListingsForCurrent } from '../../../../../lib/saved'
-import { ListingGrid } from '../../../../../components/ListingGrid'
-import { LINK } from '../../../../../components/formStyles'
+import { ListingCard } from '../../../../../components/ListingCard'
+import { publicWeeklyHours } from '../../../../../lib/hours'
+import type { MediaField } from '../../../../../lib/media'
+import { SavedPlace } from '../../../../../components/account/SavedPlace'
 
 /**
  * The shortlist as a page.
@@ -45,7 +47,7 @@ export default async function SavedPage({ params }: { params: Promise<{ locale: 
     return (
       <main data-ui data-gate="saved" className="vd-account-gate">
         <PageHero title={t('savedTitle')} intro={t('signInToSaved')} place={1} locale={locale}>
-          <Link href="/account/login" className="vd-button">
+          <Link href="/account/login?next=/account/saved" className="vd-button">
             {t('signIn')} <span aria-hidden>↗</span>
           </Link>
           <Link href="/account/signup" className="vd-text-link">
@@ -59,29 +61,42 @@ export default async function SavedPage({ params }: { params: Promise<{ locale: 
   const listings = await savedListingsForCurrent(locale as Locale)
 
   return (
-    <main data-ui className="vd-saved-page mx-auto max-w-6xl px-6 py-16">
-      {locale === 'en' && <ReaderDeskNav t={t} current="/account/saved" />}
-      <header className="vd-personal-header flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-ink-900 text-3xl">{t('savedTitle')}</h1>
-          <p className="text-ink-500 mt-2 max-w-md text-sm">{t('savedSubtitle')}</p>
-        </div>
-        <Link href="/account" className={LINK}>
-          {t('title')}
-        </Link>
-      </header>
-
-      {listings.length > 0 ? (
-        <div className="mt-12">
-          <ListingGrid listings={listings} locale={locale as Locale} empty={t('noSaved')} />
-        </div>
-      ) : (
-        <AccountEmptyState
-          kind="saved"
-          message={t('noSaved')}
-          action={{ href: '/directory', label: t('browse') }}
-        />
-      )}
+    <main className="reader-shell">
+      <ReaderDeskNav name={customer.name} current="/account/saved" t={t} />
+      <div className="reader-content reader-saved">
+        <h1>{t('savedTitle')}</h1>
+        {listings.length > 0 ? (
+          <>
+            <p>{t('savedSubtitle')}</p>
+            <div className="reader-grid vd-listing-grid grid">
+              {listings.map((place, index) => (
+                <SavedPlace key={place.id} slug={place.slug ?? ''} name={place.name ?? ''}>
+                  <ListingCard
+                    slug={place.slug ?? ''}
+                    name={place.name ?? ''}
+                    tagline={place.tagline}
+                    category={place.category}
+                    governorate={place.governorate}
+                    city={place.city}
+                    verified={place.verified}
+                    heroImage={place.heroImage as MediaField}
+                    openingHours={publicWeeklyHours(place.openingHours, place.subcategories)}
+                    priority={index === 0}
+                    sizes="(max-width:639px) 100vw, (max-width:1023px) 50vw, 420px"
+                    locale={locale}
+                  />
+                </SavedPlace>
+              ))}
+            </div>
+          </>
+        ) : (
+          <AccountEmptyState
+            kind="saved"
+            message={t('noSaved')}
+            action={{ href: '/directory', label: t('browse') }}
+          />
+        )}
+      </div>
     </main>
   )
 }

@@ -169,6 +169,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         says nothing rather than guessing - "tonight" is not a fact a page
         showing last March can state.
       */}
+      <h1>{t('tabBookings')}</h1>
       {bookingOff ? (
         <p className={`${NOTICE_INFO} mt-8`} role="status">
           {t('bookingOffTeam')}
@@ -290,10 +291,7 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
     `/partner${bookingFilterQuery({ ...filter, ...next })}`
 
   return (
-    <section
-      className="vd-booking-filters border-ink-100 mt-8 space-y-4 border-t pt-6"
-      aria-label={t('filters')}
-    >
+    <section className="partner-filters" aria-label={t('filters')}>
       {/*
         Two rows (9 December 2026). First: which dates, and the search, the
         two things an owner reaches for. Second: status, one day and the order,
@@ -315,7 +313,12 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
 
         {/* A plain GET form, so a search makes the same kind of address a chip
             does. The other filters ride along as hidden fields. */}
-        <form action={`/${locale}/partner`} method="get" role="search" className="w-full md:w-96">
+        <form
+          action={`/${locale}/partner`}
+          method="get"
+          role="search"
+          className="w-full md:max-w-xs"
+        >
           {filter.status !== 'all' ? (
             <input type="hidden" name="status" value={filter.status} />
           ) : null}
@@ -329,14 +332,14 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
             {t('searchLabel')}
           </label>
           {/* The focus ring is the box's; see the bill field in BookingActions. */}
-          <div className="border-ink-100 focus-within:border-gold-700 focus-within:ring-gold-300 bg-surface-raised flex h-11 items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2">
+          <div className="vd-field-group border-ink-100 bg-surface-raised flex h-11 items-stretch overflow-hidden rounded-md border transition-colors">
             <input
               id="partner-search"
               name="q"
               type="search"
               defaultValue={filter.search}
               placeholder={t('searchPlaceholder')}
-              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-sm outline-none focus-visible:!outline-none"
+              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-sm"
             />
             <button
               type="submit"
@@ -346,23 +349,6 @@ async function FilterBar({ filter, locale }: { filter: BookingFilter; locale: Lo
             </button>
           </div>
         </form>
-      </div>
-
-      {/*
-        Seven statuses as a scrolling rail on a phone, where a wrapping row put
-        them across four ragged lines at 375px. From tablet width the status is
-        a menu in the row below instead. `scrollbar-none` hides the bar, not
-        the scrolling.
-      */}
-      <div className="vd-booking-status-links border-ink-100 scrollbar-none flex gap-2 overflow-x-auto border-y py-3 md:hidden">
-        <Chip href={href({ status: 'all' })} active={filter.status === 'all'}>
-          {t('statusAll')}
-        </Chip>
-        {BOOKING_STATUSES.map((value) => (
-          <Chip key={value} href={href({ status: value })} active={filter.status === value}>
-            {status(value)}
-          </Chip>
-        ))}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -410,18 +396,7 @@ function Chip({
     <Link
       href={href}
       aria-current={active ? 'true' : undefined}
-      /*
-        `whitespace-nowrap` and a fixed height, for the same reason
-        ui/FilterChip carries them: "Awaiting confirmation" and "Any status"
-        broke over two lines inside the scrolling rail, so every chip in the row
-        grew to 54px to match and the band came out ragged. The row already
-        scrolls sideways - there is nothing to gain by letting a label wrap.
-      */
-      className={`inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-md border px-4 text-sm transition ${
-        active
-          ? 'border-cedar-900 bg-cedar-900 text-surface-base'
-          : 'border-ink-100 text-ink-700 hover:border-ink-300'
-      }`}
+      className="partner-window inline-flex items-center text-sm"
     >
       {children}
     </Link>
@@ -562,7 +537,7 @@ async function BookingList({
   return (
     <div className="mt-6">
       {days.map((day) => (
-        <section key={day.key} className="mt-8 first:mt-0">
+        <section key={day.key} className="partner-day mt-8 first:mt-0">
           <h2 className="border-ink-100 text-ink-500 border-b pb-2 font-mono text-[11px] uppercase tracking-[0.14em]">
             {day.label}
           </h2>
@@ -601,10 +576,10 @@ async function BookingList({
                     STATUS_EDGE[row.status ?? ''] ?? 'border-s-ink-100'
                   } ${cancelled ? 'opacity-60' : ''}`}
                 >
-                  {/* The clock and the covers, together and first. `w-16` holds
+                  {/* The clock and the covers, together and first. `w-20` holds
                       the column steady whether the time is 09:00 or 20:00, so
                       the names beside it line up down the page. */}
-                  <div className="w-16 shrink-0">
+                  <div className="w-20 shrink-0">
                     <p
                       className={`text-ink-900 font-mono text-lg tabular-nums ${
                         cancelled ? 'line-through' : ''
@@ -612,7 +587,7 @@ async function BookingList({
                     >
                       {beirutTime(new Date(row.start), dataLocale(locale))}
                     </p>
-                    <p className="text-ink-500 mt-0.5 font-mono text-[11px]">
+                    <p className="text-ink-500 mt-0.5 text-xs">
                       {t('people', { count: row.partySize })}
                     </p>
                   </div>
@@ -630,7 +605,7 @@ async function BookingList({
                       the whole width back.
                     */}
                     <p
-                      className={`mb-1 font-mono text-[10px] uppercase tracking-[0.12em] sm:hidden ${
+                      className={`mb-1 text-xs font-medium sm:hidden ${
                         STATUS_TEXT[row.status ?? ''] ?? 'text-ink-500'
                       }`}
                     >
@@ -789,7 +764,7 @@ async function BookingList({
                   </div>
 
                   <p
-                    className={`hidden shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] sm:block ${
+                    className={`hidden shrink-0 text-xs font-medium sm:block ${
                       STATUS_TEXT[row.status ?? ''] ?? 'text-ink-500'
                     }`}
                   >

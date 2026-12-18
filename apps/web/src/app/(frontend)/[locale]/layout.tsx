@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next'
 import { colors } from '@vardenia/tokens'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
+import { getMessages } from '@vardenia/i18n/messages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dirFor, isLocale, LOCALES, type Locale } from '@vardenia/i18n'
+import { publicMessages } from '../../../i18n/client-messages'
 import { PageMotion } from '../../../components/editorial/PageMotion'
 import { CinematicGrade } from '../../../components/journey/CinematicGrade'
 import { SiteHeader } from '../../../components/SiteHeader'
@@ -159,19 +161,7 @@ export default async function FrontendLayout({
         {/* Titles never run past two lines, in any language (29 Nov 2026). */}
         <TitleFitter />
 
-        {/* Messages are inherited, not passed.
-
-            They used to be passed explicitly, with a note saying the provider
-            inherits the locale, the timezone and `now` from the request config
-            but not the catalogue - true, and checked, in v3. v4 inherits the
-            catalogue as well, so the prop is now the thing that would need
-            justifying rather than its absence.
-
-            The inherited value comes from i18n/request.ts, which is where the
-            catalogue was being read from anyway. Both together are a couple of
-            kilobytes, so the whole thing still ships rather than being sliced
-            per route - `messages={null}` is the opt-out if that ever changes. */}
-        <NextIntlClientProvider locale={locale}>
+        <NextIntlClientProvider locale={locale} messages={publicMessages(getMessages(locale))}>
           <SavedProvider loginPath={loginPath} saveLabel={t('save')} savedLabel={t('saved')}>
             {/* The slim strip of messages above the header; it scrolls away, the
                 header stays (components/header/AnnouncementBar). */}
