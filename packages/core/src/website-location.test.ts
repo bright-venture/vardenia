@@ -223,3 +223,15 @@ describe('magazineMismatch', () => {
     expect(magazineMismatch({ governorate: 'matn', city: 'aley' }, {})).toBeNull()
   })
 })
+
+describe('websiteFromMagazine with no city', () => {
+  it('takes the only city of a one-city region', () => {
+    expect(websiteFromMagazine('beirut', null)).toMatchObject({ region: 'beirut', town: 'Beirut' })
+  })
+  it('leaves the town empty for a region of several cities', () => {
+    expect(websiteFromMagazine('keserwan', null)).toMatchObject({
+      region: 'keserwan-jbeil',
+      town: null,
+    })
+  })
+})

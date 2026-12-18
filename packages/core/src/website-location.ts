@@ -96,7 +96,14 @@ export function websiteFromMagazine(
   governorate: string | null | undefined,
   city: string | null | undefined,
 ): WebsiteLocation {
-  const found = city ? cityBySlug(city) : null
+  // A magazine region with one city (Beirut) is that city, even when the form
+  // left the city out (an All Lebanon place has none).
+  const only = !city && governorate ? GOVERNORATES.find((g) => g.slug === governorate) : undefined
+  const found = city
+    ? cityBySlug(city)
+    : only && only.cities.length === 1
+      ? (only.cities[0] ?? null)
+      : null
   const region =
     (city ? REGION_BY_CITY[city] : undefined) ??
     (governorate ? REGION_BY_MAGAZINE[governorate] : undefined) ??

@@ -24,6 +24,29 @@ describe('fillWebsiteLocation', () => {
     })
   })
 
+  /** The magazine form leaves the city out for an All Lebanon place (baba, 18 December 2026). */
+  it('gives a magazine Beirut listing with no city the town Beirut', () => {
+    expect(run({ governorate: 'beirut' })).toMatchObject({
+      region: 'beirut',
+      town: 'Beirut',
+      townSlug: 'beirut',
+    })
+  })
+
+  it('fills a missing town from the magazine city in the same region', () => {
+    expect(
+      run({ _status: 'published' }, { region: 'beirut', governorate: 'beirut' }),
+    ).toMatchObject({ town: 'Beirut', townSlug: 'beirut' })
+    expect(
+      run({ name: 'x' }, { region: 'keserwan-jbeil', governorate: 'keserwan', city: 'jounieh' }),
+    ).toMatchObject({ town: 'Jounieh' })
+  })
+
+  it('takes no town from a magazine city in another region', () => {
+    const out = run({ name: 'x' }, { region: 'nabatieh', governorate: 'matn', city: 'aley' })
+    expect(out.town).toBeUndefined()
+  })
+
   it('leaves a listing with a website location alone', () => {
     const out = run(
       { name: 'x' },

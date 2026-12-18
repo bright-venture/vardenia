@@ -42,6 +42,18 @@ export const fillWebsiteLocation: CollectionBeforeValidateHook = ({ data, origin
     }
   }
 
+  // A region with no town yet (a magazine listing whose city was left out, then
+  // filled later): the magazine city's town, when it lies in that same region.
+  if (!text(pick('town'))) {
+    const from = websiteFromMagazine(text(pick('governorate')), text(pick('city')))
+    if (from.town && from.region === text(pick('region'))) {
+      d.town = from.town
+      d.townAr = from.townAr
+      d.townSlug = from.townSlug
+      return data
+    }
+  }
+
   if ('town' in d) {
     const typed = text(d.town)
     // A new town keeps no Arabic from the old one.
