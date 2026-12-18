@@ -3,7 +3,7 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, PayloadRequ
 import { MAX_BRANCHES_PER_BRAND, brandKindOf, canHaveBrand } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { brandNameFor, isBranchListing, isSimilarBrand } from '../lib/branch-kind'
-import { cityLabel, governorateLabel } from '../lib/labels'
+import { cityLabel, governorateLabel, websiteRegionLabel } from '../lib/labels'
 import { branchLiveEmail } from '../lib/branch-email'
 import { capName, freeSlug, slugBase } from '../lib/branches'
 import { siteOrigin } from '../lib/auth-email'
@@ -41,11 +41,25 @@ const idOf = (value: unknown): number | null => {
   return raw !== null && raw !== undefined && raw !== '' && Number.isFinite(n) ? n : null
 }
 
-/** A listing's city and region, in English: the town a brand name drops. */
-const townsOf = (listing: { city?: unknown; governorate?: unknown }): string[] => [
-  cityLabel(typeof listing.city === 'string' ? listing.city : null, 'en'),
-  governorateLabel(typeof listing.governorate === 'string' ? listing.governorate : null, 'en'),
-]
+const textOf = (value: unknown): string | null => (typeof value === 'string' ? value : null)
+
+/**
+ * A listing's towns and regions, in English: the town a brand name drops.
+ * The website's town and region first, then the magazine's, so "Burger King
+ * Jal El Dib" and "Burger King Matn" both read as Burger King.
+ */
+const townsOf = (listing: {
+  town?: unknown
+  region?: unknown
+  city?: unknown
+  governorate?: unknown
+}): string[] =>
+  [
+    textOf(listing.town) ?? '',
+    websiteRegionLabel(textOf(listing.region), 'en'),
+    cityLabel(textOf(listing.city), 'en'),
+    governorateLabel(textOf(listing.governorate), 'en'),
+  ].filter(Boolean)
 
 const firstText = (value: unknown): string => {
   if (typeof value === 'string') return value.trim()
@@ -143,6 +157,8 @@ export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
           brand?: unknown
           city?: unknown
           governorate?: unknown
+          town?: unknown
+          region?: unknown
         } | null)
 
   let brandId = idOf(merged.brand)

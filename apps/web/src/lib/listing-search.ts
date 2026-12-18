@@ -1,5 +1,5 @@
 import { categoryOfKind, TAXONOMY } from '@vardenia/core/taxonomy'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { WEBSITE_REGIONS } from '@vardenia/core/website-location'
 import type { Locale } from '@vardenia/i18n'
 import { categoryLabel } from './labels'
 import { SHOW_LOCATION } from './location-display'
@@ -10,8 +10,11 @@ interface SearchListing {
   name?: string | null
   category?: string | null
   subcategories?: readonly string[] | null
-  city?: string | null
-  governorate?: string | null
+  /** The website's region and town (core website-location). */
+  region?: string | null
+  town?: string | null
+  townAr?: string | null
+  townSlug?: string | null
   tagline?: string | null
   description?: unknown
   seo?: { title?: string | null; description?: string | null } | null
@@ -81,15 +84,16 @@ function usableCopy(text: string, locale: 'en' | 'ar', name: string) {
   )
 }
 
-// The district is a browsing area. Only link to city filters that belong to its region.
+// The town is a browsing area: a link to the directory filtered to its region
+// and town, on the website's own regions and Google's towns (18 December 2026).
 export function listingArea(listing: SearchListing, locale: 'en' | 'ar') {
   if (!SHOW_LOCATION) return
-  const region = GOVERNORATES.find((g) => g.slug === listing.governorate)
+  const region = WEBSITE_REGIONS.find((g) => g.slug === listing.region)
   if (!region) return
-  const city = region.cities.find((c) => c.slug === listing.city)
   const query = new URLSearchParams({ where: region.slug })
-  if (city && city.slug !== region.slug) query.set('city', city.slug)
-  const name = (city ?? region)[locale]
+  const town = listing.townSlug && listing.town ? listing.town : null
+  if (town && listing.townSlug !== region.slug) query.set('city', listing.townSlug!)
+  const name = town ? (locale === 'ar' && listing.townAr ? listing.townAr : town) : region[locale]
   return {
     name,
     label: locale === 'en' && ['North', 'South'].includes(name) ? name + ' Lebanon' : name,

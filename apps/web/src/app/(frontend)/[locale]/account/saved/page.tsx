@@ -76,8 +76,9 @@ export default async function SavedPage({ params }: { params: Promise<{ locale: 
                     name={place.name ?? ''}
                     tagline={place.tagline}
                     category={place.category}
-                    governorate={place.governorate}
-                    city={place.city}
+                    region={place.region}
+                    town={place.town}
+                    townAr={place.townAr}
                     verified={place.verified}
                     heroImage={place.heroImage as MediaField}
                     openingHours={publicWeeklyHours(place.openingHours, place.subcategories)}

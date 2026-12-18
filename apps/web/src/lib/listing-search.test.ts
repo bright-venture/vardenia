@@ -9,8 +9,10 @@ const place = {
   slug: 'dar-khyar',
   category: 'food-and-beverage',
   subcategories: ['restaurants'],
-  governorate: 'north-lebanon',
-  city: 'batroun',
+  region: 'north-lebanon',
+  town: 'Batroun',
+  townAr: 'البترون',
+  townSlug: 'batroun',
   description: { root: { children: [{ text: 'Dar Khyar byenzad 3a wa2fet l akel.' }] } },
 }
 
@@ -54,7 +56,10 @@ describe('Directory listing search copy', () => {
     ).toBe('Local dishes and a shaded terrace.')
   })
   it('omits missing areas, avoids raw slugs and keeps a corrected tagline', () => {
-    const copy = listingSearch({ ...place, city: 'unknown', governorate: 'old-slug' }, 'ar')
+    const copy = listingSearch(
+      { ...place, town: null, townAr: null, townSlug: null, region: 'old-slug' },
+      'ar',
+    )
     expect(copy.answer).toBe('Dar Khyar مطعم في لبنان.')
     expect(copy.title).not.toContain('old-slug')
     expect(listingSearch({ ...place, tagline: 'A nearby restaurant.' }, 'ar').answer).toBeTruthy()

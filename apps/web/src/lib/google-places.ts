@@ -19,6 +19,31 @@ export function placeIdProblem(id: string): string | null {
   return /^[A-Za-z0-9_-]{10,300}$/.test(id) ? null : 'Not a place id.'
 }
 
+/**
+ * The same place's address in Arabic, for the town's Arabic name on the website.
+ * Only the address parts, so it bills as the cheapest read; a failure is no
+ * Arabic, never a failed lookup.
+ */
+async function arabicParts(
+  fetcher: typeof fetch,
+  id: string,
+  key: string,
+): Promise<Pick<GoogleDetails, 'addressComponents'> | null> {
+  try {
+    const response = await fetcher(
+      `https://places.googleapis.com/v1/places/${id}?languageCode=ar`,
+      {
+        headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'addressComponents' },
+      },
+    )
+    return response.ok
+      ? ((await response.json()) as Pick<GoogleDetails, 'addressComponents'>)
+      : null
+  } catch {
+    return null
+  }
+}
+
 export async function lookupPlace(
   id: string,
   options: { key?: string; fetcher?: typeof fetch; sessionToken?: string } = {},
@@ -39,7 +64,9 @@ export async function lookupPlace(
     )
     if (!response.ok) return { error: 'unavailable' }
     const details = (await response.json()) as GoogleDetails
-    return resolvePlace(details)
+    const place = resolvePlace(details)
+    if ('error' in place) return place
+    return resolvePlace(details, await arabicParts(fetcher, id, key))
   } catch {
     return { error: 'unavailable' }
   }

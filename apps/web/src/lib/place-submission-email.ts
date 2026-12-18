@@ -2,7 +2,8 @@ import type { Locale } from '@vardenia/i18n'
 
 import { escapeHtml, oneLine, paragraphHtml, type EmailParagraph } from './email-content'
 import { emailPalette } from './email-palette'
-import { cityLabel, governorateLabel } from './labels'
+import { governorateLabel } from './labels'
+import { websiteRegionName } from '@vardenia/core/website-location'
 import {
   magazineGreeting,
   renderMagazineEmail,
@@ -129,7 +130,9 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
  */
 export function websiteSubmissionEmails(
   args: Omit<PlaceSubmissionEmailArgs, 'listingNumber' | 'issueTitle' | 'places'> & {
-    city: string
+    /** The website region (core website-location) and town. */
+    region: string
+    town: string
   },
 ): { team: PlaceSubmissionEmail } {
   const name = oneLine(args.businessName)
@@ -146,8 +149,8 @@ export function websiteSubmissionEmails(
         ['Reference', args.reference],
         ['Business', args.businessName],
         ['Form', 'Website only'],
-        ['Region', governorateLabel(args.governorate, 'en')],
-        ...(args.city ? ([['City', cityLabel(args.city, 'en')]] as [string, string][]) : []),
+        ['Region', websiteRegionName(args.region, 'en')],
+        ...(args.town ? ([['Town', args.town]] as [string, string][]) : []),
         ['Owner', args.ownerName],
         ['Email', args.ownerEmail],
         ['Phone', args.ownerPhone],

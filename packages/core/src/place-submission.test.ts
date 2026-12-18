@@ -381,8 +381,8 @@ describe('websiteSubmissionSchema (7 December 2026)', () => {
     plan: 'website',
     name: 'Cafe Example',
     kind: 'cafes',
-    governorate: 'keserwan',
-    city: 'jounieh',
+    region: 'keserwan-jbeil',
+    town: 'Jounieh',
     address: 'Main road',
     ownerName: 'Sami',
     ownerEmail: 'sami@example.com',
@@ -404,9 +404,16 @@ describe('websiteSubmissionSchema (7 December 2026)', () => {
     expect(parseWebsite({ plan: 'magazine' }).success).toBe(false)
   })
 
-  it('requires a city of the chosen region', () => {
-    expect(parseWebsite({ city: '' }).success).toBe(false)
-    expect(parseWebsite({ city: 'beirut' }).success).toBe(false)
+  it('requires a website region; the town is optional (18 December 2026)', () => {
+    expect(parseWebsite({ town: '' }).success).toBe(true)
+    expect(parseWebsite({ region: '' }).success).toBe(false)
+    expect(parseWebsite({ region: 'keserwan' }).success).toBe(false)
+    expect(parseWebsite({ region: 'nabatieh', town: 'Kfar Roummane' }).success).toBe(true)
+  })
+
+  it('takes a Google place id, and refuses one that is not', () => {
+    expect(parseWebsite({ googlePlaceId: 'ChIJabcdefghij' }).success).toBe(true)
+    expect(parseWebsite({ googlePlaceId: '../x' }).success).toBe(false)
   })
 
   it('requires how the owner pays', () => {

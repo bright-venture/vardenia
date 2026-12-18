@@ -39,8 +39,15 @@ export const CARD_SELECT = {
   seo: { noIndex: true },
   category: true,
   subcategories: true,
+  // The website's location (core website-location): cards, filters and
+  // nearby read it. The magazine's governorate and city are not read here.
+  region: true,
+  town: true,
+  townAr: true,
+  townSlug: true,
+  // The magazine region, only for an issue's places page, which lists them by
+  // the magazine's own regions (magazine/issues/[slug]).
   governorate: true,
-  city: true,
   location: true,
   verified: true,
   tier: true,
@@ -159,8 +166,12 @@ export interface ListingQuery {
    * subcategories need no templates of their own.
    */
   subcategory?: string
+  /**
+   * The website region (one of the nine governorates, core website-location),
+   * read from `?where=`. Named `governorate` as the filter always was.
+   */
   governorate?: string
-  /** One of the selected governorate's own cities. */
+  /** A town's slug (`townSlug`, from `?city=`), in the chosen region. */
   city?: string
   /** Every one of these, not any. See the query below. */
   amenities?: string[]
@@ -294,8 +305,9 @@ export async function buildListingWhere(
    * streamed route says nothing about whether the query ran.
    */
 
-  if (governorate) where.governorate = { equals: governorate }
-  if (city) where.city = { equals: city }
+  // The website's region and town (18 December 2026), never the magazine's.
+  if (governorate) where.region = { equals: governorate }
+  if (city) where.townSlug = { equals: city }
   // The same switch the Book panel reads; public, like the rest of the rules.
   if (bookable === 'book') where['booking.enabled'] = { equals: true }
   // Walk-in only is a Restaurants choice (booking off, or never set up, so a
@@ -521,7 +533,7 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
       return readOpenNowCandidates(payload, where, locale, filters)
     },
     [
-      'open-now-candidates-v5',
+      'open-now-candidates-v6',
       locale,
       filters.category ?? '',
       filters.subcategory ?? '',
@@ -573,7 +585,7 @@ export async function findListings({
       : await unstable_cache(
           findHidden,
           [
-            'hidden-branches-v5',
+            'hidden-branches-v6',
             locale,
             category ?? '',
             subcategory ?? '',
@@ -695,7 +707,7 @@ export async function findListings({
     run,
     [
       'listings',
-      'directory-v5',
+      'directory-v6',
       locale,
       category ?? '',
       subcategory ?? '',
@@ -811,22 +823,46 @@ export async function countByGovernorate(filter: {
   category?: string
   subcategory?: string
 }): Promise<Record<string, number> | undefined> {
-  return countByPlace('governorate', filter)
+  return countByPlace('region', filter)
 }
 
+/** A town on the website that has published listings, and how many. */
+export interface TownCount {
+  slug: string
+  /** The website region it is in. */
+  region: string
+  en: string
+  /** Google's (or our) Arabic name; '' when none, and the English is shown. */
+  ar: string
+  n: number
+}
+
+/** The separator inside one counted row's key: chr(1), which no name holds. */
+const SEP = String.fromCharCode(1)
+
 /**
- * The same counts per city, so the Filters sheet can show every city
- * of a region with its number, 0 included.
+ * The towns with published listings, per region, with their counts, so the
+ * Filters sheet offers every town of the chosen region that has a place
+ * (18 December 2026). Towns are Google's, so the list comes from the
+ * listings rather than a fixed table: a town with none is simply not offered.
  */
-export async function countByCity(filter: {
+export async function countTowns(filter: {
   category?: string
   subcategory?: string
-}): Promise<Record<string, number> | undefined> {
-  return countByPlace('city', filter)
+}): Promise<TownCount[] | undefined> {
+  const counts = await countByPlace('town', filter)
+  if (!counts) return undefined
+  return Object.entries(counts)
+    .map(([key, n]) => {
+      const [region = '', slug = '', en = '', ar = ''] = key.split(SEP)
+      return { region, slug, en, ar, n }
+    })
+    .filter((town) => town.region && town.slug && town.en)
+    .sort((a, b) => a.en.localeCompare(b.en))
 }
 
 async function countByPlace(
-  column: 'governorate' | 'city',
+  column: 'region' | 'town',
   {
     category,
     subcategory,
@@ -841,7 +877,12 @@ async function countByPlace(
       ({ businesses, subcategories }) => {
         const values: unknown[] =
           category || subcategory ? [countExclusions, categoryOverrides] : [countExclusions]
-        const where = [PUBLISHED_SQL, 'b.slug <> all($1::text[])', `b.${column} is not null`]
+        const where = [
+          PUBLISHED_SQL,
+          'b.slug <> all($1::text[])',
+          'b.region is not null',
+          ...(column === 'town' ? ['b.town_slug is not null'] : []),
+        ]
 
         if (category) {
           values.push(category)
@@ -856,8 +897,14 @@ async function countByPlace(
           )
         }
 
+        // A town is one row per region and slug, with its names in the key.
+        const select =
+          column === 'town'
+            ? `concat_ws(chr(1), b.region::text, b.town_slug, min(b.town), coalesce(min(b.town_ar), ''))`
+            : 'b.region::text'
+        const group = column === 'town' ? 'b.region, b.town_slug' : '1'
         return {
-          sql: `select b.${column}::text as key, count(*)::int as n from ${businesses} b where ${where.join(' and ')} group by 1`,
+          sql: `select ${select} as key, count(*)::int as n from ${businesses} b where ${where.join(' and ')} group by ${group}`,
           values,
         }
       },
@@ -873,7 +920,7 @@ async function countByPlace(
    */
   const counts = await unstable_cache(
     run,
-    [`${column}-counts-v5`, category ?? '', subcategory ?? ''],
+    [`${column}-counts-v6`, category ?? '', subcategory ?? ''],
     { revalidate: LISTINGS_TTL, tags: ['businesses'] },
   )()
 
@@ -1123,7 +1170,9 @@ export async function findRelatedListings({
 async function categoryPlaces(category: string): Promise<Placed[]> {
   const run = async () => {
     const payload = await client()
-    const result = await findEvery<Placed & Pick<Business, 'slug' | 'name' | 'seo'>>(payload, {
+    const result = await findEvery<
+      Placed & Pick<Business, 'slug' | 'name' | 'seo' | 'townSlug' | 'region'>
+    >(payload, {
       collection: 'businesses',
       where: directoryWhere({}, category),
       depth: 0,
@@ -1135,8 +1184,8 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
         seo: { noIndex: true },
         subcategories: true,
         location: true,
-        city: true,
-        governorate: true,
+        townSlug: true,
+        region: true,
       },
     })
     return result.docs
@@ -1146,12 +1195,13 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
         id: doc.id,
         subcategories: doc.subcategories,
         location: doc.location ?? null,
-        city: doc.city ?? null,
-        governorate: doc.governorate ?? null,
+        // Nearby compares the website's town and region (lib/nearby).
+        city: doc.townSlug ?? null,
+        governorate: doc.region ?? null,
       }))
   }
 
-  return unstable_cache(run, ['category-places', 'directory-kinds-v5', category], {
+  return unstable_cache(run, ['category-places', 'directory-kinds-v6', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()

@@ -223,3 +223,63 @@ describe('the map link Google returns', () => {
     })
   })
 })
+
+describe('a Google answer with missing parts', () => {
+  it('reads a place whose address has a part with no type (Burger King, Jal El Dib)', () => {
+    const result = resolvePlace({
+      ...base({}),
+      addressComponents: [
+        { longText: 'Free Standing' },
+        { longText: 'Dbayeh', types: ['administrative_area_level_3', 'political'] },
+        { longText: 'Matn District', types: ['administrative_area_level_2', 'political'] },
+      ],
+    })
+    expect(result).toMatchObject({
+      city: 'dbayeh',
+      governorate: 'matn',
+      region: 'mount-lebanon',
+      town: 'Dbayeh',
+    })
+  })
+
+  it('reads a place with no address parts at all', () => {
+    const rest: GoogleDetails = { ...base({}) }
+    delete rest.addressComponents
+    expect(resolvePlace(rest)).toMatchObject({
+      city: null,
+      governorate: null,
+      region: null,
+      town: null,
+    })
+  })
+})
+
+describe('the website location of a place', () => {
+  it('is the governorate and Google town, in both languages', () => {
+    const result = resolvePlace(
+      {
+        ...base({}),
+        addressComponents: [
+          { longText: 'Zouk Mosbeh', types: ['locality', 'political'] },
+          { longText: 'Keserwan District', types: ['administrative_area_level_2', 'political'] },
+          { longText: 'Mount Lebanon Governorate', types: ['administrative_area_level_1'] },
+        ],
+      },
+      {
+        addressComponents: [
+          { longText: 'زوق مصبح', types: ['locality', 'political'] },
+          { longText: 'قضاء كسروان', types: ['administrative_area_level_2', 'political'] },
+        ],
+      },
+    )
+    expect(result).toMatchObject({
+      // The magazine folds Zouk into Jounieh; the website keeps Google's town.
+      city: 'jounieh',
+      governorate: 'keserwan',
+      region: 'keserwan-jbeil',
+      town: 'Zouk Mosbeh',
+      townAr: 'زوق مصبح',
+      townSlug: 'zouk-mosbeh',
+    })
+  })
+})

@@ -231,6 +231,10 @@ export interface ListingDraft {
   mapUrl: string
   /** The Google place picked in the search box ('' when none). */
   googlePlaceId: string
+  /** The website's region and town (core website-location), from the place or typed. */
+  region: string
+  town: string
+  townAr: string
   /** Listing amenities (core AMENITIES), every kind of place. */
   amenities: string[]
   payments: Record<PaymentMethod, boolean>
@@ -391,6 +395,9 @@ export function emptyDraft(): ListingDraft {
     address: '',
     mapUrl: '',
     googlePlaceId: '',
+    region: '',
+    town: '',
+    townAr: '',
     amenities: [],
     payments: { cash: false, card: false, whish: false, omt: false },
     facilities: [],
@@ -656,6 +663,9 @@ function builders(
     address: (d) => ({ value: text(d.address) }),
     mapUrl: (d) => ({ value: text(d.mapUrl) }),
     googlePlaceId: (d) => ({ value: text(d.googlePlaceId) }),
+    region: (d) => ({ value: text(d.region) }),
+    town: (d) => ({ value: text(d.town) }),
+    townAr: (d) => ({ value: text(d.townAr) }),
     amenities: (d) => ({ value: [...d.amenities], compare: sorted(d.amenities) }),
     payments: (d) => ({
       value: Object.fromEntries(PAYMENT_METHODS.map((method) => [method, d.payments[method]])),
@@ -1272,6 +1282,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
     /^address$/,
     /^mapUrl$/,
     /^googlePlaceId$/,
+    /^(region|town|townAr)$/,
     /^amenities(\.\d+)?$/,
     /^payments(\.\w+)?$/,
     ...(kinds.guestPrices && kinds.guestPrices.length > 0

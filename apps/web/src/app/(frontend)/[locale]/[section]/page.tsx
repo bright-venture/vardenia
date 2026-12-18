@@ -20,13 +20,13 @@ import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
 import { ComingSoonNotice, DesktopOpeningNotice } from '../../../../components/ComingSoonNotice'
 import {
-  countByCity,
+  countTowns,
   countByGovernorate,
   countBySubcategory,
   findListings,
 } from '../../../../lib/listings'
 import { PageHero } from '../../../../components/editorial/PageHero'
-import { sectionName, sectionSummary, cityLabel } from '../../../../lib/labels'
+import { sectionName, sectionSummary } from '../../../../lib/labels'
 import { sectionSeoCopy } from '../../../../lib/section-seo'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { SubcategoryTiles } from '../../../../components/SubcategoryTiles'
@@ -36,6 +36,7 @@ import {
   anyFilterApplied,
   filterHref,
   parseFilterState,
+  townFilterLabel,
   type RawFilterParams,
 } from '../../../../components/ListingFilters'
 import { Pagination } from '../../../../components/Pagination'
@@ -252,11 +253,11 @@ async function SectionResults({
    * second Frankfurt round trip does not sit in front of the render. The tile
    * counts are only fetched when the tiles are actually being drawn.
    */
-  const [counts, result, subcategoryCounts, cityCounts] = await Promise.all([
+  const [counts, result, subcategoryCounts, towns] = await Promise.all([
     countByGovernorate({ category: section.category, subcategory: state.subcategory }),
     findListings({ locale, category: section.category, ...state, page }),
     countBySubcategory({ category: section.category }),
-    countByCity({ category: section.category, subcategory: state.subcategory }),
+    countTowns({ category: section.category, subcategory: state.subcategory }),
   ])
   checkPageRange(page, result.totalPages)
 
@@ -342,13 +343,7 @@ async function SectionResults({
           <TripBar base={base} state={state} locale={locale} section={section.path} />
         ) : null}
 
-        <ListingFilters
-          base={base}
-          state={state}
-          locale={locale}
-          counts={counts}
-          cityCounts={cityCounts}
-        />
+        <ListingFilters base={base} state={state} locale={locale} counts={counts} towns={towns} />
 
         {/* Order (designer, 29 Nov 2026): dates, then districts and Filters,
             then the kinds of place as a compact sort bar, then the grid. */}
@@ -377,7 +372,7 @@ async function SectionResults({
 
         <ListingGrid
           listings={result?.docs ?? []}
-          townFilter={state.city ? cityLabel(state.city, locale) : null}
+          townFilter={state.city ? townFilterLabel(state.city, towns, locale) : null}
           locale={locale}
           // A section page is a results page: the grid starts near the top.
           eager

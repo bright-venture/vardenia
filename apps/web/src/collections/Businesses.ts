@@ -49,12 +49,19 @@ import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
 import { nightlifeField } from '../fields/nightlife'
-import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
+import {
+  categoryOptions,
+  cityOptions,
+  governorateOptions,
+  subcategoryOptions,
+  websiteRegionOptions,
+} from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
 import { linkFormBranches, nameFormMainPlace, splitFormBranches } from '../hooks/splitFormBranches'
 import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
 import { fillLocationFromPlace } from '../hooks/fillLocationFromPlace'
+import { fillWebsiteLocation } from '../hooks/fillWebsiteLocation'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
 import { guardPageLayout, refuseLayoutChange } from '../hooks/guardPageLayout'
 import { syncOwnerPhoneSearch } from '../hooks/syncOwnerPhoneSearch'
@@ -334,6 +341,13 @@ export const validListingNumber = async (
 const valueOf = (option: string | { value: string }) =>
   typeof option === 'string' ? option : option.value
 
+/** Listings sold on a magazine form, or branches split from one: they carry a magazine region. */
+const isMagazineListing = (data: unknown) => {
+  const d = data as { submission?: { status?: unknown; plan?: unknown } | null; paidWith?: unknown }
+  const s = d?.submission
+  return Boolean((s && s.status && s.plan !== 'website') || d?.paidWith)
+}
+
 /** Which governorate each city belongs to. */
 const CITY_PARENT: Record<string, string> = Object.fromEntries(
   GOVERNORATES.flatMap((governorate) =>
@@ -456,6 +470,7 @@ export const Businesses: CollectionConfig = {
       requireContractToPublish,
       fillLocationFromMapUrl,
       fillLocationFromPlace,
+      fillWebsiteLocation,
       guardKindFields,
       guardBookingHours,
       protectSeatingAreaBookings,
@@ -794,32 +809,97 @@ export const Businesses: CollectionConfig = {
         {
           label: 'Location',
           fields: [
+            /**
+             * Two locations since 18 December 2026 (core website-location).
+             * The website's (region, town) is where the pin is: directory
+             * filters, cards and nearby read it. The magazine's (governorate,
+             * city) is what a magazine form sold and what is printed; it is
+             * never filled from a pin.
+             */
             {
-              name: 'governorate',
-              type: 'select',
-              required: true,
-              index: true,
-              options: governorateOptions,
-            },
-            {
-              name: 'city',
-              label: 'City',
+              name: 'region',
+              label: 'Region (website)',
               type: 'select',
               index: true,
-              options: cityOptions,
-              // Only the chosen governorate's cities, for the same reason.
-              filterOptions: ({ options, data }) =>
-                data?.governorate
-                  ? options.filter((option) => CITY_PARENT[valueOf(option)] === data.governorate)
-                  : options,
-              validate: (value: unknown, { data }: { data: Partial<{ governorate: string }> }) =>
-                !value || CITY_PARENT[String(value)] === data?.governorate
-                  ? true
-                  : 'That city is not in the chosen governorate.',
+              options: websiteRegionOptions,
+              // Not required (18 December 2026): empty until the place is
+              // picked on Google or chosen; a listing publishes without it.
               admin: {
                 description:
-                  'The city or place guests filter by (Jounieh, Faqra / Faraya). Only the cities of the governorate above are offered.',
+                  'One of the nine governorates. Filled from the Google place; choose it when Google gives none.',
               },
+            },
+            {
+              name: 'town',
+              label: 'Town (website)',
+              type: 'text',
+              maxLength: 80,
+              // Optional (18 December 2026): only the region is needed to publish.
+              admin: {
+                description:
+                  'Optional. The town guests filter by, as Google names it. Type it when Google gives none.',
+              },
+            },
+            {
+              name: 'townAr',
+              label: 'Town in Arabic',
+              type: 'text',
+              maxLength: 80,
+              admin: {
+                description: 'From Google. Optional: the English name is shown when empty.',
+              },
+            },
+            {
+              // The filter value (?city=jal-el-dib), made from the town on save
+              // (hooks/fillWebsiteLocation).
+              name: 'townSlug',
+              type: 'text',
+              index: true,
+              maxLength: 80,
+              admin: { readOnly: true, hidden: true },
+            },
+            {
+              type: 'collapsible',
+              label: 'Magazine location',
+              admin: {
+                initCollapsed: false,
+                description:
+                  'Where the magazine prints this place: from the magazine form, for listing numbers, QR sheets and magazine pages. Never filled from Google.',
+              },
+              fields: [
+                {
+                  name: 'governorate',
+                  label: 'Magazine region',
+                  type: 'select',
+                  index: true,
+                  options: governorateOptions,
+                  validate: (value: unknown, { data }: { data: unknown }) =>
+                    value || !isMagazineListing(data)
+                      ? true
+                      : 'A magazine listing needs its magazine region.',
+                },
+                {
+                  name: 'city',
+                  label: 'Magazine city',
+                  type: 'select',
+                  index: true,
+                  options: cityOptions,
+                  // Only the chosen governorate's cities, for the same reason.
+                  filterOptions: ({ options, data }) =>
+                    data?.governorate
+                      ? options.filter(
+                          (option) => CITY_PARENT[valueOf(option)] === data.governorate,
+                        )
+                      : options,
+                  validate: (
+                    value: unknown,
+                    { data }: { data: Partial<{ governorate: string }> },
+                  ) =>
+                    !value || CITY_PARENT[String(value)] === data?.governorate
+                      ? true
+                      : 'That city is not in the chosen governorate.',
+                },
+              ],
             },
             { name: 'address', type: 'textarea', localized: true },
             {

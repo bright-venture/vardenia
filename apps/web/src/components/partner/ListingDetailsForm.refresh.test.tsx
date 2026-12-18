@@ -47,7 +47,7 @@ async function saveEdit(status: number) {
             kinds: { isRestaurant: true, isHotel: false, isGetaway: false } as never,
             descriptionEditable: true,
             requiredName: null,
-            initial: { ...emptyDraft() },
+            initial: { ...emptyDraft(), region: 'beirut', town: 'Beirut' },
           }}
           locale="en"
           dir="ltr"

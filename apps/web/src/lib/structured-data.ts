@@ -1,5 +1,5 @@
 import { LOCALES, type Locale } from '@vardenia/i18n'
-import { cityLabel, governorateLabel } from './labels'
+import { townLabel, websiteRegionLabel } from './labels'
 import { isSeedTitleArt, resolvePhotograph, type MediaField } from './media'
 import { LINKTREE_URL } from './contact'
 import { localizedPath } from './seo'
@@ -230,8 +230,10 @@ export interface ListingForSchema {
   subcategories?: readonly string[] | null
   publicAmenities?: string[]
   acceptsRequests?: boolean
-  governorate?: string | null
-  city?: string | null
+  /** The website's region and town (core website-location). */
+  region?: string | null
+  town?: string | null
+  townAr?: string | null
   address?: string | null
   location?: unknown
   heroImage?: MediaField
@@ -268,8 +270,8 @@ export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
   const [lng, lat] = point ?? []
 
   const street = listing.address?.trim() || undefined
-  const locality = cityLabel(listing.city, locale) || undefined
-  const region = governorateLabel(listing.governorate, locale) || undefined
+  const locality = townLabel(listing, locale) || undefined
+  const region = websiteRegionLabel(listing.region, locale) || undefined
 
   const address = compact({
     '@type': 'PostalAddress',

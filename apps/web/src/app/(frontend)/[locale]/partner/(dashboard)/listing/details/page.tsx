@@ -124,6 +124,7 @@ export default async function PartnerDetailsPage({ params }: Props) {
                 requiredName: offDefault
                   ? listing.requiredName || nameOf(listing.id, listing.name) || null
                   : null,
+                magazine: listing.magazine,
                 initial: listing.initial,
               }}
             />

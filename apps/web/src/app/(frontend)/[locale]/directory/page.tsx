@@ -13,8 +13,9 @@ import { SECTIONS } from '@vardenia/core'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
-import { countByCity, countByGovernorate, findListings } from '../../../../lib/listings'
-import { sectionName, cityLabel } from '../../../../lib/labels'
+import { countByGovernorate, countTowns, findListings } from '../../../../lib/listings'
+import { sectionName } from '../../../../lib/labels'
+import { townFilterLabel } from '../../../../components/ListingFilters'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { LINK } from '../../../../components/formStyles'
 import { SearchForm } from '../../../../components/SearchForm'
@@ -158,12 +159,12 @@ async function DirectoryResults({
    */
   const state = parseFilterState(raw, [])
 
-  const [counts, result, cityCounts] = await Promise.all([
+  const [counts, result, towns] = await Promise.all([
     // No category here - /directory is every section at once, so the counts are
     // "listings in this governorate" across the whole directory.
     countByGovernorate({}),
     findListings({ locale, ...state, page }),
-    countByCity({}),
+    countTowns({}),
   ])
   checkPageRange(page, result.totalPages)
 
@@ -229,7 +230,7 @@ async function DirectoryResults({
         state={state}
         locale={locale}
         counts={counts}
-        cityCounts={cityCounts}
+        towns={towns}
         showBookable
       />
 
@@ -241,7 +242,7 @@ async function DirectoryResults({
       {list && <JsonLd data={list} />}
       <ListingGrid
         listings={result?.docs ?? []}
-        townFilter={state.city ? cityLabel(state.city, locale) : null}
+        townFilter={state.city ? townFilterLabel(state.city, towns, locale) : null}
         locale={locale}
         // The results are the page. The first card is the largest thing above
         // the fold, so its image is worth preloading. See ListingGrid.

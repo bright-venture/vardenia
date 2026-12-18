@@ -126,6 +126,7 @@ import * as migration_20261216_120000_media_from_form from './20261216_120000_me
 import * as migration_20261216_130000_row_level_security_new_tables from './20261216_130000_row_level_security_new_tables'
 import * as migration_20261218_100000_nightlife_booking from './20261218_100000_nightlife_booking'
 import * as migration_20261218_120000_problem_reason from './20261218_120000_problem_reason'
+import * as migration_20261218_140000_website_location from './20261218_140000_website_location'
 
 export const migrations = [
   {
@@ -773,5 +774,12 @@ export const migrations = [
     up: migration_20261218_120000_problem_reason.up,
     down: migration_20261218_120000_problem_reason.down,
     name: '20261218_120000_problem_reason',
+  },
+  {
+    // The website's own region (nine governorates) and Google town, apart from
+    // the magazine's region and city (18 December 2026).
+    up: migration_20261218_140000_website_location.up,
+    down: migration_20261218_140000_website_location.down,
+    name: '20261218_140000_website_location',
   },
 ]

@@ -1,6 +1,6 @@
 import type { Payload, Where } from 'payload'
 import type { Locale } from '@vardenia/i18n'
-import { cityLabel, governorateLabel } from './labels'
+import { townLabel, websiteRegionLabel } from './labels'
 
 /**
  * One card per restaurant brand in the directory (brands and branches PRD,
@@ -81,7 +81,7 @@ export async function brandCards(
   const members = await payload.find({
     collection: 'businesses',
     where: { brand: { in: [...refs.keys()] } },
-    select: { brand: true, governorate: true, city: true },
+    select: { brand: true, region: true, town: true, townAr: true },
     pagination: false,
     limit: 2000,
     depth: 0,
@@ -89,13 +89,23 @@ export async function brandCards(
   })
   const towns = new Map<string, Set<string>>()
   const counts = new Map<string, number>()
-  for (const doc of members.docs as { brand?: Ref; governorate?: unknown; city?: unknown }[]) {
+  for (const doc of members.docs as {
+    brand?: Ref
+    region?: unknown
+    town?: unknown
+    townAr?: unknown
+  }[]) {
     const id = brandIdOf(doc.brand)
     if (id === null) continue
     counts.set(id, (counts.get(id) ?? 0) + 1)
     const town =
-      cityLabel(typeof doc.city === 'string' ? doc.city : null, locale) ||
-      governorateLabel(typeof doc.governorate === 'string' ? doc.governorate : null, locale)
+      townLabel(
+        {
+          town: typeof doc.town === 'string' ? doc.town : null,
+          townAr: typeof doc.townAr === 'string' ? doc.townAr : null,
+        },
+        locale,
+      ) || websiteRegionLabel(typeof doc.region === 'string' ? doc.region : null, locale)
     if (town) towns.set(id, (towns.get(id) ?? new Set()).add(town))
   }
   for (const [id, ref] of refs) {

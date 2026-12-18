@@ -1838,7 +1838,8 @@
     "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la.",
     "otherTitle": "Outro negócio?",
     "otherText": "Uma filial é outro local do mesmo negócio. Para um negócio diferente, adicione um novo: terá a sua própria marca e página.",
-    "otherLink": "Adicionar um novo negócio"
+    "otherLink": "Adicionar um novo negócio",
+    "errTown": "Escreva a localidade."
   },
   "listingExtras": {
     "pricesTitle": "Preços",
@@ -2100,5 +2101,15 @@
     "amountDiffers": "O valor é diferente",
     "amountLabel": "O valor que você pagou (USD)",
     "amountHint": "Digite o que você realmente pagou, por exemplo 45 ou 45,50."
+  },
+  "websiteLocation": {
+    "region": "Região",
+    "chooseRegion": "Escolha a região",
+    "town": "Localidade",
+    "townHint": "Como o Google Maps a chama. Escreva-a se a pesquisa não a encontrou.",
+    "errRegion": "Escolha a região.",
+    "errTown": "Escreva a localidade.",
+    "searchHint": "Pesquise o local no Google Maps: preenche a região, a localidade, a morada e o mapa.",
+    "magazineNote": "O seu lugar na revista fica em {magazine}, mas este ponto fica em {pin}. O ponto aparece no site; a sua página da revista continua a indicar {magazine}."
   }
 }

@@ -8,7 +8,8 @@ export interface HomeCandidate {
   slug?: string | null
   name?: string | null
   category?: string | null
-  governorate?: string | null
+  /** The website region (core website-location). */
+  region?: string | null
   verified?: boolean | null
   _status?: 'draft' | 'published' | null
   heroImage?: number | string | (MediaLike & { mimeType?: string | null }) | null
@@ -58,7 +59,7 @@ export function selectHomePlaces<T extends HomeCandidate>(
     let bestIndex = 0
     let bestScore = Infinity
     pool.forEach((listing, index) => {
-      const score = count(categories, listing.category) * 2 + count(regions, listing.governorate)
+      const score = count(categories, listing.category) * 2 + count(regions, listing.region)
       if (score < bestScore) {
         bestScore = score
         bestIndex = index
@@ -68,8 +69,7 @@ export function selectHomePlaces<T extends HomeCandidate>(
     if (!listing) break
     selected.push(listing)
     if (listing.category) categories.set(listing.category, count(categories, listing.category) + 1)
-    if (listing.governorate)
-      regions.set(listing.governorate, count(regions, listing.governorate) + 1)
+    if (listing.region) regions.set(listing.region, count(regions, listing.region) + 1)
   }
   return selected
 }

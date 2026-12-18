@@ -17,6 +17,7 @@
  * Google's is not in our list.
  */
 
+import { websiteFromGoogle, type WebsiteLocation } from './website-location'
 import {
   GOVERNORATES,
   cityForPlace,
@@ -30,7 +31,8 @@ export interface GoogleDetails {
   location: { latitude: number; longitude: number }
   formattedAddress: string
   googleMapsUri: string
-  addressComponents: { longText: string; types: string[] }[]
+  /** Google leaves out a part's types (or the whole list) now and then. */
+  addressComponents?: { longText?: string; types?: string[] }[]
 }
 
 export interface PlaceResult {
@@ -39,8 +41,14 @@ export interface PlaceResult {
   /** Payload's order: [longitude, latitude]. */
   location: [number, number]
   address: string
+  /** The magazine's region and city (./regions): only compared, never written to a listing. */
   governorate: GovernorateSlug | null
   city: string | null
+  /** The website's location: one of the nine governorates and Google's town. */
+  region: WebsiteLocation['region']
+  town: string | null
+  townAr: string | null
+  townSlug: string | null
 }
 
 /** Google's region names that point at exactly one of our regions. */
@@ -93,13 +101,27 @@ const CITY_TYPES = [
   'neighborhood',
 ]
 
-export function resolvePlace(details: GoogleDetails): PlaceResult | { error: 'outside-lebanon' } {
+const partsOf = (details: Pick<GoogleDetails, 'addressComponents'> | null | undefined) =>
+  (details?.addressComponents ?? []).map((c) => ({
+    longText: c.longText ?? '',
+    types: c.types ?? [],
+  }))
+
+/**
+ * `arabic` is the same place read with languageCode=ar, for the town's Arabic
+ * name; without it the town has no Arabic unless it is one of our cities.
+ */
+export function resolvePlace(
+  details: GoogleDetails,
+  arabic?: Pick<GoogleDetails, 'addressComponents'> | null,
+): PlaceResult | { error: 'outside-lebanon' } {
   const { latitude, longitude } = details.location
   if (!isWithinLebanon(latitude, longitude)) return { error: 'outside-lebanon' }
+  const parts = partsOf(details)
 
   let city: string | null = null
   for (const type of CITY_TYPES) {
-    for (const part of details.addressComponents.filter((c) => c.types.includes(type))) {
+    for (const part of parts.filter((c) => c.types.includes(type))) {
       city = cityForPlace(part.longText) ?? cityForPlace(plainName(part.longText))
       if (city) break
     }
@@ -110,12 +132,8 @@ export function resolvePlace(details: GoogleDetails): PlaceResult | { error: 'ou
   if (city) {
     governorate = GOVERNORATES.find((g) => g.cities.some((c) => c.slug === city))?.slug ?? null
   } else {
-    const district = details.addressComponents.find((c) =>
-      c.types.includes('administrative_area_level_2'),
-    )
-    const region = details.addressComponents.find((c) =>
-      c.types.includes('administrative_area_level_1'),
-    )
+    const district = parts.find((c) => c.types.includes('administrative_area_level_2'))
+    const region = parts.find((c) => c.types.includes('administrative_area_level_1'))
     governorate =
       (district ? REGION_BY_DISTRICT[plainName(district.longText)] : undefined) ??
       (region ? REGION_BY_GOOGLE[plainName(region.longText)] : undefined) ??
@@ -129,5 +147,6 @@ export function resolvePlace(details: GoogleDetails): PlaceResult | { error: 'ou
     address: details.formattedAddress,
     governorate,
     city,
+    ...websiteFromGoogle(parts, partsOf(arabic)),
   }
 }

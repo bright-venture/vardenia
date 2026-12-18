@@ -359,10 +359,14 @@ describe('PlaceSubmissionForm, the four steps', () => {
     vi.useRealTimers()
   })
 
-  /** The All Lebanon issue, then Keserwan: the numbers are asked for once both are chosen. */
+  /**
+   * The All Lebanon issue, then Keserwan and its city (asked since 18
+   * December 2026): the numbers are asked for once the region is chosen.
+   */
   async function chooseKeserwan() {
     await setValue(q('select[name="issue"]'), '1')
     await click(placeRadio('governorate', 'keserwan'))
+    await setValue(q('select[name="city"]'), 'jbeil')
   }
 
   async function fillAndPick() {
@@ -917,8 +921,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
         kind: 'restaurants',
         governorate: 'keserwan',
       })
-      // An All Lebanon listing has no city, and no page design is sent.
-      expect(body.data).not.toHaveProperty('city')
+      // An All Lebanon listing names its city too (18 December 2026); no page design is sent.
+      expect(body.data).toMatchObject({ city: 'jbeil' })
       expect(body.data).not.toHaveProperty('pageTemplate')
       expect(body.data).not.toHaveProperty('price')
       expect(body.turnstileToken).toBe('ts-1')

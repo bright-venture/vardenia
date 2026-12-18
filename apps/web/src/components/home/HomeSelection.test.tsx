@@ -19,7 +19,7 @@ const fixture = (id: number): HomeListing => ({
   name: 'Synthetic test: Le Royal Hotels and Resorts Beirut',
   tagline: 'Test content only, never a real directory recommendation.',
   category: 'hospitality',
-  governorate: 'beirut',
+  region: 'beirut',
   verified: true,
   _status: 'published',
   heroImage: {

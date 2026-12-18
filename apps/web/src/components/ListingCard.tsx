@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
 import type { MediaField } from '../lib/media'
-import { categoryLabel, placeLabel } from '../lib/labels'
+import { categoryLabel, websitePlaceLabel } from '../lib/labels'
 import { SHOW_LOCATION } from '../lib/location-display'
 import type { OpeningHour } from '../lib/hours'
 import { OpenNow } from './OpenNow'
@@ -28,8 +28,10 @@ interface Props {
   name: string
   tagline?: string | null
   category?: string | null
-  governorate?: string | null
-  city?: string | null
+  /** The website's region and town (core website-location), never the magazine's. */
+  region?: string | null
+  town?: string | null
+  townAr?: string | null
   verified?: boolean | null
   /** Top commercial tier. Separate from `verified` on purpose - see ui/Tier. */
   signature?: boolean | null
@@ -101,8 +103,9 @@ export function ListingCard({
   name,
   tagline,
   category,
-  governorate,
-  city,
+  region,
+  town,
+  townAr,
   signature,
   heroImage,
   reference,
@@ -122,7 +125,7 @@ export function ListingCard({
   const underReview = !category && review.includes(slug)
   const booking = useTranslations('booking')
   // Hidden for now; see lib/location-display.
-  const place = SHOW_LOCATION ? placeLabel(governorate, city, locale) : null
+  const place = SHOW_LOCATION ? websitePlaceLabel({ region, town, townAr }, locale) : null
   // "Open now" is only ever shown when confidently open. `null` (no hours) and
   // closed both render nothing: a grid of "Closed" badges is noise, and a card
   // is a reason to visit, not a warning off. Decided in the browser (OpenNow),

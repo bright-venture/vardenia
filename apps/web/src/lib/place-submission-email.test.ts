@@ -179,12 +179,13 @@ describe('the team alert for several places', () => {
 })
 
 describe('websiteSubmissionEmails (7 December 2026)', () => {
-  it('tells the team it is website only, with the region and city and no number', () => {
+  it('tells the team it is website only, with the website region and town and no number', () => {
     const { team } = websiteSubmissionEmails({
       businessId: 42,
       businessName: 'Cafe <Cedar>',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      governorate: '',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
       ownerName: 'Sami',
       ownerEmail: 'sami@example.com',
       ownerPhone: '03123456',
@@ -193,7 +194,7 @@ describe('websiteSubmissionEmails (7 December 2026)', () => {
     })
     expect(team.subject).toBe('New website listing submitted: Cafe <Cedar>')
     expect(team.text).toContain('Website only')
-    expect(team.text).toContain('Keserwan')
+    expect(team.text).toContain('Keserwan-Jbeil')
     expect(team.text).toContain('Jounieh')
     expect(team.text).toContain('full payment')
     expect(team.text).not.toContain('Listing number')

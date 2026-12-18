@@ -101,6 +101,10 @@ export function publicFields<T extends object>(record: T, locale: string): T {
     subcategories: row.held ? [] : fix ? [fix[1]] : doc.subcategories,
     city: row.held ? null : doc.city,
     governorate: row.held ? null : doc.governorate,
+    region: row.held ? null : doc.region,
+    town: row.held ? null : doc.town,
+    townAr: row.held ? null : doc.townAr,
+    townSlug: row.held ? null : doc.townSlug,
   }
   if ('description' in doc) {
     const direction = locale === 'ar' ? 'rtl' : 'ltr'
@@ -127,7 +131,7 @@ export function directoryWhere(
 ): Where {
   const hidden = operational
     ? [...directoryDemos, ...Object.keys(content)]
-    : category || subcategory || where.city || where.governorate
+    : category || subcategory || where.townSlug || where.region
       ? [...directoryDemos, ...review]
       : directoryDemos
   if (!category && !subcategory) return { ...where, slug: { not_in: hidden } }

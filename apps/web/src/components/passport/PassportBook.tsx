@@ -6,7 +6,7 @@ import { POINTS_NEW_PLACE, POINTS_RETURN_VISIT, sectionForCategory } from '@vard
 import { Link } from '../../i18n/routing'
 import type { PassportView } from '../../lib/passport'
 import { beirutStampDate } from '../../lib/beirut'
-import { placeLabel, sectionName } from '../../lib/labels'
+import { sectionName, websitePlaceLabel } from '../../lib/labels'
 import { LINK } from '../formStyles'
 import { Stamp } from './Stamp'
 
@@ -92,7 +92,7 @@ export async function PassportBook({
 
         <ul className="border-ink-100 bg-surface-raised mt-6 grid grid-cols-1 gap-x-4 gap-y-10 rounded-md border p-6 min-[480px]:grid-cols-2 sm:grid-cols-3 sm:p-10">
           {passport.stamps.map((stamp) => {
-            const where = placeLabel(stamp.place.governorate, stamp.place.city, locale)
+            const where = websitePlaceLabel(stamp.place, locale)
             const name = stamp.place.slug ? (
               <Link href={`/directory/${stamp.place.slug}`} className="hover:underline">
                 {stamp.place.name}

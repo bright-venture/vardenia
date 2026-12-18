@@ -20,8 +20,9 @@ export type HomeListing = Pick<
   | 'name'
   | 'tagline'
   | 'category'
-  | 'governorate'
-  | 'city'
+  | 'region'
+  | 'town'
+  | 'townAr'
   | 'verified'
   | '_status'
   | 'heroImage'
@@ -61,7 +62,8 @@ export async function findHomeListings({
           slug: true,
           name: true,
           category: true,
-          governorate: true,
+          // The website region, for a spread of places across the country.
+          region: true,
           verified: true,
           _status: true,
           heroImage: true,
@@ -91,8 +93,9 @@ export async function findHomeListings({
         name: true,
         tagline: true,
         category: true,
-        governorate: true,
-        city: true,
+        region: true,
+        town: true,
+        townAr: true,
         verified: true,
         _status: true,
         heroImage: true,

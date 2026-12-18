@@ -4,10 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
-import { LISTING_GOVERNORATES } from '@vardenia/core/listing-numbers'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { WEBSITE_REGIONS } from '@vardenia/core/website-location'
 import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
-import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
+import { categoryLabel, subcategoryLabel } from '../../lib/labels'
+import { PlaceSearch } from '../PlaceSearch'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
 import {
   ERROR_TEXT,
@@ -35,7 +35,6 @@ import {
   firstPartWithError,
   initialWebsiteState,
   partErrors,
-  withGovernorate,
   type WebsiteFormState,
 } from './website-model'
 
@@ -77,6 +76,7 @@ export function WebsiteListingForm({
   holdMinutes: number
 }) {
   const t = useTranslations('magazinePlaces')
+  const locT = useTranslations('websiteLocation')
   const ids = useId()
   const fid = (key: string) => `${ids}-${key}`
 
@@ -458,7 +458,6 @@ export function WebsiteListingForm({
     t('form.counter', { count: Array.from(value).length, max })
   const legend = 'font-display text-ink-900 text-[28px] leading-tight'
   const kindGroups = submittableKindsByCategory()
-  const cities = GOVERNORATES.find((g) => g.slug === state.governorate)?.cities ?? []
 
   return (
     <div
@@ -577,52 +576,59 @@ export function WebsiteListingForm({
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
             <div>
-              <label className={LABEL} htmlFor={fid('governorate')}>
-                {t('form.governorate')}
-              </label>
-              <select
-                {...control('governorate')}
-                required
-                value={state.governorate}
-                onChange={(e) => {
-                  setState((current) => withGovernorate(current, e.target.value))
-                  setErrors((current) => {
-                    const next = { ...current }
-                    delete next.governorate
-                    delete next.city
-                    return next
+              <PlaceSearch
+                language={locale}
+                onPick={(place) =>
+                  set({
+                    googlePlaceId: place.placeId,
+                    address: place.address,
+                    // What Google could not name stays to be chosen or typed.
+                    region: place.region ?? '',
+                    town: place.town ?? '',
+                    townAr: place.townAr ?? '',
                   })
-                }}
-              >
-                <option value="">{t('form.chooseGovernorate')}</option>
-                {LISTING_GOVERNORATES.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {governorateLabel(slug, locale)}
-                  </option>
-                ))}
-              </select>
-              {errorLine('governorate')}
+                }
+              />
+              <p className={HINT}>{locT('searchHint')}</p>
             </div>
 
             <div>
-              <label className={LABEL} htmlFor={fid('city')}>
-                {t('form.city')}
+              <label className={LABEL} htmlFor={fid('region')}>
+                {locT('region')}
               </label>
               <select
-                {...control('city')}
+                {...control('region')}
                 required
-                disabled={!state.governorate}
-                value={state.city}
-                onChange={(e) => set({ city: e.target.value })}
+                value={state.region}
+                onChange={(e) => set({ region: e.target.value })}
               >
-                <option value="">{t('form.chooseCity')}</option>
-                {cities.map((city) => (
-                  <option key={city.slug} value={city.slug}>
-                    {cityLabel(city.slug, locale)}
+                <option value="">{locT('chooseRegion')}</option>
+                {WEBSITE_REGIONS.map((r) => (
+                  <option key={r.slug} value={r.slug}>
+                    {locale === 'ar' ? r.ar : r.en}
                   </option>
                 ))}
               </select>
-              {errorLine('city')}
+              {errorLine('region')}
+            </div>
+
+            <div>
+              <label className={LABEL} htmlFor={fid('town')}>
+                {locT('town')}
+              </label>
+              <input
+                {...control('town', true)}
+                type="text"
+                maxLength={80}
+                dir="auto"
+                value={state.town}
+                // A town typed by hand drops Google's Arabic name for the old one.
+                onChange={(e) => set({ town: e.target.value, townAr: '' })}
+              />
+              <p id={`${fid('town')}-hint`} className={HINT}>
+                {locT('townHint')}
+              </p>
+              {errorLine('town')}
             </div>
 
             <div>

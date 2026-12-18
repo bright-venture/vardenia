@@ -11,7 +11,8 @@ import {
 const filled = () => ({
   ...emptyBranchDraft(12),
   name: 'Cafe Nour Jounieh',
-  governorate: 'keserwan',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Old souk',
   mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
 })
@@ -22,7 +23,8 @@ describe('buildBranchBody', () => {
     expect(body).toEqual({
       sourceListingId: 12,
       name: 'Cafe Nour Jounieh',
-      governorate: 'keserwan',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
       address: 'Old souk',
       mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
       locale: 'ar',
@@ -33,10 +35,10 @@ describe('buildBranchBody', () => {
   it('sends only the contact fields that were filled in', () => {
     const draft = filled()
     draft.contact.phone = ' 03 123 456 '
-    draft.city = 'jounieh'
+    draft.townAr = 'جونية'
     const body = buildBranchBody(draft, 'en')
     expect(body.contact).toEqual({ phone: '03 123 456' })
-    expect(body.city).toBe('jounieh')
+    expect(body.townAr).toBe('جونية')
     expect(branchRequestSchema.safeParse(body).success).toBe(true)
   })
 
@@ -48,8 +50,9 @@ describe('buildBranchBody', () => {
     const allowed = [
       'sourceListingId',
       'name',
-      'governorate',
-      'city',
+      'region',
+      'town',
+      'townAr',
       'address',
       'mapUrl',
       'location',
@@ -117,7 +120,7 @@ describe('localized branch errors (review M3)', () => {
   it('catches blank required fields on the client, before sending', () => {
     expect(validateBranchDraft(emptyBranchDraft(12))).toEqual({
       name: 'errRequired',
-      governorate: 'errGovernorate',
+      region: 'errGovernorate',
       address: 'errRequired',
       mapUrl: 'errMapRequired',
     })
@@ -128,8 +131,8 @@ describe('localized branch errors (review M3)', () => {
     ['name', 'required', 'errRequired'],
     ['name', 'too long', 'errTooLong'],
     ['address', 'too long', 'errTooLong'],
-    ['governorate', 'Invalid option: expected one of "beirut"|"matn"', 'errGovernorate'],
-    ['city', 'is not in the chosen governorate', 'errCity'],
+    ['region', 'Invalid option: expected one of "beirut"|"mount-lebanon"', 'errGovernorate'],
+    ['town', 'required', 'errTown'],
     ['mapUrl', 'paste a Google Maps link or give the map point', 'errMapRequired'],
     ['mapUrl', 'That link points outside Lebanon. Check it is the right place.', 'errMapOutside'],
     [
@@ -152,7 +155,8 @@ describe('a place picked from Google', () => {
   const picked = () => ({
     ...emptyBranchDraft(12),
     name: 'Cafe Nour Jounieh',
-    governorate: 'keserwan',
+    region: 'keserwan-jbeil',
+    town: 'Jounieh',
     address: 'Old souk, Jounieh',
     mapUrl: 'https://maps.google.com/?cid=1',
     googlePlaceId: 'ChIJabcdefghij',

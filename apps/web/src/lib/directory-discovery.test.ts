@@ -8,8 +8,11 @@ const place = {
   slug: 'example-kitchen',
   category: 'food-and-beverage',
   subcategories: ['restaurants'],
-  governorate: 'south-lebanon',
-  city: 'sidon',
+  // The website's region and town (core website-location).
+  region: 'south-lebanon',
+  town: 'Saida',
+  townAr: 'صيدا',
+  townSlug: 'sidon',
   tagline: 'Lunch by the harbour',
   seo: {
     title: 'Lunch by the harbour',
@@ -52,10 +55,10 @@ describe('Directory discovery', () => {
   })
   it('links to valid areas only', () => {
     expect(listingArea(place, 'en')?.query.toString()).toBe('where=south-lebanon&city=sidon')
-    expect(listingArea({ ...place, city: 'tripoli' }, 'en')?.query.toString()).toBe(
+    expect(listingArea({ ...place, town: null, townSlug: null }, 'en')?.query.toString()).toBe(
       'where=south-lebanon',
     )
-    expect(listingArea({ ...place, governorate: 'unknown' }, 'ar')).toBeUndefined()
+    expect(listingArea({ ...place, region: 'unknown' }, 'ar')).toBeUndefined()
   })
   it('skips hidden and demo pages and respects brand destinations', () => {
     const demo = { slug: 'nhar-azra2' }

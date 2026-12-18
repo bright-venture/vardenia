@@ -140,8 +140,8 @@ describe('parseSubmission: the website-only form (7 December 2026)', () => {
     plan: 'website',
     name: 'Cafe Cedar',
     kind: 'cafes',
-    governorate: 'keserwan',
-    city: 'jounieh',
+    region: 'keserwan-jbeil',
+    town: 'Jounieh',
     address: 'Main road',
     ownerName: 'Sami',
     ownerEmail: 'sami@example.com',
@@ -153,7 +153,7 @@ describe('parseSubmission: the website-only form (7 December 2026)', () => {
   it('reads plan website with the website schema: no issue, layout or number needed', () => {
     const parsed = parseSubmission({ data: WEBSITE })
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect(parsed.input).toMatchObject({ plan: 'website', city: 'jounieh' })
+    if (parsed.ok) expect(parsed.input).toMatchObject({ plan: 'website', town: 'Jounieh' })
   })
 
   it('keeps reading a form without plan as a magazine form', () => {

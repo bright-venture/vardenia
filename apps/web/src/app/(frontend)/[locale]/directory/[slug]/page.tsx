@@ -47,7 +47,7 @@ import {
   activityTypeLabel,
   amenityLabel,
   categoryLabel,
-  placeLabel,
+  websitePlaceLabel,
   sectionName,
   subcategoryLabel,
 } from '../../../../../lib/labels'
@@ -244,7 +244,7 @@ export default async function ListingPage({ params }: Params) {
     listing.gallery as never,
     can(tierOf(listing.tier), 'galleryLimit'),
   )
-  const place = placeLabel(listing.governorate, listing.city, locale as Locale)
+  const place = websitePlaceLabel(listing, locale as Locale)
   // The area, the address and both map links follow the switch; see
   // lib/location-display. `place` is still computed for the related listings.
   // Blank counts as none: spaces alone must not draw an empty address row.
@@ -264,9 +264,9 @@ export default async function ListingPage({ params }: Params) {
   const guide =
     locale !== 'en' || !SHOW_LOCATION || isPreviewBusiness(listing)
       ? null
-      : listing.city === 'jbeil'
+      : listing.townSlug === 'jbeil'
         ? { href: BYBLOS_GUIDE_PATH, name: 'Byblos (Jbeil) travel guide' }
-        : listing.governorate === 'beirut'
+        : listing.region === 'beirut'
           ? { href: BEIRUT_GUIDE_PATH, name: 'Beirut travel guide' }
           : null
   const streetAddress = editorial?.streetAddress ?? listing.address
@@ -371,8 +371,9 @@ export default async function ListingPage({ params }: Params) {
             category: unverified ? null : listing.category,
             subcategories,
             location: listing.location,
-            city: listing.city,
-            governorate: listing.governorate,
+            // Nearby compares the website's town and region (lib/nearby).
+            city: listing.townSlug,
+            governorate: listing.region,
           },
         }),
   ])
@@ -405,8 +406,9 @@ export default async function ListingPage({ params }: Params) {
       directoryAreaOnly: Boolean(copy),
       relatedSlugs: related.map((doc) => doc.slug).filter((slug): slug is string => !!slug),
       address,
-      city: SHOW_LOCATION ? listing.city : null,
-      governorate: SHOW_LOCATION ? listing.governorate : null,
+      region: SHOW_LOCATION ? listing.region : null,
+      town: SHOW_LOCATION ? listing.town : null,
+      townAr: SHOW_LOCATION ? listing.townAr : null,
       location: SHOW_LOCATION ? point : null,
       openingHours: realRooms.length ? null : publicHours,
       publicAmenities: amenities.map((slug) => amenityLabel(slug, locale)),

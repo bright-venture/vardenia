@@ -18,6 +18,7 @@ import {
 } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { DAY_ORDER, type DayKey } from './hours'
+import { isMagazineListing } from './website-location-note'
 import {
   PAYMENT_METHODS,
   descriptionParagraphs,
@@ -46,6 +47,12 @@ export interface EditableListing {
    * PatchOptions). Empty when no name is known.
    */
   requiredName: string
+  /**
+   * The magazine region and city of a listing that carries a magazine place
+   * (a magazine form, or a branch split from one), for the note under its pin
+   * (lib/website-location-note). Null for any other listing. Read only.
+   */
+  magazine: { governorate: string | null; city: string | null } | null
   initial: ListingDraft
 }
 
@@ -151,6 +158,9 @@ export function toEditable(
     restaurant: canHaveBrand(subcategories),
     descriptionEditable: paragraphs !== null,
     requiredName: str(doc.name).trim() ? str(doc.name) : anyLanguage(all?.name),
+    magazine: isMagazineListing(doc as Parameters<typeof isMagazineListing>[0])
+      ? { governorate: str(doc.governorate) || null, city: str(doc.city) || null }
+      : null,
     initial: {
       tagline: str(doc.tagline),
       description: (paragraphs ?? []).join('\n'),
@@ -160,6 +170,9 @@ export function toEditable(
       address: str(doc.address),
       mapUrl: str(doc.mapUrl),
       googlePlaceId: str(doc.googlePlaceId),
+      region: str(doc.region),
+      town: str(doc.town),
+      townAr: str(doc.townAr),
       amenities: list(doc.amenities),
       payments: Object.fromEntries(
         PAYMENT_METHODS.map((method) => [method, payments[method] === true]),

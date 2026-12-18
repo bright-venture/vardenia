@@ -41,6 +41,8 @@ import {
 import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
 import { PlaceSearch } from '../PlaceSearch'
+import { WebsiteLocationFields } from '../WebsiteLocationFields'
+import { magazineNote, type MagazineLocation } from '../../lib/website-location-note'
 import { BookingSettings } from './BookingSettings'
 import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
@@ -85,6 +87,12 @@ export interface DetailsFormListing {
   descriptionEditable: boolean
   /** Sent with every change off the default language (PatchOptions). */
   requiredName: string | null
+  /**
+   * The magazine region and city, for a listing with a magazine place: a note
+   * appears under the pin when it is elsewhere (lib/website-location-note).
+   * Absent or null for any other listing.
+   */
+  magazine?: MagazineLocation | null
   initial: ListingDraft
 }
 
@@ -155,6 +163,7 @@ export function ListingDetailsForm({
   showName: boolean
 }) {
   const t = useTranslations('partnerDetails')
+  const locT = useTranslations('websiteLocation')
   const router = useRouter()
   const { kinds } = listing
   const id = (name: string) => `listing-${listing.id}-${name}`
@@ -168,6 +177,16 @@ export function ListingDetailsForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [menuBusy, setMenuBusy] = useState(false)
   const [menuError, setMenuError] = useState<string | null>(null)
+  /** The magazine region and city of the place just picked on Google, for the note. */
+  const [pinMagazine, setPinMagazine] = useState<MagazineLocation | null>(null)
+  const note = magazineNote({
+    magazine: listing.magazine ?? null,
+    region: draft.region,
+    town: draft.town,
+    townAr: draft.townAr,
+    locale,
+    pin: pinMagazine,
+  })
 
   const label = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
 
@@ -275,6 +294,8 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
+    // The website location is optional (18 December 2026): empty until the
+    // place is picked on Google or chosen here, so nothing is checked for it.
     if (editsOpeningHours(kinds)) {
       // Opening hours and booking (Task 6). A time the admin field would refuse,
       // or booking switched on with no hours to book against, is said here
@@ -594,15 +615,34 @@ export function ListingDetailsForm({
             <div className="sm:col-span-2">
               <PlaceSearch
                 language={locale}
-                onPick={(place) =>
+                onPick={(place) => {
+                  setPinMagazine({ governorate: place.governorate, city: place.city })
                   update({
                     googlePlaceId: place.placeId,
                     mapUrl: place.mapUrl,
                     address: place.address,
+                    // What Google could not name stays to be chosen or typed.
+                    region: place.region ?? '',
+                    town: place.town ?? '',
+                    townAr: place.townAr ?? '',
                   })
-                }
+                }}
               />
+              <p className={HINT}>{locT('searchHint')}</p>
             </div>
+            <WebsiteLocationFields
+              idPrefix={id('place')}
+              locale={locale}
+              region={draft.region}
+              town={draft.town}
+              onChange={(change) => {
+                setPinMagazine(null)
+                // A town typed by hand drops Google's Arabic name for the old one.
+                update({ ...change, ...(change.town !== undefined ? { townAr: '' } : {}) })
+              }}
+              errors={{ region: fieldErrors['region'], town: fieldErrors['town'] }}
+              note={note ? locT('magazineNote', note) : null}
+            />
             <Field
               fieldId={id('mapUrl')}
               error={fieldErrors['mapUrl']}

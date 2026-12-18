@@ -171,8 +171,9 @@ export default async function ArticlePage({ params }: Params) {
                   name={String(business.name ?? '')}
                   tagline={business.tagline as string | null}
                   category={business.category as string | null}
-                  governorate={business.governorate as string | null}
-                  city={business.city as string | null}
+                  region={business.region as string | null}
+                  town={business.town as string | null}
+                  townAr={business.townAr as string | null}
                   verified={business.verified as boolean | null}
                   heroImage={business.heroImage as never}
                   locale={locale}
