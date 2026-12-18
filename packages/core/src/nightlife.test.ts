@@ -81,6 +81,7 @@ const config: NightlifeConfig = {
     { id: 'open', name: 'Open Bar', price: 45, unit: 'per-guest', minGuests: 2 },
     { id: 'fri', name: 'Friday Special', price: 60, unit: 'per-table', nights: ['w'] },
     { id: 'off', name: 'Retired', price: 10, unit: 'per-table', active: false },
+    { id: 'vip', name: 'Lounge Open Bar', price: 80, unit: 'per-table', tableTypes: ['lounge'] },
   ],
   extras: [
     { id: 'cake', name: 'Birthday cake', price: 10, unit: 'each' },
@@ -167,6 +168,26 @@ describe('quoteNightlife', () => {
       ok: false,
       reason: 'package-not-offered',
     })
+  })
+  it('offers a table-type package only on that table type', () => {
+    expect(quoteNightlife({ ...base, tableType: 'lounge', packageId: 'vip' })).toMatchObject({
+      ok: true,
+      total: 80,
+    })
+    expect(quoteNightlife({ ...base, partySize: 2, tableType: 'bar', packageId: 'vip' })).toEqual({
+      ok: false,
+      reason: 'package-not-on-table',
+    })
+  })
+  it('refuses a refusing order: a table-type package without a table type', () => {
+    expect(
+      quoteNightlife({
+        ...base,
+        config: { ...config, tableTypes: [] },
+        tableType: undefined,
+        packageId: 'vip',
+      }),
+    ).toEqual({ ok: false, reason: 'package-not-on-table' })
   })
   it('refuses a party outside the package limits', () => {
     expect(quoteNightlife({ ...base, partySize: 3, packageId: 'pros' })).toEqual({

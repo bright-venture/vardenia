@@ -927,6 +927,18 @@ export interface Business {
             | number
             | boolean
             | null;
+          /**
+           * Table type ids. Empty means every table type. Set from the partner page.
+           */
+          tableTypes?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
           active?: boolean | null;
           id?: string | null;
         }[]
@@ -2925,6 +2937,7 @@ export interface BusinessesSelect<T extends boolean = true> {
               minGuests?: T;
               maxGuests?: T;
               nights?: T;
+              tableTypes?: T;
               active?: T;
               id?: T;
             };

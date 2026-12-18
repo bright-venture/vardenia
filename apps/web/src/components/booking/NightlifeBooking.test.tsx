@@ -127,6 +127,24 @@ describe('NightlifeBooking steps', () => {
     expect(container.textContent).toContain('Request a table')
   })
 
+  it('tells the guest the venue entry and minimum charge on the last step, as paid at the venue', async () => {
+    document.cookie = 'vd_session=c'
+    await mount({ ...bare, entryPrice: 15, minimumCharge: 50 })
+    expect(container.textContent).not.toContain('Minimum charge')
+    await next()
+    expect(container.textContent).toContain('Entry $15')
+    expect(container.textContent).toContain('Minimum charge $50')
+    expect(container.textContent).toContain('Paid at the venue, not part of this request.')
+  })
+
+  it('says nothing about entry or a minimum when the venue lists none', async () => {
+    document.cookie = 'vd_session=c'
+    await mount(bare)
+    await next()
+    expect(container.textContent).not.toContain('Entry $')
+    expect(container.textContent).not.toContain('Paid at the venue, not part')
+  })
+
   it('goes forward and back', async () => {
     await mount(full)
     await next()

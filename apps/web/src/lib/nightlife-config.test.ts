@@ -104,6 +104,22 @@ describe('nightlifePublicOf', () => {
     expect(view.hasOptions).toBe(true)
   })
 
+  it('reads the entry and minimum charge the venue lists, and none when absent', () => {
+    const view = nightlifePublicOf({
+      subcategories: ['nightlife'],
+      guestPrices: [
+        { kind: 'entry', price: 15 },
+        { kind: 'minimum-charge', price: 50 },
+        { kind: 'child', price: 5 },
+      ],
+    })!
+    expect(view.entryPrice).toBe(15)
+    expect(view.minimumCharge).toBe(50)
+    const none = nightlifePublicOf({ subcategories: ['nightlife'] })!
+    expect(none.entryPrice).toBeNull()
+    expect(none.minimumCharge).toBeNull()
+  })
+
   it('has no options for a venue with no setup, and still returns a view', () => {
     const view = nightlifePublicOf({ subcategories: ['nightlife'] })!
     expect(view.hasOptions).toBe(false)

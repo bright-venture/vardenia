@@ -126,6 +126,7 @@ import * as migration_20261216_120000_media_from_form from './20261216_120000_me
 import * as migration_20261216_130000_row_level_security_new_tables from './20261216_130000_row_level_security_new_tables'
 import * as migration_20261218_100000_nightlife_booking from './20261218_100000_nightlife_booking'
 import * as migration_20261218_120000_problem_reason from './20261218_120000_problem_reason'
+import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
 
 export const migrations = [
   {
@@ -773,5 +774,11 @@ export const migrations = [
     up: migration_20261218_120000_problem_reason.up,
     down: migration_20261218_120000_problem_reason.down,
     name: '20261218_120000_problem_reason',
+  },
+  {
+    // Packages offered on chosen table types (18 December 2026).
+    up: migration_20261218_130000_package_table_types.up,
+    down: migration_20261218_130000_package_table_types.down,
+    name: '20261218_130000_package_table_types',
   },
 ]

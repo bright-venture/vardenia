@@ -61,6 +61,7 @@ const pack = (over = {}) => ({
   minGuests: '2',
   maxGuests: '',
   nights: [] as string[],
+  tableTypes: [] as string[],
   active: true,
   ...over,
 })
@@ -157,6 +158,20 @@ describe('buildListingPatch for nightlife', () => {
   it("drops a package night that is not one of the listing's event nights", () => {
     const { body } = patch(draft(), draft({ packages: [pack({ nights: ['n1', 'gone'] })] }))
     expect((body.nightlife as any).packages[0].nights).toEqual(['n1'])
+  })
+
+  it('sends the table types a package is offered on, and drops one that no longer exists', () => {
+    const lounge = { key: 't', id: 't1', name: 'Lounge', note: '', minSeats: '', maxSeats: '' }
+    const { body } = patch(
+      draft(),
+      draft({ tableTypes: [lounge], packages: [pack({ tableTypes: ['t1', 'gone'] })] }),
+    )
+    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['t1'])
+  })
+
+  it('keeps a package tied to a removed table type tied, instead of putting it on every table', () => {
+    const { body } = patch(draft(), draft({ packages: [pack({ tableTypes: ['gone'] })] }))
+    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['gone'])
   })
 
   it('keeps a package tied to a removed night tied, instead of putting it on sale every night', () => {

@@ -759,6 +759,7 @@ const NIGHTLIFE_INVALID = new Set([
   'party-outside-seats',
   'package-unknown',
   'package-not-offered',
+  'package-not-on-table',
   'party-outside-package',
   'extra-unknown',
   'rules-not-accepted',

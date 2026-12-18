@@ -246,6 +246,7 @@ export function toEditable(
             minGuests: num(row.minGuests),
             maxGuests: num(row.maxGuests),
             nights: list(row.nights),
+            tableTypes: list(row.tableTypes),
             active: row.active !== false,
           })),
           extras: rows(n.extras).map((row, index) => ({
