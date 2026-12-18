@@ -1,3 +1,4 @@
+import { publicFields } from '../../../../../../lib/directory-public'
 import { articleSummary } from '../../../../../../lib/plain-text'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -83,9 +84,11 @@ export default async function ArticlePage({ params }: Params) {
   // At depth 3 these arrive as full documents, but Payload types them as
   // "id or document" because a shallower query would return ids. Keep only the
   // resolved ones; an unresolved id has nothing to render anyway.
-  const featured = ((article.featuredBusinesses ?? []) as unknown[]).filter(
-    (entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null,
-  )
+  const featured = ((article.featuredBusinesses ?? []) as unknown[])
+    .filter(
+      (entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null,
+    )
+    .map((business) => publicFields(business, locale))
   const author = article.author as { name?: string | null } | null
 
   return (

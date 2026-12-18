@@ -1,8 +1,14 @@
+import { dirFor, isLocale } from '@vardenia/i18n'
+import { translatedCopy, translatedExample, translatedCredit } from './directory-translations'
 import content from './directory-copy.json'
 import corrections from './directory-categories.json'
 import review from './directory-review.json'
 import { directoryDemos } from './review-listing'
 import type { Where } from 'payload'
+
+// Cached card lists contain rendered text. Bump this key when the bundled
+// copy changes, since those edits do not trigger a CMS publish event.
+export const DIRECTORY_COPY_VERSION = 'directory-v6'
 
 type Copy = {
   title: string
@@ -27,7 +33,9 @@ type Entry = {
 export function directoryCopy(slug: string, locale?: string) {
   if (!Object.hasOwn(content, slug)) return
   const entry = content[slug as keyof typeof content] as Entry
-  return { ...entry, text: locale === 'ar' ? entry.ar : entry.en }
+  const text =
+    locale === 'ar' ? entry.ar : (translatedCopy(slug, locale, entry.en.links) ?? entry.en)
+  return { ...entry, text }
 }
 
 const hours = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day, i) =>
@@ -72,7 +80,20 @@ export function publicFields<T extends object>(record: T, locale: string): T {
   const slug = doc.slug
   if (typeof slug !== 'string') return record
   const row = directoryCopy(slug, locale)
-  if (!row) return record
+  const direction = isLocale(locale) ? dirFor(locale) : 'ltr'
+  if (!row) {
+    // Printed examples are excluded from discovery but must still work by QR.
+    // Only replace the original demo text, never later edits in the CMS.
+    const example = translatedExample(slug, locale, doc.description)
+    if (!example) return record
+    const children = example.map((line) => paragraph(line, direction))
+    return {
+      ...record,
+      description: {
+        root: { type: 'root', direction, version: 1, indent: 0, format: '', children },
+      },
+    }
+  }
   const fix = Object.hasOwn(corrections, slug)
     ? corrections[slug as keyof typeof corrections]
     : undefined
@@ -103,11 +124,10 @@ export function publicFields<T extends object>(record: T, locale: string): T {
     governorate: row.held ? null : doc.governorate,
   }
   if ('description' in doc) {
-    const direction = locale === 'ar' ? 'rtl' : 'ltr'
     const children: unknown[] = row.text.description.split('\n').map((x) => paragraph(x, direction))
     const media = doc.heroImage as { id?: number } | number | null
     if (row.credit && (typeof media === 'number' ? media : media?.id) === row.photoId)
-      children.push(row.credit)
+      children.push(translatedCredit(slug, locale, row.credit))
     allowed.description = {
       root: { type: 'root', direction, version: 1, indent: 0, format: '', children },
     }

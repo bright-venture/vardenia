@@ -14,14 +14,15 @@ import {
   AMENITIES,
 } from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
+import areas from './directory-translations/areas.json'
 import { type SiteSection } from '@vardenia/core/sections'
 import { TAXONOMY } from '@vardenia/core/taxonomy'
 import { sectionDescription, sectionLabel, taxonomyLabel, type Locale } from '@vardenia/i18n'
 
 /**
- * Regions keep English and Arabic only: a governorate or city is a proper
- * noun, so every other language falls back to the English label (Beirut stays
- * Beirut). Categories, subcategories and amenities go through
+ * The core region records supply English and Arabic. Listing addresses also
+ * have local display names, without changing stored names or location keys.
+ * Categories, subcategories and amenities go through
  * `localize`, which additionally consults the taxonomy translations in
  * @vardenia/i18n for the other eight UI languages, falling back to core's
  * English when there is no override.
@@ -66,16 +67,22 @@ export function cityLabel(slug: string | null | undefined, locale: Locale): stri
   return slug
 }
 
-/** "Mount Lebanon" or "Keserwan, Mount Lebanon" when a city is set. */
+// Translate the displayed location on listing pages and cards. Keep the
+// canonical CMS names used for partner imports and branch matching.
+function listingAreaLabel(slug: string | null | undefined, locale: Locale) {
+  if (!slug || locale === 'en' || locale === 'ar' || !Object.hasOwn(areas, slug)) return
+  return areas[slug as keyof typeof areas][locale]
+}
+
 export function placeLabel(
   governorate: string | null | undefined,
   city: string | null | undefined,
   locale: Locale,
 ): string {
-  const g = governorateLabel(governorate, locale)
-  const d = cityLabel(city, locale)
-  if (d && g && d !== g) return `${d}, ${g}`
-  return d || g
+  const g = listingAreaLabel(governorate, locale) ?? governorateLabel(governorate, locale)
+  const d = listingAreaLabel(city, locale) ?? cityLabel(city, locale)
+  const separator = locale === 'ur' ? '، ' : locale === 'zh' ? '，' : ', '
+  return d && g && d !== g ? [d, g].join(separator) : d || g
 }
 
 export function amenityLabel(slug: string, locale: Locale): string {
