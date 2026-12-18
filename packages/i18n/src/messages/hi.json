@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "आपका नया स्थान आपके खाते में जोड़ा जाएगा।"
     },
     "numbers": {
       "legend": "Your page number",
@@ -1838,7 +1839,8 @@
     "successPaid": "धन्यवाद। यह शाखा एक सशुल्क ऐड-ऑन है: Vardenia टीम आपसे संपर्क करेगी, फिर इसकी समीक्षा करके इसे प्रकाशित करेगी।",
     "otherTitle": "कोई अलग व्यवसाय?",
     "otherText": "शाखा उसी व्यवसाय का एक और स्थान है। अलग व्यवसाय के लिए नया स्थान जोड़ें: उसका अपना ब्रांड और अपना पेज होगा।",
-    "otherLink": "नया स्थान जोड़ें"
+    "otherLink": "नया स्थान जोड़ें",
+    "otherMagazineLink": "पत्रिका में एक स्थान जोड़ें"
   },
   "listingExtras": {
     "pricesTitle": "कीमतें",

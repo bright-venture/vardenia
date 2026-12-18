@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "Tu nuevo lugar se añadirá a tu cuenta."
     },
     "numbers": {
       "legend": "Your page number",
@@ -1838,7 +1839,8 @@
     "successPaid": "Gracias. Esta sucursal es un extra de pago: el equipo de Vardenia te contactará y después la revisará y publicará.",
     "otherTitle": "¿Otro negocio?",
     "otherText": "Una sucursal es otra ubicación del mismo negocio. Para un negocio diferente, añade uno nuevo: tendrá su propia marca y su propia página.",
-    "otherLink": "Añadir un negocio nuevo"
+    "otherLink": "Añadir un negocio nuevo",
+    "otherMagazineLink": "Añadir un lugar en la revista"
   },
   "listingExtras": {
     "pricesTitle": "Precios",

@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "O seu novo local será adicionado à sua conta."
     },
     "numbers": {
       "legend": "Your page number",
@@ -1838,7 +1839,8 @@
     "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la.",
     "otherTitle": "Outro negócio?",
     "otherText": "Uma filial é outro local do mesmo negócio. Para um negócio diferente, adicione um novo: terá a sua própria marca e página.",
-    "otherLink": "Adicionar um novo negócio"
+    "otherLink": "Adicionar um novo negócio",
+    "otherMagazineLink": "Adicionar um local na revista"
   },
   "listingExtras": {
     "pricesTitle": "Preços",

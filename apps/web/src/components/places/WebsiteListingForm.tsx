@@ -71,18 +71,27 @@ export function WebsiteListingForm({
   locale,
   annualPrice,
   holdMinutes,
+  lockedEmail,
 }: {
   locale: Locale
   annualPrice: string | null
   holdMinutes: number
+  /**
+   * A partner adding another place from their own account: the owner's email is
+   * theirs, so the place lands under the same account. Shown, not editable; the
+   * server uses the signed-in email whatever is sent (/place-submissions).
+   */
+  lockedEmail?: string
 }) {
   const t = useTranslations('magazinePlaces')
   const ids = useId()
+  const withLockedEmail = (initial: WebsiteFormState): WebsiteFormState =>
+    lockedEmail ? { ...initial, ownerEmail: lockedEmail } : initial
   const fid = (key: string) => `${ids}-${key}`
 
   const [step, setStep] = useState<Step>(1)
   const [part, setPart] = useState(0)
-  const [state, setState] = useState<WebsiteFormState>(initialWebsiteState)
+  const [state, setState] = useState<WebsiteFormState>(() => withLockedEmail(initialWebsiteState()))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string | null>(null)
   const [finishProblem, setFinishProblem] = useState<string | null>(null)
@@ -113,7 +122,7 @@ export function WebsiteListingForm({
   const reset = useCallback(() => {
     generation.current += 1
     turnstile.current?.reset()
-    setState(initialWebsiteState())
+    setState(withLockedEmail(initialWebsiteState()))
     setErrors({})
     setProblem(null)
     setFinishProblem(null)
@@ -786,8 +795,10 @@ export function WebsiteListingForm({
                 maxLength={254}
                 autoComplete="email"
                 value={state.ownerEmail}
+                readOnly={Boolean(lockedEmail)}
                 onChange={(e) => set({ ownerEmail: e.target.value })}
               />
+              {lockedEmail ? <p className={HINT}>{t('form.ownerEmailLocked')}</p> : null}
               {errorLine('ownerEmail')}
             </div>
 

@@ -104,6 +104,29 @@ describe('linkPartnerOnPublish', () => {
     })
   })
 
+  it('puts a listing of another category under the same account when the email is the same, and under a new one when it is not', async () => {
+    // An owner with a restaurant (7) publishes a hotel (9) with the same email.
+    const same = harness({ partners: [{ id: 3, businesses: [7] }] })
+    await same.run({ ...published, category: 'hospitality', subcategories: ['hotels'] }, {})
+    expect(same.create).not.toHaveBeenCalled()
+    expect(same.update.mock.calls[0]![0]).toMatchObject({ id: 3, data: { businesses: [7, 9] } })
+    // Another email finds nobody, so the listing gets its own account.
+    const other = harness({ partners: [] })
+    await other.run(
+      {
+        ...published,
+        category: 'hospitality',
+        subcategories: ['hotels'],
+        submission: { ...published.submission, ownerEmail: 'someone.else@example.com' },
+      },
+      {},
+    )
+    expect(other.update).not.toHaveBeenCalled()
+    expect(other.create.mock.calls[0]![0]).toMatchObject({
+      data: { email: 'someone.else@example.com', businesses: [9] },
+    })
+  })
+
   it('does not add a listing the partner already has', async () => {
     const h = harness({ partners: [{ id: 3, businesses: [{ id: 9 }] }] })
     await h.run(published, {})

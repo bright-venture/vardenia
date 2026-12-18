@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "آپ کی نئی جگہ آپ کے اکاؤنٹ میں شامل ہو جائے گی۔"
     },
     "numbers": {
       "legend": "Your page number",
@@ -1838,7 +1839,8 @@
     "successPaid": "شکریہ۔ یہ شاخ ایک ادا شدہ اضافہ ہے: Vardenia ٹیم آپ سے رابطہ کرے گی، پھر اس کا جائزہ لے کر اسے شائع کرے گی۔",
     "otherTitle": "کوئی مختلف کاروبار؟",
     "otherText": "شاخ اسی کاروبار کا ایک اور مقام ہے۔ مختلف کاروبار کے لیے نئی جگہ شامل کریں: اس کا اپنا برانڈ اور صفحہ ہوگا۔",
-    "otherLink": "نئی جگہ شامل کریں"
+    "otherLink": "نئی جگہ شامل کریں",
+    "otherMagazineLink": "میگزین میں جگہ شامل کریں"
   },
   "listingExtras": {
     "pricesTitle": "قیمتیں",

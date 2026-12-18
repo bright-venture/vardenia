@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "您的新场所将添加到您的账户中。"
     },
     "numbers": {
       "legend": "Your page number",
@@ -1838,7 +1839,8 @@
     "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。",
     "otherTitle": "不同的业务？",
     "otherText": "分店是同一业务的另一个地点。如果是不同的业务，请添加新场所：它将拥有自己的品牌和页面。",
-    "otherLink": "添加新场所"
+    "otherLink": "添加新场所",
+    "otherMagazineLink": "添加杂志场所"
   },
   "listingExtras": {
     "pricesTitle": "价格",

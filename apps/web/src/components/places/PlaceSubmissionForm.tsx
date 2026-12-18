@@ -134,10 +134,19 @@ const NUMBER_PART = 2
 export function PlaceSubmissionForm({
   locale,
   salesView = false,
+  lockedEmail,
 }: {
   locale: Locale
   salesView?: boolean
+  /**
+   * A signed-in partner adding another place: the owner's email is theirs, so the
+   * place lands under their account. Shown, not editable; the server uses the
+   * signed-in email whatever is sent (/place-submissions).
+   */
+  lockedEmail?: string
 }) {
+  const withLockedEmail = (initial: FormState): FormState =>
+    lockedEmail ? { ...initial, ownerEmail: lockedEmail } : initial
   const stages = salesView ? [0, 0, 0, 1, 1, 2, 2] : [0, 1, 2, 3, 4, 5, 6]
   const lastStage = stages[LAST]!
   const numberStage = stages[NUMBER_PART]!
@@ -154,7 +163,7 @@ export function PlaceSubmissionForm({
   const [part, setPart] = useState(0)
   const [session, setSession] = useState<Session | null>(null)
   const [reference, setReference] = useState<string | null>(null)
-  const [state, setState] = useState<FormState>(initialFormState)
+  const [state, setState] = useState<FormState>(() => withLockedEmail(initialFormState()))
   const [pick, setPick] = useState<NumberPick | null>(null)
   /** Raw schema messages, keyed by input; translated when shown. */
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -256,7 +265,7 @@ export function PlaceSubmissionForm({
   const reset = useCallback(() => {
     generation.current += 1
     turnstile.current?.reset()
-    setState(initialFormState())
+    setState(withLockedEmail(initialFormState()))
     setPick(null)
     setErrors({})
     setProblem(null)
@@ -1752,8 +1761,10 @@ export function PlaceSubmissionForm({
                 maxLength={254}
                 autoComplete="email"
                 value={state.ownerEmail}
+                readOnly={Boolean(lockedEmail)}
                 onChange={(e) => set({ ownerEmail: e.target.value })}
               />
+              {lockedEmail ? <p className={HINT}>{t('form.ownerEmailLocked')}</p> : null}
               {errorLine('ownerEmail')}
             </div>
 

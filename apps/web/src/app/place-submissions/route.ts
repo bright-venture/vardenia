@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '../../payload.config'
 import { siteOrigin } from '../../lib/auth-email'
+import { BUSINESS_USER_COLLECTION } from '../../access/index'
 import { openPlaceSession } from '../../lib/place-submission'
 import { placeUploadUrl } from '../../lib/place-upload-url'
 import { parseSubmission, readBody, statusForOutcome } from '../../lib/place-submission-request'
@@ -50,6 +51,15 @@ export const POST = withRateLimit(
     if (!parsed.ok) return json(parsed.body, parsed.status)
 
     const payload = await getPayload({ config })
+    // A partner adding another place from their own account (18 December 2026):
+    // the place goes under that account, so their email is the owner's, not what
+    // the form says. Anyone else is not touched.
+    const auth = await payload
+      .auth({ headers: request.headers })
+      .catch(() => ({ user: null }) as { user: null })
+    if (auth.user?.collection === BUSINESS_USER_COLLECTION && auth.user.email) {
+      parsed.input.ownerEmail = String(auth.user.email).trim().toLowerCase()
+    }
     // Step 3 (2 December 2026): checks the places and opens the photo session.
     // No listing is created and nothing is reserved until Submit (/finish).
     const outcome = await openPlaceSession({
