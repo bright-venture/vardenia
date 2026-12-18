@@ -366,14 +366,6 @@
     grid-template-columns: 1fr auto;
   }
 }
-.partner-content [aria-labelledby='qr-code'] li {
-  align-items: center;
-  flex-wrap: wrap;
-}
-.partner-content [aria-labelledby='qr-code'] img {
-  width: 132px;
-  height: 132px;
-}
 .partner-tools > p {
   max-width: 70ch;
 }
