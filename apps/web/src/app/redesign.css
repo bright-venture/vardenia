@@ -518,81 +518,10 @@
 .vd-public [data-vd-motion='off'] * {
   animation: none !important;
 }
-.vd-footer {
-  margin-top: 50px;
-  background: var(--vd-ink);
-  color: var(--vd-paper);
-  /* Was 100px on top; the footer was far too tall (designer, 29 Nov 2026). */
-  padding: 56px var(--vd-gutter) 35px;
-  overflow: hidden;
-}
-.vd-footer-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 40px;
-  margin-bottom: 70px;
-}
-.vd-footer-top h2 {
-  font-size: clamp(62px, 8vw, 120px);
-  line-height: 0.98;
-  text-transform: uppercase;
-}
-.vd-footer .vd-footer-link {
-  color: var(--vd-paper);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.vd-footer .vd-footer-column h3 {
-  font-family: var(--font-body);
-  font-size: 15px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--vd-gold);
-}
-.vd-footer .vd-footer-links {
-  display: grid;
-  grid-template-columns: 2fr repeat(3, 1fr);
-  gap: 35px;
-}
-.vd-footer .vd-footer-links li {
-  margin-top: 8px;
-}
-/* Discover's links in two columns, so it is no taller than the others. */
-.vd-footer .vd-footer-links > .vd-footer-column:first-child > ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content));
-  column-gap: 40px;
-}
-.vd-footer .vd-footer-links > .vd-footer-column:first-child > ul > li {
-  margin-top: 8px;
-}
-.vd-footer-word {
-  font-family: var(--font-display);
-  /* Was 17.3vw, edge to edge. Made much smaller on 29 Nov 2026 (designer). */
-  font-size: clamp(40px, 5.5vw, 80px);
-  letter-spacing: -0.05em;
-  line-height: 0.9;
-  text-transform: uppercase;
-  margin: 80px 0 45px;
-}
-.vd-footer-bottom {
-  display: flex;
-  justify-content: space-between;
-  gap: 25px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: #fff;
-}
-.vd-footer-bottom nav {
-  display: flex;
-  gap: 20px;
-}
 :lang(ar) .vd-home h1,
 :lang(ar) .vd-home h2,
 :lang(ar) .vd-home h3,
-:lang(ar) .vd-page-intro h1,
-:lang(ar) .vd-footer h2 {
+:lang(ar) .vd-page-intro h1 {
   letter-spacing: 0;
   line-height: 1.14;
   text-transform: none;
@@ -811,38 +740,6 @@
   }
   .vd-auth-card h1 {
     font-size: 36px;
-  }
-  .vd-footer {
-    padding: 48px 24px 30px;
-    margin-top: 35px;
-  }
-  .vd-footer-top {
-    display: block;
-    margin-bottom: 50px;
-  }
-  .vd-footer-top h2 {
-    font-size: clamp(52px, 13vw, 76px);
-  }
-  .vd-footer-top > a {
-    margin-top: 30px;
-  }
-  .vd-footer .vd-footer-links {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 25px;
-  }
-  .vd-footer .vd-footer-links > .vd-footer-column:first-child { grid-column: 1 / -1; }
-  .vd-footer-word {
-    font-size: 11vw;
-    margin: 40px 0 24px;
-  }
-  .vd-footer-bottom {
-    display: block;
-    font-size: 13px;
-  }
-  .vd-footer-bottom nav {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

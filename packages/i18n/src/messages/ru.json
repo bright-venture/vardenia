@@ -234,6 +234,14 @@
     "calendarClashClosed": "В этот день закрыто. Выберите другой день."
   },
   "account": {
+    "navBookings": "Брони",
+    "removedPlace": "{name} удалено из избранного.",
+    "undoRemove": "Отменить",
+    "navSaved": "Избранное",
+    "navPassport": "Паспорт",
+    "navProfile": "Профиль",
+    "showPassword": "Показать пароль",
+    "hidePassword": "Скрыть пароль",
     "title": "Ваш аккаунт",
     "signIn": "Войти",
     "signUp": "Создать аккаунт",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "Перейти к разделу",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

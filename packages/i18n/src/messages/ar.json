@@ -234,6 +234,14 @@
     "calendarClashClosed": "هذا اليوم مغلق. يرجى اختيار يوم آخر."
   },
   "account": {
+    "navBookings": "الحجوزات",
+    "removedPlace": "تمت إزالة {name} من المحفوظات.",
+    "undoRemove": "تراجع",
+    "navSaved": "المحفوظات",
+    "navPassport": "الجواز",
+    "navProfile": "حسابي",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
     "title": "حسابك",
     "signIn": "تسجيل الدخول",
     "signUp": "إنشاء حساب",
@@ -475,7 +483,7 @@
     "pagePrev": "السابق",
     "pageNext": "التالي",
     "pageOf": "الصفحة {page} من {pages}",
-    "noUpcoming": "لا حجوزات قادمة. الحجوزات السابقة في",
+    "noUpcoming": "لا حجوزات قادمة.",
     "tabRooms": "الغرف",
     "tabBranches": "الفروع",
     "editDetails": "تعديل تفاصيل الصفحة",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "انتقل إلى قسم",
     "title": "تفاصيل الصفحة",
     "intro": "ما يقرأه الضيوف على صفحتك. تظهر التغييرات فور الحفظ.",
     "editingLanguage": "أنت تعدّل النص باللغة {language}. لكل لغة نصّها الخاص.",

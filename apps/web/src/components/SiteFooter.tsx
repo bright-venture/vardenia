@@ -1,22 +1,13 @@
 import { MotionControl } from './editorial/MotionControl'
 import { getTranslations } from 'next-intl/server'
 import { EVENT_STAFF_SECTION, SECTIONS } from '@vardenia/core'
-import type { LucideIcon } from 'lucide-react'
+import Image from 'next/image'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
 import { sectionName } from '../lib/labels'
 import { hiddenPages, withoutHidden } from '../lib/hidden-pages'
-import {
-  ABOUT_ICON,
-  ARTICLE_ICON,
-  BUSINESS_ICON,
-  CONTACT_ICON,
-  HELP_ICON,
-  MAGAZINE_ICON,
-  SECTION_ICONS,
-  EVENT_STAFF_ICON,
-  SIGN_IN_ICON,
-} from './navIcons'
+import { FooterGroup } from './FooterGroup'
+import './site-footer.css'
 
 /**
  * The site footer.
@@ -55,40 +46,28 @@ import {
 interface FooterLink {
   href: string
   label: string
-  icon: LucideIcon
-  directorySlot?: 'desktop' | 'standard'
 }
 
-function FooterColumn({ title, links }: { title: string; links: FooterLink[] }) {
-  // A column whose every page is hidden goes with them, heading and all.
-  if (links.length === 0) return null
+function FooterColumn({
+  title,
+  links,
+  wide,
+}: {
+  title: string
+  links: FooterLink[]
+  wide?: boolean
+}) {
+  if (!links.length) return null
   return (
-    <div className="vd-footer-column">
-      <h3 className="text-ink-900 text-xs font-semibold uppercase tracking-wider">{title}</h3>
-      <ul className="mt-4 space-y-2.5">
-        {links.map(({ href, label, icon: Icon, directorySlot }) => (
-          <li
-            key={href}
-            data-directory-slot={directorySlot}
-            className={directorySlot === 'desktop' ? 'hidden' : undefined}
-          >
-            <Link
-              href={href}
-              className="vd-footer-link text-ink-500 hover:text-ink-900 group inline-flex items-center gap-2 text-sm transition-colors"
-            >
-              {/* Decorative. The label is the content; an icon announced as
-                  "bed double" next to the word "Stay" is noise. */}
-              <Icon
-                aria-hidden
-                className="text-ink-300 group-hover:text-gold-700 size-3.5 shrink-0 transition-colors"
-                strokeWidth={1.75}
-              />
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <FooterGroup title={title} wide={wide}>
+      {links.map(({ href, label }) => (
+        <li key={href}>
+          <Link href={href} prefetch={false}>
+            {label}
+          </Link>
+        </li>
+      ))}
+    </FooterGroup>
   )
 }
 
@@ -100,59 +79,51 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
   const discover: FooterLink[] = SECTIONS.map((section) => ({
     href: `/${section.path}`,
     label: sectionName(section, locale),
-    icon: SECTION_ICONS[section.category],
   }))
   discover.push({
     href: `/${EVENT_STAFF_SECTION.path}`,
     label: sectionName(EVENT_STAFF_SECTION, locale),
-    icon: EVENT_STAFF_ICON,
   })
 
-  const directory: FooterLink = {
-    href: '/directory',
-    label: t('footer.directory'),
-    icon: BUSINESS_ICON,
-  }
-  if (locale === 'en') discover.unshift({ ...directory, directorySlot: 'desktop' })
-
   const read: FooterLink[] = [
-    { href: '/magazine', label: t('nav.magazine'), icon: MAGAZINE_ICON },
-    { href: '/magazine/articles', label: t('footer.articles'), icon: ARTICLE_ICON },
-    { ...directory, directorySlot: locale === 'en' ? 'standard' : undefined },
+    { href: '/magazine', label: t('nav.magazine') },
+    { href: '/magazine/articles', label: t('footer.articles') },
+    { href: '/directory', label: t('footer.directory') },
   ]
 
   const company: FooterLink[] = [
-    { href: '/about', label: t('footer.about'), icon: ABOUT_ICON },
-    { href: '/faq', label: t('footer.questions'), icon: HELP_ICON },
-    { href: '/contact', label: t('footer.contact'), icon: CONTACT_ICON },
+    { href: '/about', label: t('footer.about') },
+    { href: '/faq', label: t('footer.questions') },
+    { href: '/contact', label: t('footer.contact') },
   ]
 
   const business: FooterLink[] = [
     {
       href: '/add-your-business',
       label: t('footer.addBusiness'),
-      icon: BUSINESS_ICON,
     },
-    { href: '/magazine-places', label: t('magazinePlaces.title'), icon: MAGAZINE_ICON },
+    { href: '/magazine-places', label: t('magazinePlaces.title') },
     // Last, and in this column rather than orphaned under the editorial links.
-    { href: '/partner', label: t('footer.partnerSignIn'), icon: SIGN_IN_ICON },
+    { href: '/partner', label: t('footer.partnerSignIn') },
   ]
 
   return (
     <footer id="footer" className="vd-footer">
-      {/* "Where to next?" and its directory button were removed on 29 November
-          2026 (designer's note: too big for a footer). The directory stays
-          linked in the Discover column below. */}
+      <div className="vd-footer-mast">
+        <Link href="/" prefetch={false} className="vd-footer-word" dir="ltr">
+          Vardenia
+        </Link>
+        <Image src="/brand/coast.svg" alt="" width={800} height={144} loading="lazy" unoptimized />
+      </div>
       <nav className="vd-footer-links" aria-label={t('footer.discover')}>
         {/* Every column without the pages an admin has hidden (lib/hidden-pages):
             the sections, the magazine's pages, the directory, the standing
             pages and the partner sign-in link. */}
-        <FooterColumn title={t('footer.discover')} links={withoutHidden(discover, hidden)} />
+        <FooterColumn wide title={t('footer.discover')} links={withoutHidden(discover, hidden)} />
         <FooterColumn title={t('footer.read')} links={withoutHidden(read, hidden)} />
         <FooterColumn title={t('footer.company')} links={withoutHidden(company, hidden)} />
         <FooterColumn title={t('footer.business')} links={withoutHidden(business, hidden)} />
       </nav>
-      <p className="vd-footer-word">Vardenia</p>
       <div className="vd-footer-bottom">
         <p>
           © {new Date().getFullYear()} Vardenia. {t('footer.rights')}

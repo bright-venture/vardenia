@@ -28,20 +28,20 @@ function lineCount(el: HTMLElement) {
   return Math.round(el.getBoundingClientRect().height / lh)
 }
 
-function fit(el: HTMLElement) {
-  el.style.fontSize = ''
-  // Hidden or empty headings have no lines to count.
-  if (!el.offsetParent || !el.textContent?.trim()) return
-  if (lineCount(el) <= MAX_LINES) return
-  const base = parseFloat(getComputedStyle(el).fontSize)
-  for (let scale = 0.95; scale >= MIN_SCALE; scale -= 0.05) {
-    el.style.fontSize = `${(base * scale).toFixed(1)}px`
-    if (lineCount(el) <= MAX_LINES) return
-  }
-}
-
 function fitAll() {
-  document.querySelectorAll<HTMLElement>(SELECTOR).forEach(fit)
+  // Group writes, then measurements, so fitting many titles costs one layout
+  // per scale step instead of a forced reflow for every individual heading.
+  const headings = Array.from(document.querySelectorAll<HTMLElement>(SELECTOR))
+  for (const el of headings) el.style.fontSize = ''
+  let pending = headings
+    .filter((el) => el.offsetParent && el.textContent?.trim() && lineCount(el) > MAX_LINES)
+    .map((el) => ({ el, base: parseFloat(getComputedStyle(el).fontSize) }))
+  for (let scale = 0.95; pending.length && scale >= MIN_SCALE; scale -= 0.05) {
+    for (const { el, base } of pending) {
+      el.style.fontSize = `${(base * scale).toFixed(1)}px`
+    }
+    pending = pending.filter(({ el }) => lineCount(el) > MAX_LINES)
+  }
 }
 
 export function TitleFitter() {
@@ -49,7 +49,9 @@ export function TitleFitter() {
 
   useEffect(() => {
     let frame = 0
+    let disposed = false
     const run = () => {
+      if (disposed) return
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(fitAll)
     }
@@ -66,6 +68,7 @@ export function TitleFitter() {
     }
     window.addEventListener('resize', onResize)
     return () => {
+      disposed = true
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', onResize)
     }

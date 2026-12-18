@@ -12,6 +12,16 @@
     --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
+  /* Reuse the smaller paper texture already used by the mobile navigation. */
+  .vd-public {
+    --vd-paper-texture: url('/journey/natural-paper-grain.webp');
+  }
+  @media (max-width: 700px) {
+    .vd-public {
+      --vd-paper-texture: url('/journey/natural-paper-grain-soft.webp');
+    }
+  }
+
   /* Arabic needs its own faces - Latin serif display type has no Arabic
      coverage, and falling back mid-headline looks broken. The mono is not
      overridden: reference codes and price marks are Latin in both languages.
@@ -96,6 +106,8 @@
     a,
     button,
     [role='button'],
+    main select,
+    main input:where(:not([type]), [type='text'], [type='email'], [type='tel'], [type='password'], [type='number']),
     summary {
       min-height: 44px;
     }

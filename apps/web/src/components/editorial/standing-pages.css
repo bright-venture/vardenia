@@ -17,7 +17,7 @@
   line-height: 1.4;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
-  color: var(--vd-gold);
+  color: theme('colors.gold.900');
 }
 .vd-reading-label {
   flex: 1;
@@ -33,7 +33,7 @@
 }
 .vd-story-index .vd-reading-index > a:focus-visible,
 .vd-question > summary:focus-visible {
-  outline: 2px solid var(--vd-gold);
+  outline: 2px solid theme('colors.gold.900');
   outline-offset: 5px;
 }
 .vd-section-number {

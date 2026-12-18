@@ -234,6 +234,14 @@
     "calendarClashClosed": "Este dia está fechado. Escolha outro dia."
   },
   "account": {
+    "navBookings": "Reservas",
+    "removedPlace": "{name} foi removido dos favoritos.",
+    "undoRemove": "Desfazer",
+    "navSaved": "Favoritos",
+    "navPassport": "Passaporte",
+    "navProfile": "Perfil",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
     "title": "Sua conta",
     "signIn": "Entrar",
     "signUp": "Criar uma conta",
@@ -1444,6 +1452,7 @@
     }
   },
   "partnerDetails": {
+    "jump": "Ir para a seção",
     "title": "Listing details",
     "intro": "What guests read on your listing page. Changes go live as soon as you save.",
     "editingLanguage": "You are editing the {language} text. Each language keeps its own text.",

@@ -9,11 +9,8 @@
     --vd-radius-print: 16px;
     --vd-print-border: clamp(10px, 1.4vw, 20px);
   }
-  html:lang(en) .vd-footer-top { flex-wrap: wrap; }
-  html:lang(en) .vd-footer-top h2 { white-space: nowrap; }
-  html:lang(en) .vd-footer-top h2 br { display: none; }
   html:lang(en) .vd-public #vd-content:not(:has(.vd-main-home)) {
-    background: var(--vd-paper) url('/journey/natural-paper-grain.webp') center top / 1600px auto repeat-y;
+    background: var(--vd-paper) var(--vd-paper-texture) center top / 1600px auto repeat-y;
     background-blend-mode: soft-light;
   }
   html:lang(en) .vd-weddings-empty {
@@ -133,10 +130,6 @@
   html:lang(en) .vd-search-page form[role='search'] > div {
     overflow: hidden;
     border-radius: var(--vd-radius-control);
-  }
-  html:lang(en) .vd-search-page form[role='search'] > div:focus-within {
-    outline: 2px solid var(--vd-ink);
-    outline-offset: 3px;
   }
   html:lang(en) .vd-search-results { border-top: 1px solid theme('colors.ink.100'); }
   html:lang(en) .vd-search-results h2 {

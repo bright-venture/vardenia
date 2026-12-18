@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ComponentProps } from 'react'
 import Page from './page'
+import StatementPage from './[id]/page'
 
 const state = vi.hoisted(() => ({
   statements: [] as Record<string, unknown>[],
@@ -20,6 +21,7 @@ vi.mock('../../../../../../lib/session', () => ({
 }))
 vi.mock('../../../../../../lib/owner-statements', () => ({
   ownerStatements: async () => state.statements,
+  ownerStatement: async () => state.statements[0],
   ownerHasStatements: async () => state.hasStatements,
 }))
 vi.mock('../../../../../../lib/owner-month', () => ({
@@ -38,7 +40,12 @@ vi.mock('next-intl/server', () => ({
 }))
 vi.mock('../../../../../../components/editorial/PageHero', () => ({ PageHero: () => null }))
 vi.mock('../../../../../../lib/statement-format', () => ({
-  STATE_KEY: { paid: 'statementStatePaid', overdue: 'statementStateOverdue' },
+  STATE_KEY: {
+    open: 'statementStateOpen',
+    void: 'statementStateVoid',
+    paid: 'statementStatePaid',
+    overdue: 'statementStateOverdue',
+  },
   dayLabel: (date: string) => date,
   money: (value: number) => `$${value}`,
   monthLabel: (period: string) => period,
@@ -144,5 +151,23 @@ describe('partner statement states', () => {
     state.month = null
     const container = await render()
     expect(container.querySelector('[data-section="month-so-far"]')).toBeNull()
+  })
+})
+
+describe('statement payment instructions', () => {
+  it.each([
+    ['paid', false],
+    ['void', false],
+    ['open', true],
+    ['overdue', true],
+  ] as const)('shows the right actions for a %s statement', async (status, due) => {
+    state.statements = [
+      { id: 7, period: '2026-10', number: 'INV-7', total: 123, state: status, lines: [] },
+    ]
+    const html = renderToStaticMarkup(
+      await StatementPage({ params: Promise.resolve({ locale: 'en', id: '7' }) }),
+    )
+    expect(html.includes('statementHowToPay')).toBe(due)
+    expect(html).toContain('/invoice/7')
   })
 })

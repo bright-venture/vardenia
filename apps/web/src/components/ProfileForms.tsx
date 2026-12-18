@@ -1,5 +1,6 @@
 'use client'
 
+import { PasswordInput } from './account/PasswordInput'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '../i18n/routing'
@@ -225,11 +226,10 @@ export function ChangeEmail({ current }: { current: string }) {
         <label className={`${LABEL} mt-4`} htmlFor="profile-email-password">
           Your current password
         </label>
-        <input
+        <PasswordInput
           id="profile-email-password"
           aria-invalid={Boolean(errors.currentPassword)}
           aria-describedby={errors.currentPassword ? 'profile-email-password-error' : undefined}
-          type="password"
           className={INPUT}
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
@@ -283,11 +283,10 @@ export function ChangePassword() {
         <label className={LABEL} htmlFor="profile-current-password">
           Current password
         </label>
-        <input
+        <PasswordInput
           id="profile-current-password"
           aria-invalid={Boolean(errors.currentPassword)}
           aria-describedby={errors.currentPassword ? 'profile-current-password-error' : undefined}
-          type="password"
           className={INPUT}
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
@@ -299,7 +298,7 @@ export function ChangePassword() {
         <label className={`${LABEL} mt-4`} htmlFor="profile-new-password">
           {t('newPassword')}
         </label>
-        <input
+        <PasswordInput
           id="profile-new-password"
           aria-invalid={Boolean(errors.password)}
           aria-describedby={
@@ -307,7 +306,6 @@ export function ChangePassword() {
               ? 'profile-new-password-hint profile-new-password-error'
               : 'profile-new-password-hint'
           }
-          type="password"
           className={INPUT}
           value={password}
           onChange={(event) => setPassword(event.target.value)}

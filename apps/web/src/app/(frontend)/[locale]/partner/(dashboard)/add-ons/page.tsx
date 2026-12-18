@@ -51,8 +51,8 @@ export default async function PartnerAddOnsPage({ params }: Props) {
   if (!addOns) notFound()
 
   return (
-    <section className="vd-partner-tools mt-10">
-      <h2 className="font-display text-ink-900 text-2xl">{t('title')}</h2>
+    <section className="partner-tools partner-add-ons">
+      <h1>{t('title')}</h1>
       <p className="text-ink-500 mt-2 text-sm">{t('intro')}</p>
 
       <section className="mt-8" aria-labelledby="addons-included">
@@ -78,7 +78,7 @@ export default async function PartnerAddOnsPage({ params }: Props) {
         {addOns.families.length === 0 ? (
           <p className="border-ink-100 text-ink-700 mt-4 border-s-2 ps-4 text-sm">{t('none')}</p>
         ) : (
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
             {addOns.families.map((family) => (
               <article key={family.key} className="border-ink-100 rounded-md border px-4 py-4">
                 <h4 dir="auto" className="text-ink-900 text-base font-semibold">

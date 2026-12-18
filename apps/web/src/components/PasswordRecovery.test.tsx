@@ -148,10 +148,12 @@ describe('password recovery feedback', () => {
       })
       expect(fetchMock).toHaveBeenCalledTimes(1)
       expect(container.querySelector('form')?.getAttribute('aria-busy')).toBe('true')
-      expect(container.querySelector('button')?.disabled).toBe(true)
+      expect(container.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true)
       await act(async () => resolve(response(false, { message: 'Try again.' })))
       expect(container.querySelector('form')?.getAttribute('aria-busy')).toBe('false')
-      expect(container.querySelector('button')?.disabled).toBe(false)
+      expect(container.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(
+        false,
+      )
       await submit()
       expect(fetchMock).toHaveBeenCalledTimes(2)
       await act(async () => resolve(response(false, {})))

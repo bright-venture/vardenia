@@ -419,14 +419,83 @@ export function ListingDetailsForm({
       )}
 
       <form
+        className="partner-editor"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void save()
         }}
       >
+        <div className="partner-actions">
+          <select
+            aria-label={t('jump')}
+            value=""
+            onChange={(event) => {
+              const target = document.getElementById(event.currentTarget.value)
+              target?.focus({ preventScroll: true })
+              target?.scrollIntoView({ block: 'start' })
+            }}
+          >
+            <option value="" disabled>
+              {t('jump')}
+            </option>
+            <option value={id('section-about')}>{t('about')}</option>
+            <option value={id('section-contact')}>{t('contact')}</option>
+            <option value={id('section-location')}>{t('location')}</option>
+            {(kinds.visit?.length ?? 0) > 0 && (
+              <option value={id('section-visitTitle')}>{t('visitTitle')}</option>
+            )}
+            {((kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry) && (
+              <option value={id('section-guestPricesTitle')}>{t('guestPricesTitle')}</option>
+            )}
+            <option value={id('section-amenities')}>{t('amenities')}</option>
+            {kinds.canBook !== false && (
+              <option value={id('section-payments')}>{t('payments')}</option>
+            )}
+            {kinds.hotel && (
+              <option value={id('section-facilitiesTitle')}>{t('facilitiesTitle')}</option>
+            )}
+            {kinds.getaway && <option value={id('section-stayTitle')}>{t('stayTitle')}</option>}
+            {kinds.seating && (
+              <option value={id('section-seatingTitle')}>{t('seatingTitle')}</option>
+            )}
+            {(kinds.hotel || kinds.getaway) && !kinds.seating && (
+              <>
+                <option value={id('section-checkTimesTitle')}>{t('checkTimesTitle')}</option>
+                <option value={id('section-cancellationTitle')}>{t('cancellationTitle')}</option>
+              </>
+            )}
+            {editsOpeningHours(kinds) && (
+              <option value={id('section-hoursTitle')}>{t('hoursTitle')}</option>
+            )}
+            {kinds.seating && (
+              <>
+                <option value={id('section-bookingTitle')}>{t('bookingTitle')}</option>
+                <option value={id('section-menuTitle')}>{t('menuTitle')}</option>
+              </>
+            )}
+          </select>
+          {notice ? (
+            <p
+              className={`${
+                notice.kind === 'success'
+                  ? NOTICE_SUCCESS
+                  : notice.kind === 'info'
+                    ? NOTICE_INFO
+                    : NOTICE_ERROR
+              } mb-4`}
+              role={notice.kind === 'error' ? 'alert' : 'status'}
+            >
+              {notice.text}
+            </p>
+          ) : null}
+          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+            {busy ? t('saving') : t('save')}
+          </button>
+        </div>
+
         {/* About */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-about')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('about')}</legend>
           <div className="mt-4 space-y-5">
             <Field
@@ -473,7 +542,7 @@ export function ListingDetailsForm({
         </fieldset>
 
         {/* Contact */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-contact')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('contact')}</legend>
           <p className={HINT}>{t('contactHint')}</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -509,7 +578,7 @@ export function ListingDetailsForm({
         </fieldset>
 
         {/* Address and map */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-location')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('location')}</legend>
           <div className="mt-4 space-y-5">
             <Field fieldId={id('address')} error={fieldErrors['address']} title={t('address')}>
@@ -561,7 +630,7 @@ export function ListingDetailsForm({
             tour and activity details; seasons. Only what core visitFieldsFor
             names for the kind of place. */}
         {(kinds.visit?.length ?? 0) > 0 ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-visitTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
             <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
             <VisitDetailsFields
@@ -578,7 +647,7 @@ export function ListingDetailsForm({
             place may state (core guestPricesFor), and free entry for historic
             sites and festivals. A blank box is no price. */}
         {(kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-guestPricesTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('guestPricesTitle')}</legend>
             <p className={HINT}>{t('guestPricesHint')}</p>
             {(kinds.guestPrices?.length ?? 0) > 0 ? (
@@ -629,7 +698,7 @@ export function ListingDetailsForm({
 
         {/* Every kind: amenities and payment methods. Price range ($ to $$$$) left the
             form on 15 December 2026: guests never see it (no price band, no price filter). */}
-        <div className={SECTION}>
+        <div className={SECTION} id={id('section-amenities')} tabIndex={-1}>
           <CheckboxGroup
             groupId={id('amenities')}
             legend={t('amenities')}
@@ -657,7 +726,7 @@ export function ListingDetailsForm({
               place that can never book has nothing to set here (15 December 2026). */}
           {kinds.canBook !== false ? (
             <CheckboxGroup
-              groupId={id('payments')}
+              groupId={id('section-payments')}
               legend={t('payments')}
               hint={t('paymentsHint')}
               error={fieldErrors.payments}
@@ -674,7 +743,7 @@ export function ListingDetailsForm({
 
         {/* Hotels: facilities, popular facilities, highlights */}
         {kinds.hotel ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-facilitiesTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('facilitiesTitle')}</legend>
 
             <CheckboxGroup
@@ -738,7 +807,7 @@ export function ListingDetailsForm({
         {/* Guest houses: stay prices, packages, features */}
         {kinds.getaway ? (
           <>
-            <fieldset className={SECTION}>
+            <fieldset id={id('section-stayTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('stayTitle')}</legend>
               <p className={HINT}>{t('stayHint')}</p>
 
@@ -1256,7 +1325,7 @@ export function ListingDetailsForm({
 
         {/* Restaurants: seating areas. No prices. */}
         {kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-seatingTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('seatingTitle')}</legend>
             <p className={HINT}>{t('seatingHint', { max: MAX_SEATING_AREAS })}</p>
             <ul className="mt-3 space-y-4">
@@ -1356,7 +1425,7 @@ export function ListingDetailsForm({
         {/* A hotel or guest house (10 December 2026): when guests arrive and
             leave. Empty uses 15:00 and 11:00, the times every stay used before. */}
         {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-checkTimesTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('checkTimesTitle')}</legend>
             <p className={HINT}>{t('checkTimesHint')}</p>
             <div className="mt-4 grid gap-4 sm:max-w-md sm:grid-cols-2">
@@ -1395,7 +1464,7 @@ export function ListingDetailsForm({
         {/* A hotel or guest house (Task 12b): the cancellation notice alone.
             A hotel that is also a restaurant has it in the restaurant block. */}
         {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-cancellationTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('cancellationTitle')}</legend>
             <BookingSettings
               noticeOnly
@@ -1436,7 +1505,7 @@ export function ListingDetailsForm({
             For a restaurant they come before booking, which is refused to
             turn on without them. */}
         {editsOpeningHours(kinds) ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-hoursTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
             {/* Lunch and dinner for a restaurant; morning and evening for the rest. */}
             <p className={HINT}>{t(kinds.seating ? 'hoursHint' : 'hoursHintGeneral')}</p>
@@ -1450,7 +1519,7 @@ export function ListingDetailsForm({
         ) : null}
         {kinds.seating ? (
           <>
-            <fieldset className={SECTION}>
+            <fieldset id={id('section-bookingTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
               <p className={HINT}>{t('bookingHint')}</p>
               <BookingSettings
@@ -1489,7 +1558,7 @@ export function ListingDetailsForm({
 
             {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
                 guests see it as a "View menu" link once saved. */}
-            <fieldset className={SECTION}>
+            <fieldset id={id('section-menuTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
               <p className={HINT}>{t('menuHint')}</p>
               <div className="mt-4 space-y-3">
@@ -1559,26 +1628,6 @@ export function ListingDetailsForm({
             </fieldset>
           </>
         ) : null}
-
-        <div className="border-ink-100 mt-8 border-t pt-6">
-          {notice ? (
-            <p
-              className={`${
-                notice.kind === 'success'
-                  ? NOTICE_SUCCESS
-                  : notice.kind === 'info'
-                    ? NOTICE_INFO
-                    : NOTICE_ERROR
-              } mb-4`}
-              role={notice.kind === 'error' ? 'alert' : 'status'}
-            >
-              {notice.text}
-            </p>
-          ) : null}
-          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
-            {busy ? t('saving') : t('save')}
-          </button>
-        </div>
       </form>
     </section>
   )

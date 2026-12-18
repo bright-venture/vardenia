@@ -80,7 +80,12 @@ export function CheckboxGroup({
     .filter(Boolean)
     .join(' ')
   return (
-    <fieldset className="mt-5 min-w-0" {...(described ? { 'aria-describedby': described } : {})}>
+    <fieldset
+      id={groupId}
+      tabIndex={-1}
+      className="mt-5 min-w-0"
+      {...(described ? { 'aria-describedby': described } : {})}
+    >
       <legend className={LABEL}>{legend}</legend>
       {hint ? (
         <p id={`${groupId}-hint`} className={HINT}>

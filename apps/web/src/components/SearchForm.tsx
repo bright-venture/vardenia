@@ -50,7 +50,7 @@ export function SearchForm({
         thing that looks like the control. A ring around the input alone would
         draw a rectangle inside a rectangle.
       */}
-      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 flex items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2">
+      <div className="vd-field-group border-ink-300 bg-surface-raised flex items-stretch overflow-hidden rounded-md border transition-colors">
         <input
           id="site-search"
           type="search"
@@ -63,9 +63,7 @@ export function SearchForm({
           placeholder={
             compact && locale === 'en' ? 'Hotels, food, articles' : t('search.placeholder')
           }
-          // The site-wide focus outline would be clipped by this box into a
-          // stray gold bar; the box's own ring shows focus instead (9 Dec 2026).
-          className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
+          className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-5 py-4"
         />
         <button
           type="submit"
