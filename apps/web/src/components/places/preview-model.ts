@@ -4,10 +4,7 @@
  */
 export const PAGE_RATIO = '210 / 297'
 
-/** Hard limits so typed text fits the page; the page cards also line-clamp. */
-export const DESCRIPTION_MAX = 600
-export const NAME_MAX = 60
-export const TAGLINE_MAX = 90
+export { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from '@vardenia/core/placement-copy'
 
 /**
  * Trim, then cut to `max` characters (ellipsis included). Counts code points so
@@ -30,13 +27,3 @@ export const PAGE_HEIGHT = (() => {
   const [w, h] = PAGE_RATIO.split('/').map((n) => Number(n.trim()))
   return (100 * h!) / w!
 })()
-
-/** Inline equivalent of Tailwind's line-clamp-N, so the count has one source. */
-export function clampStyle(lines: number): React.CSSProperties {
-  return {
-    display: '-webkit-box',
-    WebkitLineClamp: lines,
-    WebkitBoxOrient: 'vertical',
-    overflow: 'hidden',
-  }
-}

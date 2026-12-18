@@ -1,4 +1,5 @@
 'use client'
+import { preserveLongPaste } from './description-paste'
 import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -52,7 +53,12 @@ import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
 import { PhoneWithCountry } from './PhoneWithCountry'
-import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  TAGLINE_MAX,
+  PRINT_DESCRIPTION_MAX,
+} from '@vardenia/core/placement-copy'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
@@ -385,6 +391,13 @@ export function PlaceSubmissionForm({
     })
   }
 
+  // Switching sizes and copying another placement must preserve the entire draft.
+  const descriptionMax = state.layout ? PRINT_DESCRIPTION_MAX[state.layout] : DESCRIPTION_MAX
+  const descriptionError =
+    state.layout && !state.requestDescription && state.description.length > descriptionMax
+      ? t('places.shortenDescription', { max: descriptionMax })
+      : null
+
   /**
    * The place being chosen goes into the list of places (1 December 2026):
    * its price as the picker shows it, for the total. The issue and its place
@@ -400,7 +413,7 @@ export function PlaceSubmissionForm({
       pick,
       offer ? { amount: offer.price, currency: offer.currency } : null,
     )
-    if (!place || !canAddMore(state)) return
+    if (!place || !canAddMore(state) || descriptionError) return
     setState((current) => addPlace(current, place))
     setPick(null)
     setNumberNotice(null)
@@ -421,6 +434,7 @@ export function PlaceSubmissionForm({
   }
 
   function message(key: string): string | null {
+    if (key === 'description' && descriptionError) return descriptionError
     const raw = errors[key]
     return raw ? t(`errors.${errorKind(raw)}`) : null
   }
@@ -823,14 +837,17 @@ export function PlaceSubmissionForm({
   const errorLine = (key: string) => {
     const error = message(key)
     return error ? (
-      <p id={`${fid(key)}-error`} className={ERROR_TEXT}>
+      <p
+        id={`${fid(key)}-error`}
+        className={ERROR_TEXT}
+        role={key === 'description' ? 'status' : undefined}
+      >
         {error}
       </p>
     ) : null
   }
 
-  const counter = (value: string, max: number) =>
-    t('form.counter', { count: Array.from(value).length, max })
+  const counter = (value: string, max: number) => t('form.counter', { count: value.length, max })
 
   // One section shows at a time, so its legend is the step's title: Playfair
   // only at a size it reads well (designer, 29 Nov 2026: never small).
@@ -839,7 +856,9 @@ export function PlaceSubmissionForm({
   const byCity = state.issue?.coverage === 'governorate'
   const placeKey = byCity ? 'city' : 'governorate'
   const placeValue = byCity ? state.city : state.governorate
+  const descriptionNotice = part === numberStage && descriptionError
   function nextRequirement() {
+    if (descriptionNotice) return descriptionNotice
     if (hasPlaces || busy) return null
     if (part === 0 && !placeValue) {
       if (!state.issue) {
@@ -1098,6 +1117,11 @@ export function PlaceSubmissionForm({
                       <span className="text-ink-900 text-sm font-semibold">
                         {t(`form.layouts.${layout}`)}
                       </span>
+                      {!unavailable && (
+                        <span className="text-ink-500 text-xs">
+                          {t('places.descriptionLimit', { max: PRINT_DESCRIPTION_MAX[layout] })}
+                        </span>
+                      )}
                       {unavailable && numbers.state === 'ready' ? (
                         <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
                       ) : price ? (
@@ -1247,13 +1271,16 @@ export function PlaceSubmissionForm({
                   <textarea
                     {...control('description', true)}
                     rows={6}
-                    maxLength={DESCRIPTION_MAX}
+                    maxLength={descriptionMax}
+                    onPaste={(event) =>
+                      preserveLongPaste(event, (description) => set({ description }))
+                    }
                     dir="auto"
                     value={state.description}
                     onChange={(e) => set({ description: e.target.value })}
                   />
                   <p id={`${fid('description')}-hint`} className={HINT}>
-                    {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+                    {t('places.descriptionHint')} {counter(state.description, descriptionMax)}
                   </p>
                   {errorLine('description')}
                   {hasPlaces ? (
@@ -1281,7 +1308,7 @@ export function PlaceSubmissionForm({
                   type="button"
                   className={SECONDARY_BUTTON}
                   data-add-place
-                  disabled={!ready || full}
+                  disabled={!ready || full || !!descriptionError}
                   onClick={addThisPlace}
                 >
                   {t('places.add')}
@@ -1839,7 +1866,13 @@ export function PlaceSubmissionForm({
                   type="button"
                   className={PRIMARY_BUTTON}
                   disabled={!!requirement}
-                  aria-describedby={requirement ? fid('next-needs') : undefined}
+                  aria-describedby={
+                    descriptionNotice
+                      ? `${fid('description')}-error`
+                      : requirement
+                        ? fid('next-needs')
+                        : undefined
+                  }
                   onClick={() => goToPart(part + 1)}
                 >
                   {t('flow.next')}
@@ -1855,7 +1888,8 @@ export function PlaceSubmissionForm({
                 </button>
               )}
             </div>
-            {(requirement && !issueNotice) || (part === lastStage && !canNext && !busy) ? (
+            {(requirement && !issueNotice && !descriptionNotice) ||
+            (part === lastStage && !canNext && !busy) ? (
               <p id={fid('next-needs')} role="status" className={HINT}>
                 {requirement ?? t('flow.nextNeeds')}
               </p>

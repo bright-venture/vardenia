@@ -1480,6 +1480,8 @@
       "title": "您的版位（{count}）",
       "description": "此版位的介绍（印在杂志上）",
       "descriptionHint": "与此版位一起印刷，位于您的商家名称下方。",
+      "descriptionLimit": "最多 {max} 个字符",
+      "shortenDescription": "请将描述缩短至 {max} 个字符以内。",
       "sameAsFirst": "与我的第一个版位相同",
       "add": "添加此版位",
       "addHint": "想在杂志中预订更多版面（本期或其他期）？先添加这一个，再选择下一个。下一步您将告诉我们它们属于同一个地点还是不同地点。",

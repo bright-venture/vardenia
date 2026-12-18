@@ -1480,6 +1480,8 @@
       "title": "Sus espacios ({count})",
       "description": "Descripción de este espacio (impresa en la revista)",
       "descriptionHint": "Se imprime con este espacio, bajo el nombre de su negocio.",
+      "descriptionLimit": "Hasta {max} caracteres",
+      "shortenDescription": "Acorta la descripción a un máximo de {max} caracteres.",
       "sameAsFirst": "Igual que mi primer espacio",
       "add": "Añadir este espacio",
       "addHint": "¿Quieres más páginas en la revista, en este número o en otro? Añade esta y elige la siguiente. En el siguiente paso nos dirás si son para el mismo local o para locales distintos.",

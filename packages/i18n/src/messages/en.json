@@ -1480,6 +1480,8 @@
       "title": "Your places, one business ({count})",
       "description": "Description for this place (printed in the magazine)",
       "descriptionHint": "Printed with this place, under your business name.",
+      "descriptionLimit": "Up to {max} characters",
+      "shortenDescription": "Shorten your description to {max} characters or fewer.",
       "sameAsFirst": "Same as my first place",
       "add": "Add this place",
       "addHint": "Want more pages in the magazine, in this issue or another? Add this one, then choose the next. In the next step you tell us if they are for the same location or for different locations of your business.",

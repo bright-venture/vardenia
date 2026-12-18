@@ -1480,6 +1480,8 @@
       "title": "Vos emplacements ({count})",
       "description": "Description de cet emplacement (imprimée dans le magazine)",
       "descriptionHint": "Imprimée avec cet emplacement, sous le nom de votre établissement.",
+      "descriptionLimit": "Jusqu’à {max} caractères",
+      "shortenDescription": "Raccourcissez votre description à {max} caractères maximum.",
       "sameAsFirst": "Identique à mon premier emplacement",
       "add": "Ajouter cet emplacement",
       "addHint": "Vous voulez d'autres pages dans le magazine, dans ce numéro ou un autre ? Ajoutez celle-ci, puis choisissez la suivante. À l'étape suivante, vous nous direz si elles sont pour le même lieu ou pour des lieux différents.",
