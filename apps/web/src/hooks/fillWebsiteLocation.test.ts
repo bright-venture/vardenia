@@ -8,43 +8,16 @@ const run = (data: Record<string, unknown>, originalDoc?: Record<string, unknown
   })
 
 describe('fillWebsiteLocation', () => {
-  it('starts a listing with no website location from its magazine one', () => {
-    expect(run({ governorate: 'matn', city: 'aley' })).toMatchObject({
-      region: 'mount-lebanon',
-      town: 'Aley',
-      townAr: 'عاليه',
-      townSlug: 'aley',
+  /** Nothing is copied from the magazine place (18 December 2026). */
+  it('copies nothing from the magazine region and city', () => {
+    expect(run({ governorate: 'matn', city: 'aley' })).toEqual({
+      governorate: 'matn',
+      city: 'aley',
     })
-  })
-
-  it('reads the magazine location from the saved listing when the write leaves it out', () => {
-    expect(run({ name: 'x' }, { governorate: 'beqaa', city: 'baalbek' })).toMatchObject({
-      region: 'baalbek-hermel',
-      town: 'Baalbek',
+    expect(run({ name: 'x' }, { governorate: 'beirut', city: 'beirut' })).toEqual({ name: 'x' })
+    expect(run({ _status: 'published' }, { region: 'beirut', governorate: 'beirut' })).toEqual({
+      _status: 'published',
     })
-  })
-
-  /** The magazine form leaves the city out for an All Lebanon place (baba, 18 December 2026). */
-  it('gives a magazine Beirut listing with no city the town Beirut', () => {
-    expect(run({ governorate: 'beirut' })).toMatchObject({
-      region: 'beirut',
-      town: 'Beirut',
-      townSlug: 'beirut',
-    })
-  })
-
-  it('fills a missing town from the magazine city in the same region', () => {
-    expect(
-      run({ _status: 'published' }, { region: 'beirut', governorate: 'beirut' }),
-    ).toMatchObject({ town: 'Beirut', townSlug: 'beirut' })
-    expect(
-      run({ name: 'x' }, { region: 'keserwan-jbeil', governorate: 'keserwan', city: 'jounieh' }),
-    ).toMatchObject({ town: 'Jounieh' })
-  })
-
-  it('takes no town from a magazine city in another region', () => {
-    const out = run({ name: 'x' }, { region: 'nabatieh', governorate: 'matn', city: 'aley' })
-    expect(out.town).toBeUndefined()
   })
 
   it('leaves a listing with a website location alone', () => {

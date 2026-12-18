@@ -123,8 +123,10 @@ export function rangeForPlace<R extends { governorate: string; city?: string | n
  * the place does not fit the issue. The public form is issue first (27
  * November 2026):
  *
- * - All Lebanon: the governorate the owner chose; the city is never asked and
- *   always null, whatever was sent.
+ * - All Lebanon: the governorate the owner chose; the city is null here,
+ *   whatever was sent: the block is the governorate's. (The form asks a city
+ *   since 18 December 2026, kept on the place by lib/place-submission, never
+ *   used for the numbers.)
  * - One governorate: the issue's own governorate, whatever was sent (never
  *   trusted from the browser), and the city, which must be one of its cities.
  */

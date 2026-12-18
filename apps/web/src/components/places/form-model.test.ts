@@ -36,14 +36,14 @@ const keserwanOnly: OpenIssue = {
   governorate: 'keserwan',
 }
 
-/** A complete form on an All Lebanon issue: a governorate, no city. */
+/** A complete form on an All Lebanon issue: a governorate and its city (18 December 2026). */
 const filled = (): FormState => ({
   ...initialFormState(),
   issue: allLebanon,
   name: 'Le Petit Jardin',
   kind: 'restaurants',
   governorate: 'keserwan',
-  city: '',
+  city: 'jbeil',
   address: 'Old Port, Byblos',
   ownerName: 'Rita Haddad',
   ownerEmail: 'rita@example.com',
@@ -152,10 +152,9 @@ describe('buildSubmission', () => {
     expect(none).not.toHaveProperty('issue')
   })
 
-  it('sends no city for an All Lebanon issue, and the city for an issue for one governorate', () => {
-    const { data } = buildSubmission({ ...filled(), city: 'jbeil' }, pick, 'en')
-    expect(data).toMatchObject({ governorate: 'keserwan' })
-    expect(data).not.toHaveProperty('city')
+  it('sends the city for an All Lebanon issue too, and for an issue for one governorate', () => {
+    const { data } = buildSubmission(filled(), pick, 'en')
+    expect(data).toMatchObject({ governorate: 'keserwan', city: 'jbeil' })
     const { data: byCity } = buildSubmission(filledByCity(), cityPick, 'en')
     expect(byCity).toMatchObject({ issue: 2, governorate: 'keserwan', city: 'jbeil' })
     expect(placeSubmissionSchema.safeParse(byCity).success).toBe(true)
@@ -207,11 +206,13 @@ describe('checkSubmission', () => {
     expect(result.errors.city).toBeUndefined()
   })
 
-  it('requires the governorate, never a city, on an All Lebanon issue', () => {
-    const result = checkSubmission({ ...filled(), governorate: '' }, pick, 'en')
+  it('requires the governorate and its city on an All Lebanon issue', () => {
+    const result = checkSubmission({ ...filled(), governorate: '', city: '' }, pick, 'en')
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.errors).toEqual({ governorate: 'required' })
+    expect(result.errors).toEqual({ governorate: 'required', city: 'required' })
+    const noCity = checkSubmission({ ...filled(), city: '' }, pick, 'en')
+    expect(!noCity.ok && noCity.errors).toEqual({ city: 'required' })
   })
 
   it('requires the city on an issue for one governorate', () => {
@@ -380,7 +381,8 @@ describe('more than one place', () => {
         },
       ],
     })
-    expect(data).not.toHaveProperty('city')
+    // The first place is All Lebanon, and sends its city too (18 December 2026).
+    expect(data).toMatchObject({ city: 'jbeil' })
     expect(placeSubmissionSchema.safeParse(data).success).toBe(true)
   })
 

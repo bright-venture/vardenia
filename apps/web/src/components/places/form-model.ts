@@ -47,8 +47,9 @@ export interface FormState {
   layout: PageLayout | null
   /**
    * The magazine issue, chosen first (27 November 2026); null until chosen.
-   * Its coverage decides the place asked next: a governorate (All Lebanon,
-   * no city) or a city of the issue's own governorate.
+   * Its coverage decides the place asked next: a governorate and one of its
+   * cities (All Lebanon; the city since 18 December 2026, so two locations in
+   * one region get their own names), or a city of the issue's own governorate.
    */
   issue: OpenIssue | null
   /**
@@ -142,6 +143,16 @@ export function withPlace(state: FormState, place: string): FormState {
 }
 
 /**
+ * The city of an All Lebanon place (18 December 2026). It names the location
+ * and is printed with it; the numbers are the governorate's block, so the
+ * layout and number already chosen stay.
+ */
+export function withCity(state: FormState, city: string): FormState {
+  if (city === state.city) return state
+  return { ...state, city }
+}
+
+/**
  * The place being chosen, once it is complete: an issue, its place (a
  * governorate, or a city for an issue for one governorate), a layout and a
  * number picked in that issue. Null while anything is missing.
@@ -154,11 +165,11 @@ export function editorPlace(
   const issue = state.issue
   if (!issue || !state.layout || !pick || pick.issue !== issue.issueId) return null
   const byCity = issue.coverage === 'governorate'
-  if (byCity ? !state.city : !state.governorate) return null
+  if (!state.city || (!byCity && !state.governorate)) return null
   return {
     issue,
     governorate: state.governorate,
-    city: byCity ? state.city : '',
+    city: state.city,
     layout: state.layout,
     number: pick.number,
     description: state.requestDescription ? '' : state.description,
@@ -261,7 +272,7 @@ function placeData(place: AddedPlace): Record<string, unknown> {
   return {
     issue: place.issue.issueId,
     governorate: place.governorate,
-    ...(place.issue.coverage === 'governorate' && place.city ? { city: place.city } : {}),
+    ...(place.city ? { city: place.city } : {}),
     layout: place.layout,
     listingNumber: place.number,
     ...(place.requestDescription
@@ -284,8 +295,7 @@ export function buildSubmission(
 ): { data: unknown } {
   const places = state.places.length > 0 ? placesToSend(state, pick) : []
   const [first, ...more] = places
-  const cityOf = (issue: OpenIssue | null, city: string) =>
-    issue?.coverage === 'governorate' && city ? { city } : {}
+  const cityOf = (issue: OpenIssue | null, city: string) => (issue && city ? { city } : {})
   const data: Record<string, unknown> = {
     name: state.name,
     tagline: state.tagline,
@@ -294,7 +304,7 @@ export function buildSubmission(
       : { description: (first ?? state).description }),
     kind: state.kind,
     governorate: first ? first.governorate : state.governorate,
-    // Only an issue for one governorate asks for the city.
+    // Every issue asks the city: All Lebanon too since 18 December 2026.
     ...(first ? cityOf(first.issue, first.city) : cityOf(state.issue, state.city)),
     address: state.address,
     ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
@@ -394,7 +404,7 @@ export function checkSubmission(
   }
   // The place depends on the issue, which the schema cannot see: with no
   // issue nothing else is asked; an All Lebanon issue asks the governorate
-  // and never the city; an issue for one governorate fixes the governorate
+  // and one of its cities; an issue for one governorate fixes the governorate
   // and asks the city.
   if (!state.issue) {
     errors.issue = 'required'
@@ -404,8 +414,8 @@ export function checkSubmission(
     delete errors.governorate
     if (!state.city) errors.city = 'required'
   } else {
-    delete errors.city
     if (!state.governorate) errors.governorate = 'required'
+    if (!state.city) errors.city = 'required'
   }
   if (Object.keys(errors).length === 0) return { ok: true, data }
   return { ok: false, errors }

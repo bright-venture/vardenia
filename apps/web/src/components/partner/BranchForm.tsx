@@ -212,6 +212,7 @@ export function BranchForm({
 
       <WebsiteLocationFields
         idPrefix="branch"
+        regionRequired
         locale={locale}
         region={draft.region}
         town={draft.town}

@@ -1,13 +1,13 @@
 import type { CollectionBeforeValidateHook } from 'payload'
-import { websiteFromMagazine, websiteTown } from '@vardenia/core'
+import { websiteTown } from '@vardenia/core'
 
 /**
- * Keep a listing's website location whole (core website-location).
+ * Keep a listing's website town whole (core website-location).
  *
- * - A listing with no website region yet (a new magazine listing, a branch
- *   split from a magazine form, one made before 18 December 2026) starts from
- *   its magazine region and city, so it is in the filters from the start. A pin
- *   picked later replaces it (hooks/fillLocationFromPlace, which runs first).
+ * Nothing is copied from the magazine region and city (18 December 2026): a
+ * listing's website location stays empty until the owner or staff pick the
+ * place on Google (hooks/fillLocationFromPlace, which runs first) or type it.
+ *
  * - A town written by hand becomes one of our cities' names when it is one
  *   ("bikfaiya" is Bikfaya, with its Arabic), and its filter slug is made from
  *   it. The slug is never taken from the browser.
@@ -15,12 +15,9 @@ import { websiteFromMagazine, websiteTown } from '@vardenia/core'
  * beforeValidate, so the region and town are there when publishing checks them.
  */
 type Doc = {
-  region?: unknown
   town?: unknown
   townAr?: unknown
   townSlug?: unknown
-  governorate?: unknown
-  city?: unknown
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value : null)
@@ -29,30 +26,6 @@ export const fillWebsiteLocation: CollectionBeforeValidateHook = ({ data, origin
   if (!data) return data
   const d = data as Doc
   const saved = (originalDoc ?? {}) as Doc
-  const pick = <K extends keyof Doc>(key: K) => (key in d ? d[key] : saved[key])
-
-  if (!text(pick('region')) && !text(pick('town'))) {
-    const from = websiteFromMagazine(text(pick('governorate')), text(pick('city')))
-    if (from.region) {
-      d.region = from.region
-      d.town = from.town
-      d.townAr = from.townAr
-      d.townSlug = from.townSlug
-      return data
-    }
-  }
-
-  // A region with no town yet (a magazine listing whose city was left out, then
-  // filled later): the magazine city's town, when it lies in that same region.
-  if (!text(pick('town'))) {
-    const from = websiteFromMagazine(text(pick('governorate')), text(pick('city')))
-    if (from.town && from.region === text(pick('region'))) {
-      d.town = from.town
-      d.townAr = from.townAr
-      d.townSlug = from.townSlug
-      return data
-    }
-  }
 
   if ('town' in d) {
     const typed = text(d.town)

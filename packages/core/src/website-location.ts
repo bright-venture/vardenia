@@ -91,19 +91,16 @@ export interface WebsiteLocation {
   townSlug: string | null
 }
 
-/** A listing's website location from its magazine region and city, for one with no pin. */
+/**
+ * The website region and town a magazine place lies in. Not copied onto
+ * listings (18 December 2026); used for links from magazine places to the
+ * directory and for the note when a pin is away from the magazine place.
+ */
 export function websiteFromMagazine(
   governorate: string | null | undefined,
   city: string | null | undefined,
 ): WebsiteLocation {
-  // A magazine region with one city (Beirut) is that city, even when the form
-  // left the city out (an All Lebanon place has none).
-  const only = !city && governorate ? GOVERNORATES.find((g) => g.slug === governorate) : undefined
-  const found = city
-    ? cityBySlug(city)
-    : only && only.cities.length === 1
-      ? (only.cities[0] ?? null)
-      : null
+  const found = city ? cityBySlug(city) : null
   const region =
     (city ? REGION_BY_CITY[city] : undefined) ??
     (governorate ? REGION_BY_MAGAZINE[governorate] : undefined) ??

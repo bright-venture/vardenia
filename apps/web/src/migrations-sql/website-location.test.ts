@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { GOVERNORATES, WEBSITE_REGIONS } from '@vardenia/core'
+import { WEBSITE_REGIONS } from '@vardenia/core'
 import { migrations } from '../migrations'
 
 /**
@@ -25,14 +25,9 @@ describe(`migration ${NAME}`, () => {
     )
   })
 
-  it("fills the town from every one of core's cities, with the same names", () => {
-    const rows = [...upSql.matchAll(/\('([a-z-]+)', '([^']+)', '([^']+)'\)/g)].map((m) => [
-      m[1],
-      m[2],
-      m[3],
-    ])
-    const cities = GOVERNORATES.flatMap((g) => g.cities.map((c) => [c.slug, c.en, c.ar]))
-    expect(rows).toEqual(cities)
+  /** Existing listings start empty (18 December 2026): nothing copied from the magazine. */
+  it('fills nothing: the new columns start empty', () => {
+    expect(upSql).not.toMatch(/\bUPDATE\b/)
   })
 
   it('only adds: it never changes a magazine region or city value', () => {

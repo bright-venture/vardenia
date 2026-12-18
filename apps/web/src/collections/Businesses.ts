@@ -348,21 +348,6 @@ const isMagazineListing = (data: unknown) => {
   return Boolean((s && s.status && s.plan !== 'website') || d?.paidWith)
 }
 
-/**
- * Required once the listing is published, when a person saves it (a draft may
- * be saved without it). Jobs and hooks that touch a published listing without a
- * signed-in person (contract lapse, scan counts) are not stopped by an older
- * listing that has no town yet.
- */
-const requiredToPublish =
-  (message: string) =>
-  (value: unknown, { data, req }: { data: unknown; req?: { user?: unknown } }) =>
-    (typeof value === 'string' && value.trim() !== '') ||
-    (data as { _status?: unknown } | undefined)?._status !== 'published' ||
-    !req?.user
-      ? true
-      : message
-
 /** Which governorate each city belongs to. */
 const CITY_PARENT: Record<string, string> = Object.fromEntries(
   GOVERNORATES.flatMap((governorate) =>
@@ -837,7 +822,8 @@ export const Businesses: CollectionConfig = {
               type: 'select',
               index: true,
               options: websiteRegionOptions,
-              validate: requiredToPublish('Choose the region, or pick the place on Google.'),
+              // Not required (18 December 2026): empty until the place is
+              // picked on Google or chosen; a listing publishes without it.
               admin: {
                 description:
                   'One of the nine governorates. Filled from the Google place; choose it when Google gives none.',

@@ -294,15 +294,8 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
-    // The website's region, from the Google place or chosen. The town is optional.
-    const placeMissing = {
-      ...(draft.region ? {} : { region: locT('errRegion') }),
-    }
-    if (Object.keys(placeMissing).length > 0) {
-      setFieldErrors(placeMissing)
-      setNotice({ kind: 'error', text: t('fixFields') })
-      return
-    }
+    // The website location is optional (18 December 2026): empty until the
+    // place is picked on Google or chosen here, so nothing is checked for it.
     if (editsOpeningHours(kinds)) {
       // Opening hours and booking (Task 6). A time the admin field would refuse,
       // or booking switched on with no hours to book against, is said here

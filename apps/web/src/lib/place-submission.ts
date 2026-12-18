@@ -553,6 +553,8 @@ export function followUpData(input: AnySubmission, reference: string) {
   }
 }
 
+const CITY_REQUIRED = 'Choose the city of this location.'
+
 /** One place as the form asks for it. */
 export interface AskedPlace {
   issue: number
@@ -689,13 +691,23 @@ async function checkPlace(
   if (held.includes(wanted.listingNumber)) {
     return { ok: false, code: 'number-unavailable', message: NUMBER_UNAVAILABLE }
   }
+  // The city: the issue's for one governorate; for All Lebanon the one the
+  // owner chose in the governorate (18 December 2026), never part of the block.
+  const city =
+    place.city ??
+    (wanted.city &&
+    GOVERNORATES.some(
+      (g) => g.slug === place.governorate && g.cities.some((c) => c.slug === wanted.city),
+    )
+      ? wanted.city
+      : null)
   return {
     ok: true,
     place: {
       issue: wanted.issue,
       issueTitle: issue.title,
       governorate: place.governorate,
-      city: place.city ?? null,
+      city,
       layout: wanted.layout,
       listingNumber: wanted.listingNumber,
       page: slotLabel(slot),
@@ -792,6 +804,11 @@ async function checkForm(payload: Payload, input: AnySubmission): Promise<Checke
   for (const [index, wanted] of asked.entries()) {
     const verdict = await checkPlace(payload, wanted, issues, settings.downpaymentPercent)
     if (!verdict.ok) return { ...verdict, place: index }
+    // Every place of the public form names its city, All Lebanon too (18
+    // December 2026). Staff changing an older form's places are not held to it.
+    if (!verdict.place.city) {
+      return { ok: false, code: 'no-range', message: CITY_REQUIRED, place: index }
+    }
     // The first place is the business itself; another one is a new branch,
     // the same place as an earlier one, or (neither) the business.
     checked.push({
@@ -951,9 +968,9 @@ export async function startPlaceSubmission(args: {
       category: categoryOfKind(input.kind),
       subcategories: [input.kind],
       ...(website ? { tier: 'bronze' } : {}),
-      // A magazine form: the magazine region and city as the issue decided
-      // them (no city for an All Lebanon listing); the website location starts
-      // from them (hooks/fillWebsiteLocation). The website-only form: the
+      // A magazine form: the magazine region and city. The website location
+      // stays empty until the owner picks the place on Google (18 December
+      // 2026): nothing is copied from the magazine. The website-only form: the
       // website region and town, and the Google place, which the server reads
       // again on save (hooks/fillLocationFromPlace). It has no magazine place.
       ...(first

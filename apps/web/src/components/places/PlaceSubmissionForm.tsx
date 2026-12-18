@@ -42,6 +42,7 @@ import {
   placesTotal,
   removePlace,
   withIssue,
+  withCity,
   withPlace,
   type AddedPlace,
   type FormState,
@@ -855,10 +856,7 @@ export function PlaceSubmissionForm({
   const placeText = (place: AddedPlace) =>
     t('places.line', {
       issue: place.issue.title || t('form.allLebanon'),
-      place:
-        place.issue.coverage === 'governorate'
-          ? cityLabel(place.city, locale)
-          : governorateLabel(place.governorate, locale),
+      place: cityLabel(place.city, locale) || governorateLabel(place.governorate, locale),
       layout: t(`form.layouts.${place.layout}`),
       n: place.number,
     })
@@ -1030,6 +1028,33 @@ export function PlaceSubmissionForm({
                   </p>
                 ) : null}
                 {errorLine(placeKey)}
+              </div>
+            ) : null}
+
+            {/* All Lebanon: the city of the chosen region too (18 December
+                2026), so each location has its own name ("bb Broummana").
+                The numbers stay the region's. */}
+            {state.issue && !byCity && state.governorate ? (
+              <div>
+                <label className={LABEL} htmlFor={fid('city')}>
+                  {t('form.city')}
+                </label>
+                <select
+                  {...control('city')}
+                  required
+                  value={state.city}
+                  onChange={(e) => setState((now) => withCity(now, e.target.value))}
+                >
+                  <option value="">{t('form.chooseCity')}</option>
+                  {(GOVERNORATES.find((g) => g.slug === state.governorate)?.cities ?? []).map(
+                    (c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {cityLabel(c.slug, locale)}
+                      </option>
+                    ),
+                  )}
+                </select>
+                {errorLine('city')}
               </div>
             ) : null}
           </fieldset>
@@ -1471,9 +1496,7 @@ export function PlaceSubmissionForm({
               // The name the website will show: the business name, plus the
               // town when there are several locations (as the server names them).
               const town = (place: AddedPlace) =>
-                place.issue.coverage === 'governorate'
-                  ? cityLabel(place.city, 'en')
-                  : governorateLabel(place.governorate, 'en')
+                cityLabel(place.city, 'en') || governorateLabel(place.governorate, 'en')
               const nameOf = (start: number) =>
                 several ? `${business} ${town(sent[start]!)}`.trim() : business
               const pages = (start: number) =>

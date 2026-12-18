@@ -23,6 +23,7 @@ export function WebsiteLocationFields({
   onChange,
   errors = {},
   note = null,
+  regionRequired = false,
 }: {
   idPrefix: string
   locale: string
@@ -31,6 +32,8 @@ export function WebsiteLocationFields({
   onChange: (change: { region?: string; town?: string }) => void
   errors?: { region?: string; town?: string }
   note?: string | null
+  /** The branch form needs a region; the listing's own details do not. */
+  regionRequired?: boolean
 }) {
   const t = useTranslations('websiteLocation')
   const id = (name: string) => `${idPrefix}-${name}`
@@ -49,7 +52,7 @@ export function WebsiteLocationFields({
           <select
             id={id('region')}
             className={`${INPUT} mt-1 ${errors.region ? INPUT_ERROR : ''}`}
-            required
+            required={regionRequired}
             value={region}
             aria-invalid={errors.region ? true : undefined}
             aria-describedby={described('region', false)}
