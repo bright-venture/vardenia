@@ -145,12 +145,14 @@ export default async function PartnerBranchesPage({ params }: Props) {
               {t('otherTitle')}
             </h3>
             <p className="text-ink-700 mt-3 max-w-prose text-sm">{t('otherText')}</p>
-            <Link
-              href="/website-listing"
-              className={`${SECONDARY_BUTTON} mt-4 inline-flex px-4 py-2`}
-            >
-              {t('otherLink')}
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/website-listing" className={`${SECONDARY_BUTTON} inline-flex px-4 py-2`}>
+                {t('otherLink')}
+              </Link>
+              <Link href="/magazine-places" className={`${SECONDARY_BUTTON} inline-flex px-4 py-2`}>
+                {t('otherMagazineLink')}
+              </Link>
+            </div>
           </section>
         </>
       )}

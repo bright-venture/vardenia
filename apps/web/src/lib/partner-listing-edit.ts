@@ -133,6 +133,8 @@ export interface NightPackageRow {
   maxGuests: string
   /** Event night ids it is offered on; empty is every night. */
   nights: string[]
+  /** Table type ids it is offered on; empty is every table type. */
+  tableTypes: string[]
   active: boolean
 }
 
@@ -900,6 +902,7 @@ function builders(
     out.nightlife = (d) => {
       const n = d.nightlife
       const nightIds = new Set(d.visit.eventNights.map((row) => row.id).filter(Boolean))
+      const tableIds = new Set(n.tableTypes.map((row) => row.id).filter(Boolean))
       const money = (value: string, path: string) => {
         const price = numberAt(value, path, problems)
         if (price === null && !problems[path]) problems[path] = 'number'
@@ -962,6 +965,12 @@ function builders(
               nights: row.nights.filter((id) => nightIds.has(id)).length
                 ? row.nights.filter((id) => nightIds.has(id))
                 : row.nights,
+              // The same rule as the nights: a removed table type's id is dropped
+              // unless that would leave none, so the package is never put on sale
+              // on every table by a deletion.
+              tableTypes: row.tableTypes.filter((id) => tableIds.has(id)).length
+                ? row.tableTypes.filter((id) => tableIds.has(id))
+                : row.tableTypes,
               active: row.active,
             }
           }),
@@ -1312,7 +1321,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^nightlife$/,
       /^nightlife\.(tableTypes|packages|extras)$/,
       /^nightlife\.tableTypes\.\d+(\.(id|name|note|minSeats|maxSeats))?$/,
-      /^nightlife\.packages\.\d+(\.(id|name|description|drinks|price|unit|minGuests|maxGuests|nights|active))?$/,
+      /^nightlife\.packages\.\d+(\.(id|name|description|drinks|price|unit|minGuests|maxGuests|nights|tableTypes|active))?$/,
       /^nightlife\.extras\.\d+(\.(id|name|price|unit|active))?$/,
       /^nightlife\.rules(\.(minAge|dressCode|holdMinutes))?$/,
     )

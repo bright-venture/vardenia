@@ -137,6 +137,23 @@ export const nightlifeField: Field = {
             description: 'Event night ids. Empty means every night. Set from the partner page.',
           },
         },
+        {
+          name: 'tableTypes',
+          label: 'Only on these table types',
+          type: 'json',
+          // A list of short ids, nothing else: this is public and an owner can reach it by the API.
+          validate: (value: unknown) => {
+            if (value === undefined || value === null) return true
+            return Array.isArray(value) &&
+              value.length <= MAX_TABLE_TYPES &&
+              value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64)
+              ? true
+              : 'Table types must be a short list of table type ids.'
+          },
+          admin: {
+            description: 'Table type ids. Empty means every table type. Set from the partner page.',
+          },
+        },
         { name: 'active', type: 'checkbox', defaultValue: true },
       ],
     },
@@ -184,7 +201,7 @@ export const nightlifeField: Field = {
             },
             {
               name: 'holdMinutes',
-              label: 'Table held for (minutes)',
+              label: 'Late-arrival grace (minutes)',
               type: 'number',
               min: 0,
               max: 240,

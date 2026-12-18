@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "Votre nouvel établissement sera ajouté à votre compte."
     },
     "numbers": {
       "legend": "Your page number",
@@ -1783,13 +1784,15 @@
     "nlMaxGuests": "Personnes max.",
     "nlNights": "Proposé le",
     "nlNightsHint": "Aucune case cochée : proposé tous les soirs. Ajoutez d’abord les soirées plus haut.",
+    "nlTableTypesFor": "Proposé sur les tables",
+    "nlTableTypesForHint": "Laissez tout décoché pour le proposer sur tous les types de table. Ajoutez et enregistrez d'abord les types de table ci-dessus.",
     "nlActive": "Proposé",
     "nlExtras": "Suppléments",
     "nlAddExtra": "Ajouter un supplément",
     "nlRules": "Règles de la maison",
     "nlMinAge": "Âge minimum",
     "nlDressCode": "Code vestimentaire",
-    "nlHold": "Table gardée (minutes)",
+    "nlHold": "Délai de retard toléré (minutes)",
     "nlRemove": "Retirer",
     "nlUnsavedNights": "Une soirée tout juste ajoutée peut être liée à un forfait après un premier enregistrement."
   },
@@ -1838,7 +1841,8 @@
     "successPaid": "Merci. Cette succursale est une option payante : l’équipe Vardenia vous contactera, puis l’examinera et la publiera.",
     "otherTitle": "Une autre entreprise ?",
     "otherText": "Une succursale est un autre emplacement de la même entreprise. Pour une autre entreprise, ajoutez un nouvel établissement : il aura sa propre marque et sa propre page.",
-    "otherLink": "Ajouter un nouvel établissement",
+    "otherLink": "Ajouter une fiche sur le site",
+    "otherMagazineLink": "Ajouter un lieu dans le magazine",
     "errTown": "Saisissez la ville."
   },
   "listingExtras": {
@@ -2070,6 +2074,9 @@
     "minAge": "Âge minimum : {age}",
     "dressCode": "Tenue exigée : {code}",
     "holdFor": "Votre table est gardée {minutes} minutes après l'heure d'arrivée.",
+    "entryCharge": "Entrée {price}",
+    "minimumCharge": "Minimum de consommation {price}",
+    "venueChargesNote": "Payé sur place, ne fait pas partie de cette demande.",
     "rulesAccept": "J'ai lu le règlement de l'établissement.",
     "rulesRequired": "Cochez la case pour confirmer que vous avez lu le règlement.",
     "back": "Retour",

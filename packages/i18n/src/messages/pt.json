@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "O seu novo local será adicionado à sua conta."
     },
     "numbers": {
       "legend": "Your page number",
@@ -1783,13 +1784,15 @@
     "nlMaxGuests": "Máx. pessoas",
     "nlNights": "Disponível em",
     "nlNightsHint": "Sem marcar, é oferecido todas as noites. Adicione antes as noites de evento acima.",
+    "nlTableTypesFor": "Oferecido nas mesas",
+    "nlTableTypesForHint": "Deixe tudo desmarcado para oferecer em todos os tipos de mesa. Primeiro adicione e guarde os tipos de mesa acima.",
     "nlActive": "Disponível",
     "nlExtras": "Extras",
     "nlAddExtra": "Adicionar extra",
     "nlRules": "Regras da casa",
     "nlMinAge": "Idade mínima",
     "nlDressCode": "Código de vestuário",
-    "nlHold": "Mesa guardada por (min)",
+    "nlHold": "Tolerância de atraso (minutos)",
     "nlRemove": "Remover",
     "nlUnsavedNights": "Uma noite recém-adicionada pode ser ligada a um pacote depois de guardar uma vez."
   },
@@ -1838,7 +1841,8 @@
     "successPaid": "Obrigado. Esta filial é um extra pago: a equipa Vardenia entrará em contacto e depois irá revê-la e publicá-la.",
     "otherTitle": "Outro negócio?",
     "otherText": "Uma filial é outro local do mesmo negócio. Para um negócio diferente, adicione um novo: terá a sua própria marca e página.",
-    "otherLink": "Adicionar um novo negócio",
+    "otherLink": "Adicionar uma página no site",
+    "otherMagazineLink": "Adicionar um local na revista",
     "errTown": "Escreva a localidade."
   },
   "listingExtras": {
@@ -2070,6 +2074,9 @@
     "minAge": "Idade mínima: {age}",
     "dressCode": "Dress code: {code}",
     "holdFor": "Sua mesa fica reservada por {minutes} minutos após a hora de chegada.",
+    "entryCharge": "Entrada {price}",
+    "minimumCharge": "Consumo mínimo {price}",
+    "venueChargesNote": "Pago no local, não faz parte deste pedido.",
     "rulesAccept": "Li as regras do local.",
     "rulesRequired": "Marque a caixa para confirmar que leu as regras.",
     "back": "Voltar",

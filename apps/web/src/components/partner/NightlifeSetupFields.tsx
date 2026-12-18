@@ -57,6 +57,7 @@ export function NightlifeSetupFields({
   const unitLabel = (unit: string) =>
     unit === 'per-guest' ? t('nlPerGuest') : unit === 'each' ? t('nlEach') : t('nlPerTable')
   const savedNights = eventNights.filter((night) => night.id)
+  const savedTables = value.tableTypes.filter((table) => table.id)
 
   return (
     <div>
@@ -314,6 +315,32 @@ export function NightlifeSetupFields({
                     </div>
                   </fieldset>
                 ) : null}
+                {savedTables.length > 0 ? (
+                  <fieldset className="sm:col-span-2">
+                    <legend className="text-ink-900 text-sm font-medium">
+                      {t('nlTableTypesFor')}
+                    </legend>
+                    <p className={HINT}>{t('nlTableTypesForHint')}</p>
+                    <div className="flex flex-wrap gap-x-5">
+                      {savedTables.map((table) => (
+                        <label key={table.id} className={CHECK}>
+                          <input
+                            type="checkbox"
+                            checked={row.tableTypes.includes(table.id as string)}
+                            onChange={(e) =>
+                              setPackage(index, {
+                                tableTypes: e.target.checked
+                                  ? [...row.tableTypes, table.id as string]
+                                  : row.tableTypes.filter((n) => n !== table.id),
+                              })
+                            }
+                          />
+                          {table.name || table.id}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
                   <label className={CHECK}>
                     <input
@@ -357,6 +384,7 @@ export function NightlifeSetupFields({
                     minGuests: '',
                     maxGuests: '',
                     nights: [],
+                    tableTypes: [],
                     active: true,
                   },
                 ],

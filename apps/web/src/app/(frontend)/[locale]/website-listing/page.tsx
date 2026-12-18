@@ -10,6 +10,7 @@ import styles from './website-listing.module.css'
 import { WebsiteListingForm } from '../../../../components/places/WebsiteListingForm'
 import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
+import { currentOwner } from '../../../../lib/session'
 
 /**
  * The website-only form (7 December 2026): a listing on the Vardenia website
@@ -37,6 +38,9 @@ export default async function WebsiteListingPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
+  // A signed-in partner adding another place keeps their own email, so the place
+  // is added to their account (hooks/linkPartnerOnPublish).
+  const owner = await currentOwner().catch(() => null)
   const settings = await getPayload({ config })
     .then((payload) => getPlaceSettings(payload))
     .catch(() => null)
@@ -61,6 +65,7 @@ export default async function WebsiteListingPage({ params }: Props) {
           locale={locale as Locale}
           annualPrice={annualPrice}
           holdMinutes={settings?.holdMinutes ?? DEFAULT_HOLD_MINUTES}
+          {...(owner?.email ? { lockedEmail: owner.email } : {})}
         />
       </div>
     </main>

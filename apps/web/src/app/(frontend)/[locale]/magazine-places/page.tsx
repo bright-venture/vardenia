@@ -8,6 +8,7 @@ import { PlaceSubmissionForm } from '../../../../components/places/PlaceSubmissi
 import { hiddenPages } from '../../../../lib/hidden-pages'
 import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
+import { currentOwner } from '../../../../lib/session'
 
 /**
  * Where businesses book a place in the printed magazine (19 November 2026).
@@ -39,6 +40,9 @@ export default async function MagazinePlacesPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
+  // A signed-in partner adding another place keeps their own email, so the place
+  // joins their account (hooks/linkPartnerOnPublish).
+  const owner = await currentOwner().catch(() => null)
 
   // "More info" sits here, not in the menu (designer, 29 Nov 2026): the page
   // for a business that wants to know more before booking. A text link at the
@@ -70,7 +74,11 @@ export default async function MagazinePlacesPage({ params }: Props) {
           </Link>
         </p>
       </header>
-      <PlaceSubmissionForm locale={locale as Locale} salesView />
+      <PlaceSubmissionForm
+        locale={locale as Locale}
+        salesView
+        {...(owner?.email ? { lockedEmail: owner.email } : {})}
+      />
     </main>
   )
 }

@@ -82,6 +82,9 @@ export function nightlifeConfigOf(business: unknown): NightlifeConfig {
     const nights = Array.isArray(row.nights)
       ? row.nights.filter((n): n is string => typeof n === 'string')
       : []
+    const onTables = Array.isArray(row.tableTypes)
+      ? row.tableTypes.filter((n): n is string => typeof n === 'string')
+      : []
     return [
       {
         id: rowId,
@@ -93,6 +96,7 @@ export function nightlifeConfigOf(business: unknown): NightlifeConfig {
         minGuests: num(row.minGuests),
         maxGuests: num(row.maxGuests),
         nights,
+        tableTypes: onTables,
         active: row.active !== false,
       },
     ]
@@ -126,6 +130,9 @@ export interface NightlifePublic {
   rules: NonNullable<NightlifeConfig['rules']> | null
   /** Any table type, package or extra to choose from: no, and the form is two steps. */
   hasOptions: boolean
+  /** The entry and minimum charge the venue lists (guestPrices), USD; shown as information only. */
+  entryPrice?: number | null
+  minimumCharge?: number | null
   /** The venue has a house rule the guest must accept (core hasHouseRules). */
   hasRules: boolean
 }
@@ -142,8 +149,16 @@ export function nightlifePublicOf(listing: unknown): NightlifePublic | null {
   const tableTypes = config.tableTypes ?? []
   const packages = (config.packages ?? []).filter((p) => p.active !== false)
   const extras = (config.extras ?? []).filter((e) => e.active !== false)
+  const listed = rows(listing.guestPrices)
+  const priceOf = (kind: string) => {
+    const row = listed.find((r) => r.kind === kind)
+    const value = row ? num(row.price) : null
+    return value !== null && value > 0 ? value : null
+  }
   return {
     eventNights: eventNightsOf(listing),
+    entryPrice: priceOf('entry'),
+    minimumCharge: priceOf('minimum-charge'),
     tableTypes,
     packages,
     extras,

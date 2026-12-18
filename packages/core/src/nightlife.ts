@@ -59,6 +59,8 @@ export interface NightlifePackage {
   maxGuests?: number | null
   /** Event night ids it is offered on; empty or absent means every night. */
   nights?: string[] | null
+  /** Table type ids it is offered on; empty or absent means every table type. */
+  tableTypes?: string[] | null
   active?: boolean | null
 }
 
@@ -138,6 +140,7 @@ export type NightlifeRefusal =
   | 'party-outside-seats'
   | 'package-unknown'
   | 'package-not-offered'
+  | 'package-not-on-table'
   | 'party-outside-package'
   | 'extra-unknown'
 
@@ -194,6 +197,10 @@ export function quoteNightlife(args: {
     const scoped = pack.nights ?? []
     if (scoped.length > 0 && !(event?.id && scoped.includes(event.id))) {
       return { ok: false, reason: 'package-not-offered' }
+    }
+    const onTables = pack.tableTypes ?? []
+    if (onTables.length > 0 && !(args.tableType && onTables.includes(args.tableType))) {
+      return { ok: false, reason: 'package-not-on-table' }
     }
     if (outside(partySize, pack.minGuests, pack.maxGuests)) {
       return { ok: false, reason: 'party-outside-package' }

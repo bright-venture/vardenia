@@ -1270,7 +1270,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "ownerEmailLocked": "您的新场所将添加到您的账户中。"
     },
     "numbers": {
       "legend": "Your page number",
@@ -1783,13 +1784,15 @@
     "nlMaxGuests": "最多人数",
     "nlNights": "适用夜晚",
     "nlNightsHint": "全部不勾选表示每晚都提供。请先在上方添加活动之夜。",
+    "nlTableTypesFor": "适用桌型",
+    "nlTableTypesForHint": "全部不勾选表示所有桌型均提供。请先在上方添加并保存桌型。",
     "nlActive": "提供",
     "nlExtras": "附加项",
     "nlAddExtra": "添加附加项",
     "nlRules": "场馆规则",
     "nlMinAge": "最低年龄",
     "nlDressCode": "着装要求",
-    "nlHold": "保留时间(分钟)",
+    "nlHold": "迟到保留时间（分钟）",
     "nlRemove": "删除",
     "nlUnsavedNights": "新添加的夜晚保存一次后即可关联到套餐。"
   },
@@ -1838,7 +1841,8 @@
     "successPaid": "谢谢。此分店为付费附加服务：Vardenia 团队会与您联系，然后审核并发布。",
     "otherTitle": "不同的业务？",
     "otherText": "分店是同一业务的另一个地点。如果是不同的业务，请添加新场所：它将拥有自己的品牌和页面。",
-    "otherLink": "添加新场所",
+    "otherLink": "添加网站展示页",
+    "otherMagazineLink": "添加杂志场所",
     "errTown": "请输入城镇。"
   },
   "listingExtras": {
@@ -2070,6 +2074,9 @@
     "minAge": "最低年龄：{age}",
     "dressCode": "着装要求：{code}",
     "holdFor": "桌位在到达时间后保留 {minutes} 分钟。",
+    "entryCharge": "入场费 {price}",
+    "minimumCharge": "最低消费 {price}",
+    "venueChargesNote": "现场支付，不包含在本次申请中。",
     "rulesAccept": "我已阅读场所规定。",
     "rulesRequired": "请勾选以确认您已阅读规定。",
     "back": "返回",

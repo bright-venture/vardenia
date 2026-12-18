@@ -590,6 +590,20 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
             ) : null}
           </div>
 
+          {nightlife.entryPrice || nightlife.minimumCharge ? (
+            <div className="border-ink-100 rounded-md border p-4 text-sm">
+              <ul className="text-ink-700 space-y-0.5">
+                {nightlife.entryPrice ? (
+                  <li>{t('entryCharge', { price: formatUsd(nightlife.entryPrice) })}</li>
+                ) : null}
+                {nightlife.minimumCharge ? (
+                  <li>{t('minimumCharge', { price: formatUsd(nightlife.minimumCharge) })}</li>
+                ) : null}
+              </ul>
+              <p className="text-ink-500 mt-1 text-xs">{t('venueChargesNote')}</p>
+            </div>
+          ) : null}
+
           <div>
             <label className={LABEL} htmlFor={`${ids}-occasion`}>
               {t('occasion')}

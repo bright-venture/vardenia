@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
 import { ListingDetailsForm, type DetailsFormListing } from './ListingDetailsForm'
-import { emptyDraft, type ListingKinds } from '../../lib/partner-listing-edit'
+import { emptyDraft, type ListingDraft, type ListingKinds } from '../../lib/partner-listing-edit'
 
 /**
  * A nightlife owner sets up tables, packages, extras and house rules on the
@@ -26,8 +26,9 @@ afterEach(() => {
   root = undefined
 })
 
-async function mount(kinds: ListingKinds) {
+async function mount(kinds: ListingKinds, tables: ListingDraft['nightlife']['tableTypes'] = []) {
   const draft = emptyDraft()
+  draft.nightlife.tableTypes = tables
   draft.visit.eventNights = [
     {
       key: 'n',
@@ -53,6 +54,7 @@ async function mount(kinds: ListingKinds) {
       minGuests: '',
       maxGuests: '',
       nights: [],
+      tableTypes: [],
       active: true,
     },
   ]
@@ -103,6 +105,17 @@ describe('the nightlife section of the partner listing form', () => {
     await mount(NIGHT)
     expect(container.textContent).toContain('Offered on')
     expect(container.textContent).toContain('Oriental Fridays')
+  })
+
+  it('offers the saved table types to tie a package to, and not an unsaved one', async () => {
+    await mount(NIGHT, [
+      { key: 't1', id: 't1', name: 'Lounge Table', note: '', minSeats: '', maxSeats: '' },
+      { key: 't2', id: null, name: 'Unsaved Bar', note: '', minSeats: '', maxSeats: '' },
+    ])
+    expect(container.textContent).toContain('Offered on tables')
+    const labels = [...container.querySelectorAll('fieldset label')].map((l) => l.textContent)
+    expect(labels).toContain('Lounge Table')
+    expect(labels).not.toContain('Unsaved Bar')
   })
 
   it('says a night added just now can be tied to a package after one save', async () => {
