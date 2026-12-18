@@ -166,12 +166,6 @@ export function bookingFormModel(
   const rawNotice = (rules as { cancellationNoticeHours?: unknown } | null | undefined)
     ?.cancellationNoticeHours
   const tableNotice = restaurant && mode === 'sitting'
-  // Known gap, left as it was (Task 12b review): a listing filed as a
-  // restaurant whose rules book nights (e.g. a hotel also filed as a
-  // restaurant, with no room types) shows no notice line here, although the
-  // guard (core cancelNoticeFor) does limit its bookings. Such a listing books
-  // through the restaurant path anyway (lib/booking-service), so neither the
-  // table nor the stay wording would be reliably right; it is a misconfiguration.
   const notice = tableNotice
     ? noticeOf(rawNotice)
     : restaurant

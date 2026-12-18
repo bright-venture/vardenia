@@ -58,17 +58,33 @@ Repeat for each kind below; each section then lists what is special to that kind
 
 ## Nightlife (`qa-nb-nightlife@vardenia.local`)
 
-- **Business profile:** a note saying booking through Vardenia is coming soon.
+- **Business profile:** booking is on (nightlife venues take table requests since 17 December 2026; the "coming soon" note is gone).
 - **Amenities offered (10):** Sea view, Mountain view, Pool, Valet parking, Free parking, Wheelchair accessible, Outdoor seating, Live music, Alcohol served, Air conditioning.
 - **Prices:** Entry and Minimum charge. Enter Minimum charge 50. The listing shows "Minimum charge: $50".
-- **Event nights:** an "Event nights" list with "Add an event night". Each night has Name, Every (a weekday, or "One date only"), Date, Details. Test:
+- **Event nights:** an "Event nights" list with "Add an event night". Each night has Name, Every (a weekday, or "One date only"), Date, Kind of night, Starts at, "Closed to bookings this night", Details. Test:
   - "Latin night", Every Friday, Details "Salsa lesson at 21:00".
   - "New Year", One date only, 31 December 2026.
   - A night with no name: saving says "Give the event night a name."
   - "One date only" with no date: saving asks you to choose a weekday or a date.
   - A date already past: it saves, but does not show on the listing.
   - On the listing, under Visit details then Event nights: "Latin night: Every Friday" with the details below, then "New Year: 31 December 2026". Weekly nights come first, in week order.
+- **Tables, packages and rules** (Listing details): table types (name, note, fewest and most seats), packages (name, price in US dollars, per table or per guest, guest limits, tied to some event nights or all, offered on/off), extras, and house rules (minimum age, dress code, how long a table is held). Test:
+  - A package with a negative or non-numeric price, or a table type with fewest seats above most seats: saving is refused beside the field.
+  - A package tied to "Latin night": a guest booking another night does not see it.
+  - A night marked "Closed to bookings this night": the guest form says the venue is not taking bookings that night and does not continue.
+- **Booking as a guest:** four steps (the night, the table, package and extras, details). A venue with nothing set up has two steps and books table only. The total shown is only an estimate; it is paid at the venue. With house rules set, the guest must tick the rules box.
+- **Venue's view:** the venue's email and the partner dashboard show the event, table type, smoking, package lines with prices, total and occasion.
+- **One kind only:** in the admin, choosing Nightlife together with Restaurants is refused ("A nightlife venue cannot also be a restaurant").
+- **Booking settings (partner):** a nightlife owner sets the cancellation notice, lead time, group sizes, days ahead and how long a table is held, like a restaurant (no menu). Booking on/off stays with the team.
+- **Staff can correct** a booking's nightlife details (occasion typo) in the admin.
 - **Branches:** yes.
+
+### After the visit: reporting a problem, and package bills (every service)
+
+- On the report page and on the scan screen the guest must pick a reason from a dropdown: "I did not come" or "The amount is different" (then they type what they paid).
+- Staff decide on the booking. **Did not come:** guest right = nothing billed, venue right = the venue's amount. **Amount differs:** guest right = the amount the guest typed, venue right = the venue's amount.
+- A nightlife booking with a **package** has a fixed bill: the venue's bill box is pre-filled and locked at the package price (plus any extra), staff can still correct it, and the guest is only offered "I did not come".
+- Needs `pnpm migrate:staging` (new columns `problem_reason`, `problem_amount`). Reports made before it keep the old behaviour.
 
 ## Historic sites (`qa-nb-historic-sites@vardenia.local`)
 
@@ -180,6 +196,6 @@ There is no test listing for these yet. Creating one is a dev database change, s
 
 ## Not covered by this test
 
-- Booking for nightlife and guided tours: not built yet.
+- Booking for guided tours: not built yet. (Nightlife booking is built; see the Nightlife section.)
 - Search or filters by the new details (tours in French, festivals this month): not built yet.
 - The partner form text for prices, amenities and visit details is in English and Arabic only; the other 8 languages show English.

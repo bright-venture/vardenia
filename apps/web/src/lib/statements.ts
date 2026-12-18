@@ -9,6 +9,7 @@ import {
   periodBounds,
   statementReadyOn,
   type AttendanceVerdict,
+  type ProblemReason,
   type BillableBooking,
   type BookingStatus,
   type GuestAnswer,
@@ -90,6 +91,8 @@ interface BookingRow {
   amountEnteredAt?: string | null
   guestAmount?: number | null
   problemReportedAt?: string | null
+  problemReason?: ProblemReason | null
+  problemAmount?: number | null
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
 }
@@ -292,6 +295,8 @@ export async function drawUpStatements(
         guestAnswer: row.guestAnswer ?? null,
         verdict: row.attendanceVerdict ?? null,
         problemReportedAt: row.problemReportedAt ? new Date(row.problemReportedAt) : null,
+        problemReason: row.problemReason ?? null,
+        problemAmount: row.problemAmount ?? null,
       }
 
       /*

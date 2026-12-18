@@ -72,7 +72,7 @@ describe('which kinds of place take bookings', () => {
    * 2026): nightlife and guided tours stay listed with a note, Getting Around
    * is hidden whole. Activities are a listing only, with no note (15 December 2026).
    */
-  it('keeps nightlife, tours, car rental and airport transfers coming soon (14 December 2026)', () => {
+  it('keeps tours, car rental and airport transfers coming soon (nightlife opened 17 December 2026)', () => {
     for (const slug of BOOKING_COMING_SOON_KINDS) {
       expect(isBookableSubcategory(slug), slug).toBe(false)
     }
@@ -80,11 +80,11 @@ describe('which kinds of place take bookings', () => {
       'airport-transfers',
       'car-rental',
       'guided-tours',
-      'nightlife',
     ])
-    expect(hasBookingComingSoon(['nightlife'])).toBe(true)
+    expect(hasBookingComingSoon(['nightlife'])).toBe(false)
+    expect(isBookableSubcategory('nightlife')).toBe(true)
     expect(hasBookingComingSoon(['guided-tours'])).toBe(true)
-    expect(hasBookingComingSoon(['restaurants', 'nightlife'])).toBe(false)
+    expect(hasBookingComingSoon(['restaurants', 'guided-tours'])).toBe(false)
     expect(hasBookingComingSoon(['activities'])).toBe(false)
   })
 
@@ -115,16 +115,8 @@ describe('which kinds of place take bookings', () => {
     expect(isComingSoonCategory('tourism')).toBe(false)
   })
 
-  it('only advertises pools, cafes, nightlife, festivals, historic sites, gyms and malls', () => {
-    for (const slug of [
-      'pools',
-      'cafes',
-      'nightlife',
-      'festivals',
-      'historic-sites',
-      'gyms',
-      'malls',
-    ]) {
+  it('only advertises pools, cafes, festivals, historic sites, gyms and malls', () => {
+    for (const slug of ['pools', 'cafes', 'festivals', 'historic-sites', 'gyms', 'malls']) {
       expect(isBookableSubcategory(slug), slug).toBe(false)
     }
   })
@@ -136,7 +128,8 @@ describe('which kinds of place take bookings', () => {
 
   it('lets a listing book when any of its kinds of place can', () => {
     expect(canTakeBookings(['pools', 'hotels'])).toBe(true)
-    expect(canTakeBookings(['pools', 'nightlife'])).toBe(false)
+    expect(canTakeBookings(['pools', 'cafes'])).toBe(false)
+    expect(canTakeBookings(['pools', 'nightlife'])).toBe(true)
     expect(canTakeBookings([])).toBe(false)
   })
 
@@ -154,8 +147,6 @@ describe('rooms or a whole property (Task 6, 20 November 2026)', () => {
     expect(canHaveRoomTypes(['hotels'])).toBe(true)
     expect(canHaveRoomTypes(['getaways'])).toBe(false)
     expect(canHaveRoomTypes(['restaurants', null])).toBe(false)
-    // A getaway is whole-property first, even filed as a hotel too.
-    expect(canHaveRoomTypes(['hotels', 'getaways'])).toBe(false)
   })
 
   it('sells a getaway as a whole property', () => {

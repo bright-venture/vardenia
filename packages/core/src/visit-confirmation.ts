@@ -19,6 +19,20 @@ export const REPORT_WITHIN_HOURS = 24
 const HOUR_MS = 3_600_000
 
 /**
+ * Why a guest reports a problem (18 December 2026). They pick one:
+ * - `did-not-come`: the guest says they never came. If the team sides with the
+ *   guest nothing is billed; if with the venue, the venue's amount is billed.
+ * - `amount-differs`: the guest says the bill is wrong and types what they
+ *   paid. If the team sides with the guest that amount is billed; if with the
+ *   venue, the venue's amount.
+ */
+export const PROBLEM_REASONS = ['did-not-come', 'amount-differs'] as const
+export type ProblemReason = (typeof PROBLEM_REASONS)[number]
+
+export const isProblemReason = (value: unknown): value is ProblemReason =>
+  typeof value === 'string' && (PROBLEM_REASONS as readonly string[]).includes(value)
+
+/**
  * Where a visit stands in the confirmation flow.
  *
  * - `before-bill`: confirmed, no bill entered yet (the visit may or may not have ended).

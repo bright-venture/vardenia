@@ -125,7 +125,13 @@ describe('confirmVisit', () => {
     const row = awaiting()
     const { payload, update } = fake(row)
     const result = await confirmVisit({ payload, token: tokenOf(row), customerId: 5, now: NOW })
-    expect(result).toEqual({ ok: true, amount: 42.5, businessName: 'Beit Douma', already: false })
+    expect(result).toEqual({
+      ok: true,
+      amount: 42.5,
+      businessName: 'Beit Douma',
+      already: false,
+      fixedBill: false,
+    })
     expect(update).toHaveBeenCalledTimes(1)
     const call = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>
     expect(call).toMatchObject({
@@ -159,7 +165,13 @@ describe('confirmVisit', () => {
     }
     const { payload, update } = fake(row)
     const result = await confirmVisit({ payload, token: tokenOf(row), customerId: 5, now: NOW })
-    expect(result).toEqual({ ok: true, amount: 42.5, businessName: 'Beit Douma', already: true })
+    expect(result).toEqual({
+      ok: true,
+      amount: 42.5,
+      businessName: 'Beit Douma',
+      already: true,
+      fixedBill: false,
+    })
     expect(update).not.toHaveBeenCalled()
     expect(sendVisitEmail).not.toHaveBeenCalled()
   })

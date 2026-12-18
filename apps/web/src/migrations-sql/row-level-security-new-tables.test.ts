@@ -13,8 +13,8 @@ const [up = '', down = ''] = source.split('export async function down')
 const upSql = up.split('sql`')[1] ?? ''
 
 describe(`migration ${NAME}`, () => {
-  it('is registered, last', () => {
-    expect(migrations.at(-1)?.name).toBe(NAME)
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain(NAME)
   })
 
   it('enables row level security on every table in the payload schema', () => {

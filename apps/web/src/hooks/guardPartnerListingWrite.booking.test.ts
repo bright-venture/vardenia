@@ -214,7 +214,6 @@ describe('an owner changing their booking settings', () => {
     await expect(promise).rejects.toThrow(/autoConfirm/)
   })
 
-  const guestHouse = { id: 10, subcategories: ['restaurants', 'getaways'] }
   const plainGuestHouse = { id: 10, subcategories: ['getaways'] }
   const tour = { id: 10, subcategories: ['guided-tours'] }
   const cafe = { id: 10, subcategories: ['cafes'] }
@@ -227,7 +226,7 @@ describe('an owner changing their booking settings', () => {
   it.each([[24], [0], [null]])(
     'lets a hotel or guest-house owner set the cancellation notice (%j)',
     async (hours) => {
-      for (const saved of [hotel, guestHouse, plainGuestHouse]) {
+      for (const saved of [hotel, plainGuestHouse]) {
         const { promise, args } = run({
           user: owner,
           saved,
@@ -241,7 +240,7 @@ describe('an owner changing their booking settings', () => {
   it.each([['durationMode', 'open']])(
     'refuses booking.%s (%j) from a hotel or guest-house owner, naming it',
     async (key, value) => {
-      for (const saved of [hotel, guestHouse, plainGuestHouse]) {
+      for (const saved of [hotel, plainGuestHouse]) {
         const data = { booking: { [key]: value } }
         await expect(
           run({ user: owner, saved, data }).promise,

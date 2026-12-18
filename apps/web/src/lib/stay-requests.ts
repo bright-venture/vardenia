@@ -18,8 +18,7 @@ import { reportError } from './report'
  *
  * Guest houses are not chased here (11 December 2026, owner's decision): they
  * keep their own 24-hour decline with no reminder (core STAY_ANSWER_HOURS,
- * lib/booking-expiry), which would always come first. A hotel also filed as a
- * guest house is booked as a whole property, so it follows that rule too.
+ * lib/booking-expiry), which would always come first.
  *
  * The existing rule is untouched and still the last stop: any pending request
  * is declined once its start has passed (lib/booking-expiry). Restaurants and

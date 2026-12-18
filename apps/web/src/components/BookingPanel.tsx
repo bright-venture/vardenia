@@ -4,6 +4,8 @@ import { resolveRules, type BookingRules } from '../lib/availability'
 import { cancelNoticeFor, isWholePropertyStay } from '@vardenia/core'
 import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
+import { NightlifeBooking } from './booking/NightlifeBooking'
+import type { NightlifePublic } from '../lib/nightlife-config'
 import type { BookingExtrasConfig } from '../lib/listing-public'
 
 /**
@@ -38,6 +40,7 @@ export async function BookingPanel({
   extras = null,
   restaurant = false,
   subcategories = [],
+  nightlife = null,
 }: {
   businessId: number
   rules: BookingRules | null | undefined
@@ -61,6 +64,11 @@ export async function BookingPanel({
    * (Task 12b, core cancelNoticeFor). Absent: no notice but a restaurant's.
    */
   subcategories?: readonly string[]
+  /**
+   * A nightlife venue's choices (17 December 2026): when given, the four-step
+   * nightlife form replaces the plain one. Absent for every other kind.
+   */
+  nightlife?: NightlifePublic | null
 }) {
   /**
    * `enabled` is read through `resolveRules` rather than off the raw group,
@@ -117,7 +125,10 @@ export async function BookingPanel({
    * costs an effect and a second render to stop somebody clicking a day they
    * would immediately be told about anyway.
    */
-  const model = bookingFormModel(rules, undefined, { restaurant, subcategories })
+  const model = bookingFormModel(rules, undefined, {
+    restaurant: restaurant || nightlife !== null,
+    subcategories,
+  })
 
   // Shown under the form when set. Read off the same rules the form uses, at the
   // page's locale, so it is the Arabic policy on an Arabic page.
@@ -179,13 +190,22 @@ export async function BookingPanel({
         </div>
 
         <div className="mt-6">
-          <BookingForm
-            businessId={businessId}
-            model={model}
-            locale={locale}
-            extras={extras}
-            wholeProperty={isWholePropertyStay(subcategories)}
-          />
+          {nightlife ? (
+            <NightlifeBooking
+              businessId={businessId}
+              model={model}
+              locale={locale}
+              nightlife={nightlife}
+            />
+          ) : (
+            <BookingForm
+              businessId={businessId}
+              model={model}
+              locale={locale}
+              extras={extras}
+              wholeProperty={isWholePropertyStay(subcategories)}
+            />
+          )}
         </div>
       </section>
 

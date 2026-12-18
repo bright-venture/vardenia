@@ -334,7 +334,7 @@ describe('listings with booking on still need a completed booking', () => {
 })
 
 describe('booking on for a kind that cannot take bookings counts as walk-in', () => {
-  it.each(['cafes', 'pools', 'nightlife', 'historic-sites', 'festivals', 'malls', 'gyms'])(
+  it.each(['cafes', 'pools', 'historic-sites', 'festivals', 'malls', 'gyms'])(
     'a %s listing with a stale booking.enabled is open to one review, stored without a booking',
     async (slug) => {
       const { run, created } = setup({

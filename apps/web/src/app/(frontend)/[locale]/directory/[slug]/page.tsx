@@ -1,4 +1,5 @@
 import { directoryCopy } from '../../../../../lib/directory-public'
+import { nightlifePublicOf } from '../../../../../lib/nightlife-config'
 import { isPreviewBusiness } from '../../../../../lib/review-listing'
 import { ResilientPhoto } from '../../../../../components/ui/ResilientPhoto'
 import { Suspense, type ReactNode } from 'react'
@@ -444,6 +445,7 @@ export default async function ListingPage({ params }: Params) {
         extras={bookingExtrasOf(listing)}
         restaurant={isRestaurantListing(subcategories)}
         subcategories={subcategories}
+        nightlife={nightlifePublicOf(listing)}
       />
       <ClosedDatesNotice periods={closedDates} locale={locale as Locale} />
     </>

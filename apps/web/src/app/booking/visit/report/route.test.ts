@@ -98,6 +98,33 @@ describe('POST /booking/visit/report', () => {
     expect((await json({ token: 'x' })).status).toBe(500)
   })
 
+  it('passes the reason and the amount on, from JSON and from a form', async () => {
+    vi.mocked(reportProblem).mockResolvedValue('recorded')
+    await json({ token: 'x', reason: 'amount-differs', amount: 25.5 })
+    expect(vi.mocked(reportProblem).mock.calls[0]?.[0]).toMatchObject({
+      reason: 'amount-differs',
+      amount: 25.5,
+    })
+    await send(
+      new URLSearchParams({ token: 'x', locale: 'en', reason: 'amount-differs', amount: '30,5' }),
+      'application/x-www-form-urlencoded',
+    )
+    expect(vi.mocked(reportProblem).mock.calls[1]?.[0]).toMatchObject({
+      reason: 'amount-differs',
+      amount: 30.5,
+    })
+  })
+
+  it('is 400 for a reason or amount the service refuses', async () => {
+    vi.mocked(reportProblem).mockResolvedValue('invalid')
+    expect((await json({ token: 'x', reason: 'nope' })).status).toBe(400)
+    const response = await send(
+      new URLSearchParams({ token: 'x', locale: 'en' }),
+      'application/x-www-form-urlencoded',
+    )
+    expect(response.headers.get('location')).toBe('https://site.test/report/x?done=invalid')
+  })
+
   it('answers a form post with a redirect back to the report page', async () => {
     vi.mocked(reportProblem).mockResolvedValue('recorded')
     const form = new URLSearchParams({ token: '7.abc', locale: 'ar' })

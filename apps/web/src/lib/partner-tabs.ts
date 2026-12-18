@@ -1,9 +1,4 @@
-import {
-  canHaveRoomTypes,
-  canTakeBookings,
-  hasBookingComingSoon,
-  isRestaurantListing,
-} from '@vardenia/core'
+import { canTakeBookings, hasBookingComingSoon } from '@vardenia/core'
 
 /**
  * Which dashboard tabs a partner sees: decided by the kind of place, never by
@@ -48,14 +43,4 @@ export function bookingTabs(
   // No listing yet: keep the tabs, as before; each page explains it is empty.
   const bookings = listings.length === 0 || listings.some((l) => l.canBook)
   return { bookings, statements: bookings || hasStatements }
-}
-
-/**
- * Whether a listing counts as a restaurant for the tabs: it may have seating
- * areas AND has no rooms. A hotel also filed as a restaurant (rooms booked as
- * well as tables) and a guest house also filed as a restaurant (booked whole)
- * are not restaurant-only, so they keep today's tabs.
- */
-export function restaurantOnly(subcategories: readonly (string | null | undefined)[]): boolean {
-  return isRestaurantListing(subcategories) && !canHaveRoomTypes(subcategories)
 }

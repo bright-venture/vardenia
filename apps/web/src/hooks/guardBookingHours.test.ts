@@ -96,18 +96,6 @@ describe('guardBookingHours (staff and every other save)', () => {
     ).toBe(true)
   })
 
-  it('leaves a hotel also filed as a restaurant alone, switching on with no hours', () => {
-    expect(() =>
-      run({ booking: { enabled: true } }, { id: 1, subcategories: ['hotels', 'restaurants'] }),
-    ).not.toThrow()
-    expect(() =>
-      run(
-        { subcategories: ['hotels', 'restaurants'], booking: { enabled: true } },
-        { id: 1, subcategories: ['hotels'] },
-      ),
-    ).not.toThrow()
-  })
-
   it('refuses a restaurant whose only session closes at 24:00', () => {
     const late = [{ day: 'fri', opens: '12:00', closes: '24:00' }]
     expect(refused(() => run({ openingHours: late, booking: { enabled: true } }, restaurant))).toBe(

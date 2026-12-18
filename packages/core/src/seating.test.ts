@@ -42,8 +42,7 @@ describe('the area key', () => {
 describe('which listings may have seating areas', () => {
   it('restaurants only', () => {
     expect(canHaveSeatingAreas(['restaurants'])).toBe(true)
-    expect(canHaveSeatingAreas(['hotels', 'restaurants'])).toBe(true)
-    for (const kinds of [['hotels'], ['getaways'], ['cafes'], [], ['getaways', 'restaurants']]) {
+    for (const kinds of [['hotels'], ['getaways'], ['cafes'], []]) {
       expect(canHaveSeatingAreas(kinds), kinds.join()).toBe(false)
     }
   })

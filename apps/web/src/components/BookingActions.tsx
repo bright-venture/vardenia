@@ -78,6 +78,8 @@ export function BookingActions({
   qr = null,
   /** ISO instant the amount was entered; the 24 h auto-complete counts from it. */
   amountEnteredAt = null,
+  /** A nightlife package's price: the bill is fixed at it (core fixedBillFor). */
+  fixedBill = null,
   /** ISO instant the visit was confirmed, and how. Null on older completed bookings. */
   visitConfirmedAt = null,
   visitConfirmedBy = null,
@@ -93,6 +95,7 @@ export function BookingActions({
   stage: VisitStage
   qr?: string | null
   amountEnteredAt?: string | null
+  fixedBill?: number | null
   visitConfirmedAt?: string | null
   visitConfirmedBy?: 'scan' | 'auto' | null
   /**
@@ -109,7 +112,7 @@ export function BookingActions({
 
   /** Entering (or changing) the bill. */
   const [askingBill, setAskingBill] = useState(false)
-  const [bill, setBill] = useState('')
+  const [bill, setBill] = useState(fixedBill !== null ? String(fixedBill) : '')
 
   const [busy, setBusy] = useState<BookingStatus | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -269,8 +272,13 @@ export function BookingActions({
           <label className="text-ink-900 block text-sm font-medium" htmlFor={`bill-${id}`}>
             {t('billAmountLabel')}
           </label>
-          <p className="text-ink-500 mt-0.5 text-xs">{t('billHint')}</p>
-          {/* The fixed currency prefix and amount share one focus outline. */}
+          <p className="text-ink-500 mt-0.5 text-xs">
+            {fixedBill !== null ? t('billFixedHint') : t('billHint')}
+          </p>
+          {/* One box with the currency as a fixed prefix. The focus ring is the
+              box's: the site-wide outline sits 5px outside the input, and this
+              box clipped it into a stray gold bar beside the "$" (9 December
+              2026), so the input itself draws none. */}
           <div
             dir="ltr"
             className="vd-field-group border-ink-300 bg-surface-raised mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors"
@@ -287,6 +295,7 @@ export function BookingActions({
               inputMode="decimal"
               autoComplete="off"
               value={bill}
+              readOnly={fixedBill !== null}
               onChange={(event) => setBill(event.target.value)}
               autoFocus
               placeholder="0.00"

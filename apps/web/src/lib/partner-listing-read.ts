@@ -12,6 +12,7 @@ import {
   canHaveSeatingAreas,
   canTakeBookings,
   isWholePropertyStay,
+  isNightlifeListing,
   weekendNightsOf,
   type StayPackageUnit,
 } from '@vardenia/core'
@@ -116,6 +117,8 @@ export function toEditable(
     hotel: canHaveRoomTypes(subcategories),
     getaway: isWholePropertyStay(subcategories),
     seating: canHaveSeatingAreas(subcategories),
+    // Only when true, so every other kind of listing reads exactly as before.
+    ...(isNightlifeListing(subcategories) ? { nightlife: true } : {}),
     canBook: canTakeBookings(subcategories),
     amenities: amenitiesFor(subcategories),
     guestPrices: guestPricesFor(subcategories),
@@ -218,6 +221,51 @@ export function toEditable(
         tables: num(row.tables),
         label: str(row.label),
       })),
+      nightlife: (() => {
+        const n = (doc.nightlife ?? {}) as Record<string, unknown>
+        const r = (n.rules ?? {}) as Record<string, unknown>
+        const rowId = (row: Record<string, unknown>) =>
+          typeof row.id === 'string' && row.id ? row.id : null
+        return {
+          tableTypes: rows(n.tableTypes).map((row, index) => ({
+            key: `table-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            note: str(row.note),
+            minSeats: num(row.minSeats),
+            maxSeats: num(row.maxSeats),
+          })),
+          packages: rows(n.packages).map((row, index) => ({
+            key: `night-package-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            description: str(row.description),
+            drinks: str(row.drinks),
+            price: num(row.price),
+            unit: row.unit === 'per-guest' ? ('per-guest' as const) : ('per-table' as const),
+            minGuests: num(row.minGuests),
+            maxGuests: num(row.maxGuests),
+            nights: list(row.nights),
+            active: row.active !== false,
+          })),
+          extras: rows(n.extras).map((row, index) => ({
+            key: `night-extra-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            price: num(row.price),
+            unit:
+              row.unit === 'per-guest' || row.unit === 'per-table'
+                ? (row.unit as 'per-guest' | 'per-table')
+                : ('each' as const),
+            active: row.active !== false,
+          })),
+          rules: {
+            minAge: num(r.minAge),
+            dressCode: str(r.dressCode),
+            holdMinutes: num(r.holdMinutes),
+          },
+        }
+      })(),
       // Read for every listing; the form and the patch builder use them for
       // every place that is not a stay (lib/partner-listing-edit
       // editsOpeningHours, 15 December 2026).
@@ -305,6 +353,9 @@ export function toEditable(
           day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : '',
           date: str(row.date),
           details: str(row.details),
+          type: str(row.type),
+          startTime: str(row.startTime),
+          closed: row.closed === true,
         })),
         serviceType: str(visit.serviceType),
         areaServed: list(visit.areaServed),

@@ -10,6 +10,7 @@ import {
   TOUR_LANGUAGES,
   type VisitField,
 } from '@vardenia/core/attributes'
+import { EVENT_TYPES } from '@vardenia/core/nightlife'
 import type { Locale } from '@vardenia/i18n'
 import { activityGroupLabel, activityLevelLabel, activityTypeLabel } from '../../lib/labels'
 import { DAY_ORDER, type DayKey } from '../../lib/hours'
@@ -62,6 +63,8 @@ export function VisitDetailsFields({
   fieldId: (name: string) => string
 }) {
   const t = useTranslations('partnerDetails')
+  const nightlifeT = useTranslations('nightlife')
+  const eventTypeLabel = (type: string) => nightlifeT(`eventType.${type}`)
   const locale = useLocale()
   const has = (field: VisitField) => fields.includes(field)
   const set = (change: Partial<VisitDraft>) => onChange({ ...value, ...change })
@@ -588,6 +591,45 @@ export function VisitDetailsFields({
                     />
                   )}
                 </Field>
+                <Field fieldId={fieldId(`night-${row.key}-type`)} title={t('visit_nightType')}>
+                  {(props) => (
+                    <select
+                      {...props}
+                      value={row.type ?? ''}
+                      onChange={(e) => setNight(index, { type: e.target.value })}
+                    >
+                      <option value="">{t('visit_nightTypeNone')}</option>
+                      {EVENT_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {eventTypeLabel(type)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
+                <Field
+                  fieldId={fieldId(`night-${row.key}-start`)}
+                  title={t('visit_nightStart')}
+                  error={fieldErrors[`visit.eventNights.${index}.startTime`]}
+                >
+                  {(props) => (
+                    <input
+                      {...props}
+                      dir="ltr"
+                      type="time"
+                      value={row.startTime ?? ''}
+                      onChange={(e) => setNight(index, { startTime: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <label className="flex min-h-[44px] items-end gap-2 pb-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={row.closed === true}
+                    onChange={(e) => setNight(index, { closed: e.target.checked })}
+                  />
+                  {t('visit_nightClosed')}
+                </label>
                 <div className="sm:col-span-3">
                   <Field
                     fieldId={fieldId(`night-${row.key}-details`)}

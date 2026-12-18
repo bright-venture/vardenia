@@ -80,10 +80,10 @@ export const bookingRulesField: Field = {
       access: staffOnly,
       admin: {
         description:
-          'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',
+          'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, nightlife, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',
       },
       /*
-       * Pools, cafes, nightlife, festivals, historic sites, gyms and malls are
+       * Pools, cafes, festivals, historic sites, gyms and malls are
        * listed and advertised, never booked. Refused here rather than hidden, so
        * a listing that moves from Restaurants to Cafes is told why its booking
        * switch no longer saves instead of silently losing it. See core/taxonomy.

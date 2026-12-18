@@ -14,8 +14,7 @@ import { canHaveSeatingAreas } from './seating'
 
 /**
  * Whether a listing is a restaurant for booking purposes: the same listings
- * that may have seating areas (core/seating). A guest house also filed as a
- * restaurant is booked whole, so it is not one.
+ * that may have seating areas (core/seating).
  */
 export function isRestaurantListing(
   subcategories: readonly (string | null | undefined)[],
@@ -94,8 +93,7 @@ export function cancelNoticeFor(args: {
 /**
  * How the notice is worded to the guest: 'restaurant' ("please call the
  * restaurant") for a table, 'stay' ("before check-in ... contact the
- * property") for a room booking or a stay. A table at a hotel also filed as a
- * restaurant is a restaurant booking; its room booking is a stay.
+ * property") for a room booking or a stay.
  */
 export type CancelNoticeWording = 'restaurant' | 'stay'
 

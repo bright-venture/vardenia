@@ -8,6 +8,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import {
   BOOKING_STATUSES,
+  fixedBillFor,
   isRestaurantListing,
   visitStage,
   type BookingStatus,
@@ -28,6 +29,8 @@ import {
 import { addDays, beirutDate, beirutDayLabel, beirutTime } from '../../../../../lib/beirut'
 import { LINK, NOTICE_INFO } from '../../../../../components/formStyles'
 import { seatingAreaLabel } from '../../../../../lib/seating-label'
+import { formatUsd } from '@vardenia/core/price-quote'
+import { nightlifeViewOf } from '../../../../../lib/nightlife-view'
 import { ownerStayNights } from '../../../../../lib/booking-kind'
 import { qrDataUrl } from '../../../../../lib/qr-image'
 import { visitQrUrl } from '../../../../../lib/visit-confirmation'
@@ -474,6 +477,7 @@ async function BookingList({
   const status = await getTranslations('bookingStatus')
   const t = await getTranslations('partner')
   const booking = await getTranslations('booking')
+  const nightlife = await getTranslations('nightlife')
 
   const today = beirutDate()
   const tomorrow = addDays(today, 1)
@@ -553,6 +557,9 @@ async function BookingList({
                 outdoor: booking('seatingAreaOutdoor'),
                 'outdoor-smoking': booking('seatingAreaOutdoorSmoking'),
               })
+
+              // A nightlife request: the night, table, package and occasion (17 December 2026).
+              const night = nightlifeViewOf(row)
 
               /**
                * From `guest`, not from the populated relationship, which an owner
@@ -679,6 +686,40 @@ async function BookingList({
                     {/* Where they asked to sit, for a restaurant with seating areas. */}
                     {areaName ? <p className="text-ink-700 mt-1 text-sm">{areaName}</p> : null}
 
+                    {night ? (
+                      <div className="text-ink-700 mt-1 space-y-0.5 text-sm">
+                        {night.event ? (
+                          <p className="text-ink-900 font-medium">
+                            {nightlife('eventBanner', {
+                              name: night.event.name,
+                              type: nightlife(`eventType.${night.event.type ?? 'other'}`),
+                            })}
+                          </p>
+                        ) : null}
+                        {night.tableName ? (
+                          <p>
+                            {night.tableName}
+                            {night.smoking ? ` · ${nightlife('smoking')}` : ''}
+                          </p>
+                        ) : null}
+                        {night.lines.map((line, at) => (
+                          <p key={`${at}-${line.label}`}>
+                            {line.label} · {formatUsd(line.amount)}
+                          </p>
+                        ))}
+                        {night.total !== null ? (
+                          <p className="font-medium">
+                            {nightlife('total')} {formatUsd(night.total)}
+                          </p>
+                        ) : null}
+                        {night.occasion ? (
+                          <p>
+                            {nightlife('occasionLabel')}: {night.occasion}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+
                     {row.status === 'pending' && requested ? (
                       <p className="text-gold-700 mt-1 text-xs">
                         {t('requestedAgo', { ago: requested })}
@@ -751,6 +792,7 @@ async function BookingList({
                       stage={visit.get(row.id)?.stage ?? 'closed'}
                       qr={visit.get(row.id)?.qr ?? null}
                       amountEnteredAt={row.amountEnteredAt ?? null}
+                      fixedBill={fixedBillFor(row as Parameters<typeof fixedBillFor>[0])}
                       visitConfirmedAt={row.visitConfirmedAt ?? null}
                       visitConfirmedBy={row.visitConfirmedBy ?? null}
                       restaurant={

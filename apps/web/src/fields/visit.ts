@@ -1,6 +1,7 @@
 import type { Field } from 'payload'
 import {
   GOVERNORATES,
+  EVENT_TYPES,
   MAX_ACTIVITY_OFFERS,
   activityLevelOptions,
   activityTypeOptions,
@@ -237,6 +238,40 @@ export const visitField: Field = {
                 return isoDay(value)
               },
               admin: { width: '25%', placeholder: 'YYYY-MM-DD' },
+            },
+          ],
+        },
+        {
+          // Nightlife booking (17 December 2026): all optional.
+          type: 'row',
+          fields: [
+            {
+              name: 'type',
+              label: 'Kind of night',
+              type: 'select',
+              options: EVENT_TYPES.map((value) => ({
+                label: value
+                  .split('-')
+                  .map((w, i) => (i === 0 ? w[0]!.toUpperCase() + w.slice(1) : w))
+                  .join(' '),
+                value,
+              })),
+              admin: { width: '33%' },
+            },
+            {
+              name: 'startTime',
+              label: 'Starts at',
+              type: 'text',
+              validate: (value: unknown) =>
+                value === null || value === undefined || value === '' ? true : hhmm(value),
+              admin: { width: '33%', placeholder: 'HH:MM' },
+            },
+            {
+              name: 'closed',
+              label: 'Bookings closed',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { width: '33%' },
             },
           ],
         },

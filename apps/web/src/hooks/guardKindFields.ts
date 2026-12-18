@@ -3,6 +3,7 @@ import {
   canHaveBrand,
   canHaveRoomTypes,
   canHaveSeatingAreas,
+  isNightlifeListing,
   seatingAreasProblem,
   featuresProblem,
   isWholePropertyStay,
@@ -76,6 +77,19 @@ const idOf = (value: unknown): string | null => {
   return typeof id === 'number' || typeof id === 'string' ? String(id) : null
 }
 
+/** Whether a nightlife group holds anything: a row, or a house rule with a value. */
+function hasNightlifeContent(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  for (const key of ['tableTypes', 'packages', 'extras']) {
+    const rows = value[key]
+    if (Array.isArray(rows) && rows.length > 0) return true
+  }
+  const rules = value.rules
+  return (
+    isRecord(rules) && Object.values(rules).some((v) => v !== null && v !== undefined && v !== '')
+  )
+}
+
 const HOTEL_FIELDS = ['facilities', 'popularFacilities', 'propertyHighlights'] as const
 
 export const guardKindFields: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
@@ -95,6 +109,28 @@ export const guardKindFields: CollectionBeforeValidateHook = ({ data, originalDo
       path: 'subcategories',
       message:
         'A listing cannot be both a hotel and a guest house (Getaways). Choose one: a hotel sells rooms, a guest house is booked whole.',
+    })
+  }
+
+  // Each service stands alone (18 December 2026): a restaurant, a hotel, a guest
+  // house and a nightlife venue are four different services with their own
+  // options and booking, so one listing is never two of them. (Hotel and guest
+  // house are worded above.)
+  const services = ['restaurants', 'hotels', 'getaways', 'nightlife'].filter((slug) =>
+    subcategories.includes(slug),
+  )
+  if (
+    services.length > 1 &&
+    !(
+      services.length === 2 &&
+      isWholePropertyStay(subcategories) &&
+      subcategories.includes('hotels')
+    )
+  ) {
+    errors.push({
+      path: 'subcategories',
+      message:
+        'A listing is one service only: a restaurant, a hotel, a guest house (Getaways) or a nightlife venue. Choose one.',
     })
   }
 
@@ -127,6 +163,19 @@ export const guardKindFields: CollectionBeforeValidateHook = ({ data, originalDo
   if (sends('seatingAreas') || (subcategoriesChanged && !canHaveSeatingAreas(subcategories))) {
     const problem = seatingAreasProblem({ subcategories, areas: areasAfter })
     if (problem) errors.push({ path: 'seatingAreas', message: problem })
+  }
+
+  // Nightlife booking setup (17 December 2026): nightlife listings only. An
+  // empty group (what the admin form sends back) is not content.
+  if (
+    sends('nightlife') &&
+    !isNightlifeListing(subcategories) &&
+    hasNightlifeContent(data.nightlife)
+  ) {
+    errors.push({
+      path: 'nightlife',
+      message: 'Table types, packages, extras and house rules are only for nightlife.',
+    })
   }
 
   const brandAfter = idOf(

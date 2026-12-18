@@ -1,5 +1,6 @@
 import {
   canHaveRoomTypes,
+  isRestaurantListing,
   isTerminalStatus,
   isWholePropertyStay,
   type BookingStatus,
@@ -17,7 +18,7 @@ import {
 } from './booking-filters'
 import { beirutDate } from './beirut'
 import { findEvery } from './find-every'
-import { kindBookingSoon, kindCanBook, restaurantOnly } from './partner-tabs'
+import { kindBookingSoon, kindCanBook } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
 import { DEFAULT_LOCALE, type Locale } from '@vardenia/i18n'
 import type { Booking } from '../payload-types'
@@ -314,7 +315,7 @@ export interface OwnerListing {
   brandId: number | null
   /** The listing it was added from as a branch, or null for a main place. */
   branchOf: number | null
-  /** A restaurant with no rooms and no whole-property stay (lib/partner-tabs restaurantOnly). */
+  /** A restaurant (core isRestaurantListing). */
   restaurant: boolean
   /** A guest house booked whole, for which dashboard tabs show (lib/partner-tabs). */
   guestHouse: boolean
@@ -398,7 +399,9 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       hasRooms: canHaveRoomTypes((doc as { subcategories?: string[] | null }).subcategories ?? []),
       brandId: brandIdOf((doc as { brand?: unknown }).brand),
       branchOf: brandIdOf((doc as { branchOf?: unknown }).branchOf),
-      restaurant: restaurantOnly((doc as { subcategories?: string[] | null }).subcategories ?? []),
+      restaurant: isRestaurantListing(
+        (doc as { subcategories?: string[] | null }).subcategories ?? [],
+      ),
       guestHouse: isWholePropertyStay(
         (doc as { subcategories?: string[] | null }).subcategories ?? [],
       ),

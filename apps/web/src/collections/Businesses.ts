@@ -7,6 +7,7 @@ import {
   facilityProblem,
   isWholePropertyStay,
   canHaveSeatingAreas,
+  isNightlifeListing,
   hotelFacilityOptions,
   propertyHighlightOptions,
   isInRange,
@@ -47,6 +48,7 @@ import { guardKindFields } from '../hooks/guardKindFields'
 import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
+import { nightlifeField } from '../fields/nightlife'
 import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
 import { linkFormBranches, nameFormMainPlace, splitFormBranches } from '../hooks/splitFormBranches'
@@ -695,6 +697,11 @@ export const Businesses: CollectionConfig = {
                   : options,
               validate: (value: unknown, { data }: { data: Partial<{ category: string }> }) => {
                 const chosen = Array.isArray(value) ? (value as string[]) : []
+                // A nightlife venue books as nightlife and nothing else (18 December 2026):
+                // each kind of place has its own options and booking.
+                if (chosen.includes('nightlife') && chosen.some((sub) => sub === 'restaurants')) {
+                  return 'A nightlife venue cannot also be a restaurant: each has its own booking. Pick one.'
+                }
                 const stray = chosen.filter((sub) => SUBCATEGORY_PARENT[sub] !== data?.category)
                 return stray.length === 0
                   ? true
@@ -1046,6 +1053,18 @@ export const Businesses: CollectionConfig = {
             condition: (data) => canHaveSeatingAreas((data?.subcategories as string[]) ?? []),
           },
           fields: [seatingAreasField],
+        },
+        {
+          // Nightlife booking (17 December 2026): table types, packages, extras
+          // and house rules. Public, managed by the owner, nightlife only
+          // (fields/nightlife).
+          label: 'Nightlife',
+          description:
+            'Table types, packages, extras and house rules for guests booking a night. Partners manage the same from their dashboard.',
+          admin: {
+            condition: (data) => isNightlifeListing((data?.subcategories as string[]) ?? []),
+          },
+          fields: [nightlifeField],
         },
         {
           label: 'Commercial',

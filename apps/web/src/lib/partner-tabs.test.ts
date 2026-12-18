@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingTabs, kindCanBook, restaurantOnly } from './partner-tabs'
+import { bookingTabs, kindCanBook } from './partner-tabs'
 
 // Tabs by kind of place, never by the booking switch (15 December 2026).
 const canBook = { canBook: true }
@@ -35,29 +35,13 @@ describe('kindCanBook', () => {
       'malls',
       'gyms',
       'services',
-      'nightlife',
       'guided-tours',
     ]) {
       expect(kindCanBook([kind])).toBe(false)
     }
   })
-  it('says yes for hotels, getaways and restaurants', () => {
-    for (const kind of ['hotels', 'getaways', 'restaurants']) expect(kindCanBook([kind])).toBe(true)
-  })
-})
-
-describe('restaurantOnly', () => {
-  it('is true for a plain restaurant', () => {
-    expect(restaurantOnly(['restaurants'])).toBe(true)
-  })
-  it('is false for a hotel that is also a restaurant', () => {
-    expect(restaurantOnly(['hotels', 'restaurants'])).toBe(false)
-  })
-  it('is false for a guest house that is also a restaurant', () => {
-    expect(restaurantOnly(['getaways', 'restaurants'])).toBe(false)
-  })
-  it('is false for a hotel and for no kind at all', () => {
-    expect(restaurantOnly(['hotels'])).toBe(false)
-    expect(restaurantOnly([])).toBe(false)
+  it('says yes for hotels, getaways, restaurants and nightlife', () => {
+    for (const kind of ['hotels', 'getaways', 'restaurants', 'nightlife'])
+      expect(kindCanBook([kind])).toBe(true)
   })
 })

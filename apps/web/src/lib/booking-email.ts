@@ -1958,6 +1958,12 @@ export interface VenueRequestArgs {
   restaurant?: boolean
   /** A guest house request (10 December 2026): hours the owner has to answer. */
   answerWithinHours?: number
+  /**
+   * Extra rows before the reference (18 December 2026): a nightlife request
+   * lists the night, table, package lines and occasion. Absent for every
+   * other kind of booking, whose email is unchanged.
+   */
+  details?: readonly (readonly [string, string])[]
 }
 
 export function venueRequestContent({
@@ -1972,6 +1978,7 @@ export function venueRequestContent({
   confirmed,
   restaurant = false,
   answerWithinHours,
+  details,
 }: VenueRequestArgs): BookingEmailContent {
   const whenAr = formatWhen(start, 'ar')
 
@@ -2008,6 +2015,7 @@ export function venueRequestContent({
         ] as [string, string][])),
     ['People', String(partySize)],
     ...(roomType ? ([['Room', roomType]] as [string, string][]) : []),
+    ...(details ?? []).map(([label, value]): [string, string] => [label, value]),
     ...(hasTotal(total) ? ([['Total', formatUsd(total)]] as [string, string][]) : []),
     ['Reference', reference],
   ]
@@ -2020,7 +2028,11 @@ export function venueRequestContent({
     rows,
     detailAr: stay
       ? [...stay.ar, `عدد الأشخاص: ${partySize}`, `رقم الحجز: ${reference}`]
-      : [`${whenAr} - ${partySize}`, reference],
+      : [
+          `${whenAr} - ${partySize}`,
+          ...(details ?? []).map(([label, value]) => `${label}: ${value}`),
+          reference,
+        ],
     // Straight to the requests waiting for an answer.
     link: confirmed
       ? `${siteOrigin()}/partner`

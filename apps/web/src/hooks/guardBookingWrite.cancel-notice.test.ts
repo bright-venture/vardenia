@@ -238,8 +238,6 @@ describe('a guest cancelling an accepted stay', () => {
     ['a hotel room booking', ['hotels'], roomLine],
     ['a hotel booking without room lines', ['hotels'], {}],
     ['a guest house', ['getaways'], {}],
-    ['a guest house also filed as a restaurant', ['getaways', 'restaurants'], {}],
-    ['a room booking at a hotel also filed as a restaurant', ['hotels', 'restaurants'], roomLine],
   ]
 
   it.each(cases)('%s is refused inside the notice with a 403', async (_, kinds, over) => {

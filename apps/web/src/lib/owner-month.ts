@@ -6,6 +6,7 @@ import {
   effectiveRate,
   periodBounds,
   type AttendanceVerdict,
+  type ProblemReason,
   type BaseSource,
   type BillableBooking,
   type BookingStatus,
@@ -40,6 +41,8 @@ export interface MonthBooking {
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
   problemReportedAt?: string | null
+  problemReason?: ProblemReason | null
+  problemAmount?: number | null
   /** First name and last initial, "Rania H."; empty when unknown. */
   guest: string
 }
@@ -104,6 +107,8 @@ export function monthSoFar(
       guestAnswer: row.guestAnswer ?? null,
       verdict: row.attendanceVerdict ?? null,
       problemReportedAt: row.problemReportedAt ? new Date(row.problemReportedAt) : null,
+      problemReason: row.problemReason ?? null,
+      problemAmount: row.problemAmount ?? null,
     }
     const line = commissionFor(settings, billable, now)
     if (line === 'no-amount') {
@@ -200,6 +205,8 @@ interface BookingDoc {
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
   problemReportedAt?: string | null
+  problemReason?: ProblemReason | null
+  problemAmount?: number | null
 }
 
 const idOf = (value: unknown): string | null => {
@@ -291,6 +298,8 @@ export async function ownerMonthSoFar(
           guestAnswer: doc.guestAnswer ?? null,
           attendanceVerdict: doc.attendanceVerdict ?? null,
           problemReportedAt: doc.problemReportedAt ?? null,
+          problemReason: doc.problemReason ?? null,
+          problemAmount: doc.problemAmount ?? null,
           guest: names.get(String(doc.id)) ?? '',
         }
       })

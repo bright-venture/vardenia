@@ -282,9 +282,8 @@ describe('an acceptance at a restaurant with a cancellation notice', () => {
   it('passes the cut-off for a hotel, a guest house and a room booking, worded as a stay', async () => {
     await accept(['hotels'], 2)
     await accept(['getaways'], 2)
-    await accept(['getaways', 'restaurants'], 2)
-    await accept(['hotels', 'restaurants'], 2, { rooms: [{ roomType: 1, count: 1 }] })
-    expect(sendBookingOutcome).toHaveBeenCalledTimes(4)
+    await accept(['hotels'], 2, { rooms: [{ roomType: 1, count: 1 }] })
+    expect(sendBookingOutcome).toHaveBeenCalledTimes(3)
     for (const call of sendBookingOutcome.mock.calls as unknown as [
       { cancelUntil?: Date; cancelWording?: string },
     ][]) {
@@ -385,7 +384,7 @@ describe('an acceptance: past cut-off and the duration tag', () => {
   it('passes no tag for hotels, guest houses and room bookings', async () => {
     await accept(['hotels'])
     await accept(['getaways'])
-    await accept(['hotels', 'restaurants'], { rooms: [{ roomType: 1, count: 1 }] })
+    await accept(['hotels'], { rooms: [{ roomType: 1, count: 1 }] })
     for (const call of sendBookingOutcome.mock.calls as unknown as [{ heldFor?: string }][]) {
       expect(call[0].heldFor).toBeUndefined()
     }

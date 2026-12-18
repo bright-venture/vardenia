@@ -7,6 +7,8 @@ import {
   canTakeBookings,
   canTransition,
   customerMayCancel,
+  fixedBillFor,
+  isNightlifeListing,
   isRestaurantListing,
   isRetrospective,
   splitParty,
@@ -374,6 +376,14 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
           throw new APIError('Enter an amount greater than 0 and at most 1,000,000.', 400)
         }
+        // A nightlife package was priced when it was booked, so that is the bill.
+        const fixed = fixedBillFor(originalDoc as Parameters<typeof fixedBillFor>[0])
+        if (fixed !== null && amount !== fixed) {
+          throw new APIError(
+            `This booking has a fixed price of ${fixed}, so the bill is ${fixed}. Ask the team if it is wrong.`,
+            400,
+          )
+        }
       }
     }
 
@@ -596,7 +606,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
   }
 
   /**
-   * Pools, cafes, nightlife, festivals, historic sites, gyms and malls are
+   * Pools, cafes, festivals, historic sites, gyms and malls are
    * listed, never booked. The admin refuses to switch booking on for them, but
    * that is one form; a listing moved to Cafes after booking was switched on, or
    * any path that skips the form, would otherwise still take a table. New
@@ -636,12 +646,15 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
    * close, by the listing's `durationMode`. On create it is set here for
    * everyone but staff, so a crafted end cannot hold a table all night (the
    * booking service sends the same value). Staff entering a booking agreed on
-   * the phone keep an end they typed; left empty, it is worked out too. A
-   * hotel also filed as a restaurant still books its room lines as a hotel.
+   * the phone keep an end they typed; left empty, it is worked out too.
    */
   const restaurantMode = (rules as { durationMode?: DurationMode | null } | undefined)?.durationMode
+  // A nightlife venue (17 December 2026) is booked as a table the same way: no
+  // capacity, the end is the server's. Its own choices (table type, package,
+  // rules) are checked by the booking service; this guard applies the table rules.
   const atRestaurant =
-    isRestaurantListing((business as { subcategories?: string[] | null }).subcategories ?? []) &&
+    (isRestaurantListing((business as { subcategories?: string[] | null }).subcategories ?? []) ||
+      isNightlifeListing((business as { subcategories?: string[] | null }).subcategories ?? [])) &&
     !(roomLines && roomLines.length > 0)
   if (atRestaurant && operation === 'create' && !(user?.collection === 'users' && end)) {
     const interval = restaurantBookingInterval(hours, start, restaurantMode)

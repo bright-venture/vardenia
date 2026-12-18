@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   CONFIRM_WITHIN_HOURS,
+  PROBLEM_REASONS,
+  isProblemReason,
   REPORT_WITHIN_HOURS,
   canReportProblem,
   shouldAutoComplete,
@@ -103,5 +105,14 @@ describe('canReportProblem', () => {
         NOW,
       ),
     ).toBe(false)
+  })
+})
+
+describe('the reasons a guest can give', () => {
+  it('are "did not come" and "amount differs", nothing else', () => {
+    expect([...PROBLEM_REASONS]).toEqual(['did-not-come', 'amount-differs'])
+    expect(isProblemReason('amount-differs')).toBe(true)
+    expect(isProblemReason('rude staff')).toBe(false)
+    expect(isProblemReason(undefined)).toBe(false)
   })
 })

@@ -189,9 +189,11 @@ const SUBCATEGORIES: readonly SubCategory[] = CATEGORIES.flatMap((c) => c.childr
  * Festivals, Historic Sites, Malls, Gyms and Services never book.
  *
  * To open one later, take it out of its list.
+ *
+ * 17 December 2026: Nightlife left the list (its booking flow is built: table
+ * types, packages, extras and house rules; core/nightlife).
  */
 export const BOOKING_COMING_SOON_KINDS: readonly string[] = [
-  'nightlife',
   'guided-tours',
   'car-rental',
   'airport-transfers',
@@ -275,17 +277,12 @@ export const ROOM_TYPE_SUBCATEGORIES = ['hotels'] as const
 /**
  * Whether a listing filed under these kinds of place may have room types.
  *
- * Never for a getaway, even one also filed as a hotel: a whole-property stay
- * comes first (Task 6), so its bookings are never split between rooms and the
- * whole house, which would let both be sold for the same night. The Businesses
- * collection refuses that combination on save as well (hooks/guardKindFields).
+ * Hotels only. A guest house is sold whole, never by room: a listing is never
+ * both (hooks/guardKindFields refuses the combination on save).
  */
 export function canHaveRoomTypes(subcategories: readonly (string | null | undefined)[]): boolean {
-  return (
-    !isWholePropertyStay(subcategories) &&
-    subcategories.some(
-      (slug) => !!slug && (ROOM_TYPE_SUBCATEGORIES as readonly string[]).includes(slug),
-    )
+  return subcategories.some(
+    (slug) => !!slug && (ROOM_TYPE_SUBCATEGORIES as readonly string[]).includes(slug),
   )
 }
 

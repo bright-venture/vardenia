@@ -124,6 +124,8 @@ import * as migration_20261215_140000_festival_ticket_types from './20261215_140
 import * as migration_20261216_100000_activity_types_offers from './20261216_100000_activity_types_offers'
 import * as migration_20261216_120000_media_from_form from './20261216_120000_media_from_form'
 import * as migration_20261216_130000_row_level_security_new_tables from './20261216_130000_row_level_security_new_tables'
+import * as migration_20261218_100000_nightlife_booking from './20261218_100000_nightlife_booking'
+import * as migration_20261218_120000_problem_reason from './20261218_120000_problem_reason'
 
 export const migrations = [
   {
@@ -758,5 +760,18 @@ export const migrations = [
     up: migration_20261216_130000_row_level_security_new_tables.up,
     down: migration_20261216_130000_row_level_security_new_tables.down,
     name: '20261216_130000_row_level_security_new_tables',
+  },
+  {
+    // Nightlife booking: table types, packages, extras, house rules, event
+    // night kinds (18 December 2026).
+    up: migration_20261218_100000_nightlife_booking.up,
+    down: migration_20261218_100000_nightlife_booking.down,
+    name: '20261218_100000_nightlife_booking',
+  },
+  {
+    // Why a guest reported a problem, and the amount they give (18 December 2026).
+    up: migration_20261218_120000_problem_reason.up,
+    down: migration_20261218_120000_problem_reason.down,
+    name: '20261218_120000_problem_reason',
   },
 ]

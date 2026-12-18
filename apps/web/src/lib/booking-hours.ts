@@ -1,5 +1,5 @@
 import { hasUsableHours, type OpeningHour } from './hours'
-import { restaurantOnly } from './partner-tabs'
+import { isRestaurantListing } from '@vardenia/core/restaurant-booking'
 
 /**
  * Booking needs opening hours (restaurant booking final review, D2).
@@ -17,11 +17,8 @@ import { restaurantOnly } from './partner-tabs'
  * row already on with no hours is not stuck: any other edit passes, including
  * the admin form sending the whole document back unchanged.
  *
- * Restaurant-only listings (lib/partner-tabs restaurantOnly: a restaurant that
- * cannot have room types), the same predicate as the owner's form (final
- * review round 2). A hotel also filed as a restaurant books rooms and refuses
- * room-less requests before the restaurant path (lib/booking-service), so it
- * may switch booking on without hours. Hotels and guest houses book nights.
+ * Restaurants only, the same predicate as the owner's form. Hotels and guest
+ * houses book nights.
  *
  * "Usable" is lib/hours hasUsableHours: a session the booking path can read,
  * so a week whose only session closes at 24:00 has none.
@@ -38,7 +35,7 @@ export function bookingNeedsHours({
   /** The body of the save. */
   data: Record<string, unknown>
 }): boolean {
-  if (!restaurantOnly(subcategories)) return false
+  if (!isRestaurantListing(subcategories)) return false
   const saved = stored ?? {}
   const storedBooking = isRecord(saved.booking) ? saved.booking : {}
   const sentBooking = isRecord(data.booking) ? data.booking : null

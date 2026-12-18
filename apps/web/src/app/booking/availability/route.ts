@@ -126,8 +126,7 @@ export const GET = withRateLimit(async (request: Request) => {
   /*
    * A restaurant (Task 4, 4 December 2026) counts no capacity, so its
    * bookings are not read: the answer is the one the booking service gives
-   * (lib/restaurant-booking), never "fully booked". A hotel also filed as a
-   * restaurant still answers from its room types below.
+   * (lib/restaurant-booking), never "fully booked".
    */
   const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
   const atRestaurant = !wholeProperty && isRestaurantListing(subcategoriesOf)

@@ -50,8 +50,7 @@ export const GET = withRateLimit(async (request: Request) => {
   }
 
   const subcategories = (business as { subcategories?: string[] | null }).subcategories ?? []
-  // The same order the booking service decides in: a guest house is booked
-  // whole first, even one also filed as a hotel or a restaurant.
+  // The same order the booking service decides in: a guest house is booked whole first.
   if (isWholeProperty(business)) {
     return json({
       ok: true,

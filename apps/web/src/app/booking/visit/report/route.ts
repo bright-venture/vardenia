@@ -29,6 +29,7 @@ const STATUS_FOR: Record<ReportOutcome, number> = {
   recorded: 200,
   already: 200,
   closed: 409,
+  invalid: 400,
   'not-found': 404,
 }
 
@@ -36,13 +37,28 @@ export const POST = withRateLimit(
   async (request: Request) => {
     const isJson = (request.headers.get('content-type') ?? '').includes('application/json')
     let token: unknown
+    let reason: unknown
+    let amount: unknown
     let rawLocale = 'en'
     if (isJson) {
-      token = ((await request.json().catch(() => null)) as { token?: unknown } | null)?.token
+      const body = (await request.json().catch(() => null)) as {
+        token?: unknown
+        reason?: unknown
+        amount?: unknown
+      } | null
+      token = body?.token
+      reason = body?.reason
+      amount = body?.amount
     } else {
       const form = await request.formData().catch(() => null)
       token = form?.get('token')
       rawLocale = String(form?.get('locale') ?? 'en')
+      reason = form?.get('reason') ?? undefined
+      // A guest may type a comma for the decimal point.
+      const typed = String(form?.get('amount') ?? '')
+        .trim()
+        .replace(',', '.')
+      amount = typed === '' ? undefined : Number(typed)
     }
     if (typeof token !== 'string' || token.length === 0 || token.length > 200) {
       return isJson
@@ -62,6 +78,8 @@ export const POST = withRateLimit(
       outcome = await reportProblem({
         payload,
         token,
+        reason,
+        amount,
         ...(Number.isInteger(customerId) ? { customerId } : {}),
         now: new Date(),
       })

@@ -48,6 +48,7 @@ import { dateLocale } from '../../lib/beirut'
 import { weekendNightsWords } from '../../lib/weekend-nights'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
+import { NightlifeSetupFields } from './NightlifeSetupFields'
 import { VisitDetailsFields } from './VisitDetailsFields'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
@@ -284,10 +285,8 @@ export function ListingDetailsForm({
       const hoursError =
         openingHoursProblems(draft.openingHours).length > 0
           ? t('hoursInvalid')
-          : // A restaurant-only listing (lib/booking-hours, as the server
-            // judges it): a hotel also filed as a restaurant books rooms.
+          : // A restaurant (lib/booking-hours, as the server judges it).
             kinds.seating &&
-              !kinds.hotel &&
               draft.booking.enabled &&
               (hoursChanged || bookingChanged) &&
               !hasUsableHours(draft.openingHours)
@@ -459,7 +458,7 @@ export function ListingDetailsForm({
             {kinds.seating && (
               <option value={id('section-seatingTitle')}>{t('seatingTitle')}</option>
             )}
-            {(kinds.hotel || kinds.getaway) && !kinds.seating && (
+            {(kinds.hotel || kinds.getaway) && (
               <>
                 <option value={id('section-checkTimesTitle')}>{t('checkTimesTitle')}</option>
                 <option value={id('section-cancellationTitle')}>{t('cancellationTitle')}</option>
@@ -468,12 +467,11 @@ export function ListingDetailsForm({
             {editsOpeningHours(kinds) && (
               <option value={id('section-hoursTitle')}>{t('hoursTitle')}</option>
             )}
-            {kinds.seating && (
-              <>
-                <option value={id('section-bookingTitle')}>{t('bookingTitle')}</option>
-                <option value={id('section-menuTitle')}>{t('menuTitle')}</option>
-              </>
+            {kinds.nightlife && <option value={id('section-nlTitle')}>{t('nlTitle')}</option>}
+            {(kinds.seating || kinds.nightlife) && (
+              <option value={id('section-bookingTitle')}>{t('bookingTitle')}</option>
             )}
+            {kinds.seating && <option value={id('section-menuTitle')}>{t('menuTitle')}</option>}
           </select>
           {notice ? (
             <p
@@ -637,6 +635,20 @@ export function ListingDetailsForm({
               fields={kinds.visit ?? []}
               value={draft.visit}
               onChange={(visit) => update({ visit })}
+              fieldErrors={fieldErrors}
+              fieldId={id}
+            />
+          </fieldset>
+        ) : null}
+
+        {/* Nightlife (17 December 2026): table types, packages, extras, house rules. */}
+        {kinds.nightlife ? (
+          <fieldset id={id('section-nlTitle')} tabIndex={-1} className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('nlTitle')}</legend>
+            <NightlifeSetupFields
+              value={draft.nightlife}
+              eventNights={draft.visit.eventNights}
+              onChange={(nightlife) => update({ nightlife })}
               fieldErrors={fieldErrors}
               fieldId={id}
             />
@@ -1517,7 +1529,7 @@ export function ListingDetailsForm({
             />
           </fieldset>
         ) : null}
-        {kinds.seating ? (
+        {kinds.seating || kinds.nightlife ? (
           <>
             <fieldset id={id('section-bookingTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
@@ -1556,76 +1568,80 @@ export function ListingDetailsForm({
               />
             </fieldset>
 
-            {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
+            {kinds.seating ? (
+              <>
+                {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
                 guests see it as a "View menu" link once saved. */}
-            <fieldset id={id('section-menuTitle')} tabIndex={-1} className={SECTION}>
-              <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
-              <p className={HINT}>{t('menuHint')}</p>
-              <div className="mt-4 space-y-3">
-                {draft.menu ? (
-                  <p className="text-ink-900 text-sm" dir="auto">
-                    {draft.menu.url ? (
-                      <a
-                        href={draft.menu.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={LINK}
-                      >
-                        {draft.menu.name || t('menuCurrent')}
-                      </a>
+                <fieldset id={id('section-menuTitle')} tabIndex={-1} className={SECTION}>
+                  <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
+                  <p className={HINT}>{t('menuHint')}</p>
+                  <div className="mt-4 space-y-3">
+                    {draft.menu ? (
+                      <p className="text-ink-900 text-sm" dir="auto">
+                        {draft.menu.url ? (
+                          <a
+                            href={draft.menu.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={LINK}
+                          >
+                            {draft.menu.name || t('menuCurrent')}
+                          </a>
+                        ) : (
+                          t('menuCurrent')
+                        )}
+                      </p>
                     ) : (
-                      t('menuCurrent')
+                      <p className="text-ink-500 text-sm">{t('menuNone')}</p>
                     )}
-                  </p>
-                ) : (
-                  <p className="text-ink-500 text-sm">{t('menuNone')}</p>
-                )}
-                {draft.menu?.id !== initial.menu?.id ? (
-                  <p className={NOTICE_INFO} role="status">
-                    {t('menuUnsaved')}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-3">
-                  <label className={`${SECONDARY_BUTTON} inline-flex cursor-pointer`}>
-                    {menuBusy
-                      ? t('menuUploading')
-                      : draft.menu
-                        ? t('menuReplace')
-                        : t('menuUpload')}
-                    <input
-                      type="file"
-                      id={id('menu')}
-                      accept={MENU_ACCEPT}
-                      className="sr-only"
-                      disabled={menuBusy}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) void uploadMenu(file)
-                        e.target.value = ''
-                      }}
-                    />
-                  </label>
-                  {draft.menu ? (
-                    <button
-                      type="button"
-                      className={SECONDARY_BUTTON}
-                      disabled={menuBusy}
-                      onClick={() => {
-                        setMenuError(null)
-                        update({ menu: null })
-                      }}
-                    >
-                      {t('menuRemove')}
-                    </button>
-                  ) : null}
-                </div>
-                {menuError || fieldErrors.menu ? (
-                  <p className={ERROR_TEXT} role="alert">
-                    {menuError ?? fieldErrors.menu}
-                  </p>
-                ) : null}
-              </div>
-            </fieldset>
+                    {draft.menu?.id !== initial.menu?.id ? (
+                      <p className={NOTICE_INFO} role="status">
+                        {t('menuUnsaved')}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-3">
+                      <label className={`${SECONDARY_BUTTON} inline-flex cursor-pointer`}>
+                        {menuBusy
+                          ? t('menuUploading')
+                          : draft.menu
+                            ? t('menuReplace')
+                            : t('menuUpload')}
+                        <input
+                          type="file"
+                          id={id('menu')}
+                          accept={MENU_ACCEPT}
+                          className="sr-only"
+                          disabled={menuBusy}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (file) void uploadMenu(file)
+                            e.target.value = ''
+                          }}
+                        />
+                      </label>
+                      {draft.menu ? (
+                        <button
+                          type="button"
+                          className={SECONDARY_BUTTON}
+                          disabled={menuBusy}
+                          onClick={() => {
+                            setMenuError(null)
+                            update({ menu: null })
+                          }}
+                        >
+                          {t('menuRemove')}
+                        </button>
+                      ) : null}
+                    </div>
+                    {menuError || fieldErrors.menu ? (
+                      <p className={ERROR_TEXT} role="alert">
+                        {menuError ?? fieldErrors.menu}
+                      </p>
+                    ) : null}
+                  </div>
+                </fieldset>
+              </>
+            ) : null}
           </>
         ) : null}
       </form>

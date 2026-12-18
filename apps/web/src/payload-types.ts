@@ -370,6 +370,23 @@ export interface Business {
            */
           day?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun') | null;
           date?: string | null;
+          type?:
+            | (
+                | 'live-dj'
+                | 'live-band'
+                | 'one-man-show'
+                | 'karaoke'
+                | 'ladies-night'
+                | 'themed-party'
+                | 'oriental-night'
+                | 'comedy'
+                | 'dinner-show'
+                | 'open-mic'
+                | 'other'
+              )
+            | null;
+          startTime?: string | null;
+          closed?: boolean | null;
           details?: string | null;
           id?: string | null;
         }[]
@@ -870,6 +887,71 @@ export interface Business {
         id?: string | null;
       }[]
     | null;
+  nightlife?: {
+    /**
+     * Optional. When set, guests choose one, e.g. "Lounge seating".
+     */
+    tableTypes?:
+      | {
+          name: string;
+          note?: string | null;
+          minSeats?: number | null;
+          maxSeats?: number | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional. "Table only, menu pricing" is always offered; add the packages you sell.
+     */
+    packages?:
+      | {
+          name: string;
+          description?: string | null;
+          drinks?: string | null;
+          /**
+           * USD. Paid at the venue.
+           */
+          price: number;
+          unit: 'per-table' | 'per-guest';
+          minGuests?: number | null;
+          maxGuests?: number | null;
+          /**
+           * Event night ids. Empty means every night. Set from the partner page.
+           */
+          nights?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional add-ons; a guest picks one or none.
+     */
+    extras?:
+      | {
+          name: string;
+          /**
+           * USD. Paid at the venue.
+           */
+          price: number;
+          unit: 'per-table' | 'per-guest' | 'each';
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    rules?: {
+      minAge?: number | null;
+      holdMinutes?: number | null;
+      dressCode?: string | null;
+    };
+  };
   /**
    * Bronze: the website only, with no QR code. Silver: a magazine page and its QR code, with the website included. Gold: silver, plus first place in its category, limited per category in Settings, Tiers. Platinum: gold, plus a place on the home page, limited overall in Settings, Tiers. Every silver listing comes before every bronze one.
    */
@@ -1865,6 +1947,34 @@ export interface Booking {
     quotedAt?: string | null;
   };
   /**
+   * Set automatically when a nightlife booking is made.
+   */
+  nightlife?: {
+    eventName?: string | null;
+    eventType?:
+      | (
+          | 'live-dj'
+          | 'live-band'
+          | 'one-man-show'
+          | 'karaoke'
+          | 'ladies-night'
+          | 'themed-party'
+          | 'oriental-night'
+          | 'comedy'
+          | 'dinner-show'
+          | 'open-mic'
+          | 'other'
+        )
+      | null;
+    tableTypeId?: string | null;
+    tableTypeName?: string | null;
+    smoking?: boolean | null;
+    occasion?: string | null;
+    packageId?: string | null;
+    extraId?: string | null;
+    rulesAcceptedAt?: string | null;
+  };
+  /**
    * Change it with the buttons on the booking, then Save.
    */
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show';
@@ -1907,6 +2017,8 @@ export interface Booking {
    * The guest reported a problem with this visit. Billing waits for staff.
    */
   problemReportedAt?: string | null;
+  problemReason?: ('did-not-come' | 'amount-differs') | null;
+  problemAmount?: number | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
    */
@@ -2651,6 +2763,9 @@ export interface BusinessesSelect<T extends boolean = true> {
               name?: T;
               day?: T;
               date?: T;
+              type?: T;
+              startTime?: T;
+              closed?: T;
               details?: T;
               id?: T;
             };
@@ -2780,6 +2895,49 @@ export interface BusinessesSelect<T extends boolean = true> {
         tables?: T;
         label?: T;
         id?: T;
+      };
+  nightlife?:
+    | T
+    | {
+        tableTypes?:
+          | T
+          | {
+              name?: T;
+              note?: T;
+              minSeats?: T;
+              maxSeats?: T;
+              id?: T;
+            };
+        packages?:
+          | T
+          | {
+              name?: T;
+              description?: T;
+              drinks?: T;
+              price?: T;
+              unit?: T;
+              minGuests?: T;
+              maxGuests?: T;
+              nights?: T;
+              active?: T;
+              id?: T;
+            };
+        extras?:
+          | T
+          | {
+              name?: T;
+              price?: T;
+              unit?: T;
+              active?: T;
+              id?: T;
+            };
+        rules?:
+          | T
+          | {
+              minAge?: T;
+              holdMinutes?: T;
+              dressCode?: T;
+            };
       };
   tier?: T;
   commission?:
@@ -3007,6 +3165,19 @@ export interface BookingsSelect<T extends boolean = true> {
             };
         quotedAt?: T;
       };
+  nightlife?:
+    | T
+    | {
+        eventName?: T;
+        eventType?: T;
+        tableTypeId?: T;
+        tableTypeName?: T;
+        smoking?: T;
+        occasion?: T;
+        packageId?: T;
+        extraId?: T;
+        rulesAcceptedAt?: T;
+      };
   status?: T;
   notes?: T;
   locale?: T;
@@ -3020,6 +3191,8 @@ export interface BookingsSelect<T extends boolean = true> {
   visitConfirmedAt?: T;
   visitConfirmedBy?: T;
   problemReportedAt?: T;
+  problemReason?: T;
+  problemAmount?: T;
   guestAnswer?: T;
   guestAnsweredAt?: T;
   attendanceAskedAt?: T;

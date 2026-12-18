@@ -97,14 +97,13 @@ export function isSeatingAreaKey(value: unknown): value is SeatingAreaKey {
 }
 
 /**
- * Restaurants only. A guest house is booked whole (even one also filed as a
- * restaurant), so it never has areas. A listing that is both a hotel and a
- * restaurant may: its table bookings use them, its room bookings use rooms.
+ * Restaurants only. Each service stands alone (a listing is never a restaurant
+ * and a hotel, guest house or nightlife venue at once: hooks/guardKindFields).
  */
 export function canHaveSeatingAreas(
   subcategories: readonly (string | null | undefined)[],
 ): boolean {
-  return subcategories.includes('restaurants') && !isWholePropertyStay(subcategories)
+  return subcategories.includes('restaurants')
 }
 
 const validTables = (value: unknown): value is number =>

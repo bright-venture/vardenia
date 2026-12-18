@@ -40,6 +40,9 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'stay',
   'features',
   'seatingAreas',
+  // Nightlife booking setup (17 December 2026): table types, packages,
+  // extras, house rules. Nightlife listings only (hooks/guardKindFields).
+  'nightlife',
   'tags',
   'booking',
   // The $ to $$$$ band was here from 9 to 15 December 2026; guests never see

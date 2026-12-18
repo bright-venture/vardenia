@@ -430,3 +430,51 @@ describe('booking requests and prices (Task 7)', () => {
     expect(availabilityQuerySchema.parse(base).packageId).toBeUndefined()
   })
 })
+
+/**
+ * Nightlife booking (17 December 2026): optional keys for the table type, the
+ * extra, the occasion, smoking and the house rules tick. A price is never read.
+ */
+describe('nightlife booking keys', () => {
+  it('accepts them and keeps them', () => {
+    const parsed = bookingRequestSchema.safeParse({
+      ...VALID,
+      packageId: 'pros',
+      tableType: 'lounge',
+      extraId: 'cake',
+      occasion: 'Birthday',
+      smoking: true,
+      rulesAccepted: true,
+    })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data).toMatchObject({
+        packageId: 'pros',
+        tableType: 'lounge',
+        extraId: 'cake',
+        occasion: 'Birthday',
+        smoking: true,
+        rulesAccepted: true,
+      })
+    }
+  })
+
+  it('still books without them', () => {
+    expect(bookingRequestSchema.safeParse(VALID).success).toBe(true)
+  })
+
+  it('drops a total or price a client sends', () => {
+    const parsed = bookingRequestSchema.safeParse({ ...VALID, total: 1, price: { total: 1 } })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data).not.toHaveProperty('total')
+      expect(parsed.data).not.toHaveProperty('price')
+    }
+  })
+
+  it('refuses an occasion over 80 characters', () => {
+    expect(bookingRequestSchema.safeParse({ ...VALID, occasion: 'x'.repeat(81) }).success).toBe(
+      false,
+    )
+  })
+})

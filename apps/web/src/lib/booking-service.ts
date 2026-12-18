@@ -1,3 +1,4 @@
+import { nightlifeViewOf, venueDetailsOf } from './nightlife-view'
 import { duplicateOf } from './duplicate-booking'
 import type { Payload } from 'payload'
 
@@ -16,6 +17,7 @@ import {
   canTakeBookings,
   cancelNoticeFor,
   cancelNoticeWording,
+  isNightlifeListing,
   isRestaurantListing,
   noticeOf,
   OCCUPYING_STATUSES,
@@ -29,6 +31,8 @@ import {
 } from '@vardenia/core'
 import { checkSeatingRequest } from './seating-booking'
 import { checkRestaurantRequest } from './restaurant-booking'
+import { checkNightlifeRequest } from './nightlife-booking'
+import { eventNightsOf, nightlifeConfigOf } from './nightlife-config'
 import {
   checkRoomRequest,
   optionLabel,
@@ -104,6 +108,8 @@ export type BookingOutcome =
       durationMode?: DurationMode
       /** A pending guest house request: hours the owner has to answer (core STAY_ANSWER_HOURS). */
       answerWithinHours?: number
+      /** Nightlife only (18 December 2026): rows for the venue's email (lib/nightlife-view). */
+      venueDetails?: [string, string][]
     }
   | {
       ok: false
@@ -595,8 +601,6 @@ export async function createBooking({
     ? { ...request, end: request.end }
     : null
 
-  // A guest house is a whole property first, even one also filed as a hotel:
-  // never room lines (core canHaveRoomTypes is false for any getaway).
   if (request.rooms && request.rooms.length > 0) {
     // Only hotels sell rooms (core ROOM_TYPE_SUBCATEGORIES). A guest house
     // sent room lines by a stale page or a crafted request is told the rooms
@@ -636,10 +640,15 @@ export async function createBooking({
   }
 
   /*
-   * A restaurant (Task 4, 4 December 2026): no capacity, the owner decides,
-   * and the end is the server's. Placed after the room checks above, so a
-   * hotel also filed as a restaurant still books rooms as a hotel.
+   * A nightlife venue (17 December 2026): the restaurant's rules plus its own
+   * table types, packages and house rules.
    */
+  if (isNightlifeListing(subcategories)) {
+    return createNightlifeBooking({ payload, request, customerId, now, business, rules, hours })
+  }
+
+  // A restaurant (Task 4, 4 December 2026): no capacity, the owner decides, and
+  // the end is the server's.
   if (isRestaurantListing(subcategories)) {
     return createRestaurantBooking({ payload, request, customerId, now, business, rules, hours })
   }
@@ -741,6 +750,160 @@ export async function createBooking({
     const duplicate = await replayOfDuplicate(payload, error, business)
     if (duplicate) return duplicate
     return translateInsertError(error, request.locale ?? 'en')
+  }
+}
+
+/** The refusals that mean "the request cannot be priced or seated as sent". */
+const NIGHTLIFE_INVALID = new Set([
+  'table-type-unknown',
+  'party-outside-seats',
+  'package-unknown',
+  'package-not-offered',
+  'party-outside-package',
+  'extra-unknown',
+  'rules-not-accepted',
+])
+
+/**
+ * A table at a nightlife venue (17 December 2026). See lib/nightlife-booking.
+ *
+ * Like a restaurant: no capacity, the owner decides, the end is the server's.
+ * Then the venue's own table type, package, extra and rules. The price is the
+ * server's quote, stored as the booking's price snapshot and copied to the
+ * guest's estimate (`guestAmount`) so the monthly bill has a figure; a table
+ * only request has neither.
+ */
+async function createNightlifeBooking({
+  payload,
+  request,
+  customerId,
+  now,
+  business,
+  rules,
+  hours,
+}: {
+  payload: Payload
+  request: BookingRequest
+  customerId: number
+  now: Date
+  business: { id: number | string; name?: unknown }
+  rules: Parameters<typeof checkAvailability>[0]['rules']
+  hours: Parameters<typeof checkAvailability>[0]['hours']
+}): Promise<BookingOutcome> {
+  const locale = request.locale ?? 'en'
+  const start = new Date(request.start)
+  const businessId = Number(business.id)
+  const mode = (rules as { durationMode?: DurationMode | null } | null | undefined)?.durationMode
+  const notice = noticeOf(
+    (rules as { cancellationNoticeHours?: unknown } | null | undefined)?.cancellationNoticeHours,
+  )
+
+  const closures = Number.isNaN(start.getTime())
+    ? []
+    : await closedPeriods(payload, businessId, start, start)
+
+  const verdict = checkNightlifeRequest({
+    rules,
+    hours,
+    closures,
+    config: nightlifeConfigOf(business),
+    eventNights: eventNightsOf(business),
+    now,
+    start,
+    partySize: request.partySize,
+    mode: mode ?? null,
+    request: {
+      tableType: request.tableType,
+      packageId: request.packageId,
+      extraId: request.extraId,
+      rulesAccepted: request.rulesAccepted,
+    },
+  })
+  if (!verdict.ok) {
+    return {
+      ok: false,
+      code: NIGHTLIFE_INVALID.has(verdict.reason) ? 'invalid' : 'unavailable',
+      message: unavailableMessage(verdict.reason, locale),
+    }
+  }
+  const { interval, quote, event } = verdict
+
+  const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
+  if (overLimit) return overLimit
+
+  const config = nightlifeConfigOf(business)
+  const tableType = (config.tableTypes ?? []).find((t) => t.id === request.tableType)
+  const priced = quote.lines.length > 0
+  const price = priced
+    ? priceSnapshotData({ total: quote.total, currency: 'USD', nights: 0, lines: quote.lines }, now)
+    : null
+
+  const nightlifeGroup = {
+    ...(event ? { eventName: event.name, ...(event.type ? { eventType: event.type } : {}) } : {}),
+    ...(tableType ? { tableTypeId: tableType.id, tableTypeName: tableType.name } : {}),
+    ...(request.smoking !== undefined ? { smoking: request.smoking } : {}),
+    ...(request.occasion ? { occasion: request.occasion } : {}),
+    ...(request.packageId ? { packageId: request.packageId } : {}),
+    ...(request.extraId ? { extraId: request.extraId } : {}),
+    ...(request.rulesAccepted ? { rulesAcceptedAt: now.toISOString() } : {}),
+  }
+
+  try {
+    const booking = await payload.create({
+      collection: 'bookings',
+      data: {
+        business: businessId,
+        customer: customerId,
+        start: interval.start.toISOString(),
+        end: interval.end.toISOString(),
+        partySize: request.partySize,
+        durationMode: mode ?? '2h',
+        ...(request.notes ? { notes: request.notes } : {}),
+        ...(price ? { price } : {}),
+        ...(priced && quote.total > 0 ? { guestAmount: quote.total } : {}),
+        nightlife: nightlifeGroup,
+        locale,
+        // Placeholder; guardBookingWrite sets it from the listing's autoConfirm.
+        status: 'pending',
+        ...(request.requestId ? { requestId: request.requestId } : {}),
+      },
+      overrideAccess: true,
+      ...(price ? { context: { priceSnapshot: true } } : {}),
+    })
+    const venueDetails = venueDetailsOf(
+      nightlifeViewOf({ nightlife: nightlifeGroup, price }) ?? {
+        event: null,
+        tableName: null,
+        smoking: false,
+        occasion: null,
+        lines: [],
+        total: null,
+      },
+    )
+    return {
+      ok: true,
+      bookingId: booking.id,
+      reference: String((booking as { reference?: unknown }).reference ?? ''),
+      status: (booking as { status: BookingStatus }).status,
+      businessId,
+      businessName: String(business.name ?? ''),
+      start: interval.start.toISOString(),
+      end: interval.end.toISOString(),
+      durationMode: mode ?? '2h',
+      ...(venueDetails.length > 0 ? { venueDetails } : {}),
+      ...(price ? { total: price.total } : {}),
+      ...(notice !== null
+        ? { cancelNoticeHours: notice, cancelWording: 'restaurant' as const }
+        : {}),
+    }
+  } catch (error) {
+    if (request.requestId) {
+      const made = await bookingForAttempt(payload, customerId, request.requestId)
+      if (made) return replayOf(made, business)
+    }
+    const duplicate = await replayOfDuplicate(payload, error, business)
+    if (duplicate) return duplicate
+    return translateInsertError(error, locale)
   }
 }
 

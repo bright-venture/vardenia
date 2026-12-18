@@ -5,6 +5,7 @@ import {
   RESTAURANT_ONLY_BOOKING_KEYS,
   STAY_ONLY_BOOKING_KEYS,
   isRestaurantListing,
+  isNightlifeListing,
   isServiceListing,
   isWholePropertyStay,
 } from '@vardenia/core'
@@ -108,10 +109,12 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
     // The saved kind of place, not the body's: subcategories are staff-only.
     const raw = (saved as { subcategories?: unknown } | null)?.subcategories
     const subcategories = Array.isArray(raw) ? (raw as string[]) : []
-    if (!isServiceListing(subcategories)) {
+    // A nightlife venue (only kind) takes the restaurant's settings (18 December 2026).
+    const nightlife = isNightlifeListing(subcategories)
+    if (!isServiceListing(subcategories) && !nightlife) {
       throw new APIError('"booking" cannot be changed from a partner account.', 400, null, true)
     }
-    if (!isRestaurantListing(subcategories)) {
+    if (!isRestaurantListing(subcategories) && !nightlife) {
       // checkAllowedBody has already proved `booking` is a plain object.
       const sent = Object.keys((data as { booking: object }).booking)
       const key = RESTAURANT_ONLY_BOOKING_KEYS.find((name) => sent.includes(name))

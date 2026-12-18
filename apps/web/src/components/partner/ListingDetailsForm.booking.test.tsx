@@ -101,12 +101,6 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     expect(noticeInputs()).toHaveLength(0)
   })
 
-  it('shows one notice, in the full settings, on a hotel that is also a restaurant', async () => {
-    await mount({ hotel: true, getaway: false, seating: true })
-    expect(noticeInputs()).toHaveLength(1)
-    expect(container.querySelector('[data-booking-status]')).not.toBeNull()
-  })
-
   it('saves a hotel notice as that one key', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ doc: {} }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)

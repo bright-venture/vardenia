@@ -83,6 +83,24 @@ describe('before the bill', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  it('shows a package price as the bill, locked, and sends exactly it', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal('fetch', fetchMock)
+    await mount({ stage: 'before-bill', amount: null, fixedBill: 450 })
+    await click(button('Enter the bill')!)
+    const input = container.querySelector('input') as HTMLInputElement
+    expect(input.value).toBe('450')
+    expect(input.readOnly).toBe(true)
+    expect(container.textContent).toContain('fixed')
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({ amount: 450 })
+  })
+
   it('refuses an unreadable amount without sending anything', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

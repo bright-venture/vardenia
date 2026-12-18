@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { NOTICE_ERROR } from './formStyles'
+import { ProblemReasonFields, type ProblemChoice } from './ProblemReasonFields'
 
 type Result =
   | { state: 'working' }
-  | { state: 'done'; amount: number; businessName: string; already: boolean }
+  | { state: 'done'; amount: number; businessName: string; already: boolean; fixedBill: boolean }
   | { state: 'refused'; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
@@ -23,8 +24,9 @@ export function VisitConfirmer({ token }: { token: string }) {
   const [result, setResult] = useState<Result>({ state: 'working' })
   const sent = useRef(false)
   const [report, setReport] = useState<
-    'idle' | 'sending' | 'done' | 'already' | 'closed' | 'error'
+    'idle' | 'form' | 'sending' | 'done' | 'already' | 'closed' | 'error' | 'invalid'
   >('idle')
+  const [choice, setChoice] = useState<ProblemChoice>({ reason: '', amount: '' })
 
   useEffect(() => {
     if (sent.current) return
@@ -42,6 +44,7 @@ export function VisitConfirmer({ token }: { token: string }) {
           amount?: number
           businessName?: string
           already?: boolean
+          fixedBill?: boolean
         }
         if (body.ok && typeof body.amount === 'number') {
           setResult({
@@ -49,6 +52,7 @@ export function VisitConfirmer({ token }: { token: string }) {
             amount: body.amount,
             businessName: body.businessName ?? '',
             already: body.already === true,
+            fixedBill: body.fixedBill === true,
           })
         } else {
           const code = CODES.find((c) => c === body.code)
@@ -64,12 +68,24 @@ export function VisitConfirmer({ token }: { token: string }) {
   // opened again later (`already`) has no way to know, so it leaves the button to
   // the email link; the server enforces the window either way.
   const reportProblem = async () => {
+    const typed = Number(choice.amount.trim().replace(',', '.'))
+    if (
+      choice.reason === '' ||
+      (choice.reason === 'amount-differs' && !(Number.isFinite(typed) && typed > 0))
+    ) {
+      setReport('invalid')
+      return
+    }
     setReport('sending')
     try {
       const response = await fetch('/booking/visit/report', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({
+          token,
+          reason: choice.reason,
+          ...(choice.reason === 'amount-differs' ? { amount: typed } : {}),
+        }),
       })
       const body = (await response.json()) as { outcome?: string }
       setReport(
@@ -79,7 +95,9 @@ export function VisitConfirmer({ token }: { token: string }) {
             ? 'already'
             : body.outcome === 'closed'
               ? 'closed'
-              : 'error',
+              : body.outcome === 'invalid'
+                ? 'invalid'
+                : 'error',
       )
     } catch {
       setReport('error')
@@ -119,16 +137,34 @@ export function VisitConfirmer({ token }: { token: string }) {
       {result.already ? <p className="text-ink-500 mt-4 text-sm">{t('already')}</p> : null}
       {!result.already ? (
         <div className="mt-8">
-          {report === 'idle' || report === 'sending' || report === 'error' ? (
+          {report === 'idle' ? (
+            <button
+              type="button"
+              onClick={() => setReport('form')}
+              className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-5 py-3 text-sm font-semibold transition-colors"
+            >
+              {t('reportButton')}
+            </button>
+          ) : report === 'form' ||
+            report === 'sending' ||
+            report === 'error' ||
+            report === 'invalid' ? (
             <>
+              <ProblemReasonFields fixedBill={result.fixedBill} onChange={setChoice} />
               <button
                 type="button"
                 onClick={() => void reportProblem()}
                 disabled={report === 'sending'}
-                className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-60"
+                className="border-ink-100 text-ink-900 hover:border-ink-300 mt-6 rounded-md border px-5 py-3 text-sm font-semibold transition-colors disabled:opacity-60"
+                data-send-report
               >
                 {t('reportButton')}
               </button>
+              {report === 'invalid' ? (
+                <p role="alert" className={`${NOTICE_ERROR} mt-3`}>
+                  {t('reportInvalid')}
+                </p>
+              ) : null}
               {report === 'error' ? (
                 <p role="alert" className={`${NOTICE_ERROR} mt-3`}>
                   {t('reportError')}

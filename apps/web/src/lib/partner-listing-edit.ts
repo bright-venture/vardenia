@@ -8,6 +8,14 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import type { SeatingSetting } from '@vardenia/core/seating'
+import {
+  EVENT_TYPES,
+  MAX_NIGHTLIFE_EXTRAS,
+  MAX_NIGHTLIFE_PACKAGES,
+  MAX_TABLE_TYPES,
+  NIGHTLIFE_EXTRA_UNITS,
+  NIGHTLIFE_PRICE_UNITS,
+} from '@vardenia/core/nightlife'
 import type { VisitField } from '@vardenia/core/attributes'
 import type { DurationMode } from '@vardenia/core/restaurant-booking'
 import type { DayKey, OpeningHour } from './hours'
@@ -36,6 +44,8 @@ export interface ListingKinds {
   getaway: boolean
   /** Seating areas (core canHaveSeatingAreas). */
   seating: boolean
+  /** Table types, packages, extras and house rules (core isNightlifeListing), 17 December 2026. */
+  nightlife?: boolean
   /**
    * Its kind of place can take bookings (core canTakeBookings), 15 December
    * 2026. A cafe, gym or mall cannot, so the form leaves out what only a
@@ -98,6 +108,48 @@ export interface SeasonRow {
   endsOn: string
   nightlyPrice: string
   weekendPrice: string
+}
+
+/** Nightlife setup rows as the form holds them: numbers are text, ids ride along. */
+export interface TableTypeRow {
+  key: string
+  id: string | null
+  name: string
+  note: string
+  minSeats: string
+  maxSeats: string
+}
+
+export interface NightPackageRow {
+  key: string
+  id: string | null
+  name: string
+  description: string
+  drinks: string
+  /** US dollars, as typed. */
+  price: string
+  unit: (typeof NIGHTLIFE_PRICE_UNITS)[number]
+  minGuests: string
+  maxGuests: string
+  /** Event night ids it is offered on; empty is every night. */
+  nights: string[]
+  active: boolean
+}
+
+export interface NightExtraRow {
+  key: string
+  id: string | null
+  name: string
+  price: string
+  unit: (typeof NIGHTLIFE_EXTRA_UNITS)[number]
+  active: boolean
+}
+
+export interface NightlifeDraft {
+  tableTypes: TableTypeRow[]
+  packages: NightPackageRow[]
+  extras: NightExtraRow[]
+  rules: { minAge: string; dressCode: string; holdMinutes: string }
 }
 
 export interface SeatingRow {
@@ -188,6 +240,8 @@ export interface ListingDraft {
   stay: StayDraft
   features: Record<StayFeature, boolean>
   seatingAreas: SeatingRow[]
+  /** Nightlife only (17 December 2026): what the venue sells at its tables. */
+  nightlife: NightlifeDraft
   /** Restaurants only (Task 6): the days and sessions they are open. */
   openingHours: OpeningHourRow[]
   /** Restaurants only (Task 6): the three booking settings an owner may change. */
@@ -248,6 +302,12 @@ export interface EventNightRow {
   key: string
   id: string | null
   name: string
+  /** Kind of night (core EVENT_TYPES), or ''. */
+  type?: string
+  /** HH:MM, or ''. */
+  startTime?: string
+  /** Bookings closed for this night. */
+  closed?: boolean
   /** A weekly night, or '' for one on a date. */
   day: DayKey | ''
   /** YYYY-MM-DD, or '' for a weekly night. */
@@ -355,6 +415,12 @@ export function emptyDraft(): ListingDraft {
       boolean
     >,
     seatingAreas: [],
+    nightlife: {
+      tableTypes: [],
+      packages: [],
+      extras: [],
+      rules: { minAge: '', dressCode: '', holdMinutes: '' },
+    },
     openingHours: [],
     booking: {
       enabled: false,
@@ -681,12 +747,22 @@ function builders(
           if (row.day ? date !== '' : !ISO_DAY.test(date)) {
             problems[`visit.eventNights.${index}.date`] = 'date'
           }
+          const startTime = (row.startTime ?? '').trim()
+          if (startTime !== '' && !CLOCK.test(startTime)) {
+            problems[`visit.eventNights.${index}.startTime`] = 'time'
+          }
           return {
             ...(row.id ? { id: row.id } : {}),
             name,
             day: row.day || null,
             date: row.day ? null : date,
             details: text(row.details),
+            // Only when set, so a listing that never used them sends what it always did.
+            ...(row.type && (EVENT_TYPES as readonly string[]).includes(row.type)
+              ? { type: row.type }
+              : {}),
+            ...(startTime !== '' ? { startTime } : {}),
+            ...(row.closed ? { closed: true } : {}),
           }
         })
       }
@@ -810,6 +886,97 @@ function builders(
       })),
     })
   }
+  if (kinds.nightlife) {
+    out.nightlife = (d) => {
+      const n = d.nightlife
+      const nightIds = new Set(d.visit.eventNights.map((row) => row.id).filter(Boolean))
+      const money = (value: string, path: string) => {
+        const price = numberAt(value, path, problems)
+        if (price === null && !problems[path]) problems[path] = 'number'
+        else if (price !== null && (price < 0 || price > 100000)) problems[path] = 'number'
+        return price
+      }
+      const whole = (value: string, path: string, min: number, max: number) => {
+        const raw = value.trim()
+        if (raw === '') return null
+        const number = Number(raw)
+        if (!Number.isInteger(number) || number < min || number > max) {
+          problems[path] = 'number'
+          return null
+        }
+        return number
+      }
+      const range = (low: number | null, high: number | null, path: string) => {
+        if (low !== null && high !== null && low > high) problems[path] = 'order'
+      }
+      if (n.tableTypes.length > MAX_TABLE_TYPES) problems['nightlife.tableTypes'] = 'number'
+      if (n.packages.length > MAX_NIGHTLIFE_PACKAGES) problems['nightlife.packages'] = 'number'
+      if (n.extras.length > MAX_NIGHTLIFE_EXTRAS) problems['nightlife.extras'] = 'number'
+      return {
+        value: {
+          tableTypes: n.tableTypes.map((row, i) => {
+            const base = `nightlife.tableTypes.${i}`
+            if (!row.name.trim()) problems[`${base}.name`] = 'required'
+            const minSeats = whole(row.minSeats, `${base}.minSeats`, 1, 500)
+            const maxSeats = whole(row.maxSeats, `${base}.maxSeats`, 1, 500)
+            range(minSeats, maxSeats, `${base}.maxSeats`)
+            return {
+              ...(row.id ? { id: row.id } : {}),
+              name: row.name.trim(),
+              note: text(row.note),
+              minSeats,
+              maxSeats,
+            }
+          }),
+          packages: n.packages.map((row, i) => {
+            const base = `nightlife.packages.${i}`
+            if (!row.name.trim()) problems[`${base}.name`] = 'required'
+            const minGuests = whole(row.minGuests, `${base}.minGuests`, 1, 500)
+            const maxGuests = whole(row.maxGuests, `${base}.maxGuests`, 1, 500)
+            range(minGuests, maxGuests, `${base}.maxGuests`)
+            return {
+              ...(row.id ? { id: row.id } : {}),
+              name: row.name.trim(),
+              description: text(row.description),
+              drinks: text(row.drinks),
+              price: money(row.price, `${base}.price`),
+              unit: (NIGHTLIFE_PRICE_UNITS as readonly string[]).includes(row.unit)
+                ? row.unit
+                : 'per-table',
+              minGuests,
+              maxGuests,
+              // Ids of event nights that no longer exist are dropped, unless that
+              // would leave none: an empty list means every night, so a package
+              // tied only to a removed night stays tied (and unoffered) rather
+              // than silently going on sale every night.
+              nights: row.nights.filter((id) => nightIds.has(id)).length
+                ? row.nights.filter((id) => nightIds.has(id))
+                : row.nights,
+              active: row.active,
+            }
+          }),
+          extras: n.extras.map((row, i) => {
+            const base = `nightlife.extras.${i}`
+            if (!row.name.trim()) problems[`${base}.name`] = 'required'
+            return {
+              ...(row.id ? { id: row.id } : {}),
+              name: row.name.trim(),
+              price: money(row.price, `${base}.price`),
+              unit: (NIGHTLIFE_EXTRA_UNITS as readonly string[]).includes(row.unit)
+                ? row.unit
+                : 'each',
+              active: row.active,
+            }
+          }),
+          rules: {
+            minAge: whole(n.rules.minAge, 'nightlife.rules.minAge', 0, 99),
+            dressCode: text(n.rules.dressCode),
+            holdMinutes: whole(n.rules.holdMinutes, 'nightlife.rules.holdMinutes', 0, 240),
+          },
+        },
+      }
+    }
+  }
   if (editsOpeningHours(kinds)) {
     out.openingHours = (d) => ({
       value: d.openingHours.map((row) => ({
@@ -822,10 +989,11 @@ function builders(
       })),
     })
   }
-  if (kinds.seating) {
+  if (kinds.seating || kinds.nightlife) {
     // The menu goes by media id only; the guard checks it is the owner's own
-    // upload (lib/partner-media). Restaurants only, like the rest of this block.
-    out.menu = (d) => ({ value: d.menu?.id ?? null })
+    // upload (lib/partner-media). Restaurants only.
+    if (kinds.seating) out.menu = (d) => ({ value: d.menu?.id ?? null })
+    // A nightlife venue takes the restaurant's settings too (18 December 2026).
     out.booking = (d) => ({
       value: {
         // `enabled` is never sent: booking on or off is the admin's switch.
@@ -985,6 +1153,10 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
   const packageIds = ids(isRecord(saved.stay) ? saved.stay.packages : undefined)
   const seasonIds = ids(isRecord(saved.stay) ? saved.stay.seasons : undefined)
   const areaIds = ids(saved.seatingAreas)
+  const savedNightlife = isRecord(saved.nightlife) ? saved.nightlife : {}
+  const tableTypeIds = ids(savedNightlife.tableTypes)
+  const nightPackageIds = ids(savedNightlife.packages)
+  const nightExtraIds = ids(savedNightlife.extras)
   const visit = isRecord(saved.visit) ? saved.visit : {}
   const dateIds = ids(visit.festivalDates)
   const departureIds = ids(visit.departures)
@@ -1004,6 +1176,18 @@ export function adoptRowIds(draft: ListingDraft, doc: unknown): ListingDraft {
       seasons: draft.stay.seasons.map((row, i) => ({ ...row, id: seasonIds[i] ?? row.id })),
     },
     seatingAreas: draft.seatingAreas.map((row, i) => ({ ...row, id: areaIds[i] ?? row.id })),
+    nightlife: {
+      ...draft.nightlife,
+      tableTypes: draft.nightlife.tableTypes.map((row, i) => ({
+        ...row,
+        id: tableTypeIds[i] ?? row.id,
+      })),
+      packages: draft.nightlife.packages.map((row, i) => ({
+        ...row,
+        id: nightPackageIds[i] ?? row.id,
+      })),
+      extras: draft.nightlife.extras.map((row, i) => ({ ...row, id: nightExtraIds[i] ?? row.id })),
+    },
     visit: {
       ...draft.visit,
       festivalDates: draft.visit.festivalDates.map((row, i) => {
@@ -1068,7 +1252,7 @@ function visitPatterns(kinds: ListingKinds): RegExp[] {
     ...(names.includes('departures') ? [/^visit\.departures\.\d+(\.(id|day|time))?$/] : []),
     ...(names.includes('languages') ? [/^visit\.languages\.\d+$/] : []),
     ...(names.includes('eventNights')
-      ? [/^visit\.eventNights\.\d+(\.(id|name|day|date|details))?$/]
+      ? [/^visit\.eventNights\.\d+(\.(id|name|day|date|details|type|startTime|closed))?$/]
       : []),
     ...(names.includes('areaServed') ? [/^visit\.areaServed\.\d+$/] : []),
     ...(names.includes('activityTypes') ? [/^visit\.activityTypes\.\d+$/] : []),
@@ -1106,10 +1290,20 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^features(\.\w+)?$/,
     )
   }
-  if ((kinds.hotel || kinds.getaway) && !kinds.seating) {
-    // The notice only (Task 12b); the restaurant block below covers all three.
+  if (kinds.hotel || kinds.getaway) {
+    // The notice only (Task 12b).
     out.push(
       /^booking(\.(cancellationNoticeHours|leadTimeMinutes|maxAdvanceDays|checkInTime|checkOutTime))?$/,
+    )
+  }
+  if (kinds.nightlife) {
+    out.push(
+      /^nightlife$/,
+      /^nightlife\.(tableTypes|packages|extras)$/,
+      /^nightlife\.tableTypes\.\d+(\.(id|name|note|minSeats|maxSeats))?$/,
+      /^nightlife\.packages\.\d+(\.(id|name|description|drinks|price|unit|minGuests|maxGuests|nights|active))?$/,
+      /^nightlife\.extras\.\d+(\.(id|name|price|unit|active))?$/,
+      /^nightlife\.rules(\.(minAge|dressCode|holdMinutes))?$/,
     )
   }
   if (editsOpeningHours(kinds)) out.push(/^openingHours(\.\d+\.(day|opens|closes|closed))?$/)
@@ -1118,6 +1312,10 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
       /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
       /^menu$/,
+    )
+  } else if (kinds.nightlife) {
+    out.push(
+      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
     )
   }
   return out
