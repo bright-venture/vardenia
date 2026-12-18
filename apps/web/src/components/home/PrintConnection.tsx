@@ -2,7 +2,7 @@
 import { LinkArrow } from '../LinkArrow'
 import Image from 'next/image'
 import { useRef, useSyncExternalStore } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
 import { useJourneyMotion } from '../journey/browser-state'
 import { usePrintScan } from './usePrintScan'
@@ -29,9 +29,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
   const [motion] = useJourneyMotion()
   const root = useRef<HTMLElement>(null)
   const phone = useRef<HTMLDivElement>(null)
-  const locale = useLocale()
-  const wide = useSyncExternalStore(subscribeDesktop, readDesktop, () => false)
-  const desktop = locale === 'en' && wide
+  const desktop = useSyncExternalStore(subscribeDesktop, readDesktop, () => false)
   const { phase, replay, reveal } = usePrintScan(root, motion, desktop)
 
   const replayScan = () => {
@@ -196,9 +194,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
             />
           </div>
           <div className="vd-scan-actions">
-            <p className="vd-print-hint">
-              {desktop ? 'Scan the QR or select “Follow the code.”' : t('printHint')}
-            </p>
+            <p className="vd-print-hint">{desktop ? t('scanHint') : t('printHint')}</p>
             {motion && (
               <button type="button" className="vd-scan-replay" onClick={replayScan}>
                 <RotateCcw aria-hidden className="size-4" strokeWidth={1.5} />

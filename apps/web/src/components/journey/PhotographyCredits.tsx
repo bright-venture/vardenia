@@ -59,7 +59,7 @@ export async function PhotographyCredits({
           const place = DESTINATIONS.find((destination) => destination.id === id)
           return (
             <li key={url}>
-              {thumbnails && locale === 'en' && place && (
+              {thumbnails && place && (
                 <picture hidden className="vd-credit-thumb">
                   <source
                     media="(min-width: 701px)"
@@ -77,27 +77,26 @@ export async function PhotographyCredits({
         })}
       </ul>
       <p>
-        Photographs cropped, resized and colour-graded for display.{' '}
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·{' '}
+        {t('creditEdits')} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·{' '}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
       </p>
       <p>
-        Natural Earth 1:10m · public domain.{' '}
+        Natural Earth 1:10m · {t('publicDomain')}.{' '}
         <a
           href="https://commons.wikimedia.org/wiki/File:Lebanon_topographical_map.png"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Lebanon topographical map
+          {t('topographicMap')}
         </a>{' '}
-        by Dr Brains, adapted for the relief and Barouk area maps ·{' '}
+        {t('mapAttribution')} ·{' '}
         <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.{' '}
-        <a href="/journey/lebanon-relief-original.png">Original relief image</a>.
+        <a href="/journey/lebanon-relief-original.png">{t('originalRelief')}</a>.
       </p>
       <p>
-        Photographed paper: <a href="https://texturelabs.org/textures/paper_214/">Paper 214</a> and{' '}
+        {t('paperCredits')} · <a href="https://texturelabs.org/textures/paper_214/">Paper 214</a> ·{' '}
         <a href="https://texturelabs.org/textures/paper_133/">Paper 133</a>, Brady Erickson /
-        Texturelabs, under its <a href="https://texturelabs.org/terms/">commercial-use terms</a>.
+        Texturelabs · <a href="https://texturelabs.org/terms/">{t('commercialTerms')}</a>.
       </p>
       <ul>
         {DESTINATIONS.map((p) => (

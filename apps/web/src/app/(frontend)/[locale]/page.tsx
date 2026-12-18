@@ -55,7 +55,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const selected = await findHomeListings({
     locale,
     excludedIds: featured.map((doc) => doc.id),
-    limit: locale === 'en' ? HOME_PLACES_DESKTOP_LIMIT : undefined,
+    limit: HOME_PLACES_DESKTOP_LIMIT,
   })
   return (
     <main className="vd-main-home" id="homepage">

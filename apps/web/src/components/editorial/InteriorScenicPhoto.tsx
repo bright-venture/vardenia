@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Caveat } from 'next/font/google'
 import type { Locale } from '@vardenia/i18n'
-import { useDesktopEdition } from './useDesktopEdition'
+import { useDesktopViewport } from './useDesktopEdition'
 import { useJourneyMotion } from '../journey/browser-state'
 import { PinnedScenicPhoto } from '../journey/PinnedScenicPhoto'
 import { mountPinnedPhotos } from '../journey/pinned-physics'
@@ -37,7 +38,8 @@ export function InteriorScenicPhoto({
   pinOnRight?: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
-  const desktop = useDesktopEdition(locale)
+  const desktop = useDesktopViewport()
+  const t = useTranslations('journey')
   const [motion] = useJourneyMotion()
   useEffect(() => {
     if (desktop && motion && host.current) return mountPinnedPhotos(host.current)
@@ -50,18 +52,19 @@ export function InteriorScenicPhoto({
         {children}
       </figure>
     )
-  const label = directoryShown ? `Explore ${place.name}.` : place.name
+  const name = locale === 'ar' ? place.ar : place.name
+  const label = directoryShown ? t('explorePlace', { name }) : name
   return (
     <div ref={host} className={`vd-interior-print ${caption.variable}`}>
       <PinnedScenicPhoto
         photo={place}
-        label={place.name}
+        label={name}
         image={image}
         ready
         className={pinOnRight ? 'vd-interior-print-right' : ''}
         href={directoryShown && place.where ? directoryFor({ where: place.where }) : undefined}
         interactive={motion}
-        dragLabel={motion ? `${label} Drag to swing the photo; arrow keys also work.` : label}
+        dragLabel={motion ? `${label}. ${t('dragPhoto')}` : label}
       />
     </div>
   )

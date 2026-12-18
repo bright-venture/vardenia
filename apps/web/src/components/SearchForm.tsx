@@ -60,9 +60,7 @@ export function SearchForm({
           minLength={compact ? 2 : undefined}
           required={compact}
           maxLength={80}
-          placeholder={
-            compact && locale === 'en' ? 'Hotels, food, articles' : t('search.placeholder')
-          }
+          placeholder={compact ? t('search.compact') : t('search.placeholder')}
           className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-5 py-4"
         />
         <button

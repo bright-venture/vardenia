@@ -2,9 +2,8 @@
 import { LinkArrow } from '../LinkArrow'
 import Image from 'next/image'
 import { useId, useState, type CSSProperties } from 'react'
-import { useLocale } from 'next-intl'
 import { Link, usePathname } from '../../i18n/routing'
-import { useDesktopEdition } from '../editorial/useDesktopEdition'
+import { useDesktopViewport } from '../editorial/useDesktopEdition'
 import { DESTINATIONS } from '../journey/destinations'
 
 /**
@@ -56,8 +55,7 @@ export function DiscoveryMenu({
   layout?: 'links' | 'editorial'
 }) {
   const pathname = usePathname()
-  const locale = useLocale()
-  const desktop = useDesktopEdition(locale)
+  const desktop = useDesktopViewport()
   const links = footer ? [...items, footer] : items
   const current = desktop
     ? links

@@ -37,7 +37,8 @@
     "magazinePlacesNote": "Book a place in the printed magazine",
     "listOnWebsite": "List on the website",
     "listOnWebsiteNote": "Create your online listing",
-    "applyMagazine": "Apply to be in the magazine"
+    "applyMagazine": "Apply to be in the magazine",
+    "compareLevels": "Compare listing levels"
   },
   "home": {
     "eyebrow": "Discover Lebanon",
@@ -149,7 +150,23 @@
       "getting-around": "Explore Lebanon at your own pace with reliable car rentals, airport transfers and private drivers. From scenic coastal roads to winding mountain routes, make every journey part of your experience.",
       "services": "Practical help for a stay or a day out in Lebanon, from the everyday to the personal.",
       "other": "Places worth knowing that do not fit the other sections."
-    }
+    },
+    "requestVisit": "Request a booking",
+    "jbeilTitle": "Eat & Drink in Jbeil",
+    "jbeilIntro": "Planning a meal around Byblos? This view covers the whole Jbeil district, from the old town to villages inland.",
+    "jbeilBody": "Check the address before setting out from the harbour. A place listed in Jbeil may be outside walking distance of the souk.",
+    "jbeilEmpty": "No Eat & Drink listings in Jbeil yet",
+    "jbeilMore": "Browse the Lebanon directory for places to eat and drink in other regions.",
+    "jbeilAll": "Browse Eat & Drink across Lebanon",
+    "planners": "Wedding planners",
+    "noPlanners": "No wedding planners are listed yet.",
+    "meanwhile": "In the meantime",
+    "historic": "Historic sites",
+    "historicNote": "Castles, temples and old souks",
+    "tours": "Guided tours",
+    "toursNote": "See it with someone who knows it",
+    "dining": "Eat & Drink",
+    "diningNote": "Restaurants, cafes, pools and nightlife"
   },
   "booking": {
     "heading": "Book a table",
@@ -342,7 +359,8 @@
     "receiptVisit": "Visit on {date}",
     "receiptSentOn": "Sent on {date}",
     "receiptView": "View the receipt",
-    "receiptViewPdf": "View the PDF"
+    "receiptViewPdf": "View the PDF",
+    "freshVerification": "Sign in to request a fresh verification email."
   },
   "partner": {
     "eyebrow": "For partners",
@@ -544,7 +562,8 @@
     "perNight": "night",
     "whatsappLabel": "Chat with the Vardenia team on WhatsApp",
     "whatsappMessage": "Hello Vardenia, ",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "contents": "On this page"
   },
   "footer": {
     "discover": "Discover",
@@ -605,7 +624,39 @@
     "noArticlesInIssue": "No articles have been added to this issue yet.",
     "placesInIssue": "Places in this issue",
     "placesCount": "{count, plural, one {# place} other {# places}}",
-    "regionsInIssue": "Regions in this issue"
+    "regionsInIssue": "Regions in this issue",
+    "browseArticles": "Browse articles",
+    "fullRead": "Read the full edition",
+    "fullHint": "All 200 pages, as printed. Turn the pages with the arrows, or jump to a page.",
+    "goBeirut": "Go to Beirut",
+    "coverAlt": "All Lebanon magazine cover, with a woman seated beneath a cedar tree",
+    "fullIntro": "All Lebanon is Vardenia’s travel magazine for exploring the country by region. Start in Beirut, then turn to Matn, Keserwan, the North, Chouf, the Bekaa and the South for places to stay, eat and visit.",
+    "pronunciation": {
+      "name": "In one breath",
+      "ask": "Can you pronounce the name of this German magazine correctly on your first try?",
+      "challenge": "Pronunciation challenge",
+      "place": "Hamburg, 1663",
+      "clue": "Try it out loud before you peek at the guide.",
+      "syllables": "Try it syllable by syllable",
+      "tip": "Start with Erbauliche. The au in bau sounds like the ow in cow.",
+      "story": "The story behind the name",
+      "history": "Johann Rist founded this publication in 1663. It is often considered the world’s first magazine. The German title means “Edifying Monthly Discussions.”",
+      "read": "Read the January 1663 issue",
+      "model": "German pronunciation",
+      "take": "Your recording",
+      "record": "Record my voice",
+      "retry": "Record again",
+      "stop": "Stop recording",
+      "discard": "Delete take",
+      "private": "Your take stays in this tab.",
+      "waiting": "Waiting for microphone access…",
+      "recording": "Recording…",
+      "saving": "Preparing playback…",
+      "unsupported": "Recording needs a microphone and a compatible browser on HTTPS or localhost.",
+      "denied": "Allow microphone access in your browser, then try again.",
+      "missing": "Connect a microphone and try again.",
+      "failed": "This take could not be recorded. Please try again."
+    }
   },
   "search": {
     "title": "Search",
@@ -617,7 +668,10 @@
     "resultCount": "{count, plural, one {# result} other {# results}} for \"{query}\"",
     "prompt": "Look for a hotel, a restaurant, or something to read. Two letters or more.",
     "noResultsFor": "Nothing matched \"{query}\".",
-    "noResultsHint": "Try a shorter word, or browse the directory instead."
+    "noResultsHint": "Try a shorter word, or browse the directory instead.",
+    "examples": "Example searches",
+    "try": "Try",
+    "compact": "Hotels, food, articles"
   },
   "errorPage": {
     "title": "Something went wrong",
@@ -842,7 +896,17 @@
         "body": "Step into Faqra’s Roman ruins, where centuries of history remain carved in stone."
       }
     },
-    "broummanaStreet": "Street in Broummana"
+    "broummanaStreet": "Street in Broummana",
+    "explorePlace": "Explore {name}",
+    "dragPhoto": "Drag to swing the photo or use the arrow keys.",
+    "filmLabel": "Vardenia brand film",
+    "creditEdits": "Photographs cropped, resized and colour-graded for display.",
+    "publicDomain": "public domain",
+    "topographicMap": "Lebanon topographical map",
+    "mapAttribution": "by Dr Brains, adapted for the relief and Barouk area maps",
+    "originalRelief": "Original relief image",
+    "paperCredits": "Photographed paper",
+    "commercialTerms": "Commercial-use terms"
   },
   "missingPage": {
     "title": "This page does not exist",
@@ -872,7 +936,14 @@
     "scanReading": "Reading the code…",
     "scanFound": "Code found",
     "scanOpening": "Opening Vardenia…",
-    "scanReplay": "Replay the scan"
+    "scanReplay": "Replay the scan",
+    "placesNav": "Listing navigation",
+    "nextPlaces": "Next listings",
+    "previousPlaces": "Previous listings",
+    "pausePlaces": "Pause listing rotation",
+    "resumePlaces": "Resume listing rotation",
+    "placesRange": "Listings {from} to {to} of {total}",
+    "scanHint": "Scan the QR or select “Follow the code.”"
   },
   "visit": {
     "question": "Did you go to {place}?",
@@ -1163,7 +1234,17 @@
     "sending": "Sending...",
     "sent": "Thank you. The Vardenia team will reply to you by email soon.",
     "error": "That could not be sent. Please check the form and try again.",
-    "tooMany": "Too many messages in a short time. Please try again in a few minutes."
+    "tooMany": "Too many messages in a short time. Please try again in a few minutes.",
+    "ask": "Ask a question",
+    "message": "Send a message",
+    "contactTitle": "Contact the Vardenia team",
+    "stillAsk": "Still have a question?",
+    "messageIntro": "Send your message and we’ll reply by email.",
+    "subject": "Subject (optional)",
+    "yourMessage": "Your message",
+    "detailsUse": "We use these details to respond to your enquiry.",
+    "sendMessage": "Send message",
+    "shorten": "Please shorten your message or subject before sending."
   },
   "businessTerms": {
     "title": "Business listing terms",
@@ -1277,7 +1358,8 @@
         "half-page": "Half page",
         "three-third": "1/3",
         "quarter-page": "1/4"
-      }
+      },
+      "desktopIntro": "Choose your place in the magazine, then fill in your page. In the next step, scan the code with your phone to send your logo and main photo."
     },
     "numbers": {
       "legend": "Your page number",
@@ -1339,7 +1421,8 @@
       "laterDone": "Both photos are in. Thank you! We'll check them and contact you if anything is needed.",
       "laterDead": "This link has ended. Contact us and we'll send you a new one, or send us the photos and we'll add them for you.",
       "deadTitle": "This link is not valid any more",
-      "dead": "Go back to the form on your computer and scan the code again, or start a new form."
+      "dead": "Go back to the form on your computer and scan the code again, or start a new form.",
+      "returnToForm": "Return to the listing form for a new upload code"
     },
     "flow": {
       "progress": "Step {n} of {total}",

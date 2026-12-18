@@ -1,6 +1,6 @@
 .vd-magazine-edition > .vd-magazine-spread-frame[data-featured-spread='true'] {display:block;}
 @media (min-width:701px), (max-width:700px) {
-@scope (html:lang(en):has(.vd-main-home)) {
+@scope (html[lang]:has(.vd-main-home)) {
 .vd-magazine-edition > .vd-magazine-spread-frame {display:block;}
 /* Public homepage header: approved overlay composition. Menus remain on paper. */
 .vd-header[data-home] { margin-bottom: -80px; }
@@ -367,7 +367,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-home .vd-hero-bridge { inset-block-start: 112px; }
   .vd-home .vd-hero-bridge p { max-width: 36ch; line-height: 1.5; margin-block: 12px 16px; }
 }
-:lang(ar) .vd-home .vd-hero h1 { letter-spacing: 0; line-height: 1.2; }
+:is(:lang(ar), :lang(ur)) .vd-home .vd-hero h1 { letter-spacing: 0; line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) {
   .vd-home .vd-film-controls .vd-film-chevron { transition: none; }
 }
@@ -410,7 +410,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     font-size: 16px;
   }
 }
-:lang(ar) .vd-home .vd-journey-intro h2 {
+:is(:lang(ar), :lang(ur)) .vd-home .vd-journey-intro h2 {
   line-height: 1.2;
   letter-spacing: 0;
 }
@@ -499,27 +499,27 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 
 .vd-trip-panel[data-empty='true'] .vd-trip-heading > span { display: none; }
 
-/* On English desktop, the journey intro leads directly into the destination map. */
+/* On desktop, the journey intro leads directly into the destination map. */
 @media (min-width: 701px) {
-  .vd-atlas:lang(en) {
+  .vd-atlas {
     padding-top: 56px;
   }
 
-  .vd-atlas:lang(en) > .vd-section-heading {
+  .vd-atlas > .vd-section-heading {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
     gap: 48px;
     padding-bottom: 32px;
   }
 
-  .vd-atlas:lang(en) > .vd-section-heading h2 {
+  .vd-atlas > .vd-section-heading h2 {
     font-size: clamp(64px, 6.6vw, 104px);
     line-height: 1.02;
   }
 
   /* Designer, 29 Nov 2026: the intro sits up beside the route's pin rather
      than on the heading's last line. */
-  .vd-atlas:lang(en) > .vd-section-heading > p {
+  .vd-atlas > .vd-section-heading > p {
     font-size: 18px;
     line-height: 1.6;
     max-width: 32ch;
@@ -527,18 +527,18 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     margin-block-start: 0;
   }
 
-  .vd-atlas:lang(en) > .vd-edition-regions {
+  .vd-atlas > .vd-edition-regions {
     display: none;
   }
 
   /* Featured destinations: a subtitle under the heading, on the navy band. */
-  .vd-atlas:lang(en) > .vd-featured-destinations-title {
+  .vd-atlas > .vd-featured-destinations-title {
     font-size: clamp(26px, 2.2vw, 34px);
     line-height: 1.2;
   }
 }
 
-/* English desktop postcards retain a separate keyboard and click control. */
+/* desktop postcards retain a separate keyboard and click control. */
 .vd-detours[data-desktop-postcards='true'] .vd-postcard-inner {
   transition-duration: 440ms;
 }
@@ -780,7 +780,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 .vd-scan-process[data-scan-phase='3'] .vd-scan-live-page { transform: none; }
 @media(prefers-reduced-motion:reduce) { .vd-scan-process .vd-scan-live-page,.vd-scan-process .vd-scan-camera-view,.vd-scan-process .vd-scan-detected { transition: none; } }
 
-/* On English desktop the replay belongs to the phone, and the hint to the print. */
+/* On desktop the replay belongs to the phone, and the hint to the print. */
 .vd-scan-process[data-scan-desktop='true'] .vd-print-stage {
   row-gap: 12px;
 }

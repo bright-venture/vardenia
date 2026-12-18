@@ -518,15 +518,15 @@
 .vd-public [data-vd-motion='off'] * {
   animation: none !important;
 }
-:lang(ar) .vd-home h1,
-:lang(ar) .vd-home h2,
-:lang(ar) .vd-home h3,
-:lang(ar) .vd-page-intro h1 {
+:is(:lang(ar), :lang(ur)) .vd-home h1,
+:is(:lang(ar), :lang(ur)) .vd-home h2,
+:is(:lang(ar), :lang(ur)) .vd-home h3,
+:is(:lang(ar), :lang(ur)) .vd-page-intro h1 {
   letter-spacing: 0;
   line-height: 1.14;
   text-transform: none;
 }
-:lang(ar) .vd-coordinate-place {
+:is(:lang(ar), :lang(ur)) .vd-coordinate-place {
   letter-spacing: 0;
 }
 @media (max-width: 1100px) {

@@ -1,3 +1,5 @@
+import { getMessages } from '@vardenia/i18n/messages'
+import { isLocale } from '@vardenia/i18n'
 import { isReviewListing } from './review-listing'
 import type { MediaField } from './media'
 
@@ -18,7 +20,6 @@ export function issueCover(
 ): MediaField {
   const media = issue.cover as MediaField
   if (
-    locale === 'en' &&
     isAllLebanon(issue.slug) &&
     (!media || (typeof media === 'object' && /\/seed-issue-summer-2026[-.]/.test(media.url ?? '')))
   ) {
@@ -26,7 +27,7 @@ export function issueCover(
       url: '/journey/magazine-pages/all-lebanon-cover.webp',
       width: 1057,
       height: 1500,
-      alt: 'All Lebanon magazine cover, with a woman seated beneath a cedar tree',
+      alt: getMessages(isLocale(locale) ? locale : 'en').magazine.coverAlt,
     }
   }
   return media

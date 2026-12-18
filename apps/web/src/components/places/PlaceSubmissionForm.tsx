@@ -911,10 +911,9 @@ export function PlaceSubmissionForm({
         >
           {t('form.intro')}
         </p>
-        {locale === 'en' && !salesView && (
+        {!salesView && (
           <p hidden data-desktop-intro>
-            Choose your place in the magazine, then fill in your page. In the next step, scan the
-            code with your phone to send your logo and main photo.
+            {t('form.desktopIntro')}
           </p>
         )}
 

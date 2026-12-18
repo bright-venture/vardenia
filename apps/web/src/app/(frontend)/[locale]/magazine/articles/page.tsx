@@ -96,11 +96,9 @@ export default async function ArticlesPage({ params, searchParams }: Props) {
         place={1}
         locale={locale}
       >
-        {locale === 'en' && (
-          <a href="#archive" hidden className="vd-desktop-archive-link">
-            Browse articles
-          </a>
-        )}
+        <a href="#archive" hidden className="vd-desktop-archive-link">
+          {t('magazine.browseArticles')}
+        </a>
         {/* Back to the magazine, unless the admin has it hidden. */}
         {(await hiddenPages()).includes('magazine') ? null : (
           <Link href="/magazine" className="vd-text-link">

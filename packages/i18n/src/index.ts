@@ -5,16 +5,8 @@
  * A reader picks a language with the switcher (LanguageSwitcher); nothing is
  * guessed from the browser (see i18n/routing).
  *
- * # Supported is not the same as translated
- *
- * All the locales below are routable and offered in the switcher. Only `en` and
- * `ar` have their own message catalogue; the rest fall back to English until a
- * catalogue is written for them (see messages.ts) - so choosing French today
- * gives a French URL rendering English copy, which is a real, working page
- * rather than a broken one, and the translation drops in later with no code
- * change. hreflang is advertised only for the translated pair (lib/seo), because
- * telling Google a page is French when it is English is worse than saying
- * nothing.
+ * Each locale has its own interface catalogue. Content and search metadata
+ * still need separate editorial review before advertising additional locales.
  *
  * # Direction is derived here and nowhere else
  *
@@ -22,13 +14,6 @@
  * `dirFor(locale)`, so a new RTL locale never means hunting for a hardcoded
  * `dir="ltr"` that silently breaks it.
  *
- * # A note on fonts, for whoever translates one of these
- *
- * The Latin locales (en, es, fr, pt) and the Arabic-script ones (ar, ur) render
- * with the fonts already loaded. Chinese, Hindi, Bengali and Russian carry
- * scripts those fonts do not cover, so before their translations go live a face
- * for each script has to be added in apps/web/src/app/fonts.ts. Until then they
- * are English, in a Latin font, which needs nothing.
  */
 
 export const LOCALES = ['en', 'ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const
@@ -37,9 +22,8 @@ export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'en'
 
 /**
- * The locales the CMS has its own message catalogue for. The rest fall back to
- * English message strings (see messages.ts). This is about UI copy only; CMS
- * content is localized over every locale (see below).
+ * Locales approved for search alternates. This is intentionally separate
+ * from UI availability and the locales supported by the CMS.
  */
 export const TRANSLATED_LOCALES = ['en', 'ar'] as const
 export type ContentLocale = Locale
@@ -88,15 +72,20 @@ export function dirFor(locale: Locale): 'ltr' | 'rtl' {
  * across print and digital looks amateurish.
  */
 export function formatNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-LB-u-nu-latn' : 'en-LB').format(value)
+  return new Intl.NumberFormat(
+    locale === 'ar' ? 'ar-LB-u-nu-latn' : locale === 'en' ? 'en-LB' : locale + '-u-nu-latn',
+  ).format(value)
 }
 
 export function formatDate(value: Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-LB-u-nu-latn' : 'en-LB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(value)
+  return new Intl.DateTimeFormat(
+    locale === 'ar' ? 'ar-LB-u-nu-latn' : locale === 'en' ? 'en-LB' : locale + '-u-nu-latn',
+    {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    },
+  ).format(value)
 }
 
 // Taxonomy display labels for the eight UI languages beyond English and Arabic.

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
-import { useDesktopEdition } from './editorial/useDesktopEdition'
+import { useDesktopViewport } from './editorial/useDesktopEdition'
 import { Link } from '../i18n/routing'
 import { CONTACT } from '../lib/contact'
 import { Turnstile, type TurnstileHandle } from './Turnstile'
@@ -15,18 +15,13 @@ import { INPUT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON } from './fo
  */
 type Topic = 'faq' | 'contact'
 
-const headings = {
-  faq: 'Still have a question?',
-  contact: 'Contact the Vardenia team',
-} as const
-
 export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; topic?: Topic }) {
-  const desktop = useDesktopEdition(locale)
+  const desktop = useDesktopViewport()
   const [subject, setSubject] = useState('')
   const prefix = 'Contact enquiry'
   const subjectLine =
     topic === 'faq' ? '' : `${prefix}${subject.trim() ? ' — ' + subject.trim() : ''}\n\n`
-  const heading = headings[topic]
+  const footer = useTranslations('footer')
   const t = useTranslations('askQuestion')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -42,7 +37,7 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
     event.preventDefault()
     const message = subjectLine + question
     if (message.length > 2000) {
-      setError('Please shorten your message or subject before sending.')
+      setError(t('shorten'))
       return
     }
     setBusy(true)
@@ -73,8 +68,6 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
     }
   }
 
-  if (topic !== 'faq' && !desktop) return null
-
   return (
     <section
       id="enquiry"
@@ -83,15 +76,15 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
       className={`vd-ask-question ${desktop ? 'vd-enquiry' : ''} border-ink-100 bg-surface-raised mt-12 rounded-md border p-6 sm:p-8`}
     >
       <h2 id="enquiry-heading" className="font-display text-ink-900 text-2xl">
-        {desktop ? heading : t('title')}
+        {topic === 'contact' ? t('contactTitle') : desktop ? t('stillAsk') : t('title')}
       </h2>
       <p className="text-ink-700 mt-2 text-sm">
-        {desktop ? 'Send your message and we’ll reply by email.' : t('intro')}
+        {desktop || topic === 'contact' ? t('messageIntro') : t('intro')}
       </p>
 
       {sent ? (
         <p className={`${NOTICE_SUCCESS} mt-6`} role="status">
-          {topic === 'faq' ? t('sent') : 'Your message has been received. We’ll reply by email.'}
+          {t('sent')}
         </p>
       ) : (
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -124,7 +117,7 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
           </div>
           {topic !== 'faq' && (
             <label className="block">
-              <span className={LABEL}>Subject (optional)</span>
+              <span className={LABEL}>{t('subject')}</span>
               <input
                 className={`${INPUT} mt-1`}
                 maxLength={160}
@@ -134,7 +127,7 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
             </label>
           )}
           <label className="block">
-            <span className={LABEL}>{topic === 'faq' ? t('question') : 'Your message'}</span>
+            <span className={LABEL}>{topic === 'faq' ? t('question') : t('yourMessage')}</span>
             <textarea
               className={`${INPUT} mt-1`}
               required
@@ -158,9 +151,9 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
           />
           {desktop && (
             <p className="text-ink-500 text-sm">
-              We use these details to respond to your enquiry.{' '}
+              {t('detailsUse')}{' '}
               <Link href="/legal/privacy" className="underline underline-offset-4">
-                Privacy policy
+                {footer('privacy')}
               </Link>
             </p>
           )}
@@ -171,7 +164,7 @@ export function AskQuestionForm({ locale, topic = 'faq' }: { locale: Locale; top
             </p>
           ) : null}
           <button type="submit" className={PRIMARY_BUTTON} disabled={busy}>
-            {busy ? t('sending') : desktop ? 'Send message' : t('send')}
+            {busy ? t('sending') : desktop || topic === 'contact' ? t('sendMessage') : t('send')}
           </button>
         </form>
       )}

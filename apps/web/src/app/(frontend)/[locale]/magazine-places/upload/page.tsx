@@ -40,15 +40,9 @@ export default async function MagazinePlacesUploadPage({ params }: Props) {
       <h1 className="font-display text-ink-900 text-3xl">{t('title')}</h1>
       <div className="mt-6">
         <PlacePhotoUpload />
-        {locale === 'en' && (
-          <Link
-            hidden
-            className="vd-upload-return vd-text-link"
-            href="/magazine-places#places-form"
-          >
-            Return to the listing form for a new upload code
-          </Link>
-        )}
+        <Link hidden className="vd-upload-return vd-text-link" href="/magazine-places#places-form">
+          {t('returnToForm')}
+        </Link>
       </div>
     </main>
   )

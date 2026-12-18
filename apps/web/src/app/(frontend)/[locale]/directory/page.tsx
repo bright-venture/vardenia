@@ -231,7 +231,7 @@ async function DirectoryResults({
         showBookable
       />
 
-      {locale === 'en' && total > 0 && (
+      {total > 0 && (
         <p hidden className="vd-directory-result-summary">
           {t('resultCount', { count: total })}
         </p>

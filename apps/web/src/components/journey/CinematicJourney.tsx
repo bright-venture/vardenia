@@ -6,6 +6,7 @@ import { EditionRegions, editionLabel } from './EditionRegions'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { LinkArrow } from '../LinkArrow'
 import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { dirFor } from '@vardenia/i18n'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../../i18n/routing'
@@ -16,7 +17,7 @@ import { mapPosition } from './map-projection'
 import { useCityAutoplay } from './useCityAutoplay'
 import { mountPinnedPhotos } from './pinned-physics'
 import { PinnedScenicPhoto } from './PinnedScenicPhoto'
-import { useDesktopViewport, useEnglishHomeEdition } from '../editorial/useDesktopEdition'
+import { useDesktopViewport, useHomeEdition } from '../editorial/useDesktopEdition'
 import {
   DESTINATIONS,
   destinationHref,
@@ -82,13 +83,13 @@ export function CinematicJourney({
     // The film starts muted: phones and tablets only let a page play sound
     // after a tap. The Sound button is that tap (5 December 2026).
     [sound, setSound] = useState(false)
-  const englishHome = useEnglishHomeEdition(locale)
-  const citiesShown = !englishHome
+  const homeEdition = useHomeEdition()
+  const citiesShown = !homeEdition
   useEffect(() => {
     const host = root.current
-    if (!host || !motion || !englishHome) return
+    if (!host || !motion || !homeEdition) return
     return mountPinnedPhotos(host)
-  }, [motion, englishHome])
+  }, [motion, homeEdition])
   const [feeling, setFeeling] = useState<Feeling>('all'),
     [active, setActive] = useState<string>('batroun-harbour')
   const interestBar = useRef<HTMLDivElement>(null)
@@ -125,10 +126,10 @@ export function CinematicJourney({
   const city = HOME_DESTINATIONS[cityIndex]!
   const [flipped, setFlipped] = useState<string[]>([]),
     [pointerMotion, setPointerMotion] = useState(true)
-  // The photo face opens on hover or tap in the English edition.
-  const desktopPostcards = englishHome
+  // The photo face opens on hover or tap in the enhanced layout.
+  const desktopPostcards = homeEdition
   const wideViewport = useDesktopViewport()
-  const mobilePostcards = englishHome && !wideViewport
+  const mobilePostcards = homeEdition && !wideViewport
   function browsePostcards(direction: number, animate: boolean) {
     const rail = postcards.current
     if (!rail) return
@@ -136,7 +137,7 @@ export function CinematicJourney({
     const distance =
       mobilePostcards && first && second
         ? second.getBoundingClientRect().left - first.getBoundingClientRect().left
-        : (ar ? -1 : 1) * rail.clientWidth * 0.85
+        : (dirFor(locale) === 'rtl' ? -1 : 1) * rail.clientWidth * 0.85
     rail.scrollBy({
       left: direction * distance,
       behavior: motion && animate ? 'smooth' : 'instant',
@@ -312,7 +313,7 @@ export function CinematicJourney({
     const update = () => {
       frame = 0
       if (dirty) measure()
-      const mobileFilm = locale === 'en' && phone.matches
+      const mobileFilm = phone.matches
       const hr = heroTrack.getBoundingClientRect(),
         p =
           motion && !mobileFilm
@@ -401,7 +402,7 @@ export function CinematicJourney({
       window.removeEventListener('load', resize)
       reveals.forEach((el) => el.classList.remove('vd-pending'))
     }
-  }, [motion, citiesShown, locale])
+  }, [motion, citiesShown])
   // Phones and tablets (designer, 1 Dec 2026): the featured destinations as
   // one strip you swipe, every slide the same shape. The map pins and the
   // interest chips still drive it; swiping moves the active place.
@@ -464,7 +465,7 @@ export function CinematicJourney({
   // A scene's own photograph (SCENE_PHOTOS) or a destination's.
   const scenePhoto = (id: string, extra: string, shift: number) => {
     const p: ScenePhoto = SCENE_PHOTOS[id] ?? DESTINATIONS.find((d) => d.id === id)!
-    if (englishHome)
+    if (homeEdition)
       return (
         <PinnedScenicPhoto
           photo={p}
@@ -475,7 +476,9 @@ export function CinematicJourney({
           href={directoryShown ? sceneDirectoryFor(id, locale) : undefined}
           dragLabel={
             directoryShown
-              ? `Explore ${name(p)}.${motion ? ' Drag to swing the photo; arrow keys also work.' : ''}`
+              ? [t('explorePlace', { name: name(p) }) + '.', motion && t('dragPhoto')]
+                  .filter(Boolean)
+                  .join(' ')
               : name(p)
           }
         />
@@ -595,7 +598,7 @@ export function CinematicJourney({
                     setFailed(true)
                   }
                 }}
-                aria-label="Vardenia brand film"
+                aria-label={t('filmLabel')}
               >
                 <source src={FILM_SOURCES.mobile} type="video/mp4" media="(max-width:700px)" />
                 <source src={FILM_SOURCES.desktop} type="video/mp4" />
@@ -613,7 +616,7 @@ export function CinematicJourney({
             <a className="vd-button vd-button-light" href="#ways">
               {t('begin')}{' '}
               <span aria-hidden>
-                {englishHome ? <ArrowDown size={16} aria-hidden /> : <LinkArrow />}
+                {homeEdition ? <ArrowDown size={16} aria-hidden /> : <LinkArrow />}
               </span>
             </a>
           </div>
@@ -639,9 +642,9 @@ export function CinematicJourney({
             }}
           >
             <summary>
-              {englishHome && <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden />}
+              {homeEdition && <Play size={13} fill="currentColor" strokeWidth={0} aria-hidden />}
               {t('film')}
-              {englishHome && <ChevronDown className="vd-film-chevron" size={14} aria-hidden />}
+              {homeEdition && <ChevronDown className="vd-film-chevron" size={14} aria-hidden />}
             </summary>
             <div>
               {!failed && (
@@ -695,7 +698,7 @@ export function CinematicJourney({
             </button>
           )}
           <a className="vd-hero-next" href="#ways" aria-label={t('begin')}>
-            {englishHome ? <ArrowDown size={28} strokeWidth={1.4} aria-hidden /> : '↓'}
+            {homeEdition ? <ArrowDown size={28} strokeWidth={1.4} aria-hidden /> : '↓'}
           </a>
         </div>
       </section>
@@ -755,7 +758,7 @@ export function CinematicJourney({
         </div>
         <p className="vd-journey-outro" data-vd-reveal>
           {t('outro')}
-          {!englishHome && (
+          {!homeEdition && (
             <>
               <br />
               <a href="#stone" aria-label={t('citySlider')}>
@@ -828,7 +831,7 @@ export function CinematicJourney({
         </section>
       )}
       <section className="vd-atlas" id="destinations">
-        {directoryShown && !englishHome ? (
+        {directoryShown && !homeEdition ? (
           <EditionRegions title={t('editionRegions')} arabic={ar} />
         ) : null}
         <div
@@ -963,7 +966,7 @@ export function CinematicJourney({
           </div>
           {place && (
             <div className="vd-atlas-details" key={place.id} aria-live="polite">
-              {englishHome ? (
+              {homeEdition ? (
                 <>
                   <p className="vd-destination-region">{region(place)}</p>
                   <h3>{name(place)}</h3>
@@ -977,7 +980,7 @@ export function CinematicJourney({
               {place.id !== 'barouk-reservoir' && (
                 <Coordinates
                   place={place}
-                  enabled={!englishHome && motion && pointerMotion}
+                  enabled={!homeEdition && motion && pointerMotion}
                   className="vd-destination-coordinates"
                 />
               )}
@@ -1131,7 +1134,10 @@ export function CinematicJourney({
                             if (desktopPostcards) setFocusedPostcard(null)
                           }}
                         >
-                          {desktopPostcards ? `Explore ${name(p)}` : t('readRegion')} <LinkArrow />
+                          {desktopPostcards
+                            ? t('explorePlace', { name: name(p) })
+                            : t('readRegion')}{' '}
+                          <LinkArrow />
                         </Link>
                       ) : null}
                     </div>

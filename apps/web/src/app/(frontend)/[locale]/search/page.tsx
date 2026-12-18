@@ -89,16 +89,14 @@ export default async function SearchPage({ params, searchParams }: Props) {
       {results.query === null ? (
         <PageHero title={t('search.title')} intro={t('search.prompt')} place={2} locale={locale}>
           <SearchForm locale={locale} />
-          {locale === 'en' && (
-            <nav className="vd-search-examples" aria-label="Example searches">
-              <span>Try</span>
-              {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
-                <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
-                  {place}
-                </Link>
-              ))}
-            </nav>
-          )}
+          <nav className="vd-search-examples" aria-label={t('search.examples')}>
+            <span>{t('search.try')}</span>
+            {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
+              <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
+                {place}
+              </Link>
+            ))}
+          </nav>
         </PageHero>
       ) : (
         <header className="vd-search-query">

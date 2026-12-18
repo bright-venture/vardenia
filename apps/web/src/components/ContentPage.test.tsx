@@ -4,7 +4,7 @@ import { renderToReadableStream } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { createTranslator, NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
-import type { Locale } from '@vardenia/i18n'
+import { LOCALES, dirFor, type Locale } from '@vardenia/i18n'
 import { contentPage } from '../lib/pages'
 import { ContentPageView } from './ContentPage'
 
@@ -22,14 +22,14 @@ vi.mock('next-intl/server', () => ({
     createTranslator({ locale, messages: getMessages(locale), namespace }),
 }))
 
-for (const locale of ['en', 'ar'] as const) {
+for (const locale of LOCALES) {
   describe(`standing-page composition in ${locale}`, () => {
     for (const slug of ['about', 'contact', 'faq', 'add-your-business'] as const) {
       it(`preserves the ${slug} sections and offers a next step after reading`, async () => {
         const page = contentPage(slug, locale)!
         const view = await ContentPageView({ page, slug, locale })
         const root = document.createElement('div')
-        root.dir = locale === 'ar' ? 'rtl' : 'ltr'
+        root.dir = dirFor(locale)
         root.innerHTML = await renderPage(
           <NextIntlClientProvider
             locale={locale}
@@ -50,15 +50,15 @@ for (const locale of ['en', 'ar'] as const) {
         if (slug === 'add-your-business') {
           expect(root.querySelector('.vd-story-next a[href$="/magazine-places"]')).toBeTruthy()
           const opening = root.querySelector('.vd-business-chapters')
-          if (locale === 'en') {
-            expect(opening?.querySelector('a[href$="/magazine-places"]')).toBeTruthy()
-            const chapter = opening?.querySelector('a[href^="#"]')?.getAttribute('href')
-            expect(chapter && root.querySelector(chapter)?.querySelector('h2')?.textContent).toBe(
-              'What Each Level Includes',
-            )
-          } else {
-            expect(opening).toBeNull()
-          }
+          expect(opening?.querySelector('a[href$="/magazine-places"]')).toBeTruthy()
+          const compare = opening?.querySelector('a[href^="#"]')
+          expect(compare?.textContent?.trim()).toBe(getMessages(locale).nav.compareLevels)
+          const chapter = compare?.getAttribute('href')
+          const levels = page.sections.find(({ id }) => id === 'listing-levels')
+          expect(levels?.heading).toBeTruthy()
+          expect(chapter && root.querySelector(chapter)?.querySelector('h2')?.textContent).toBe(
+            levels?.heading,
+          )
         }
         const actions = [...root.querySelectorAll('.vd-story-next a')].map((link) =>
           link.getAttribute('href'),

@@ -17,7 +17,7 @@ export async function IssueArchive({
   const t = await getTranslations()
   const result = await findIssues(locale)
 
-  const desktopIssues = locale === 'en' ? readerIssues(result.docs) : []
+  const desktopIssues = readerIssues(result.docs)
   function issueCard(issue: (typeof result.docs)[number]) {
     return (
       <article className="vd-issue-card" key={issue.id} data-vd-reveal>
@@ -51,22 +51,17 @@ export async function IssueArchive({
         <p className="vd-archive-empty text-ink-500 mt-16">{t('magazine.noIssues')}</p>
       ) : (
         <div className="vd-issue-grid mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {locale === 'en' ? (
-            <DesktopEditionView
-              locale={locale}
-              desktop={
-                desktopIssues.length ? (
-                  desktopIssues.map(issueCard)
-                ) : (
-                  <p className="vd-archive-empty">{t('magazine.noIssues')}</p>
-                )
-              }
-            >
-              {result.docs.map(issueCard)}
-            </DesktopEditionView>
-          ) : (
-            result.docs.map(issueCard)
-          )}
+          <DesktopEditionView
+            desktop={
+              desktopIssues.length ? (
+                desktopIssues.map(issueCard)
+              ) : (
+                <p className="vd-archive-empty">{t('magazine.noIssues')}</p>
+              )
+            }
+          >
+            {result.docs.map(issueCard)}
+          </DesktopEditionView>
         </div>
       )}
     </section>

@@ -77,12 +77,11 @@ export function PageMotion({ children }: { children: ReactNode }) {
     streamed.observe(host, { childList: true, subtree: true })
     const photos = [...host.querySelectorAll<HTMLElement>('.vd-inner-hero-media img')]
     const desktopWidth = matchMedia('(min-width: 701px)')
-    const englishPage = document.documentElement.lang === 'en'
     const paint = () => {
       frame = 0
       if (keyboard || document.hidden) return
       photos.forEach((image) => {
-        const desktop = englishPage && desktopWidth.matches
+        const desktop = desktopWidth.matches
         // The desktop paper frames stand still. Keep the immersive photograph's
         // scroll offset on our wrapper so Next can hydrate its own image styles.
         if (desktop && !image.closest('.vd-inner-hero-immersive')) return

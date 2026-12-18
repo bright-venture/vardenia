@@ -234,7 +234,7 @@ html:has(.vd-footer-motion[aria-pressed='false']),
 
 /* Keep the Arabic heading and wrapped interests in flow above the place name. */
 @media (min-width: 1051px) {
-  .vd-home .vd-atlas:lang(ar) .vd-destination-stage {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-stage {
     display: grid;
     grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
     grid-template-areas: 'filters filters' 'details map' 'navigation map';
@@ -245,7 +245,7 @@ html:has(.vd-footer-motion[aria-pressed='false']),
     padding: 56px var(--vd-gutter) 48px;
   }
   .vd-home
-    .vd-atlas:lang(ar)
+    .vd-atlas:is(:lang(ar), :lang(ur))
     .vd-destination-stage
     > :is(
       .vd-destination-toolbar,
@@ -257,17 +257,17 @@ html:has(.vd-footer-motion[aria-pressed='false']),
     inset: auto;
     min-width: 0;
   }
-  .vd-home .vd-atlas:lang(ar) .vd-destination-toolbar {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-toolbar {
     grid-area: filters;
   }
-  .vd-home .vd-atlas:lang(ar) .vd-atlas-details {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-atlas-details {
     grid-area: details;
   }
-  .vd-home .vd-atlas:lang(ar) .vd-destination-map {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-map {
     grid-area: map;
     justify-self: end;
   }
-  .vd-home .vd-atlas:lang(ar) .vd-destination-navigation {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-navigation {
     grid-area: navigation;
   }
 }

@@ -33,6 +33,7 @@ import '../../remaining-desktop.css'
 import '../../all-screens.css'
 import '../../pinned-photos.css'
 import '../../interaction-feedback.css'
+import '../../language-layouts.css'
 
 /**
  * Site-level metadata, per locale.

@@ -104,3 +104,8 @@
   .compare { grid-template-columns: 1fr; }
 }
 .game .syllables { padding-bottom: .8rem; font-family: Georgia, serif; font-size: 1.3rem; }
+
+.game:not([lang='en']) { font-family: var(--font-body); }
+.game:not([lang='en']) h1 { font-family: var(--font-display); }
+.game:is([lang='hi'], [lang='bn'], [lang='ur']) h1 { line-height: 1.35; letter-spacing: normal; }
+.game summary > span { overflow-wrap: anywhere; }
