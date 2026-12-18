@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { preserveLongPaste } from '../places/description-paste'
+import { PRINT_DESCRIPTION_MAX } from '@vardenia/core/placement-copy'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { PAGE_LAYOUT_LABELS, slotLabel, type Slot } from '@vardenia/core/page-layouts'
 import {
@@ -403,12 +405,22 @@ export function ChangePlaces({
                   <span>Printed description</span>
                   <textarea
                     rows={3}
-                    maxLength={2000}
-                    value={row.description}
+                    maxLength={PRINT_DESCRIPTION_MAX[row.to.layout]}
+                    onPaste={(event) =>
+                      preserveLongPaste(event, (description) =>
+                        edit(row.key, { ...row, description }),
+                      )
+                    }
+                    value={row.writeDescription ? '' : row.description}
                     disabled={row.writeDescription}
                     onChange={(e) => edit(row.key, { ...row, description: e.target.value })}
                     style={styles.input}
                   />
+                  {!row.writeDescription && (
+                    <small>
+                      {row.description.length} / {PRINT_DESCRIPTION_MAX[row.to.layout]}
+                    </small>
+                  )}
                 </label>
                 <label style={styles.check}>
                   <input

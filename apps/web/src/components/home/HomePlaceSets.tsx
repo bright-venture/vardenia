@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react'
 import { HOME_PLACES_LIMIT } from '../../lib/home-selection'
-import { useEnglishHomeEdition } from '../editorial/useDesktopEdition'
+import { useHomeEdition } from '../editorial/useDesktopEdition'
 import { useJourneyMotion } from '../journey/browser-state'
 import { useVisibleRotation } from '../journey/useCityAutoplay'
 
@@ -23,7 +24,8 @@ export function HomePlaceSets({
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [motion] = useJourneyMotion()
-  const showSets = useEnglishHomeEdition('en')
+  const showSets = useHomeEdition()
+  const t = useTranslations('homeFinish')
   const setCount = Math.ceil(cards.length / HOME_PLACES_LIMIT)
   const sets = Array.from({ length: setCount }, (_, index) =>
     cards.slice(index * HOME_PLACES_LIMIT, (index + 1) * HOME_PLACES_LIMIT),
@@ -73,18 +75,18 @@ export function HomePlaceSets({
     )
   }
 
-  const playbackLabel = paused ? 'Resume listing rotation' : 'Pause listing rotation'
+  const playbackLabel = paused ? t('resumePlaces') : t('pausePlaces')
   return (
     <div ref={root} className="vd-place-sets" data-flipping={flipping}>
       {setCount > 1 ? (
-        <div className="vd-place-set-controls" role="group" aria-label="Listing navigation">
+        <div className="vd-place-set-controls" role="group" aria-label={t('placesNav')}>
           <button
             type="button"
-            aria-label="Previous listings"
-            title="Previous listings"
+            aria-label={t('previousPlaces')}
+            title={t('previousPlaces')}
             onClick={() => changeSet(-1)}
           >
-            <ArrowLeft size={17} aria-hidden />
+            <ArrowLeft size={17} className="rtl:-scale-x-100" aria-hidden />
           </button>
           {motion ? (
             <button
@@ -93,15 +95,27 @@ export function HomePlaceSets({
               title={playbackLabel}
               onClick={() => setPaused((current) => !current)}
             >
-              {paused ? <Play size={17} aria-hidden /> : <Pause size={17} aria-hidden />}
+              {paused ? (
+                <Play size={17} className="rtl:-scale-x-100" aria-hidden />
+              ) : (
+                <Pause size={17} className="rtl:-scale-x-100" aria-hidden />
+              )}
             </button>
           ) : null}
-          <button type="button" aria-label="Next listings" title="Next listings" onClick={advance}>
-            <ArrowRight size={17} aria-hidden />
+          <button
+            type="button"
+            aria-label={t('nextPlaces')}
+            title={t('nextPlaces')}
+            onClick={advance}
+          >
+            <ArrowRight size={17} className="rtl:-scale-x-100" aria-hidden />
           </button>
           <span className="sr-only" aria-live={motion && !paused ? 'off' : 'polite'}>
-            Listings {selected * HOME_PLACES_LIMIT + 1} to{' '}
-            {Math.min((selected + 1) * HOME_PLACES_LIMIT, cards.length)} of {cards.length}
+            {t('placesRange', {
+              from: selected * HOME_PLACES_LIMIT + 1,
+              to: Math.min((selected + 1) * HOME_PLACES_LIMIT, cards.length),
+              total: cards.length,
+            })}
           </span>
         </div>
       ) : null}

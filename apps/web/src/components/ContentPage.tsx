@@ -122,11 +122,6 @@ function Line({
 /** A list item that is nothing but a bold title: "- **Reliable Information**". */
 const TITLE_ONLY = /^- \*\*([^*]+)\*\*$/
 
-const DESKTOP_ENQUIRY_ACTIONS: Partial<Record<ContentPageSlug, string>> = {
-  contact: 'Send a message',
-  faq: 'Ask a question',
-}
-
 export async function ContentPageView({
   page,
   slug = 'about',
@@ -141,10 +136,12 @@ export async function ContentPageView({
 }) {
   const t = await getTranslations({ locale })
   const faq = slug === 'faq'
-  const levelsIndex = page.sections.findIndex(
-    ({ heading }) => heading === 'What Each Level Includes',
-  )
-  const enquiryAction = locale === 'en' ? DESKTOP_ENQUIRY_ACTIONS[slug] : undefined
+  const levelsIndex = page.sections.findIndex(({ id }) => id === 'listing-levels')
+  const enquiryAction = faq
+    ? t('askQuestion.ask')
+    : slug === 'contact'
+      ? t('askQuestion.message')
+      : undefined
   // The buttons at the foot point at the directory when Contact is hidden, and
   // the second link is left out when the page it names is hidden. With the
   // directory hidden as well, the first goes home.
@@ -204,14 +201,14 @@ export async function ContentPageView({
         locale={locale}
         immersive={slug === 'about'}
       >
-        {locale === 'en' && slug === 'add-your-business' && (
+        {slug === 'add-your-business' && (
           <nav hidden className="vd-business-chapters" aria-label={page.title}>
             <Link href="/magazine-places" className="vd-button">
-              Request a place <LinkArrow />
+              {t('nav.applyMagazine')} <LinkArrow />
             </Link>
             {levelsIndex >= 0 && (
               <a href={`#story-${levelsIndex}`} className="vd-text-link">
-                Compare listing levels
+                {t('nav.compareLevels')}
               </a>
             )}
           </nav>
@@ -226,9 +223,9 @@ export async function ContentPageView({
       </PageHero>
       <div className="vd-story-layout" id="page-story">
         <aside className="vd-story-index">
-          {faq && locale === 'en' && (
+          {faq && (
             <a hidden className="vd-faq-enquiry vd-text-link" href="#enquiry">
-              Ask a question
+              {t('askQuestion.ask')}
             </a>
           )}
           <StoryIndex
@@ -303,7 +300,7 @@ export async function ContentPageView({
             ),
           )}
           {/* A question the list did not answer (18 November 2026). */}
-          {(faq || (locale === 'en' && slug === 'contact')) && (
+          {(faq || slug === 'contact') && (
             <AskQuestionForm locale={locale} topic={slug === 'contact' ? 'contact' : 'faq'} />
           )}
           <nav className="vd-story-next" aria-label={page.title}>

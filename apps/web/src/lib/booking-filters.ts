@@ -60,7 +60,7 @@ export const DEFAULT_FILTER: BookingFilter = {
   sort: null,
 }
 
-const isStatus = (value: unknown): value is BookingStatus =>
+export const isStatus = (value: unknown): value is BookingStatus =>
   BOOKING_STATUSES.includes(value as BookingStatus)
 
 const isWindow = (value: unknown): value is BookingWindow =>
@@ -70,7 +70,7 @@ const isSort = (value: unknown): value is BookingSort =>
   BOOKING_SORTS.includes(value as BookingSort)
 
 /** A real calendar day written YYYY-MM-DD, or ''. */
-function parseDay(value: unknown): string {
+export function parseDay(value: unknown): string {
   // This century only: a half-typed year like 0002 is not a day anyone means.
   if (typeof value !== 'string' || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return ''
   const date = new Date(`${value}T00:00:00Z`)

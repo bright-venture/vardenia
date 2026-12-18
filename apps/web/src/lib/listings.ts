@@ -1,4 +1,5 @@
 import {
+  DIRECTORY_COPY_VERSION,
   publicFields,
   directoryWhere,
   countExclusions,
@@ -707,7 +708,7 @@ export async function findListings({
     run,
     [
       'listings',
-      'directory-v6',
+      DIRECTORY_COPY_VERSION,
       locale,
       category ?? '',
       subcategory ?? '',
@@ -978,7 +979,7 @@ export async function findFeaturedListings({
     return (result.docs as ListingSummary[]).slice(0, limit).map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['featured-listings', 'directory-v5', locale], {
+  return unstable_cache(run, ['featured-listings', DIRECTORY_COPY_VERSION, locale], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1272,7 +1273,7 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
     return result.docs.map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['category-pool', 'directory-v5', locale, category], {
+  return unstable_cache(run, ['category-pool', DIRECTORY_COPY_VERSION, locale, category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()

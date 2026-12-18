@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useLocale } from 'next-intl'
 import { usePathname } from '../../i18n/routing'
 
 /** The homepage opens over the film; menus and the remaining pages use paper. */
 export function HeaderBar({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   // The overlay changes the film's geometry. Include it in the first server paint.
-  const home = useLocale() === 'en' && pathname === '/'
+  const home = pathname === '/'
   const [overHero, setOverHero] = useState(true)
 
   useEffect(() => {

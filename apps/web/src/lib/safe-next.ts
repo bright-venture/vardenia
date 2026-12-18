@@ -40,7 +40,7 @@
  * resolves to this site when read as a URL.
  */
 export function safeNextPath(next: string | undefined | null, fallback: string): string {
-  if (!next) return fallback
+  if (typeof next !== 'string' || !next) return fallback
   if (!next.startsWith('/')) return fallback
 
   // Browsers delete tabs and line breaks from a URL before reading it, so
@@ -65,4 +65,16 @@ export function safeNextPath(next: string | undefined | null, fallback: string):
   }
 
   return next
+}
+
+/** next-intl adds the active locale. Recheck after removing the locale
+ * so a malformed prefixed path cannot become external. */
+export function loginReturn(next: string | undefined, locale: string) {
+  const fallback = '/account'
+  const path = safeNextPath(next, fallback)
+  const prefix = '/' + locale
+  if (!path.startsWith(prefix)) return path
+  const rest = path.slice(prefix.length)
+  if (!rest || rest.startsWith('?') || rest.startsWith('#')) return '/' + rest
+  return rest.startsWith('/') ? safeNextPath(rest, fallback) : path
 }

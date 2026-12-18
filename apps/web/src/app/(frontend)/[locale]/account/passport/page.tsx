@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../../components/RegistrationInvite'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -45,9 +46,11 @@ export default async function PassportPage({ params }: { params: Promise<{ local
           <Link href="/account/login?next=/account/passport" className="vd-button">
             {account('signIn')} <span aria-hidden>↗</span>
           </Link>
-          <Link href="/account/signup" className="vd-text-link">
-            {account('signUp')}
-          </Link>
+          <RegistrationInvite>
+            <Link href="/account/signup" className="vd-text-link">
+              {account('signUp')}
+            </Link>
+          </RegistrationInvite>
         </PageHero>
       </main>
     )

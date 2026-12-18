@@ -6,6 +6,7 @@ import { useJourneyMotion } from '../journey/browser-state'
 /** Progressive enhancement: server-rendered content is visible before JS and on failure. */
 export function PageMotion({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
+  const revealed = useRef(new WeakSet<Element>())
   const keyboardMode = useRef(false)
   const pathname = usePathname()
   const [motion] = useJourneyMotion()
@@ -27,13 +28,20 @@ export function PageMotion({ children }: { children: ReactNode }) {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return
           observer.unobserve(entry.target)
-          if (keyboard || document.hidden) return
+          if (keyboard || document.hidden || revealed.current.has(entry.target)) return
+          revealed.current.add(entry.target)
+          const deck = entry.target.matches('h1[data-vd-reveal] + p[data-vd-reveal]')
           const animation = entry.target.animate(
             [
-              { opacity: 0.35, transform: 'translateY(24px)' },
+              { opacity: 0.82, transform: 'translateY(8px)' },
               { opacity: 1, transform: 'translateY(0)' },
             ],
-            { duration: 650, easing: 'cubic-bezier(.23,1,.32,1)' },
+            {
+              duration: 400,
+              delay: deck ? 120 : 0,
+              fill: 'backwards',
+              easing: 'cubic-bezier(.23,1,.32,1)',
+            },
           )
           animations.add(animation)
           animation.onfinish = () => animations.delete(animation)
@@ -42,10 +50,16 @@ export function PageMotion({ children }: { children: ReactNode }) {
       { threshold: 0.12 },
     )
     const selector =
-      '[data-vd-reveal],.vd-story-section h2,.vd-story-section .vd-story-body,.vd-article-card,.vd-subcategories li'
+      '[data-vd-reveal],.vd-story-section h2,.vd-story-section .vd-story-body,.vd-article-card'
     const seen = new WeakSet<Element>()
     const observe = (element: Element) => {
-      if (seen.has(element)) return
+      if (
+        seen.has(element) ||
+        element.closest(
+          '.vd-place-stepper, .vd-subcategories, .vd-editorial-grid, [data-place-form]',
+        )
+      )
+        return
       seen.add(element)
       observer.observe(element)
     }
@@ -63,12 +77,11 @@ export function PageMotion({ children }: { children: ReactNode }) {
     streamed.observe(host, { childList: true, subtree: true })
     const photos = [...host.querySelectorAll<HTMLElement>('.vd-inner-hero-media img')]
     const desktopWidth = matchMedia('(min-width: 701px)')
-    const englishPage = document.documentElement.lang === 'en'
     const paint = () => {
       frame = 0
       if (keyboard || document.hidden) return
       photos.forEach((image) => {
-        const desktop = englishPage && desktopWidth.matches
+        const desktop = desktopWidth.matches
         // The desktop paper frames stand still. Keep the immersive photograph's
         // scroll offset on our wrapper so Next can hydrate its own image styles.
         if (desktop && !image.closest('.vd-inner-hero-immersive')) return

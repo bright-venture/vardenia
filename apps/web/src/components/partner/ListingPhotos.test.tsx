@@ -138,7 +138,13 @@ describe('ListingPhotos', () => {
   it('moves and removes gallery photos, saving the new order', async () => {
     const calls = stubFetch()
     await mount()
-    await act(async () => button(/^Move earlier: Photo 2/).click())
+    const earlier = button(/^Move earlier: Photo 2/)
+    earlier.focus()
+    await act(async () => earlier.click())
+    expect(
+      document.activeElement?.closest('[data-gallery-photo]')?.getAttribute('data-gallery-photo'),
+    ).toBe('4')
+    expect(document.activeElement?.hasAttribute('disabled')).toBe(false)
     expect(calls.at(-1)?.body).toEqual({ gallery: [4, 3, 5] })
     await act(async () => button(/^Remove: Photo 1/).click())
     expect(calls.at(-1)?.body).toEqual({ gallery: [3, 5] })

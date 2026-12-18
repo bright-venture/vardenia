@@ -3,13 +3,12 @@ import { PAGE_LAYOUTS } from '@vardenia/core/page-layouts'
 import { CARD_STYLE, cardTextAvailable, cardTextStack } from './card-budget'
 
 describe('listing card height budget', () => {
-  it.each(PAGE_LAYOUTS)('%s: the worst-case text stack fits its card', (layout) => {
+  it.each(PAGE_LAYOUTS)('%s: the baseline text stack fits its card', (layout) => {
     expect(cardTextStack(layout)).toBeLessThanOrEqual(cardTextAvailable(layout))
   })
 
-  it('also holds for a 600-character CJK description on the full spread', () => {
-    // A CJK character is 1em wide: 600 of them need more lines than the
-    // clamp allows, so the clamp (not the text) sets the height.
+  it('identifies when a 600-character CJK description needs fitting on a spread', () => {
+    // A CJK character is approximately 1em wide.
     const s = CARD_STYLE['full-spread']
     const textWidth = 200 - 3.2
     const needed = Math.ceil((600 * s.body) / textWidth)

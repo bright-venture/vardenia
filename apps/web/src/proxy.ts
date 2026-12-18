@@ -174,12 +174,24 @@ export default function proxy(request: NextRequest): NextResponse {
    * session should still be tidied up on the way past. See lib/known-paths for
    * what this can and cannot decide.
    */
-  if (isUnknownTopLevelPath(request.nextUrl.pathname, routing.locales)) {
+  const segments = request.nextUrl.pathname.split('/').filter(Boolean)
+  const language = routing.locales.find((locale) => locale === segments[0])
+  const route = language ? segments.slice(1) : segments
+  // A reset link without a token has no matching route. Keep the visitor in
+  // their chosen language instead of dropping them on the global English page.
+  const missingToken =
+    route.length === 2 && ['account', 'partner'].includes(route[0] ?? '') && route[1] === 'reset'
+  if (missingToken || isUnknownTopLevelPath(request.nextUrl.pathname, routing.locales)) {
     const url = request.nextUrl.clone()
     url.pathname = '/not-found-404'
     url.search = ''
+    if (language) {
+      url.searchParams.set('locale', language)
+    }
 
-    const notFoundResponse = NextResponse.rewrite(url)
+    const headers = new Headers(request.headers)
+    headers.set('x-vardenia-recovery-locale', language ?? 'en')
+    const notFoundResponse = NextResponse.rewrite(url, { request: { headers } })
     for (const cookie of response.cookies.getAll()) {
       notFoundResponse.cookies.set(cookie)
     }

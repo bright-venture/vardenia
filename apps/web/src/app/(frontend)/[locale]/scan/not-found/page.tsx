@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
+import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { Link } from '../../../../../i18n/routing'
 
 /**
@@ -66,12 +67,14 @@ export default async function ScanNotFoundPage({
       ) : null}
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link
-          href="/directory"
-          className="bg-cedar-900 text-surface-base hover:bg-cedar-700 rounded-md px-5 py-3 text-sm font-semibold transition-colors"
-        >
-          {t('scan.browse')}
-        </Link>
+        {!(await hiddenPages()).includes('directory') && (
+          <Link
+            href="/directory"
+            className="bg-cedar-900 text-surface-base hover:bg-cedar-700 rounded-md px-5 py-3 text-sm font-semibold transition-colors"
+          >
+            {t('scan.browse')}
+          </Link>
+        )}
         <Link
           href="/"
           className="border-ink-100 text-ink-900 hover:border-ink-300 rounded-md border px-5 py-3 text-sm font-semibold transition-colors"

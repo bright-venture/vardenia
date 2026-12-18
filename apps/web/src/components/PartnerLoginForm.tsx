@@ -145,7 +145,10 @@ export function PartnerLoginForm() {
         {/* A forgotten password is the only self-service route here, and it is
             also how a new partner gets in the first time. */}
         <p className="mt-2 flex justify-end">
-          <Link href="/partner/forgot" className={`${LINK} text-xs`}>
+          <Link
+            href="/partner/forgot"
+            className={`${LINK} inline-flex min-h-11 items-center text-xs`}
+          >
             {t('forgot')}
           </Link>
         </p>

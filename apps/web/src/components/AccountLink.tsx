@@ -1,5 +1,6 @@
 'use client'
 
+import { RegistrationInvite } from './RegistrationInvite'
 import { useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { CircleUserRound } from 'lucide-react'
@@ -136,9 +137,11 @@ export function AccountSheetLinks() {
       <Link href="/account/login" className="vd-sheet-button">
         {t('account.signIn')}
       </Link>
-      <Link href="/account/signup" className="vd-sheet-button vd-sheet-button-solid">
-        {t('account.signUp')}
-      </Link>
+      <RegistrationInvite silent>
+        <Link href="/account/signup" className="vd-sheet-button vd-sheet-button-solid">
+          {t('account.signUp')}
+        </Link>
+      </RegistrationInvite>
     </div>
   )
 }
@@ -152,12 +155,14 @@ function SignedOutLinks() {
       </Link>
       {/* The one deliberately solid control in the header. Opening an account is
           the only thing here we are asking a reader to do, rather than offering. */}
-      <Link
-        href="/account/signup"
-        className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
-      >
-        {t('account.signUp')}
-      </Link>
+      <RegistrationInvite silent>
+        <Link
+          href="/account/signup"
+          className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
+        >
+          {t('account.signUp')}
+        </Link>
+      </RegistrationInvite>
     </span>
   )
 }

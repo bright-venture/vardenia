@@ -2,8 +2,8 @@ import type { PageLayout } from '@vardenia/core/page-layouts'
 import { PAGE_HEIGHT } from '../places/preview-model'
 
 /**
- * How a listing card is arranged for its layout, and the height budget that
- * keeps its worst-case text inside it. All sizes are in `u`: one page width /
+ * How a listing card is arranged for its layout, and the baseline text
+ * budget before FittedCopy adjusts the type. All sizes are in `u`: one page width /
  * 100 (a full spread is 200u wide, every page 100u wide and PAGE_HEIGHT tall).
  *
  * `tall` stacks the photo over the text, `wide` puts the photo beside it (half
@@ -15,7 +15,7 @@ export interface CardStyle {
   kind: 'tall' | 'wide' | 'small'
   name: number
   body: number
-  /** Description lines allowed before the clamp. */
+  /** Target description lines at the design size. */
   lines: number
   /** Photo share of the card height, percent (tall and small). */
   photo: number
@@ -43,15 +43,15 @@ const SLACK = 1
 
 const lineBox = (size: number, lineHeight: number, lines: number) => size * lineHeight * lines
 
-/** Height of a card's text block at its worst input. */
+/** Height of a card's text block at its baseline line count. */
 export function cardTextStack(layout: PageLayout): number {
   const s = CARD_STYLE[layout]
   return (
     CARD_PADDING * 2 +
     lineBox(s.body * 0.8, 1.5, 1) + // category
-    lineBox(s.name, 1.25, 2) + // name, clamped to 2 lines
-    lineBox(s.body, 1.5, s.lines) + // description, clamped
-    lineBox(s.body, 1.5, 2) + // address, phone and hours, clamped to 2 lines
+    lineBox(s.name, 1.25, 2) + // two-line title
+    lineBox(s.body, 1.5, s.lines) + // description
+    lineBox(s.body, 1.5, 2) + // extra room for a longer name or category
     CARD_GAP * 3
   )
 }

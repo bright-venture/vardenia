@@ -14,7 +14,8 @@ import {
   type EngineHistory,
   type HistoryStep,
 } from '../hooks/recordSubmissionHistory'
-import { PAGE_LAYOUT_LABELS, isPageLayout } from '@vardenia/core'
+import { PAGE_LAYOUT_LABELS, isPageLayout, type PageLayout } from '@vardenia/core'
+import { printedDescriptionProblem } from '@vardenia/core/placement-copy'
 import { runInTransaction } from './branches'
 import { advisoryLock, placeSubmissionLockKey } from './partner-lock'
 import { notifyAfterChange, type PaymentEvent } from './place-payment-notify'
@@ -1220,7 +1221,7 @@ export interface PlaceWhere {
   issue: number
   governorate?: string
   city?: string
-  layout: string
+  layout: PageLayout
   listingNumber: number
 }
 
@@ -1290,9 +1291,8 @@ function parseEdits(raw: unknown): PlaceEdit[] | Refusal {
       if (description !== undefined && description !== null && typeof description !== 'string') {
         return refuse('bad-input', 'The printed description is not text.')
       }
-      if (typeof description === 'string' && description.length > 2000) {
-        return refuse('bad-input', 'The printed description is longer than 2000 characters.')
-      }
+      const problem = printedDescriptionProblem(add.layout, description)
+      if (problem) return refuse('bad-input', problem)
       const photoFrom = item.photoFrom
       if (photoFrom !== undefined && photoFrom !== null && !positiveInt(photoFrom)) {
         return refuse('bad-input', 'Choose which place to copy the photo from.')
@@ -1424,9 +1424,13 @@ export async function changePlaces(
         const row = refer(edit.move)
         if (isRefusal(row)) return row
         // A "move" to where it already is changes nothing.
-        finals.push(
-          sameSpot(row, edit.to) ? { kind: 'keep', row } : { kind: 'move', row, to: edit.to },
-        )
+        if (sameSpot(row, edit.to)) {
+          finals.push({ kind: 'keep', row })
+        } else {
+          const problem = printedDescriptionProblem(edit.to.layout, row.description)
+          if (problem) return refuse('bad-input', problem)
+          finals.push({ kind: 'move', row, to: edit.to })
+        }
       } else {
         const photoFrom = edit.photoFrom
         if (typeof photoFrom === 'number' && !byId.has(photoFrom)) {
@@ -1464,7 +1468,7 @@ export async function changePlaces(
           issue: to.issue,
           governorate: to.governorate ?? '',
           ...(to.city ? { city: to.city } : {}),
-          layout: to.layout as never,
+          layout: to.layout,
           listingNumber: to.listingNumber,
         },
         settings.downpaymentPercent,

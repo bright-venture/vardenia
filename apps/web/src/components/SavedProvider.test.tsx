@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { NextIntlClientProvider } from 'next-intl'
+import { getMessages } from '@vardenia/i18n/messages'
+import { SavedPlace } from './account/SavedPlace'
 import { SavedProvider, useSaved } from './SavedProvider'
 
 /**
@@ -123,6 +126,57 @@ afterEach(async () => {
 })
 
 describe('SavedProvider', () => {
+  it('keeps the last saved card reachable during removal, Undo and a rejected removal', async () => {
+    hoisted.audience = 'customer'
+    fetchMock.mockResolvedValueOnce(okSlugs(['le-royal']))
+    await mount()
+    await act(async () => {
+      root.render(
+        <SavedProvider loginPath="/en/account/login" saveLabel="Save" savedLabel="Saved">
+          <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
+            <SavedPlace slug="le-royal" name="Le Royal">
+              <Probe slug="le-royal" />
+            </SavedPlace>
+          </NextIntlClientProvider>
+        </SavedProvider>,
+      )
+    })
+    const control = () => container.querySelector<HTMLButtonElement>('button')!
+    expect(saved()).toBe(true)
+    fetchMock.mockResolvedValueOnce(okToggle(false))
+    control().focus()
+    await clickToggle()
+    expect(control().closest('.reader-removed')).not.toBeNull()
+    expect(document.activeElement).toBe(control())
+    fetchMock.mockResolvedValueOnce(okToggle(true))
+    await act(async () => control().click())
+    expect(saved()).toBe(true)
+    expect(document.activeElement).toBe(control())
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    await clickToggle()
+    await flush()
+    expect(saved()).toBe(true)
+    expect(document.activeElement).toBe(control())
+  })
+
+  it('merges a delayed initial read without reverting a later save', async () => {
+    hoisted.audience = 'customer'
+    let finish!: (value: ReturnType<typeof okSlugs>) => void
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    await mount()
+    fetchMock.mockResolvedValueOnce(okToggle(true))
+    await clickToggle()
+    await act(async () => finish(okSlugs(['other'])))
+    await flush()
+    expect(saved()).toBe(true)
+    expect(count()).toBe(2)
+  })
+
   it('makes no request when signed out, and reports signed out', async () => {
     hoisted.audience = null
     await mount()

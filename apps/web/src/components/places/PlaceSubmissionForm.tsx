@@ -1,4 +1,6 @@
 'use client'
+import { preserveLongPaste } from './description-paste'
+import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -52,7 +54,12 @@ import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
 import { PhoneWithCountry } from './PhoneWithCountry'
-import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  TAGLINE_MAX,
+  PRINT_DESCRIPTION_MAX,
+} from '@vardenia/core/placement-copy'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
@@ -394,6 +401,13 @@ export function PlaceSubmissionForm({
     })
   }
 
+  // Switching sizes and copying another placement must preserve the entire draft.
+  const descriptionMax = state.layout ? PRINT_DESCRIPTION_MAX[state.layout] : DESCRIPTION_MAX
+  const descriptionError =
+    state.layout && !state.requestDescription && state.description.length > descriptionMax
+      ? t('places.shortenDescription', { max: descriptionMax })
+      : null
+
   /**
    * The place being chosen goes into the list of places (1 December 2026):
    * its price as the picker shows it, for the total. The issue and its place
@@ -409,7 +423,7 @@ export function PlaceSubmissionForm({
       pick,
       offer ? { amount: offer.price, currency: offer.currency } : null,
     )
-    if (!place || !canAddMore(state)) return
+    if (!place || !canAddMore(state) || descriptionError) return
     setState((current) => addPlace(current, place))
     setPick(null)
     setNumberNotice(null)
@@ -430,6 +444,7 @@ export function PlaceSubmissionForm({
   }
 
   function message(key: string): string | null {
+    if (key === 'description' && descriptionError) return descriptionError
     const raw = errors[key]
     return raw ? t(`errors.${errorKind(raw)}`) : null
   }
@@ -478,7 +493,7 @@ export function PlaceSubmissionForm({
     event.preventDefault()
     if (submitting.current) return
     if (salesView && part < lastStage) {
-      if (part !== numberStage || pick || hasPlaces) goToPart(part + 1)
+      if (!requirement) goToPart(part + 1)
       return
     }
     setProblem(null)
@@ -670,14 +685,7 @@ export function PlaceSubmissionForm({
     }
     setPart(to)
     setProblem(null)
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      formRef.current
-        ?.closest('[data-place-form]')
-        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => focusPart(formRef.current))
   }
 
   const dir = dirFor(locale)
@@ -742,6 +750,7 @@ export function PlaceSubmissionForm({
               <button
                 type="button"
                 disabled={i > current || step !== 1}
+                aria-label={title}
                 aria-current={i === current ? 'step' : undefined}
                 // eslint-disable-next-line react-hooks/refs -- a click handler, not render
                 onClick={() => goToPart(i)}
@@ -838,14 +847,17 @@ export function PlaceSubmissionForm({
   const errorLine = (key: string) => {
     const error = message(key)
     return error ? (
-      <p id={`${fid(key)}-error`} className={ERROR_TEXT}>
+      <p
+        id={`${fid(key)}-error`}
+        className={ERROR_TEXT}
+        role={key === 'description' ? 'status' : undefined}
+      >
         {error}
       </p>
     ) : null
   }
 
-  const counter = (value: string, max: number) =>
-    t('form.counter', { count: Array.from(value).length, max })
+  const counter = (value: string, max: number) => t('form.counter', { count: value.length, max })
 
   // One section shows at a time, so its legend is the step's title: Playfair
   // only at a size it reads well (designer, 29 Nov 2026: never small).
@@ -854,6 +866,39 @@ export function PlaceSubmissionForm({
   const byCity = state.issue?.coverage === 'governorate'
   const placeKey = byCity ? 'city' : 'governorate'
   const placeValue = byCity ? state.city : state.governorate
+  const descriptionNotice = part === numberStage && descriptionError
+  function nextRequirement() {
+    if (descriptionNotice) return descriptionNotice
+    if (hasPlaces || busy) return null
+    if (part === 0 && !placeValue) {
+      if (!state.issue) {
+        if (openIssues.state === 'loading') return t('form.issuesLoading')
+        if (openIssues.state === 'error') return t('form.issuesError')
+        return openIssues.issues.length ? t('numbers.chooseIssue') : t('form.noIssues')
+      }
+      if (issuePlaces.state === 'loading') return t('form.placesLoading')
+      if (issuePlaces.state === 'error') return t('form.placesError')
+      if (issuePlaces.state === 'ready' && !issuePlaces.places.length) return t('numbers.noRange')
+      return t(byCity ? 'numbers.chooseCity' : 'numbers.chooseRegion')
+    }
+    if ((part === stages[1] && !state.layout) || (part === numberStage && !pick)) {
+      if (numbers.state === 'loading') return t('numbers.loading')
+      if (numbers.state === 'error') return t('numbers.error')
+      if (numbers.state === 'ready' && !numbers.issues.length) return t('numbers.noRange')
+      if (!state.layout) return t('numbers.chooseLayout')
+      return t('flow.nextNeeds')
+    }
+    return null
+  }
+  const requirement = nextRequirement()
+  // The issue field already explains why the next step is unavailable.
+  const issueNotice =
+    !!requirement &&
+    part === 0 &&
+    !state.issue &&
+    (openIssues.state === 'loading' ||
+      openIssues.state === 'error' ||
+      (openIssues.state === 'ready' && !openIssues.issues.length))
   const issueText = (issue: { title: string; coverage: string; governorate: string | null }) => {
     const where =
       issue.coverage === 'governorate'
@@ -892,10 +937,9 @@ export function PlaceSubmissionForm({
         >
           {t('form.intro')}
         </p>
-        {locale === 'en' && !salesView && (
+        {!salesView && (
           <p hidden data-desktop-intro>
-            Choose your place in the magazine, then fill in your page. In the next step, scan the
-            code with your phone to send your logo and main photo.
+            {t('form.desktopIntro')}
           </p>
         )}
 
@@ -928,18 +972,27 @@ export function PlaceSubmissionForm({
                 ))}
               </select>
               {openIssues.state === 'loading' ? (
-                <p className={HINT} role="status">
+                <p id={issueNotice ? fid('next-needs') : undefined} className={HINT} role="status">
                   {t('form.issuesLoading')}
                 </p>
               ) : openIssues.state === 'error' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <p className="text-state-danger text-sm">{t('form.issuesError')}</p>
+                  <p
+                    id={issueNotice ? fid('next-needs') : undefined}
+                    className="text-state-danger text-sm"
+                  >
+                    {t('form.issuesError')}
+                  </p>
                   <button type="button" className={SECONDARY_BUTTON} onClick={openIssues.reload}>
                     {t('numbers.retry')}
                   </button>
                 </div>
               ) : openIssues.state === 'ready' && openIssues.issues.length === 0 ? (
-                <p className={`${NOTICE_INFO} mt-2`} role="status">
+                <p
+                  id={issueNotice ? fid('next-needs') : undefined}
+                  className={`${NOTICE_INFO} mt-2`}
+                  role="status"
+                >
                   {t('form.noIssues')}
                 </p>
               ) : null}
@@ -1098,6 +1151,11 @@ export function PlaceSubmissionForm({
                       <span className="text-ink-900 text-sm font-semibold">
                         {t(`form.layouts.${layout}`)}
                       </span>
+                      {!unavailable && (
+                        <span className="text-ink-500 text-xs">
+                          {t('places.descriptionLimit', { max: PRINT_DESCRIPTION_MAX[layout] })}
+                        </span>
+                      )}
                       {unavailable && numbers.state === 'ready' ? (
                         <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
                       ) : price ? (
@@ -1247,13 +1305,16 @@ export function PlaceSubmissionForm({
                   <textarea
                     {...control('description', true)}
                     rows={6}
-                    maxLength={DESCRIPTION_MAX}
+                    maxLength={descriptionMax}
+                    onPaste={(event) =>
+                      preserveLongPaste(event, (description) => set({ description }))
+                    }
                     dir="auto"
                     value={state.description}
                     onChange={(e) => set({ description: e.target.value })}
                   />
                   <p id={`${fid('description')}-hint`} className={HINT}>
-                    {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+                    {t('places.descriptionHint')} {counter(state.description, descriptionMax)}
                   </p>
                   {errorLine('description')}
                   {hasPlaces ? (
@@ -1281,7 +1342,7 @@ export function PlaceSubmissionForm({
                   type="button"
                   className={SECONDARY_BUTTON}
                   data-add-place
-                  disabled={!ready || full}
+                  disabled={!ready || full || !!descriptionError}
                   onClick={addThisPlace}
                 >
                   {t('places.add')}
@@ -1838,10 +1899,13 @@ export function PlaceSubmissionForm({
                 <button
                   type="button"
                   className={PRIMARY_BUTTON}
-                  disabled={
-                    (part === 0 && !placeValue && !hasPlaces) ||
-                    (part === stages[1] && !state.layout && !hasPlaces) ||
-                    (part === numberStage && !pick && !hasPlaces)
+                  disabled={!!requirement}
+                  aria-describedby={
+                    descriptionNotice
+                      ? `${fid('description')}-error`
+                      : requirement
+                        ? fid('next-needs')
+                        : undefined
                   }
                   onClick={() => goToPart(part + 1)}
                 >
@@ -1851,16 +1915,17 @@ export function PlaceSubmissionForm({
                 <button
                   type="submit"
                   disabled={!canNext}
-                  aria-describedby={canNext ? undefined : fid('next-needs')}
+                  aria-describedby={canNext || busy ? undefined : fid('next-needs')}
                   className={PRIMARY_BUTTON}
                 >
                   {busy ? t('form.sending') : t('form.submitRequest')}
                 </button>
               )}
             </div>
-            {part === numberStage && !pick && !hasPlaces && (!salesView || state.layout) ? (
-              <p id={fid('next-needs')} className={HINT}>
-                {t('flow.nextNeeds')}
+            {(requirement && !issueNotice && !descriptionNotice) ||
+            (part === lastStage && !canNext && !busy) ? (
+              <p id={fid('next-needs')} role="status" className={HINT}>
+                {requirement ?? t('flow.nextNeeds')}
               </p>
             ) : null}
           </div>

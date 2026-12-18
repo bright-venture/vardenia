@@ -231,18 +231,18 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             </Link>
             {/* A menu whose every page is hidden goes too (lib/hidden-pages). */}
             {sectionItems.length > 0 ? (
-              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.discover')} wide>
+              <DropdownNav preserveInitialOpen label={t('nav.discover')} wide>
                 {sectionMenu}
               </DropdownNav>
             ) : null}
             {magazineItems.length > 0 ? (
-              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.magazine')} wide>
+              <DropdownNav preserveInitialOpen label={t('nav.magazine')} wide>
                 {magazineMenu}
               </DropdownNav>
             ) : null}
             {businessItems.length > 0 ? (
               <DropdownNav
-                preserveInitialOpen={locale === 'en'}
+                preserveInitialOpen
                 label={t('nav.business')}
                 wide
                 className="vd-nav-business"
@@ -252,7 +252,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             ) : null}
             {/* About comes last (designer, 29 Nov 2026). */}
             {aboutItems.length > 0 ? (
-              <DropdownNav preserveInitialOpen={locale === 'en'} label={t('nav.about')} wide>
+              <DropdownNav preserveInitialOpen label={t('nav.about')} wide>
                 {aboutMenu}
               </DropdownNav>
             ) : null}

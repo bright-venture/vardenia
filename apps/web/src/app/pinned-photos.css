@@ -1,6 +1,6 @@
-/* Shared by the English desktop homepage and editorial photo prints. */
+/* Shared by the desktop homepage and editorial photo prints. */
 @media (min-width: 701px), (max-width: 700px) {
-  @scope (html:lang(en)) {
+  @scope (html[lang]) {
     :is(.vd-home, .vd-interior-print) .vd-pinned-photo {
       --vd-print-rest: -1.5deg;
       --vd-pin-x: 51%;

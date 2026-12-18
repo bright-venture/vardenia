@@ -19,6 +19,7 @@ import { townFilterLabel } from '../../../../components/ListingFilters'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { LINK } from '../../../../components/formStyles'
 import { SearchForm } from '../../../../components/SearchForm'
+import { DirectoryCategories } from '../../../../components/DirectoryCategories'
 import { FilterChip } from '../../../../components/FilterChip'
 import { Pagination } from '../../../../components/Pagination'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
@@ -207,10 +208,7 @@ async function DirectoryResults({
         every width, and the rules above and below make it read as a band rather
         than as loose buttons.
       */}
-      <nav
-        className="vd-directory-categories border-ink-100 scrollbar-none mt-10 flex gap-2 overflow-x-auto border-y py-4"
-        aria-label={t('sections')}
-      >
+      <DirectoryCategories label={t('sections')}>
         <FilterChip href="/directory" active>
           {t('all')}
         </FilterChip>
@@ -219,7 +217,7 @@ async function DirectoryResults({
             {sectionName(section, locale)}
           </FilterChip>
         ))}
-      </nav>
+      </DirectoryCategories>
 
       {/* No "When are you going?" on the whole directory (18 November 2026):
           what a date means differs per kind of place, so it is asked in each
@@ -234,7 +232,7 @@ async function DirectoryResults({
         showBookable
       />
 
-      {locale === 'en' && total > 0 && (
+      {total > 0 && (
         <p hidden className="vd-directory-result-summary">
           {t('resultCount', { count: total })}
         </p>

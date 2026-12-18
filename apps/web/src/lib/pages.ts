@@ -1583,6 +1583,7 @@ function listingSections(locale: Locale): ContentPage['sections'] {
        * QR code, gold adds first place in its own category, and platinum adds
        * the home page band.
        */
+      id: 'listing-levels',
       heading: pick(locale, {
         en: 'What Each Level Includes',
         ar: 'ما الذي يشمله كل مستوى؟',

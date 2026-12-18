@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useJourneyMotion } from '../motion-preference'
+import { useId, useState, useRef, useLayoutEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '../../i18n/routing'
 import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
@@ -44,6 +45,43 @@ export function ListingPhotos({
   const [error, setError] = useState<{ slot: Slot; text: string } | null>(null)
   const [saved, setSaved] = useState<Slot | null>(null)
 
+  const [motion] = useJourneyMotion()
+  const list = useRef<HTMLUListElement>(null)
+  const moving = useRef<{
+    before: DOMRect
+    target: number
+    by: number
+    original: number
+    id: number
+  } | null>(null)
+  const saving = useRef(false)
+  useLayoutEffect(() => {
+    const move = moving.current
+    if (!move || busy !== null) return
+    moving.current = null
+    const target = list.current?.children[move.target]
+    const accepted = target?.getAttribute('data-gallery-photo') === String(move.id)
+    const item = accepted ? target : list.current?.children[move.original]
+    if (!item) return
+    const controls = item.querySelectorAll<HTMLButtonElement>('button[data-move]')
+    const same = controls[move.by === 1 ? 1 : 0]
+    if (
+      document.activeElement === document.body ||
+      list.current?.contains(document.activeElement)
+    ) {
+      const focus = same?.disabled ? Array.from(controls).find((el) => !el.disabled) : same
+      focus?.focus({ preventScroll: true })
+    }
+    if (!motion || !accepted) return
+    const end = item.getBoundingClientRect()
+    const dx = move.before.left - end.left,
+      dy = move.before.top - end.top
+    const animation = item.firstElementChild?.animate?.(
+      [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
+      { duration: 250, easing: 'ease-out' },
+    )
+    return () => animation?.cancel()
+  }, [gallery, busy, motion])
   /** One file into the media collection; null (with the reason shown) when refused. */
   async function upload(slot: Slot, file: File): Promise<OwnerPhoto | null> {
     if (file.size > UPLOAD_MAX_BYTES) {
@@ -94,6 +132,8 @@ export function ListingPhotos({
 
   /** Run one change with the slot's busy state, error and "Saved" line. */
   async function change(slot: Slot, work: () => Promise<boolean>) {
+    if (saving.current) return
+    saving.current = true
     setError(null)
     setSaved(null)
     setBusy(slot)
@@ -105,6 +145,7 @@ export function ListingPhotos({
     } catch {
       setError({ slot, text: t('photoFailed') })
     } finally {
+      saving.current = false
       setBusy(null)
     }
   }
@@ -157,7 +198,10 @@ export function ListingPhotos({
     if (target < 0 || target >= gallery.length) return
     const next = [...gallery]
     const [photo] = next.splice(index, 1)
-    next.splice(target, 0, photo!)
+    if (!photo || saving.current) return
+    const before = list.current?.children[index]?.getBoundingClientRect()
+    if (before) moving.current = { before, target, by, original: index, id: photo.id }
+    next.splice(target, 0, photo)
     void setGalleryOrder(next)
   }
 
@@ -172,27 +216,24 @@ export function ListingPhotos({
       </p>
     ) : null
 
-  const fileButton = (
-    slot: Slot,
-    text: string,
-    onFiles: (files: File[]) => void,
-    multiple = false,
-  ) => (
+  const fileButton = (slot: Slot, text: string) => (
     <label
-      className={`${SECONDARY_BUTTON} inline-flex cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}
+      className={`${SECONDARY_BUTTON} has-[:focus-visible]:outline-gold-500 inline-flex cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${busy ? 'pointer-events-none opacity-60' : ''}`}
     >
       {busy === slot ? t('photoUploading') : text}
       <input
         type="file"
         accept={IMAGE_ACCEPT}
-        multiple={multiple}
+        multiple={slot === 'gallery'}
         className="sr-only"
         disabled={busy !== null}
         data-photo-input={slot}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? [])
           e.target.value = ''
-          if (files.length > 0) onFiles(files)
+          if (!files.length) return
+          if (slot === 'gallery') void addToGallery(files)
+          else void replaceSingle(slot, files[0]!)
         }}
       />
     </label>
@@ -238,11 +279,7 @@ export function ListingPhotos({
           <p className={HINT}>{t('photoMainHint')}</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {preview(hero, t('photoMain'))}
-            {fileButton(
-              'heroImage',
-              hero ? t('photoReplace') : t('photoUpload'),
-              (files) => void replaceSingle('heroImage', files[0]!),
-            )}
+            {fileButton('heroImage', hero ? t('photoReplace') : t('photoUpload'))}
           </div>
           {status('heroImage')}
         </div>
@@ -252,11 +289,7 @@ export function ListingPhotos({
           <p className={HINT}>{t('photoLogoHint')}</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {preview(logo, t('photoLogo'), true)}
-            {fileButton(
-              'logo',
-              logo ? t('photoReplace') : t('photoUpload'),
-              (files) => void replaceSingle('logo', files[0]!),
-            )}
+            {fileButton('logo', logo ? t('photoReplace') : t('photoUpload'))}
             {logo ? (
               <button
                 type="button"
@@ -282,12 +315,12 @@ export function ListingPhotos({
         <p className="text-ink-900 text-sm font-medium">{t('photoGallery')}</p>
         <p className={HINT}>{t('photoGalleryHint', { max: listing.galleryLimit })}</p>
         {gallery.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-4">
+          <ul ref={list} className="mt-3 flex flex-wrap gap-4">
             {gallery.map((photo, index) => {
               const hidden = index >= listing.galleryLimit
               const label = t('photoGalleryItem', { n: index + 1 })
               return (
-                <li key={`${photo.id}-${index}`} className="w-40" data-gallery-photo={photo.id}>
+                <li key={photo.id} className="w-40" data-gallery-photo={photo.id}>
                   <div className={hidden ? 'opacity-50' : ''}>{preview(photo, label)}</div>
                   {hidden ? <p className={HINT}>{t('photoHidden')}</p> : null}
                   <div className="mt-2 flex items-center gap-1">
@@ -296,6 +329,7 @@ export function ListingPhotos({
                       className="text-ink-700 hover:bg-surface-sunken min-h-[44px] min-w-[44px] rounded-md text-lg disabled:opacity-40"
                       aria-label={`${t('photoMoveEarlier')}: ${label}`}
                       disabled={busy !== null || index === 0}
+                      data-move=""
                       onClick={() => move(index, -1)}
                     >
                       <span aria-hidden className="rtl:inline-block rtl:-scale-x-100">
@@ -307,6 +341,7 @@ export function ListingPhotos({
                       className="text-ink-700 hover:bg-surface-sunken min-h-[44px] min-w-[44px] rounded-md text-lg disabled:opacity-40"
                       aria-label={`${t('photoMoveLater')}: ${label}`}
                       disabled={busy !== null || index === gallery.length - 1}
+                      data-move=""
                       onClick={() => move(index, 1)}
                     >
                       <span aria-hidden className="rtl:inline-block rtl:-scale-x-100">
@@ -328,9 +363,7 @@ export function ListingPhotos({
             })}
           </ul>
         ) : null}
-        <div className="mt-4">
-          {fileButton('gallery', t('photoAdd'), (files) => void addToGallery(files), true)}
-        </div>
+        <div className="mt-4">{fileButton('gallery', t('photoAdd'))}</div>
         {status('gallery')}
       </div>
     </section>

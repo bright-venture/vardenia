@@ -114,6 +114,7 @@ export function SavedProvider({
     () => false,
   )
 
+  const latest = useRef(new Map<string, number>())
   const [slugs, setSlugs] = useState<Set<string>>(() => new Set())
 
   /**
@@ -137,24 +138,36 @@ export function SavedProvider({
     // the hint cannot carry and the hearts need.
     if (!isCustomer) return
 
+    const touched = latest.current
     let cancelled = false
     fetch('/save', { headers: { accept: 'application/json' } })
       .then(async (r) => {
         if (cancelled) return
         // The hint said customer but the token is gone: drifted, and signed out.
         if (r.status === 401) {
-          setVerdict(false)
+          if (!touched.size) setVerdict(false)
           return
         }
         if (!r.ok) return
         const data = (await r.json()) as { slugs?: string[] }
-        setVerdict(true)
-        setSlugs(new Set(data.slugs ?? []))
+        if (cancelled) return
+        setVerdict((prev) => prev ?? true)
+        // A slow initial read must not undo a newer press on any card.
+        const changed = [...touched.keys()]
+        setSlugs((prev) => {
+          const next = new Set(data.slugs ?? [])
+          for (const slug of changed) {
+            if (prev.has(slug)) next.add(slug)
+            else next.delete(slug)
+          }
+          return next
+        })
       })
       .catch(() => {})
 
     return () => {
       cancelled = true
+      touched.clear()
       // Leaving a customer session in this tab (a sign-out, or a switch to a
       // different account): drop the loaded saves and the verdict, so whoever
       // signs in next starts clean rather than seeing the last customer's hearts
@@ -189,11 +202,10 @@ export function SavedProvider({
    * connection, and only the answer to the latest press may set the heart:
    * an older one arriving last would otherwise undo what the reader did last.
    */
-  const latest = useRef(new Map<string, number>())
   const presses = useRef(0)
 
   const goSignIn = useCallback(() => {
-    const next = window.location.pathname + window.location.search
+    const next = window.location.pathname + window.location.search + window.location.hash
     window.location.assign(`${loginPath}?next=${encodeURIComponent(next)}`)
   }, [loginPath])
 
@@ -223,6 +235,7 @@ export function SavedProvider({
         body: JSON.stringify({ slug, saved: want }),
       })
         .then((r) => {
+          if (!isLatest()) return null
           // A session can lapse between load and press. Send them to sign in and
           // put the heart back rather than lying about a save that did not happen.
           if (r.status === 401) {

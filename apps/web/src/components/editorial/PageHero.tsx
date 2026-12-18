@@ -69,7 +69,7 @@ export async function PageHero({
         <InteriorScenicPhoto
           locale={locale}
           place={destination}
-          directoryShown={locale === 'en' && !(await hiddenPages()).includes('directory')}
+          directoryShown={!(await hiddenPages()).includes('directory')}
           className="vd-inner-hero-media"
           pinOnRight={!immersive}
           image={

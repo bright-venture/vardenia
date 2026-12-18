@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../components/RegistrationInvite'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -90,12 +91,14 @@ export default async function WeddingsPage({ params }: Props) {
             <p className="font-semibold">{t('weddingSignInTitle')}</p>
             <p className="mt-1">{t('signInBody')}</p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Link
-                href={{ pathname: '/account/signup', query: { next } }}
-                className={PRIMARY_BUTTON}
-              >
-                {tb('accountCreate')}
-              </Link>
+              <RegistrationInvite>
+                <Link
+                  href={{ pathname: '/account/signup', query: { next } }}
+                  className={PRIMARY_BUTTON}
+                >
+                  {tb('accountCreate')}
+                </Link>
+              </RegistrationInvite>
               <Link
                 href={{ pathname: '/account/login', query: { next } }}
                 className={SECONDARY_BUTTON}

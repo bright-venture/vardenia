@@ -20,7 +20,7 @@ import {
   sectionForCategory,
   isComingSoonCategory,
 } from '@vardenia/core'
-import { DEFAULT_LOCALE, dataLocale, isLocale, type Locale } from '@vardenia/i18n'
+import { DEFAULT_LOCALE, dataLocale, dirFor, isLocale, type Locale } from '@vardenia/i18n'
 import {
   findListingBySlug,
   findAllListingSlugs,
@@ -565,7 +565,7 @@ export default async function ListingPage({ params }: Params) {
               <h1
                 dir="auto"
                 className="text-surface-base mt-4 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]"
-                style={{ textAlign: locale === 'ar' ? 'right' : 'left' }}
+                style={{ textAlign: dirFor(locale) === 'rtl' ? 'right' : 'left' }}
               >
                 {editorial?.name ?? listing.name}
               </h1>
@@ -838,8 +838,8 @@ export default async function ListingPage({ params }: Params) {
                   </span>
                 </div>
               ) : hours.length > 0 ? (
-                <details className="border-ink-100 group border-b py-3">
-                  <summary className="grid cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                <details className="border-ink-100 group border-b">
+                  <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                     <span className="text-ink-500 text-xs">{t('openingHours')}</span>
                     <span className="text-ink-700 text-sm">
                       {t('showWeek')}
@@ -851,7 +851,7 @@ export default async function ListingPage({ params }: Params) {
                       </span>
                     </span>
                   </summary>
-                  <div className="mt-3 sm:ps-[180px]">
+                  <div className="pb-3 sm:ps-[180px]">
                     <OpeningHoursTable hours={hours as never} />
                   </div>
                 </details>
@@ -871,7 +871,7 @@ export default async function ListingPage({ params }: Params) {
                 {answer}
                 {bookable && !bookingSoon && (
                   <a href="#book" className="text-gold-700 ms-2 underline underline-offset-4">
-                    {locale === 'ar' ? 'اطلب حجزًا' : 'Request a booking'}
+                    {t('requestVisit')}
                   </a>
                 )}
               </p>
@@ -885,7 +885,7 @@ export default async function ListingPage({ params }: Params) {
             {copy?.text.note && <p className="mt-4 max-w-2xl">{copy.text.note}</p>}
             {copy?.held && directory && (
               <Link className="vd-text-link mt-6 inline-block" href="/directory">
-                {locale === 'ar' ? 'تصفّح الدليل' : 'Browse the directory'}
+                {t('browse')}
               </Link>
             )}
             {copy && copy.text.links.length > 0 && (

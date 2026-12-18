@@ -17,7 +17,7 @@ export async function IssueArchive({
   const t = await getTranslations()
   const result = await findIssues(locale)
 
-  const desktopIssues = locale === 'en' ? readerIssues(result.docs) : []
+  const desktopIssues = readerIssues(result.docs)
   function issueCard(issue: (typeof result.docs)[number]) {
     return (
       <article className="vd-issue-card" key={issue.id} data-vd-reveal>
@@ -43,35 +43,25 @@ export async function IssueArchive({
   }
 
   return (
-    <section
-      id="archive"
-      aria-labelledby="archive-title"
-      tabIndex={-1}
-      className="border-ink-100 mt-12 scroll-mt-28 border-t pt-10"
-    >
-      <Heading id="archive-title" className="font-display text-4xl">
+    <section aria-labelledby="archive" className="border-ink-100 mt-12 scroll-mt-28 border-t pt-10">
+      <Heading tabIndex={-1} id="archive" className="font-display scroll-mt-28 text-4xl">
         {t('magazine.issues')}
       </Heading>
       {result.docs.length === 0 ? (
         <p className="vd-archive-empty text-ink-500 mt-16">{t('magazine.noIssues')}</p>
       ) : (
         <div className="vd-issue-grid mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {locale === 'en' ? (
-            <DesktopEditionView
-              locale={locale}
-              desktop={
-                desktopIssues.length ? (
-                  desktopIssues.map(issueCard)
-                ) : (
-                  <p className="vd-archive-empty">{t('magazine.noIssues')}</p>
-                )
-              }
-            >
-              {result.docs.map(issueCard)}
-            </DesktopEditionView>
-          ) : (
-            result.docs.map(issueCard)
-          )}
+          <DesktopEditionView
+            desktop={
+              desktopIssues.length ? (
+                desktopIssues.map(issueCard)
+              ) : (
+                <p className="vd-archive-empty">{t('magazine.noIssues')}</p>
+              )
+            }
+          >
+            {result.docs.map(issueCard)}
+          </DesktopEditionView>
         </div>
       )}
     </section>

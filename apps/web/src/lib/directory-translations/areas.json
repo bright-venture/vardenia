@@ -1,0 +1,452 @@
+{
+  "beirut": {
+    "fr": "Beyrouth",
+    "es": "Beirut",
+    "pt": "Beirute",
+    "ru": "Бейрут",
+    "zh": "贝鲁特",
+    "hi": "बेरूत",
+    "bn": "বৈরুত",
+    "ur": "بیروت"
+  },
+  "matn": {
+    "fr": "Metn",
+    "es": "Metn",
+    "pt": "Metn",
+    "ru": "Матн",
+    "zh": "迈特恩",
+    "hi": "मत्न",
+    "bn": "মাতন",
+    "ur": "متن"
+  },
+  "dbayeh": {
+    "fr": "Dbayeh",
+    "es": "Dbayeh",
+    "pt": "Dbayeh",
+    "ru": "Дбайе",
+    "zh": "德巴耶",
+    "hi": "दबाये",
+    "bn": "দবায়ে",
+    "ur": "ضبیہ"
+  },
+  "broummana": {
+    "fr": "Broummana",
+    "es": "Broummana",
+    "pt": "Broummana",
+    "ru": "Бруммана",
+    "zh": "布鲁马纳",
+    "hi": "ब्रुम्माना",
+    "bn": "ব্রুম্মানা",
+    "ur": "برمانا"
+  },
+  "bikfaya": {
+    "fr": "Bikfaya",
+    "es": "Bikfaya",
+    "pt": "Bikfaya",
+    "ru": "Бикфайя",
+    "zh": "比克法亚",
+    "hi": "बिकफ़ाया",
+    "bn": "বিকফায়া",
+    "ur": "بکفیا"
+  },
+  "baabda": {
+    "fr": "Baabda",
+    "es": "Baabda",
+    "pt": "Baabda",
+    "ru": "Баабда",
+    "zh": "巴卜达",
+    "hi": "बाब्दा",
+    "bn": "বাবদা",
+    "ur": "بعبدا"
+  },
+  "hammana": {
+    "fr": "Hammana",
+    "es": "Hammana",
+    "pt": "Hammana",
+    "ru": "Хаммана",
+    "zh": "哈马纳",
+    "hi": "हम्माना",
+    "bn": "হাম্মানা",
+    "ur": "حمانا"
+  },
+  "aley": {
+    "fr": "Aley",
+    "es": "Aley",
+    "pt": "Aley",
+    "ru": "Алей",
+    "zh": "阿莱",
+    "hi": "आले",
+    "bn": "আলে",
+    "ur": "عالیہ"
+  },
+  "bassour": {
+    "fr": "Bassour",
+    "es": "Bassour",
+    "pt": "Bassour",
+    "ru": "Бассур",
+    "zh": "巴苏尔",
+    "hi": "बस्सूर",
+    "bn": "বাসুর",
+    "ur": "بسور"
+  },
+  "keserwan": {
+    "fr": "Kesrouan",
+    "es": "Keserwan",
+    "pt": "Keserwan",
+    "ru": "Кесерван",
+    "zh": "凯斯鲁万",
+    "hi": "केसरवान",
+    "bn": "কেসেরওয়ান",
+    "ur": "کسروان"
+  },
+  "jounieh": {
+    "fr": "Jounieh",
+    "es": "Jounieh",
+    "pt": "Jounieh",
+    "ru": "Джуния",
+    "zh": "朱尼耶",
+    "hi": "जूनियह",
+    "bn": "জুনিয়ে",
+    "ur": "جونیہ"
+  },
+  "harissa": {
+    "fr": "Harissa",
+    "es": "Harissa",
+    "pt": "Harissa",
+    "ru": "Харисса",
+    "zh": "哈里萨",
+    "hi": "हरीसा",
+    "bn": "হারিসা",
+    "ur": "حریصا"
+  },
+  "kaslik": {
+    "fr": "Kaslik",
+    "es": "Kaslik",
+    "pt": "Kaslik",
+    "ru": "Каслик",
+    "zh": "卡斯利克",
+    "hi": "कस्लिक",
+    "bn": "কাসলিক",
+    "ur": "کسلیک"
+  },
+  "ghazir": {
+    "fr": "Ghazir",
+    "es": "Ghazir",
+    "pt": "Ghazir",
+    "ru": "Газир",
+    "zh": "加济尔",
+    "hi": "ग़ज़ीर",
+    "bn": "গাজির",
+    "ur": "غزیر"
+  },
+  "tabarja": {
+    "fr": "Tabarja",
+    "es": "Tabarja",
+    "pt": "Tabarja",
+    "ru": "Табарджа",
+    "zh": "塔巴尔贾",
+    "hi": "तबरजा",
+    "bn": "তাবারজা",
+    "ur": "طبرجا"
+  },
+  "faqra-faraya": {
+    "fr": "Faqra / Faraya",
+    "es": "Faqra / Faraya",
+    "pt": "Faqra / Faraya",
+    "ru": "Факра / Фарайя",
+    "zh": "法克拉 / 法拉亚",
+    "hi": "फ़क़रा / फ़राया",
+    "bn": "ফাকরা / ফারায়া",
+    "ur": "فقرا / فاریا"
+  },
+  "jbeil": {
+    "fr": "Jbeil",
+    "es": "Biblos",
+    "pt": "Biblos",
+    "ru": "Библ",
+    "zh": "比布鲁斯",
+    "hi": "बिब्लोस",
+    "bn": "বিবলস",
+    "ur": "جبیل"
+  },
+  "north-lebanon": {
+    "fr": "Liban-Nord",
+    "es": "Norte del Líbano",
+    "pt": "Norte do Líbano",
+    "ru": "Северный Ливан",
+    "zh": "黎巴嫩北部",
+    "hi": "उत्तरी लेबनान",
+    "bn": "উত্তর লেবানন",
+    "ur": "شمالی لبنان"
+  },
+  "batroun": {
+    "fr": "Batroun",
+    "es": "Batroun",
+    "pt": "Batroun",
+    "ru": "Батрун",
+    "zh": "巴特伦",
+    "hi": "बतरून",
+    "bn": "বাতরুন",
+    "ur": "بترون"
+  },
+  "chekka": {
+    "fr": "Chekka",
+    "es": "Chekka",
+    "pt": "Chekka",
+    "ru": "Шекка",
+    "zh": "舍卡",
+    "hi": "शेक्का",
+    "bn": "শেক্কা",
+    "ur": "شکہ"
+  },
+  "koura": {
+    "fr": "Koura",
+    "es": "Koura",
+    "pt": "Koura",
+    "ru": "Кура",
+    "zh": "库拉",
+    "hi": "कूरा",
+    "bn": "কুরা",
+    "ur": "کورہ"
+  },
+  "tripoli": {
+    "fr": "Tripoli",
+    "es": "Trípoli",
+    "pt": "Trípoli",
+    "ru": "Триполи",
+    "zh": "的黎波里",
+    "hi": "त्रिपोली",
+    "bn": "ত্রিপোলি",
+    "ur": "طرابلس"
+  },
+  "zgharta": {
+    "fr": "Zgharta",
+    "es": "Zgharta",
+    "pt": "Zgharta",
+    "ru": "Згарта",
+    "zh": "兹加尔塔",
+    "hi": "ज़घर्ता",
+    "bn": "জঘারতা",
+    "ur": "زغرتا"
+  },
+  "bsharri": {
+    "fr": "Bcharré",
+    "es": "Bsharri",
+    "pt": "Bsharri",
+    "ru": "Бшарри",
+    "zh": "贝沙雷",
+    "hi": "बशर्री",
+    "bn": "বশর্রি",
+    "ur": "بشری"
+  },
+  "akkar": {
+    "fr": "Akkar",
+    "es": "Akkar",
+    "pt": "Akkar",
+    "ru": "Аккар",
+    "zh": "阿卡尔",
+    "hi": "अक्कार",
+    "bn": "আক্কার",
+    "ur": "عکار"
+  },
+  "chouf": {
+    "fr": "Chouf",
+    "es": "Chouf",
+    "pt": "Chouf",
+    "ru": "Шуф",
+    "zh": "舒夫",
+    "hi": "शूफ़",
+    "bn": "শুফ",
+    "ur": "شوف"
+  },
+  "deir-el-qamar": {
+    "fr": "Deir el Qamar",
+    "es": "Deir el Qamar",
+    "pt": "Deir el Qamar",
+    "ru": "Дейр-эль-Камар",
+    "zh": "代尔卡马尔",
+    "hi": "देर अल कमर",
+    "bn": "দেইর এল কামার",
+    "ur": "دیر القمر"
+  },
+  "beiteddine": {
+    "fr": "Beiteddine",
+    "es": "Beiteddine",
+    "pt": "Beiteddine",
+    "ru": "Бейт-эд-Дин",
+    "zh": "贝特丁",
+    "hi": "बेत अल दीन",
+    "bn": "বেইতেদ্দিন",
+    "ur": "بیت الدین"
+  },
+  "baakline": {
+    "fr": "Baakline",
+    "es": "Baakline",
+    "pt": "Baakline",
+    "ru": "Бааклин",
+    "zh": "巴克林",
+    "hi": "बाक़लीन",
+    "bn": "বাকলিন",
+    "ur": "بعقلین"
+  },
+  "moukhtara": {
+    "fr": "Moukhtara",
+    "es": "Moukhtara",
+    "pt": "Moukhtara",
+    "ru": "Мухтара",
+    "zh": "穆赫塔拉",
+    "hi": "मुख़्तारा",
+    "bn": "মুখতারা",
+    "ur": "مختارہ"
+  },
+  "barouk": {
+    "fr": "Barouk",
+    "es": "Barouk",
+    "pt": "Barouk",
+    "ru": "Барук",
+    "zh": "巴鲁克",
+    "hi": "बारूक",
+    "bn": "বারুক",
+    "ur": "باروک"
+  },
+  "jiyeh": {
+    "fr": "Jiyeh",
+    "es": "Jiyeh",
+    "pt": "Jiyeh",
+    "ru": "Джийе",
+    "zh": "吉耶",
+    "hi": "जिये",
+    "bn": "জিয়ে",
+    "ur": "جیہ"
+  },
+  "damour": {
+    "fr": "Damour",
+    "es": "Damour",
+    "pt": "Damour",
+    "ru": "Дамур",
+    "zh": "达穆尔",
+    "hi": "दामूर",
+    "bn": "দামুর",
+    "ur": "دامور"
+  },
+  "beqaa": {
+    "fr": "Békaa",
+    "es": "Becá",
+    "pt": "Bekaa",
+    "ru": "Бекаа",
+    "zh": "贝卡谷地",
+    "hi": "बेका घाटी",
+    "bn": "বেকা উপত্যকা",
+    "ur": "وادیٔ بقاع"
+  },
+  "zahle": {
+    "fr": "Zahlé",
+    "es": "Zahlé",
+    "pt": "Zahlé",
+    "ru": "Захле",
+    "zh": "扎赫勒",
+    "hi": "ज़हले",
+    "bn": "জাহলে",
+    "ur": "زحلہ"
+  },
+  "baalbek": {
+    "fr": "Baalbek",
+    "es": "Baalbek",
+    "pt": "Baalbek",
+    "ru": "Баальбек",
+    "zh": "巴勒贝克",
+    "hi": "बालबेक",
+    "bn": "বালবেক",
+    "ur": "بعلبک"
+  },
+  "western-beqaa": {
+    "fr": "Békaa-Ouest",
+    "es": "Becá Occidental",
+    "pt": "Bekaa Ocidental",
+    "ru": "Западная Бекаа",
+    "zh": "西贝卡",
+    "hi": "पश्चिमी बेका",
+    "bn": "পশ্চিম বেকা",
+    "ur": "مغربی بقاع"
+  },
+  "hermel": {
+    "fr": "Hermel",
+    "es": "Hermel",
+    "pt": "Hermel",
+    "ru": "Хермель",
+    "zh": "赫尔梅勒",
+    "hi": "हरमल",
+    "bn": "হারমেল",
+    "ur": "ہرمل"
+  },
+  "chtoura": {
+    "fr": "Chtaura",
+    "es": "Chtaura",
+    "pt": "Chtaura",
+    "ru": "Штаура",
+    "zh": "什陶拉",
+    "hi": "शतूरा",
+    "bn": "শতুরা",
+    "ur": "شتورہ"
+  },
+  "saghbine": {
+    "fr": "Saghbine",
+    "es": "Saghbine",
+    "pt": "Saghbine",
+    "ru": "Сагбин",
+    "zh": "萨格宾",
+    "hi": "सग़बीन",
+    "bn": "সাগবিন",
+    "ur": "صغبین"
+  },
+  "masnaa": {
+    "fr": "Masnaa",
+    "es": "Masnaa",
+    "pt": "Masnaa",
+    "ru": "Маснаа",
+    "zh": "马斯纳",
+    "hi": "मस्ना",
+    "bn": "মাসনা",
+    "ur": "مصنع"
+  },
+  "south-lebanon": {
+    "fr": "Liban-Sud",
+    "es": "Sur del Líbano",
+    "pt": "Sul do Líbano",
+    "ru": "Южный Ливан",
+    "zh": "黎巴嫩南部",
+    "hi": "दक्षिणी लेबनान",
+    "bn": "দক্ষিণ লেবানন",
+    "ur": "جنوبی لبنان"
+  },
+  "sidon": {
+    "fr": "Saïda",
+    "es": "Sidón",
+    "pt": "Sídon",
+    "ru": "Сайда",
+    "zh": "赛达",
+    "hi": "सैदा",
+    "bn": "সাইদা",
+    "ur": "صیدا"
+  },
+  "tyre": {
+    "fr": "Tyr",
+    "es": "Tiro",
+    "pt": "Tiro",
+    "ru": "Тир",
+    "zh": "提尔",
+    "hi": "टायर",
+    "bn": "টায়ার",
+    "ur": "صور"
+  },
+  "jezzine": {
+    "fr": "Jezzine",
+    "es": "Jezzine",
+    "pt": "Jezzine",
+    "ru": "Джеззин",
+    "zh": "杰津",
+    "hi": "जेज़ीन",
+    "bn": "জেজিন",
+    "ur": "جزین"
+  }
+}

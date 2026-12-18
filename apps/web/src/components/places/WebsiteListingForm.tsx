@@ -1,4 +1,5 @@
 'use client'
+import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -171,14 +172,7 @@ export function WebsiteListingForm({
   function goToPart(to: number) {
     setPart(to)
     setProblem(null)
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      formRef.current
-        ?.closest('[data-place-form]')
-        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => focusPart(formRef.current))
   }
 
   /** Next within the details: stops on this section's own mistakes only. */
