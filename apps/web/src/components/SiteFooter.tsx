@@ -1,7 +1,6 @@
 import { MotionControl } from './editorial/MotionControl'
 import { getTranslations } from 'next-intl/server'
 import { EVENT_STAFF_SECTION, SECTIONS } from '@vardenia/core'
-import Image from 'next/image'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
 import { sectionName } from '../lib/labels'
@@ -113,7 +112,6 @@ export async function SiteFooter({ locale }: { locale: Locale }) {
         <Link href="/" prefetch={false} className="vd-footer-word" dir="ltr">
           Vardenia
         </Link>
-        <Image src="/brand/coast.svg" alt="" width={800} height={144} loading="lazy" unoptimized />
       </div>
       <nav className="vd-footer-links" aria-label={t('footer.discover')}>
         {/* Every column without the pages an admin has hidden (lib/hidden-pages):
