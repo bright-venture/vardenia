@@ -1,3 +1,4 @@
+import { printedDescriptionProblem } from '@vardenia/core/placement-copy'
 import type { PageLayout } from '@vardenia/core/page-layouts'
 import { afterPlaceChange, formatMoney, toCents, type SubmissionView } from './place-payment-rules'
 import type { PanelPlace } from './payment-panel'
@@ -70,6 +71,13 @@ export function previewChange(rows: readonly EditRow[], view: SubmissionView): P
   if (rows.filter((row) => row.kind !== 'remove').length === 0) {
     return { ok: false, oldTotal, newTotal, message: 'The form needs at least one place.' }
   }
+  for (const row of rows) {
+    if (row.kind !== 'move' && row.kind !== 'add') continue
+    const text =
+      row.kind === 'move' ? row.place.description : row.writeDescription ? '' : row.description
+    const message = printedDescriptionProblem(row.to.layout, text)
+    if (message) return { ok: false, oldTotal, newTotal, message }
+  }
   const verdict = afterPlaceChange({ view, entries: view.entries, oldTotal, newTotal })
   if ('code' in verdict) return { ok: false, oldTotal, newTotal, message: verdict.message }
   return { ok: true, oldTotal, newTotal, status: verdict.status, steppedBack: verdict.steppedBack }
@@ -103,7 +111,7 @@ export function changeBody(args: {
       return [
         {
           add: where(row.to),
-          description: row.description.trim(),
+          description: row.writeDescription ? '' : row.description.trim(),
           writeDescription: row.writeDescription,
           photoFrom: row.photoFrom,
         },

@@ -99,6 +99,32 @@ describe('parseSubmission', () => {
     const r = parseSubmission({ data: DATA })
     expect(r.ok && r.input.name).toBe('Cafe Cedar')
   })
+  it('rejects oversized title, tagline and mixed layout descriptions even without the form', () => {
+    const r = parseSubmission({
+      data: {
+        ...DATA,
+        name: 'N'.repeat(61),
+        tagline: 'T'.repeat(91),
+        description: 'A'.repeat(301),
+        morePlaces: [
+          { ...DATA, listingNumber: 6, layout: 'quarter-page', description: 'B'.repeat(81) },
+        ],
+      },
+    })
+    expect(r).toMatchObject({
+      ok: false,
+      status: 400,
+      body: {
+        errors: {
+          name: 'too long',
+          tagline: 'too long',
+          description: 'too long',
+          'morePlaces.0.description': 'too long',
+        },
+      },
+    })
+  })
+
   it('400s with a kind field error for an unknown kind', () => {
     const r = parseSubmission({ data: { ...DATA, kind: 'spaceport' } })
     expect(r.ok).toBe(false)

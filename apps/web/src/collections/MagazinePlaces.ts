@@ -1,5 +1,16 @@
-import type { CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
-import { LISTING_GOVERNORATES, PAGE_LAYOUTS, PAGE_LAYOUT_LABELS } from '@vardenia/core'
+import {
+  APIError,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  type Field,
+} from 'payload'
+import { printedDescriptionProblem } from '@vardenia/core/placement-copy'
+import {
+  isPageLayout,
+  LISTING_GOVERNORATES,
+  PAGE_LAYOUTS,
+  PAGE_LAYOUT_LABELS,
+} from '@vardenia/core'
 import { isStaff, isStaffFieldLevel } from '../access/index'
 import { guardPageLayout } from '../hooks/guardPageLayout'
 import { GOVERNORATE_NAMES } from './Issues'
@@ -35,6 +46,21 @@ const readOnly = (field: Field): Field =>
     admin: { ...(field as { admin?: object }).admin, readOnly: true },
   }) as Field
 
+// A partial edit may omit pageLayout. Leave previously accepted text alone
+// when staff change a payment, photo or other unrelated field.
+const guardPrintedDescription: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
+  const layout = originalDoc?.pageLayout ?? data.pageLayout
+  if (
+    isPageLayout(layout) &&
+    typeof data.description === 'string' &&
+    data.description !== originalDoc?.description
+  ) {
+    const problem = printedDescriptionProblem(layout, data.description)
+    if (problem) throw new APIError(problem, 400, undefined, true)
+  }
+  return data
+}
+
 /**
  * The listing number rule of the businesses collection, for a place: a number
  * must be a slot of the place's own layout in its issue (hooks/guardPageLayout,
@@ -65,7 +91,7 @@ export const MagazinePlaces: CollectionConfig = {
   // One number of one issue is one place. Postgres lets any number of empty
   // numbers (given back) sit in a unique index.
   indexes: [{ fields: ['issue', 'listingNumber'], unique: true }],
-  hooks: { beforeChange: [guardSlot] },
+  hooks: { beforeChange: [guardSlot, guardPrintedDescription] },
   fields: [
     readOnly({
       // "All Lebanon 2026 · No. 362", written by the form so the admin's lists
@@ -152,7 +178,6 @@ export const MagazinePlaces: CollectionConfig = {
       name: 'description',
       label: 'Printed description',
       type: 'textarea',
-      maxLength: 2000,
       access: { read: isStaffFieldLevel, create: () => false, update: isStaffFieldLevel },
     },
     {
