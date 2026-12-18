@@ -18,6 +18,10 @@ import {
 } from '../../../../lib/session'
 import { beirutDate, beirutDayLabel, formatBeirut, dateLocale } from '../../../../lib/beirut'
 import { LINK, NOTICE_INFO } from '../../../../components/formStyles'
+import {
+  customerBookingResults,
+  type CustomerBookingQuery,
+} from '../../../../lib/customer-booking-filters'
 import { BookingPeriods } from '../../../../components/account/BookingPeriods'
 import { AccountEmptyState } from '../../../../components/account/AccountEmptyState'
 import { CancelBookingButton } from '../../../../components/CancelBookingButton'
@@ -62,7 +66,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ view?: string }>
+  searchParams: Promise<CustomerBookingQuery & { view?: string }>
 }) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
@@ -88,7 +92,8 @@ export default async function AccountPage({
     )
   }
 
-  if ((await searchParams).view === 'details') {
+  const query = await searchParams
+  if (query.view === 'details') {
     return (
       <main className="reader-shell">
         <ReaderDeskNav name={customer.name} current="/account?view=details" t={t} />
@@ -108,10 +113,14 @@ export default async function AccountPage({
     )
   }
 
-  const [bookings, reviewed] = await Promise.all([customerBookings(), customerReviewedListings()])
-  // The query is newest first. Reverse upcoming for the next visit first.
+  const [bookings, reviewed] = await Promise.all([
+    customerBookings('history'),
+    customerReviewedListings(),
+  ])
+  // Keep the review invitation on the latest eligible visit, even when filtered.
   // The clock lives in lib/session, not here. See partitionBookings.
-  const { upcoming, past } = partitionBookings(bookings)
+  const periods = partitionBookings(bookings)
+  const results = customerBookingResults(periods, query)
 
   /*
    * One invitation per place, on its most recent finished booking. A guest can
@@ -122,7 +131,7 @@ export default async function AccountPage({
    */
   const invite = new Set<string>()
   const offered = new Set<string>()
-  for (const booking of past) {
+  for (const booking of periods.past) {
     // Walk-ins may be reviewed from the directory, but a reservation only
     // prompts for a review once the venue marks that visit complete.
     if (booking.status !== 'completed') continue
@@ -155,25 +164,14 @@ export default async function AccountPage({
             action={{ href: '/directory', label: t('browse') }}
           />
         ) : (
-          <BookingPeriods
-            upcomingCount={upcoming.length}
-            pastCount={past.length}
-            upcoming={
-              upcoming.length ? (
-                <BookingList
-                  title={t('upcoming')}
-                  bookings={upcoming.slice().reverse()}
-                  locale={locale}
-                  invite={invite}
-                />
-              ) : null
-            }
-            past={
-              past.length ? (
-                <BookingList title={t('past')} bookings={past} locale={locale} invite={invite} />
-              ) : null
-            }
-          />
+          <BookingPeriods results={results} locale={locale}>
+            <BookingList
+              title={t(results.period)}
+              bookings={results.bookings}
+              locale={locale}
+              invite={invite}
+            />
+          </BookingPeriods>
         )}
         <StaffRequestList customerId={customer.id} />
       </div>
@@ -210,8 +208,7 @@ async function BookingList({
   })
 
   return (
-    <section className="reader-list">
-      <h3 className="text-ink-500 text-sm font-semibold">{title}</h3>
+    <section className="reader-list" aria-label={title}>
       <ul className="mt-3 flex flex-col gap-3">
         {bookings.map((booking) => {
           // depth: 1 resolves the relationship, but a booking whose listing was

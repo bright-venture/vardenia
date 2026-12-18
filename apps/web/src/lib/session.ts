@@ -109,7 +109,7 @@ export const currentCustomer = cache(async (): Promise<CustomerSession | null> =
  * everybody's bookings - the constraint has to be the collection's, not this
  * file's.
  */
-export async function customerBookings(limit = 50) {
+export async function customerBookings(limit: number | 'history' = 50) {
   const payload = await getPayload({ config })
 
   const auth = await payload
@@ -118,6 +118,43 @@ export async function customerBookings(limit = 50) {
 
   const user = auth.user
   if (!user || user.collection !== CUSTOMER_COLLECTION) return []
+
+  // A date filter must also find visits older than the latest 50. Keep the
+  // account-close check bounded and only populate the fields the cards use.
+  if (limit === 'history') {
+    const history = await findEvery<Booking>(payload, {
+      collection: 'bookings',
+      depth: 1,
+      overrideAccess: false,
+      user,
+      sort: ['-start', '-id'],
+      select: {
+        business: true,
+        start: true,
+        end: true,
+        status: true,
+        partySize: true,
+        reference: true,
+        guestAnswer: true,
+        roomType: true,
+        rooms: true,
+        availabilityToday: true,
+        declineReason: true,
+      },
+      populate: {
+        businesses: {
+          name: true,
+          slug: true,
+          _status: true,
+          subcategories: true,
+          contact: { phone: true },
+          booking: { enabled: true, cancellationNoticeHours: true },
+        },
+      },
+    })
+    if (!history.complete) throw new Error('Incomplete customer booking history')
+    return history.docs
+  }
 
   const result = await payload.find({
     collection: 'bookings',
