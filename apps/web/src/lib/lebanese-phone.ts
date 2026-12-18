@@ -13,14 +13,30 @@
 const MOBILE_PREFIX = /^(3|70|71|76|78|79|81)\d+$/
 const LANDLINE_PREFIX = /^[14-9]\d+$/
 
+/**
+ * What a number copied from Whish, WhatsApp or a phone's contacts carries
+ * besides digits (18 December 2026): Arabic and Persian digits, invisible
+ * direction marks, and dashes other than the hyphen. Read as the plain
+ * number rather than refused.
+ */
+const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g
+const DASHES = /[\u2010-\u2015\u2212]/g
+const westernDigits = (text: string) =>
+  text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+
 export function normaliseLebanesePhone(input: unknown): string | null {
   if (typeof input !== 'string') return null
-  const raw = input.trim()
+  const raw = westernDigits(input.replace(INVISIBLE, '').replace(DASHES, '-')).trim()
   if (!/^[+\d\s().-]+$/.test(raw)) return null
   let digits = raw.replace(/\D/g, '')
   if (digits.startsWith('00')) digits = digits.slice(2)
-  if (digits.startsWith('961')) digits = digits.slice(3)
-  else if (digits.startsWith('0')) digits = digits.slice(1)
+  if (digits.startsWith('961')) {
+    digits = digits.slice(3)
+    // "+961 03 123 456": the trunk 0 kept after the country code.
+    if (digits.startsWith('0')) digits = digits.slice(1)
+  } else if (digits.startsWith('0')) digits = digits.slice(1)
   else if (raw.startsWith('+')) return null // a + number from another country
 
   // National number without the trunk 0: 7 digits (3 + 6) or 8 digits.
