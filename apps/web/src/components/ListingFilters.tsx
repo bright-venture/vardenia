@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { AMENITIES, AMENITY_SLUGS, BASE_AMENITY_SLUGS } from '@vardenia/core/attributes'
+import { AMENITIES, AMENITY_SLUGS, amenitiesFor } from '@vardenia/core/attributes'
 import { WEBSITE_REGIONS, readWebsiteRegion } from '@vardenia/core/website-location'
 import type { Locale } from '@vardenia/i18n'
 import { cityLabel, subcategoryLabel, amenityLabel, websiteRegionLabel } from '../lib/labels'
@@ -247,13 +247,24 @@ const toggled = (list: string[], slug: string) =>
  * should not be seventh.
  */
 const FIRST = 'accessible'
-// The sixteen every kind shares (15 December 2026): a gym's lockers or a
-// pool's lifeguard stay on the listing, not among the filter's buttons.
-const FILTERED = AMENITIES.filter((a) => BASE_AMENITY_SLUGS.includes(a.slug))
-export const displayAmenities = [
-  ...FILTERED.filter((a) => a.slug === FIRST),
-  ...FILTERED.filter((a) => a.slug !== FIRST),
-]
+
+/**
+ * The features the Filters sheet offers (21 December 2026): those of the
+ * chosen kind of place, else of every kind in the section, as the partner
+ * form offers them (core amenitiesFor). So Experiences offers no valet parking
+ * and Historic sites no alcohol, and a gym's lockers are there for gyms. The
+ * whole directory, with no kind, keeps the sixteen every kind shares. A
+ * feature already applied stays, so it can be turned off.
+ */
+export function sheetAmenities(
+  kinds: readonly string[],
+  subcategory: string | undefined,
+  applied: readonly string[] = [],
+) {
+  const offered = new Set([...amenitiesFor(subcategory ? [subcategory] : kinds), ...applied])
+  const shown = AMENITIES.filter((a) => offered.has(a.slug))
+  return [...shown.filter((a) => a.slug === FIRST), ...shown.filter((a) => a.slug !== FIRST)]
+}
 
 /** Keep an applied region visible even when it falls beyond the compact row's cap. */
 export function inlineRegions(counts: Record<string, number> | undefined, selected?: string) {
@@ -290,6 +301,7 @@ export async function ListingFilters({
   locale,
   counts,
   towns,
+  kinds = [],
   showBookable = false,
 }: {
   base: string
@@ -305,6 +317,8 @@ export async function ListingFilters({
   counts?: Record<string, number>
   /** The towns with listings, per region, passed to the Filters sheet. */
   towns?: TownCount[]
+  /** The section's kinds of place, for the features the sheet offers. */
+  kinds?: readonly string[]
   /**
    * The "Online booking only" chip, on the whole directory (18 November
    * 2026): many places there take no bookings. Not on Stay, where hotels and
@@ -446,7 +460,14 @@ export async function ListingFilters({
           : null}
 
         {/* Region, city and the amenities live in here. */}
-        <FilterSheet base={base} state={state} locale={locale} counts={counts} towns={towns} />
+        <FilterSheet
+          base={base}
+          state={state}
+          locale={locale}
+          counts={counts}
+          towns={towns}
+          amenities={sheetAmenities(kinds, state.subcategory, state.amenities).map((a) => a.slug)}
+        />
       </div>
     </div>
   )

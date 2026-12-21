@@ -1,6 +1,12 @@
 import { WEBSITE_REGIONS } from '@vardenia/core'
 import { describe, expect, it } from 'vitest'
-import { filterHref, parseFilterState, inlineRegions, type FilterState } from './ListingFilters'
+import {
+  filterHref,
+  parseFilterState,
+  inlineRegions,
+  sheetAmenities,
+  type FilterState,
+} from './ListingFilters'
 
 /**
  * Every filtered view is a URL, so this builder is what makes them shareable,
@@ -266,5 +272,35 @@ describe('bookable choice (restaurants only)', () => {
       '/eat-and-drink?filter=cafes',
     )
     expect(filterHref('/eat-and-drink', current, { subcategory: undefined })).toBe('/eat-and-drink')
+  })
+})
+
+describe('sheetAmenities', () => {
+  const slugs = (list: { slug: string }[]) => list.map((a) => a.slug)
+
+  it("offers the section's features, accessible first", () => {
+    const experiences = slugs(
+      sheetAmenities(['historic-sites', 'guided-tours', 'festivals', 'activities'], undefined),
+    )
+    expect(experiences[0]).toBe('accessible')
+    expect(experiences).not.toContain('wifi')
+    expect(experiences).not.toContain('halal')
+    expect(experiences).toContain('equipment-provided')
+  })
+
+  it('narrows to the chosen kind of place', () => {
+    const historic = slugs(sheetAmenities(['historic-sites', 'festivals'], 'historic-sites'))
+    const festivals = slugs(sheetAmenities(['historic-sites', 'festivals'], 'festivals'))
+    expect(festivals).toContain('alcohol')
+    expect(historic).not.toContain('alcohol')
+  })
+
+  it('keeps an applied feature so it can be turned off', () => {
+    expect(slugs(sheetAmenities(['services'], undefined, ['pool']))).toContain('pool')
+    expect(slugs(sheetAmenities(['services'], undefined))).not.toContain('pool')
+  })
+
+  it('offers the shared sixteen on the whole directory', () => {
+    expect(sheetAmenities([], undefined)).toHaveLength(16)
   })
 })
