@@ -1,12 +1,6 @@
 import { findPublicBrandSlugs } from '../lib/brand-slugs'
 import type { MetadataRoute } from 'next'
-import {
-  EVENT_STAFF_COMING_SOON,
-  EVENT_STAFF_ROLES,
-  EVENT_STAFF_SECTION,
-  SECTIONS,
-  isComingSoonCategory,
-} from '@vardenia/core'
+import { EVENT_STAFF_COMING_SOON, SECTIONS, isComingSoonCategory } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { BEIRUT_GUIDE_PATH, BYBLOS_GUIDE_PATH } from '../components/journey/destinations'
 import { alternatesFor } from '../lib/seo'
@@ -24,7 +18,7 @@ import { isIndexingAllowed } from '../lib/indexing'
  * linked prominently - a listing forty pages into the directory, say. A sitemap
  * removes the guesswork.
  *
- * Every entry declares both language versions through `alternates.languages`.
+ * Multilingual pages declare their language versions through `alternates.languages`.
  * That matters more here than on a monolingual site: without it Google reads the
  * English and Arabic versions of a listing as two separate pages competing for
  * the same terms, and picks one more or less arbitrarily. With it, they are one
@@ -77,7 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [listings, articles, issues, brands] = await Promise.all([
     findAllListingSlugs({ indexableOnly: true }),
     findAllArticleSlugs({ indexableOnly: true }),
-    findAllIssueSlugs(),
+    findAllIssueSlugs({ indexableOnly: true }),
     findPublicBrandSlugs(),
   ])
 
@@ -135,15 +129,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       push(`/${section.path}`, CHANGE_FREQUENCY.index, 0.9)
     }
   }
-  // Event Staff and its two request forms (18 November 2026).
-  // Event Staff is coming soon (core EVENT_STAFF_COMING_SOON): its forms send
-  // readers back to the section page, so none of it is listed until it opens.
-  if (!EVENT_STAFF_COMING_SOON) {
-    push(`/${EVENT_STAFF_SECTION.path}`, CHANGE_FREQUENCY.index, 0.7)
-    for (const role of EVENT_STAFF_ROLES) {
-      push(`/${EVENT_STAFF_SECTION.path}/${role.slug}`, CHANGE_FREQUENCY.index, 0.6)
-    }
-  }
+  if (!EVENT_STAFF_COMING_SOON) push('/event-staff', CHANGE_FREQUENCY.index, 0.7)
 
   push('/magazine', CHANGE_FREQUENCY.index, 0.9)
   if (!hidden.includes('magazine')) push('/magazine/in-one-breath', CHANGE_FREQUENCY.article, 0.5)

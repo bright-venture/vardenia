@@ -100,6 +100,8 @@ async function placeName(
       locale: wanted,
       overrideAccess: true,
       trash: true,
+      // Only the name is read (14 December 2026).
+      select: { name: true },
     })
     .catch(() => null)
   return (doc as { name?: string } | null)?.name || fallback || 'Vardenia'
@@ -234,6 +236,8 @@ export async function alertTeam(
       reference?: string | null
       amount?: number | null
       guestAmount?: number | null
+      problemReason?: string | null
+      problemAmount?: number | null
       receipt?:
         | {
             amount?: number | null
@@ -276,12 +280,25 @@ export async function alertTeam(
             `Spent, as the guest says: ${dollars(doc.guestAmount)}`,
           ]
         : []),
+      ...(doc.problemReason === 'did-not-come'
+        ? ['Reason given: the guest says they did not come.']
+        : doc.problemReason === 'amount-differs'
+          ? [
+              'Reason given: the guest says the amount is different.',
+              `Spent, as the venue says: ${dollars(doc.amount)}`,
+              `Spent, as the guest says: ${dollars(doc.problemAmount ?? null)}`,
+            ]
+          : []),
       receiptLine,
       '',
       'Check with the venue, then set "Team decision" on the booking:',
       link,
       '',
-      '"The guest is right" bills the visit on the amount the guest gave, on the next statement, and gives the guest their stamp.',
+      doc.problemReason === 'did-not-come'
+        ? '"The guest is right" bills nothing for this visit. "The venue is right" bills the venue\'s amount.'
+        : doc.problemReason === 'amount-differs'
+          ? '"The guest is right" bills the amount the guest gave. "The venue is right" bills the venue\'s amount.'
+          : '"The guest is right" bills the visit on the amount the guest gave, on the next statement, and gives the guest their stamp.',
     ].join('\n')
     await payload.sendEmail({
       to,

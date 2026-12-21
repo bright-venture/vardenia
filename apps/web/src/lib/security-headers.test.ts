@@ -37,6 +37,10 @@ describe('the public policy', () => {
     expect(directive(csp, 'connect-src')).toEqual(["'self'"])
   })
 
+  it('frames only the Google Maps embed (and Turnstile while it is on)', () => {
+    expect(directive(csp, 'frame-src')).toEqual(['https://www.google.com'])
+  })
+
   it('cannot be framed at all', () => {
     expect(directive(csp, 'frame-ancestors')).toEqual(["'none'"])
   })
@@ -185,6 +189,19 @@ describe('the admin policy', () => {
   })
 })
 
+describe('the place search (Google Places)', () => {
+  it('lets the browser reach Google Places only while the browser key is set', () => {
+    const on = publicCsp(undefined, true, undefined, undefined, false, 'key')
+    expect(directive(on, 'connect-src')).toContain('https://places.googleapis.com')
+    const off = publicCsp(undefined, true, undefined, undefined, false, '')
+    expect(directive(off, 'connect-src')).not.toContain('https://places.googleapis.com')
+    expect(
+      directive(adminCsp({ NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: 'key' }), 'connect-src'),
+    ).toContain('https://places.googleapis.com')
+    expect(directive(adminCsp({}), 'connect-src')).not.toContain('https://places.googleapis.com')
+  })
+})
+
 describe('what next.config serves', () => {
   const entries = securityHeaders()
 
@@ -228,8 +245,10 @@ describe('what next.config serves', () => {
   })
 
   it('enables local recording only on the pronunciation game document', () => {
-    const publicEntry = entries.find(entry => entry.source.includes('(?!'))!
-    const game = entries.find(entry => entry.source.includes('in-one-breath') && entry !== publicEntry)!
+    const publicEntry = entries.find((entry) => entry.source.includes('(?!'))!
+    const game = entries.find(
+      (entry) => entry.source.includes('in-one-breath') && entry !== publicEntry,
+    )!
     const gamePattern = new RegExp(`^${game.source}$`)
     const publicPattern = new RegExp(`^${publicEntry.source}$`)
     for (const path of ['/magazine/in-one-breath', '/ar/magazine/in-one-breath/']) {
@@ -237,11 +256,14 @@ describe('what next.config serves', () => {
       expect(publicPattern.test(path)).toBe(false)
     }
     expect(gamePattern.test('/magazine/articles')).toBe(false)
-    const header = (entry: typeof game, key: string) => entry.headers.find(h => h.key === key)!.value
+    const header = (entry: typeof game, key: string) =>
+      entry.headers.find((h) => h.key === key)!.value
     expect(header(game, 'Permissions-Policy')).toContain('microphone=(self)')
     expect(header(publicEntry, 'Permissions-Policy')).toContain('microphone=()')
     expect(directive(header(game, 'Content-Security-Policy'), 'media-src')).toContain('blob:')
-    expect(directive(header(publicEntry, 'Content-Security-Policy'), 'media-src')).not.toContain('blob:')
+    expect(directive(header(publicEntry, 'Content-Security-Policy'), 'media-src')).not.toContain(
+      'blob:',
+    )
   })
 
   it('still covers the public paths it is supposed to', () => {

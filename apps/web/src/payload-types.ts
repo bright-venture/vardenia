@@ -285,9 +285,203 @@ export interface Business {
         | 'vegetarian'
         | 'wifi'
         | 'air-conditioning'
+        | 'showers'
+        | 'lockers'
+        | 'changing-rooms'
+        | 'towels'
+        | 'women-only-hours'
+        | 'group-classes'
+        | 'personal-training'
+        | 'sunbeds'
+        | 'kids-pool'
+        | 'lifeguard'
+        | 'kids-play-area'
+        | 'food-court'
+        | 'cinema'
+        | 'prayer-room'
+        | 'guided-visits'
+        | 'audio-guide'
+        | 'gift-shop'
+        | 'equipment-provided'
+        | 'hotel-pickup'
+        | 'comes-to-you'
       )[]
     | null;
   priceRange?: ('1' | '2' | '3' | '4') | null;
+  /**
+   * What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.
+   */
+  guestPrices?:
+    | {
+        kind: 'entry' | 'per-person' | 'child' | 'ticket' | 'day-pass' | 'week-pass' | 'month-pass' | 'minimum-charge';
+        price: number;
+        id?: string | null;
+      }[]
+    | null;
+  freeEntry?: boolean | null;
+  /**
+   * Festivals: dates (each with its own line-up and ticket types if needed), line-up, tickets. Tours: meeting point, departures, duration, languages, group size, what is included. Activities: kinds of activity, price list, season. Pools and historic sites: season. Nightlife: event nights. Services: the service, regions served, languages spoken.
+   */
+  visit?: {
+    festivalDates?:
+      | {
+          startsOn: string;
+          endsOn: string;
+          /**
+           * Each kind of ticket and its price in US dollars, for example General admission, VIP, Full pass.
+           */
+          tickets?:
+            | {
+                name: string;
+                price: number;
+                id?: string | null;
+              }[]
+            | null;
+          /**
+           * Blank uses the listing line-up.
+           */
+          lineup?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    lineup?: string | null;
+    ticketUrl?: string | null;
+    meetingPoint?: string | null;
+    departures?:
+      | {
+          day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+          time: string;
+          id?: string | null;
+        }[]
+      | null;
+    durationHours?: number | null;
+    maxGroupSize?: number | null;
+    minAge?: number | null;
+    languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
+    included?: string | null;
+    /**
+     * Nightlife: a themed night every week, or one night on a date.
+     */
+    eventNights?:
+      | {
+          name: string;
+          /**
+           * A weekly night.
+           */
+          day?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun') | null;
+          date?: string | null;
+          type?:
+            | (
+                | 'live-dj'
+                | 'live-band'
+                | 'one-man-show'
+                | 'karaoke'
+                | 'ladies-night'
+                | 'themed-party'
+                | 'oriental-night'
+                | 'comedy'
+                | 'dinner-show'
+                | 'open-mic'
+                | 'other'
+              )
+            | null;
+          startTime?: string | null;
+          closed?: boolean | null;
+          details?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    serviceType?: string | null;
+    areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
+    activityTypes?:
+      | (
+          | 'skydiving'
+          | 'paragliding'
+          | 'zip-line'
+          | 'hot-air-balloon'
+          | 'scuba-diving'
+          | 'snorkelling'
+          | 'jet-ski'
+          | 'kayaking'
+          | 'paddle-board'
+          | 'rafting'
+          | 'sailing'
+          | 'boat-trips'
+          | 'fishing'
+          | 'horse-riding'
+          | 'hiking'
+          | 'rock-climbing'
+          | 'caving'
+          | 'quad-biking'
+          | 'mountain-biking'
+          | 'archery'
+          | 'paintball'
+          | 'karting'
+          | 'skiing'
+          | 'snowboarding'
+          | 'snowshoeing'
+          | 'cooking-class'
+          | 'wine-tasting'
+          | 'pottery-crafts'
+          | 'escape-room'
+        )[]
+      | null;
+    /**
+     * Activities: what they offer, for example Discovery dive or Tandem jump, with its price in US dollars.
+     */
+    activityOffers?:
+      | {
+          name: string;
+          activityType?:
+            | (
+                | 'skydiving'
+                | 'paragliding'
+                | 'zip-line'
+                | 'hot-air-balloon'
+                | 'scuba-diving'
+                | 'snorkelling'
+                | 'jet-ski'
+                | 'kayaking'
+                | 'paddle-board'
+                | 'rafting'
+                | 'sailing'
+                | 'boat-trips'
+                | 'fishing'
+                | 'horse-riding'
+                | 'hiking'
+                | 'rock-climbing'
+                | 'caving'
+                | 'quad-biking'
+                | 'mountain-biking'
+                | 'archery'
+                | 'paintball'
+                | 'karting'
+                | 'skiing'
+                | 'snowboarding'
+                | 'snowshoeing'
+                | 'cooking-class'
+                | 'wine-tasting'
+                | 'pottery-crafts'
+                | 'escape-room'
+              )
+            | null;
+          durationHours?: number | null;
+          minAge?: number | null;
+          level?: ('beginners' | 'experienced') | null;
+          price: number;
+          childPrice?: number | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonFrom?: number | null;
+    /**
+     * 1 is January, 12 is December.
+     */
+    seasonTo?: number | null;
+  };
   /**
    * Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.
    */
@@ -347,10 +541,32 @@ export interface Business {
    * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
    */
   tags?: string[] | null;
-  governorate: 'beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon';
   /**
-   * The city or place guests filter by (Jounieh, Faqra / Faraya). Only the cities of the governorate above are offered.
+   * One of the nine governorates. Filled from the Google place; choose it when Google gives none.
    */
+  region?:
+    | (
+        | 'beirut'
+        | 'mount-lebanon'
+        | 'keserwan-jbeil'
+        | 'north-lebanon'
+        | 'akkar'
+        | 'beqaa'
+        | 'baalbek-hermel'
+        | 'south-lebanon'
+        | 'nabatieh'
+      )
+    | null;
+  /**
+   * Optional. The town guests filter by, as Google names it. Type it when Google gives none.
+   */
+  town?: string | null;
+  /**
+   * From Google. Optional: the English name is shown when empty.
+   */
+  townAr?: string | null;
+  townSlug?: string | null;
+  governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   city?:
     | (
         | 'beirut'
@@ -400,6 +616,10 @@ export interface Business {
    */
   mapUrl?: string | null;
   /**
+   * Set by the place search. Leave as it is.
+   */
+  googlePlaceId?: string | null;
+  /**
    * Filled by the link above. Drives "near me" search and Google Maps directions.
    *
    * @minItems 2
@@ -427,7 +647,7 @@ export interface Business {
    */
   booking?: {
     /**
-     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
+     * Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, nightlife, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.
      */
     enabled?: boolean | null;
     /**
@@ -452,23 +672,6 @@ export interface Business {
      * Longest single booking. A hotel needs this in the thousands.
      */
     maxDurationMinutes?: number | null;
-    /**
-     * Old: names only, with no photos, rooms or availability. Use the Rooms tab instead. These show on the page only while the listing has no room types.
-     */
-    roomTypes?:
-      | {
-          label: string;
-          /**
-           * Nightly price "from", in USD. Optional; shown as "from $X".
-           */
-          price?: number | null;
-          /**
-           * Optional, e.g. "Sleeps 2, sea view".
-           */
-          note?: string | null;
-          id?: string | null;
-        }[]
-      | null;
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
@@ -612,7 +815,7 @@ export interface Business {
     maxGuests?: number | null;
     minNights?: number | null;
     /**
-     * Friday and Saturday nights. Empty: the price per night.
+     * On the weekend nights below. Empty: the price per night.
      */
     weekendPrice?: number | null;
     /**
@@ -623,6 +826,10 @@ export interface Business {
      * Nights kept free before and after each stay.
      */
     cleaningNights?: number | null;
+    /**
+     * Night numbers by arrival day, 0 Sunday to 6 Saturday, comma separated: 5,6 is Friday and Saturday nights; 5,6,0 adds Sunday night. Empty: Friday and Saturday.
+     */
+    weekendNights?: string | null;
     /**
      * On: children count toward the guests included and the most guests. Off: only adults count.
      */
@@ -702,6 +909,83 @@ export interface Business {
         id?: string | null;
       }[]
     | null;
+  nightlife?: {
+    /**
+     * Optional. When set, guests choose one, e.g. "Lounge seating".
+     */
+    tableTypes?:
+      | {
+          name: string;
+          note?: string | null;
+          minSeats?: number | null;
+          maxSeats?: number | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional. "Table only, menu pricing" is always offered; add the packages you sell.
+     */
+    packages?:
+      | {
+          name: string;
+          description?: string | null;
+          drinks?: string | null;
+          /**
+           * USD. Paid at the venue.
+           */
+          price: number;
+          unit: 'per-table' | 'per-guest';
+          minGuests?: number | null;
+          maxGuests?: number | null;
+          /**
+           * Event night ids. Empty means every night. Set from the partner page.
+           */
+          nights?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
+          /**
+           * Table type ids. Empty means every table type. Set from the partner page.
+           */
+          tableTypes?:
+            | {
+                [k: string]: unknown;
+              }
+            | unknown[]
+            | string
+            | number
+            | boolean
+            | null;
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Optional add-ons; a guest picks one or none.
+     */
+    extras?:
+      | {
+          name: string;
+          /**
+           * USD. Paid at the venue.
+           */
+          price: number;
+          unit: 'per-table' | 'per-guest' | 'each';
+          active?: boolean | null;
+          id?: string | null;
+        }[]
+      | null;
+    rules?: {
+      minAge?: number | null;
+      holdMinutes?: number | null;
+      dressCode?: string | null;
+    };
+  };
   /**
    * Bronze: the website only, with no QR code. Silver: a magazine page and its QR code, with the website included. Gold: silver, plus first place in its category, limited per category in Settings, Tiers. Platinum: gold, plus a place on the home page, limited overall in Settings, Tiers. Every silver listing comes before every bronze one.
    */
@@ -960,6 +1244,7 @@ export interface Media {
    * Set automatically when a page uses this file. Tick it by hand only for a partner's file used inside article text.
    */
   attached?: boolean | null;
+  fromForm?: boolean | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1373,9 +1658,12 @@ export interface Article {
      */
     noIndex?: boolean | null;
   };
+  /**
+   * Only published articles appear on the website.
+   */
+  _status: 'draft' | 'published';
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1693,6 +1981,34 @@ export interface Booking {
     quotedAt?: string | null;
   };
   /**
+   * Set when a nightlife booking is made. Staff can correct it.
+   */
+  nightlife?: {
+    eventName?: string | null;
+    eventType?:
+      | (
+          | 'live-dj'
+          | 'live-band'
+          | 'one-man-show'
+          | 'karaoke'
+          | 'ladies-night'
+          | 'themed-party'
+          | 'oriental-night'
+          | 'comedy'
+          | 'dinner-show'
+          | 'open-mic'
+          | 'other'
+        )
+      | null;
+    tableTypeId?: string | null;
+    tableTypeName?: string | null;
+    smoking?: boolean | null;
+    occasion?: string | null;
+    packageId?: string | null;
+    extraId?: string | null;
+    rulesAcceptedAt?: string | null;
+  };
+  /**
    * Change it with the buttons on the booking, then Save.
    */
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show';
@@ -1735,6 +2051,14 @@ export interface Booking {
    * The guest reported a problem with this visit. Billing waits for staff.
    */
   problemReportedAt?: string | null;
+  /**
+   * Why the guest reported it. If the team sides with the guest: "did not come" bills nothing, "amount differs" bills the amount below.
+   */
+  problemReason?: ('did-not-come' | 'amount-differs') | null;
+  /**
+   * Only for "the amount differs".
+   */
+  problemAmount?: number | null;
   /**
    * Their answer to "Did you go?". Empty until they answer.
    */
@@ -1958,7 +2282,7 @@ export interface RoomBlock {
   createdAt: string;
 }
 /**
- * Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.
+ * Requests for hostesses and waiters (Event Staff) and for a wedding planner (Weddings). Call or email the guest, then set the status.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "staff-requests".
@@ -1966,18 +2290,33 @@ export interface RoomBlock {
 export interface StaffRequest {
   id: number;
   reference?: string | null;
-  role: 'hostesses' | 'waiters';
+  role: 'hostesses' | 'waiters' | 'both' | 'wedding-planner';
+  hostessCount?: number | null;
+  waiterCount?: number | null;
   status: 'new' | 'contacted' | 'confirmed' | 'declined' | 'cancelled';
   customer: number | Customer;
   name: string;
   email: string;
   phone?: string | null;
-  eventType: 'wedding' | 'private-dinner' | 'corporate' | 'other';
+  eventType:
+    | 'wedding'
+    | 'gala'
+    | 'private-party'
+    | 'private-birthday'
+    | 'private-dinner'
+    | 'corporate'
+    | 'exhibition'
+    | 'opening'
+    | 'vip'
+    | 'other';
   guests: number;
   staffWanted?: number | null;
   eventDate: string;
   startTime?: string | null;
   hours?: number | null;
+  brideName?: string | null;
+  groomName?: string | null;
+  budget?: string | null;
   venue: string;
   notes?: string | null;
   locale?: string | null;
@@ -2417,6 +2756,77 @@ export interface BusinessesSelect<T extends boolean = true> {
   menu?: T;
   amenities?: T;
   priceRange?: T;
+  guestPrices?:
+    | T
+    | {
+        kind?: T;
+        price?: T;
+        id?: T;
+      };
+  freeEntry?: T;
+  visit?:
+    | T
+    | {
+        festivalDates?:
+          | T
+          | {
+              startsOn?: T;
+              endsOn?: T;
+              tickets?:
+                | T
+                | {
+                    name?: T;
+                    price?: T;
+                    id?: T;
+                  };
+              lineup?: T;
+              id?: T;
+            };
+        lineup?: T;
+        ticketUrl?: T;
+        meetingPoint?: T;
+        departures?:
+          | T
+          | {
+              day?: T;
+              time?: T;
+              id?: T;
+            };
+        durationHours?: T;
+        maxGroupSize?: T;
+        minAge?: T;
+        languages?: T;
+        included?: T;
+        eventNights?:
+          | T
+          | {
+              name?: T;
+              day?: T;
+              date?: T;
+              type?: T;
+              startTime?: T;
+              closed?: T;
+              details?: T;
+              id?: T;
+            };
+        serviceType?: T;
+        areaServed?: T;
+        activityTypes?: T;
+        activityOffers?:
+          | T
+          | {
+              name?: T;
+              activityType?: T;
+              durationHours?: T;
+              minAge?: T;
+              level?: T;
+              price?: T;
+              childPrice?: T;
+              id?: T;
+            };
+        seasonFrom?: T;
+        seasonTo?: T;
+      };
   payments?:
     | T
     | {
@@ -2431,10 +2841,15 @@ export interface BusinessesSelect<T extends boolean = true> {
   branchOf?: T;
   paidWith?: T;
   tags?: T;
+  region?: T;
+  town?: T;
+  townAr?: T;
+  townSlug?: T;
   governorate?: T;
   city?: T;
   address?: T;
   mapUrl?: T;
+  googlePlaceId?: T;
   location?: T;
   openingHours?:
     | T
@@ -2457,14 +2872,6 @@ export interface BusinessesSelect<T extends boolean = true> {
         maxAdvanceDays?: T;
         minDurationMinutes?: T;
         maxDurationMinutes?: T;
-        roomTypes?:
-          | T
-          | {
-              label?: T;
-              price?: T;
-              note?: T;
-              id?: T;
-            };
         checkInTime?: T;
         checkOutTime?: T;
         cancellationPolicy?: T;
@@ -2487,6 +2894,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         weekendPrice?: T;
         cleaningFee?: T;
         cleaningNights?: T;
+        weekendNights?: T;
         childrenCountAsGuests?: T;
         seasons?:
           | T
@@ -2531,6 +2939,50 @@ export interface BusinessesSelect<T extends boolean = true> {
         tables?: T;
         label?: T;
         id?: T;
+      };
+  nightlife?:
+    | T
+    | {
+        tableTypes?:
+          | T
+          | {
+              name?: T;
+              note?: T;
+              minSeats?: T;
+              maxSeats?: T;
+              id?: T;
+            };
+        packages?:
+          | T
+          | {
+              name?: T;
+              description?: T;
+              drinks?: T;
+              price?: T;
+              unit?: T;
+              minGuests?: T;
+              maxGuests?: T;
+              nights?: T;
+              tableTypes?: T;
+              active?: T;
+              id?: T;
+            };
+        extras?:
+          | T
+          | {
+              name?: T;
+              price?: T;
+              unit?: T;
+              active?: T;
+              id?: T;
+            };
+        rules?:
+          | T
+          | {
+              minAge?: T;
+              holdMinutes?: T;
+              dressCode?: T;
+            };
       };
   tier?: T;
   commission?:
@@ -2758,6 +3210,19 @@ export interface BookingsSelect<T extends boolean = true> {
             };
         quotedAt?: T;
       };
+  nightlife?:
+    | T
+    | {
+        eventName?: T;
+        eventType?: T;
+        tableTypeId?: T;
+        tableTypeName?: T;
+        smoking?: T;
+        occasion?: T;
+        packageId?: T;
+        extraId?: T;
+        rulesAcceptedAt?: T;
+      };
   status?: T;
   notes?: T;
   locale?: T;
@@ -2771,6 +3236,8 @@ export interface BookingsSelect<T extends boolean = true> {
   visitConfirmedAt?: T;
   visitConfirmedBy?: T;
   problemReportedAt?: T;
+  problemReason?: T;
+  problemAmount?: T;
   guestAnswer?: T;
   guestAnsweredAt?: T;
   attendanceAskedAt?: T;
@@ -2960,6 +3427,8 @@ export interface RoomBlocksSelect<T extends boolean = true> {
 export interface StaffRequestsSelect<T extends boolean = true> {
   reference?: T;
   role?: T;
+  hostessCount?: T;
+  waiterCount?: T;
   status?: T;
   customer?: T;
   name?: T;
@@ -2971,6 +3440,9 @@ export interface StaffRequestsSelect<T extends boolean = true> {
   eventDate?: T;
   startTime?: T;
   hours?: T;
+  brideName?: T;
+  groomName?: T;
+  budget?: T;
   venue?: T;
   notes?: T;
   locale?: T;
@@ -3026,9 +3498,9 @@ export interface ArticlesSelect<T extends boolean = true> {
         image?: T;
         noIndex?: T;
       };
+  _status?: T;
   updatedAt?: T;
   createdAt?: T;
-  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3151,6 +3623,7 @@ export interface MediaSelect<T extends boolean = true> {
   usageRights?: T;
   uploadedBy?: T;
   attached?: T;
+  fromForm?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3516,11 +3989,7 @@ export interface Setting {
   };
   branchAddOns?: {
     /**
-     * Branches an owner adds free for each brand, besides their first listing. 2 means the third added branch is paid.
-     */
-    freeBranches?: number | null;
-    /**
-     * The price of one extra branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches beyond the free ones (they are told to contact the team).
+     * The price of one branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches (they are told to contact the team).
      */
     extraBranchPrice?: number | null;
   };
@@ -3564,7 +4033,6 @@ export interface SettingsSelect<T extends boolean = true> {
   branchAddOns?:
     | T
     | {
-        freeBranches?: T;
         extraBranchPrice?: T;
       };
   signupsPaused?: T;

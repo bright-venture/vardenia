@@ -1,3 +1,4 @@
+import { staffSummary } from './staff-selection'
 import type { Payload, TypedUser } from 'payload'
 import { LISTING_TIERS, can, tierOf } from '@vardenia/core'
 import { TIER_LABELS } from '../fields/tier'
@@ -495,7 +496,7 @@ export async function adminHome(
   }[]) {
     attention.push({
       area: 'Bookings',
-      title: `Event Staff ${doc.reference ?? doc.id}: ${doc.role === 'waiters' ? 'waiters' : 'hostesses'} for ${doc.name ?? 'a guest'}, not answered`,
+      title: `Event Staff ${doc.reference ?? doc.id}: ${staffSummary(doc, 'hostesses', 'waiters')} for ${doc.name ?? 'a guest'}, not answered`,
       ...waitingStaffRequest(doc.createdAt, doc.eventDate, now),
       href: `/admin/collections/staff-requests/${doc.id}`,
     })

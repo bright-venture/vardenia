@@ -70,6 +70,24 @@ export const PlacePaymentReceipts: CollectionConfig = {
   },
   fields: [
     {
+      /*
+       * Where the file sits in the private bucket, and the folder it is kept in.
+       * The storage plugin adds both fields itself, but only when the receipts
+       * bucket is set, which made the table's columns depend on an environment
+       * variable (the same trap as collections/Receipts). Declared here so they
+       * always exist; the plugin replaces them with its own copies when it runs.
+       */
+      name: '_objectKey',
+      type: 'text',
+      admin: { hidden: true, readOnly: true },
+    },
+    {
+      name: 'prefix',
+      type: 'text',
+      defaultValue: 'place-payment-receipts',
+      admin: { hidden: true, readOnly: true },
+    },
+    {
       name: 'business',
       type: 'relationship',
       relationTo: 'businesses',

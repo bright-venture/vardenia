@@ -40,8 +40,8 @@ export const Media: CollectionConfig = {
   admin: { group: 'Magazine' },
   access: {
     // Team uploads and anything attached to a page are public, as before; a
-    // partner's upload that is on no page yet is read only by staff and the
-    // partner. See access mediaRead and hooks/markMediaAttached.
+    // partner's upload, or a photo from the business form, that is on no page
+    // yet is read only by staff (and the partner). See access mediaRead and hooks/markMediaAttached.
     read: mediaRead,
     create: staffOrPartner,
     update: isStaff,
@@ -184,6 +184,23 @@ export const Media: CollectionConfig = {
         description:
           "Set automatically when a page uses this file. Tick it by hand only for a partner's file used inside article text.",
       },
+    },
+    {
+      /**
+       * A photo sent through the public business form (lib/place-upload).
+       * Nobody is signed in there, so `uploadedBy` stays empty, and without
+       * this the photo read as a team upload: public, and listed by
+       * /api/media with the business name as alt, drafts and rejected
+       * applications included (security audit, 16 December 2026). Ticked,
+       * it is hidden like a partner's upload until a published page uses it
+       * (access mediaRead, hooks/markMediaAttached).
+       */
+      name: 'fromForm',
+      label: 'Sent through the business form',
+      type: 'checkbox',
+      defaultValue: false,
+      access: { read: isStaffFieldLevel, create: () => false, update: () => false },
+      admin: { position: 'sidebar', readOnly: true },
     },
   ],
 }

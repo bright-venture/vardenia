@@ -81,7 +81,7 @@ describe('BookingExtras', () => {
         }}
       />,
     )
-    expect(html).toContain('Nightly price, no package')
+    expect(html).toContain('Standard stay')
     expect(html).toContain('Weekend')
     expect(html).toContain('$300 per stay')
     expect(html).not.toContain('Estimated total')

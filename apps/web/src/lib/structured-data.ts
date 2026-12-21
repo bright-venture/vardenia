@@ -1,8 +1,17 @@
-import type { Locale } from '@vardenia/i18n'
-import { categoryLabel, cityLabel, governorateLabel } from './labels'
-import { resolveImage, type MediaField } from './media'
+import { LOCALES, type Locale } from '@vardenia/i18n'
+import { townLabel, websiteRegionLabel } from './labels'
+import { isSeedTitleArt, resolvePhotograph, type MediaField } from './media'
+import { LINKTREE_URL } from './contact'
 import { localizedPath } from './seo'
-import { articleSummary, englishListingSummary, listingSummary } from './plain-text'
+import { isPreviewBusiness } from './review-listing'
+import { articleSummary } from './plain-text'
+import {
+  hasUnverifiedKind,
+  listingKind,
+  listingSearch,
+  localizedListingSeo,
+} from './listing-search'
+import { isValidTime } from './hours'
 
 /** The publisher, named once, so markup and the organisation block agree. */
 const SITE_NAME = 'Vardenia'
@@ -31,6 +40,19 @@ const SITE_NAME = 'Vardenia'
  */
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
+const publisher = {
+  '@type': 'Organization',
+  '@id': `${SITE}/#organization`,
+  name: SITE_NAME,
+  url: SITE,
+}
+const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, name: SITE_NAME, url: SITE }
+const magazine = {
+  '@type': 'Periodical',
+  '@id': `${SITE}/magazine#publication`,
+  name: SITE_NAME,
+  url: `${SITE}/magazine`,
+}
 
 /**
  * Vardenia's categories mapped onto schema.org types.
@@ -84,6 +106,84 @@ function absolute(path: string, locale: Locale): string {
   return `${SITE}${localizedPath(path, locale)}`
 }
 
+function imageUrl(media: MediaField): string | undefined {
+  if (isSeedTitleArt(media)) return undefined
+  const image = resolvePhotograph(media, 'hero')
+  if (!image) return undefined
+  try {
+    const url = new URL(image.src, SITE)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export type Breadcrumb = { name: string; path: string }
+
+export function breadcrumbSchema(items: Breadcrumb[], locale: Locale): Json {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(({ name, path }, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: absolute(path, locale),
+    })),
+  }
+}
+
+export function websiteSchema(): Json {
+  return { '@context': 'https://schema.org', ...website, publisher, inLanguage: LOCALES }
+}
+
+export function pageSchema({
+  path,
+  locale,
+  name,
+  description,
+  type = 'WebPage',
+  questions,
+}: {
+  path: string
+  locale: Locale
+  name: string
+  description?: string
+  type?: 'CollectionPage' | 'AboutPage' | 'ContactPage' | 'WebPage'
+  questions?: { heading: string; body: string[] }[]
+}): Json {
+  const url = absolute(path, locale)
+  const page = {
+    '@context': 'https://schema.org',
+    '@type': type,
+    '@id': `${url}#webpage`,
+    url,
+    name,
+    description,
+    inLanguage: locale,
+    isPartOf: website,
+    publisher,
+  }
+  if (questions?.length) {
+    return {
+      ...page,
+      '@type': 'FAQPage',
+      mainEntity: questions.map(({ heading, body }) => ({
+        '@type': 'Question',
+        name: heading,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          // Match the visible link label in ContentPage, including when its link is hidden.
+          text: body.join('\n\n').replace(/\[([^\]]+)\]\(\/add-your-business\)/gu, '$1'),
+        },
+      })),
+    }
+  }
+  if (type === 'AboutPage') return { ...page, mainEntity: publisher }
+  if (path === '/magazine') return { ...page, mainEntity: magazine }
+  return page
+}
+
 interface OpeningHour {
   day?: string | null
   opens?: string | null
@@ -101,26 +201,39 @@ function openingHours(hours: OpeningHour[] | null | undefined): Json[] {
   if (!Array.isArray(hours)) return []
 
   return hours
-    .filter((h) => h?.day && DAY_NAMES[h.day])
+    .filter(
+      (h) =>
+        h?.day &&
+        Object.hasOwn(DAY_NAMES, h.day) &&
+        (h.closed || (isValidTime(h.opens) && isValidTime(h.closes))),
+    )
     .map((h) =>
       compact({
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: `https://schema.org/${DAY_NAMES[h.day as string]}`,
-        opens: h.closed ? '00:00' : h.opens,
-        closes: h.closed ? '00:00' : h.closes,
+        opens: h.closed ? '00:00' : h.opens?.trim(),
+        closes: h.closed ? '00:00' : h.closes?.trim(),
       }),
     )
     .filter((h) => h.opens && h.closes)
 }
 
 export interface ListingForSchema {
+  directoryAreaOnly?: boolean
+  seo?: { title?: string | null; description?: string | null } | null
+  relatedSlugs?: string[]
   name?: string | null
   slug?: string | null
   tagline?: string | null
   description?: unknown
   category?: string | null
-  governorate?: string | null
-  city?: string | null
+  subcategories?: readonly string[] | null
+  publicAmenities?: string[]
+  acceptsRequests?: boolean
+  /** The website's region and town (core website-location). */
+  region?: string | null
+  town?: string | null
+  townAr?: string | null
   address?: string | null
   location?: unknown
   heroImage?: MediaField
@@ -147,7 +260,8 @@ export interface ListingForSchema {
  * asserted over one review is technically true and useless.
  */
 export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
-  const image = resolveImage(listing.heroImage, 'hero')
+  const path = listing.slug ? `/directory/${listing.slug}` : undefined
+  const url = path ? absolute(path, locale) : undefined
 
   // Payload stores a point as [longitude, latitude] - GeoJSON order, the
   // reverse of how everyone says it aloud. Getting this backwards puts a Beirut
@@ -156,8 +270,8 @@ export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
   const [lng, lat] = point ?? []
 
   const street = listing.address?.trim() || undefined
-  const locality = cityLabel(listing.city, locale) || undefined
-  const region = governorateLabel(listing.governorate, locale) || undefined
+  const locality = townLabel(listing, locale) || undefined
+  const region = websiteRegionLabel(listing.region, locale) || undefined
 
   const address = compact({
     '@type': 'PostalAddress',
@@ -173,22 +287,74 @@ export function listingSchema(listing: ListingForSchema, locale: Locale): Json {
   // address, and asserting it in markup is worse than staying quiet.
   const hasAddress = Boolean(street || locality || region)
 
+  const kind = listingKind(listing)
+  const type =
+    listing.slug === 'beirut-kelna-sawa' || hasUnverifiedKind(listing)
+      ? 'Thing'
+      : (kind?.type ?? SCHEMA_TYPE[listing.category ?? ''] ?? 'LocalBusiness')
+  const search = listingSearch(listing, locale)
+  const seo = localizedListingSeo(listing.seo, locale)
+  const description = seo?.description || search.description
+  const related = listing.relatedSlugs
+    ?.filter((slug) => slug && slug !== listing.slug)
+    .map((slug) => absolute('/directory/' + slug, locale))
+  // Directory sections do not verify an exact business address or a booking policy.
+  if (listing.directoryAreaOnly) {
+    return compact({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      '@id': url ? url + '#webpage' : undefined,
+      url,
+      inLanguage: locale,
+      name: seo?.title || listing.name,
+      description,
+      image: imageUrl(listing.heroImage),
+      isPartOf: website,
+      publisher,
+      relatedLink: related,
+    })
+  }
+  // A festival without dates or a specific venue is not a physical business.
+  const place = type !== 'Thing'
   return compact({
     '@context': 'https://schema.org',
-    '@type': SCHEMA_TYPE[listing.category ?? ''] ?? 'LocalBusiness',
+    '@type': type,
     name: listing.name,
-    description:
-      locale === 'en'
-        ? englishListingSummary(listing, categoryLabel(listing.category, locale))
-        : listingSummary(listing),
-    url: listing.slug ? absolute(`/directory/${listing.slug}`, locale) : undefined,
-    image: image?.src,
-    address: hasAddress ? address : undefined,
+    description,
+    acceptsReservations: type === 'Restaurant' && listing.acceptsRequests ? true : undefined,
+    amenityFeature: place
+      ? listing.publicAmenities?.map((name) => ({
+          '@type': 'LocationFeatureSpecification',
+          name,
+          value: true,
+        }))
+      : undefined,
+    url,
+    '@id': path ? `${absolute(path, 'en')}#place` : undefined,
+    mainEntityOfPage: url
+      ? compact({
+          '@type': 'WebPage',
+          '@id': url + '#webpage',
+          url,
+          name: listing.name,
+          inLanguage: locale,
+          description,
+          isPartOf: website,
+          publisher,
+          relatedLink: related,
+        })
+      : undefined,
+    image: imageUrl(listing.heroImage),
+    address: place && hasAddress ? address : undefined,
     geo:
-      typeof lat === 'number' && typeof lng === 'number'
+      place &&
+      typeof lat === 'number' &&
+      Math.abs(lat) <= 90 &&
+      typeof lng === 'number' &&
+      Math.abs(lng) <= 180
         ? { '@type': 'GeoCoordinates', latitude: lat, longitude: lng }
         : undefined,
-    openingHoursSpecification: openingHours(listing.openingHours),
+    openingHoursSpecification: place ? openingHours(listing.openingHours) : undefined,
   })
 }
 
@@ -204,25 +370,23 @@ export interface ArticleForSchema {
 }
 
 export function articleSchema(article: ArticleForSchema, locale: Locale): Json {
-  const image = resolveImage(article.heroImage, 'hero')
+  const url = article.slug ? absolute(`/magazine/articles/${article.slug}`, locale) : undefined
 
   return compact({
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: article.title,
     description: articleSummary(article, locale),
-    url: article.slug ? absolute(`/magazine/articles/${article.slug}`, locale) : undefined,
-    image: image?.src,
+    url,
+    '@id': url ? `${url}#article` : undefined,
+    mainEntityOfPage: url,
+    inLanguage: locale,
+    isPartOf: website,
+    image: imageUrl(article.heroImage),
     datePublished: article.publishedAt,
     dateModified: article.updatedAt ?? article.publishedAt,
-    author: article.author?.name
-      ? { '@type': 'Person', name: article.author.name }
-      : { '@type': 'Organization', name: 'Vardenia' },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Vardenia',
-      url: SITE,
-    },
+    author: article.author?.name ? { '@type': 'Person', name: article.author.name } : publisher,
+    publisher,
   })
 }
 
@@ -233,29 +397,74 @@ export function articleSchema(article: ArticleForSchema, locale: Locale): Json {
 export function organizationSchema(): Json {
   return {
     '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: SITE_NAME,
-    url: SITE,
-    description: "Lebanon's tourism and lifestyle guide, in print and online.",
+    ...publisher,
+    logo: `${SITE}/brand/icon-512.png`,
+    // Public profiles listed on Vardenia's Linktree, without tracking parameters.
+    sameAs: [
+      LINKTREE_URL,
+      'https://www.instagram.com/vardenia.lb',
+      'https://www.facebook.com/profile.php?id=61596311108773',
+      'https://www.tiktok.com/@vardenia.lb',
+      'https://youtube.com/@Vardeniaa',
+    ],
+    description:
+      'Vardenia publishes a travel magazine and an online directory of places to stay, eat and visit in Lebanon.',
     areaServed: { '@type': 'Country', name: 'Lebanon' },
   }
 }
 
 /** Publication identity stays independent of the availability of a digital file. */
-export function issueSchema(
-  name: string,
-  slug: string,
-  issueNumber: number,
-  description?: string,
-): Json {
+export function issueSchema(issue: {
+  name: string
+  slug: string
+  issueNumber: number
+  locale: Locale
+  description?: string
+  publishedAt?: string | null
+  cover?: MediaField
+}): Json {
+  const path = `/magazine/issues/${issue.slug}`
+  const url = absolute(path, issue.locale)
   return compact({
     '@context': 'https://schema.org',
     '@type': 'PublicationIssue',
-    name,
-    issueNumber,
-    description,
-    url: absolute(`/magazine/issues/${slug}`, 'en'),
-    isPartOf: { '@type': 'Periodical', name: SITE_NAME },
-    publisher: { '@type': 'Organization', name: SITE_NAME },
+    '@id': `${absolute(path, 'en')}#issue`,
+    name: issue.name,
+    issueNumber: issue.issueNumber,
+    description: issue.description,
+    datePublished: issue.publishedAt,
+    image: imageUrl(issue.cover),
+    url,
+    mainEntityOfPage: { '@type': 'WebPage', url, inLanguage: issue.locale, isPartOf: website },
+    isPartOf: magazine,
+    publisher,
   })
+}
+
+export function directoryListSchema(
+  listings: Array<{
+    slug?: string | null
+    name?: string | null
+    seo?: { noIndex?: boolean | null } | null
+    brandCard?: { slug: string; name: string } | null
+  }>,
+  path: string,
+  locale: Locale,
+) {
+  const entries = listings.filter((doc) => doc.slug && !doc.seo?.noIndex && !isPreviewBusiness(doc))
+  if (!entries.length) return null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    mainEntityOfPage: { '@id': absolute(path, locale) + '#webpage' },
+    itemListElement: entries.map((doc, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: doc.brandCard?.name ?? doc.name,
+      url: absolute(
+        doc.brandCard ? '/brands/' + doc.brandCard.slug : '/directory/' + doc.slug,
+        locale,
+      ),
+    })),
+  }
 }

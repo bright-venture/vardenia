@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../../components/RegistrationInvite'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -42,12 +43,14 @@ export default async function PassportPage({ params }: { params: Promise<{ local
     return (
       <main data-gate="passport" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={1} locale={locale}>
-          <Link href="/account/login" className="vd-button">
+          <Link href="/account/login?next=/account/passport" className="vd-button">
             {account('signIn')} <span aria-hidden>↗</span>
           </Link>
-          <Link href="/account/signup" className="vd-text-link">
-            {account('signUp')}
-          </Link>
+          <RegistrationInvite>
+            <Link href="/account/signup" className="vd-text-link">
+              {account('signUp')}
+            </Link>
+          </RegistrationInvite>
         </PageHero>
       </main>
     )

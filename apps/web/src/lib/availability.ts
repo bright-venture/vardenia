@@ -64,6 +64,16 @@ export const UNAVAILABLE_REASONS = [
   // A restaurant with seating areas (core/seating, Task 8).
   'area-required',
   'area-unknown',
+  // A nightlife venue's own tables, packages and rules (17 December 2026).
+  'night-closed',
+  'table-type-unknown',
+  'party-outside-seats',
+  'package-unknown',
+  'package-not-offered',
+  'package-not-on-table',
+  'party-outside-package',
+  'extra-unknown',
+  'rules-not-accepted',
 ] as const
 
 export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number]
@@ -91,13 +101,6 @@ export interface BookingRules {
   maxAdvanceDays?: number | null
   minDurationMinutes?: number | null
   maxDurationMinutes?: number | null
-  /**
-   * Room or unit types a stay can request (Standard, Deluxe). Presentation only:
-   * the availability check ignores them - capacity stays a single number, and a
-   * room type does not have its own inventory. It is here so the form and the
-   * booking service can read the configured labels from the same rules object.
-   */
-  roomTypes?: ({ label?: string | null; price?: number | null } | null)[] | null
   /** Free-text cancellation terms, shown to the customer. Not enforced. */
   cancellationPolicy?: string | null
   /** "HH:MM". For hotels with room types; see fields/bookingRules. */
@@ -655,6 +658,114 @@ const MESSAGES: Record<UnavailableReason, Record<Locale, string>> = {
     hi: 'यह बैठने की जगह यहाँ उपलब्ध नहीं है। पेज दोबारा लोड करके फिर चुनें।',
     bn: 'এই বসার জায়গাটি এখানে নেই। পেজটি আবার লোড করে বেছে নিন।',
     ur: 'بیٹھنے کی یہ جگہ یہاں دستیاب نہیں۔ صفحہ دوبارہ لوڈ کر کے پھر منتخب کریں۔',
+  },
+  'night-closed': {
+    en: 'This venue is not taking bookings for that night. Please choose another date.',
+    ar: 'هذا المكان لا يستقبل حجوزات في تلك الليلة. يرجى اختيار تاريخ آخر.',
+    fr: 'Cet établissement ne prend pas de réservations pour cette soirée. Choisissez une autre date.',
+    es: 'Este local no acepta reservas para esa noche. Elige otra fecha.',
+    pt: 'Este local não aceita reservas para essa noite. Escolha outra data.',
+    ru: 'На этот вечер заведение не принимает бронирования. Выберите другую дату.',
+    zh: '该场所当晚不接受预订，请选择其他日期。',
+    hi: 'यह जगह उस रात बुकिंग नहीं ले रही है। कृपया कोई और तारीख़ चुनें।',
+    bn: 'এই জায়গাটি ওই রাতে বুকিং নিচ্ছে না। অন্য একটি তারিখ বেছে নিন।',
+    ur: 'یہ جگہ اس رات بکنگ نہیں لے رہی۔ براہِ کرم کوئی اور تاریخ منتخب کریں۔',
+  },
+  'table-type-unknown': {
+    en: "Please choose one of the venue's table types.",
+    ar: 'يرجى اختيار أحد أنواع الطاولات التي يقدّمها المكان.',
+    fr: "Choisissez l'un des types de table proposés par l'établissement.",
+    es: 'Elige uno de los tipos de mesa del local.',
+    pt: 'Escolha um dos tipos de mesa do local.',
+    ru: 'Выберите один из типов столов заведения.',
+    zh: '请选择该场所提供的桌位类型。',
+    hi: 'कृपया जगह की टेबल के प्रकारों में से एक चुनें।',
+    bn: 'জায়গাটির টেবিলের ধরনগুলোর একটি বেছে নিন।',
+    ur: 'براہِ کرم جگہ کی میزوں کی اقسام میں سے ایک منتخب کریں۔',
+  },
+  'party-outside-seats': {
+    en: 'That table type does not seat this many guests. Please choose another.',
+    ar: 'نوع الطاولة هذا لا يتّسع لهذا العدد من الضيوف. يرجى اختيار نوع آخر.',
+    fr: 'Ce type de table ne convient pas à ce nombre de personnes. Choisissez-en un autre.',
+    es: 'Ese tipo de mesa no admite este número de personas. Elige otro.',
+    pt: 'Esse tipo de mesa não comporta este número de pessoas. Escolha outro.',
+    ru: 'За такой стол нельзя посадить столько гостей. Выберите другой.',
+    zh: '该桌位类型容纳不了这么多人，请选择其他类型。',
+    hi: 'इस टेबल पर इतने मेहमान नहीं बैठ सकते। कृपया दूसरा प्रकार चुनें।',
+    bn: 'এই টেবিলে এতজন অতিথি বসতে পারবেন না। অন্য ধরন বেছে নিন।',
+    ur: 'اس قسم کی میز پر اتنے مہمان نہیں بیٹھ سکتے۔ براہِ کرم کوئی اور قسم منتخب کریں۔',
+  },
+  'package-unknown': {
+    en: 'That package is not offered any more. Please reload the page and choose again.',
+    ar: 'هذه الباقة لم تعد متاحة. يرجى إعادة تحميل الصفحة والاختيار من جديد.',
+    fr: "Ce forfait n'est plus proposé. Rechargez la page et choisissez à nouveau.",
+    es: 'Ese paquete ya no se ofrece. Recarga la página y elige de nuevo.',
+    pt: 'Esse pacote já não é oferecido. Recarregue a página e escolha de novo.',
+    ru: 'Этот пакет больше не предлагается. Обновите страницу и выберите снова.',
+    zh: '该套餐已不再提供，请刷新页面重新选择。',
+    hi: 'यह पैकेज अब उपलब्ध नहीं है। पेज दोबारा लोड करके फिर चुनें।',
+    bn: 'এই প্যাকেজটি আর নেই। পেজটি আবার লোড করে বেছে নিন।',
+    ur: 'یہ پیکیج اب دستیاب نہیں۔ صفحہ دوبارہ لوڈ کر کے پھر منتخب کریں۔',
+  },
+  'package-not-on-table': {
+    en: 'That package is not offered on this table type. Please choose another.',
+    ar: 'هذه الباقة غير متاحة لهذا النوع من الطاولات. يرجى اختيار باقة أخرى.',
+    fr: "Ce forfait n'est pas proposé pour ce type de table. Choisissez-en un autre.",
+    es: 'Ese paquete no se ofrece en este tipo de mesa. Elige otro.',
+    pt: 'Esse pacote não é oferecido neste tipo de mesa. Escolha outro.',
+    ru: 'Этот пакет не предлагается для этого типа стола. Выберите другой.',
+    zh: '该套餐不适用于此桌型，请选择其他套餐。',
+    hi: 'यह पैकेज इस प्रकार की मेज़ पर उपलब्ध नहीं है। कृपया दूसरा चुनें।',
+    bn: 'এই ধরনের টেবিলে এই প্যাকেজটি নেই। অন্য একটি বেছে নিন।',
+    ur: 'یہ پیکیج اس قسم کی میز پر دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔',
+  },
+  'package-not-offered': {
+    en: 'That package is not offered on this night. Please choose another.',
+    ar: 'هذه الباقة غير متاحة في هذه الليلة. يرجى اختيار باقة أخرى.',
+    fr: "Ce forfait n'est pas proposé ce soir-là. Choisissez-en un autre.",
+    es: 'Ese paquete no se ofrece esa noche. Elige otro.',
+    pt: 'Esse pacote não é oferecido nessa noite. Escolha outro.',
+    ru: 'В этот вечер такой пакет не предлагается. Выберите другой.',
+    zh: '该套餐当晚不提供，请选择其他套餐。',
+    hi: 'यह पैकेज उस रात उपलब्ध नहीं है। कृपया दूसरा चुनें।',
+    bn: 'এই রাতে এই প্যাকেজটি নেই। অন্য একটি বেছে নিন।',
+    ur: 'یہ پیکیج اس رات دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔',
+  },
+  'party-outside-package': {
+    en: 'That package is not available for this number of guests. Please choose another.',
+    ar: 'هذه الباقة غير متاحة لهذا العدد من الضيوف. يرجى اختيار باقة أخرى.',
+    fr: "Ce forfait n'est pas disponible pour ce nombre de personnes. Choisissez-en un autre.",
+    es: 'Ese paquete no está disponible para este número de personas. Elige otro.',
+    pt: 'Esse pacote não está disponível para este número de pessoas. Escolha outro.',
+    ru: 'Этот пакет недоступен для такого числа гостей. Выберите другой.',
+    zh: '该套餐不适用于这个人数，请选择其他套餐。',
+    hi: 'यह पैकेज इतने मेहमानों के लिए उपलब्ध नहीं है। कृपया दूसरा चुनें।',
+    bn: 'এতজন অতিথির জন্য এই প্যাকেজটি নেই। অন্য একটি বেছে নিন।',
+    ur: 'یہ پیکیج اتنے مہمانوں کے لیے دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔',
+  },
+  'extra-unknown': {
+    en: 'That extra is not offered any more. Please reload the page and choose again.',
+    ar: 'هذه الإضافة لم تعد متاحة. يرجى إعادة تحميل الصفحة والاختيار من جديد.',
+    fr: "Cette option n'est plus proposée. Rechargez la page et choisissez à nouveau.",
+    es: 'Ese extra ya no se ofrece. Recarga la página y elige de nuevo.',
+    pt: 'Esse extra já não é oferecido. Recarregue a página e escolha de novo.',
+    ru: 'Эта опция больше не предлагается. Обновите страницу и выберите снова.',
+    zh: '该附加项已不再提供，请刷新页面重新选择。',
+    hi: 'यह अतिरिक्त सुविधा अब उपलब्ध नहीं है। पेज दोबारा लोड करके फिर चुनें।',
+    bn: 'এই অতিরিক্তটি আর নেই। পেজটি আবার লোড করে বেছে নিন।',
+    ur: 'یہ اضافی چیز اب دستیاب نہیں۔ صفحہ دوبارہ لوڈ کر کے پھر منتخب کریں۔',
+  },
+  'rules-not-accepted': {
+    en: "Please confirm that you have read the venue's rules.",
+    ar: 'يرجى تأكيد أنك قرأت قواعد المكان.',
+    fr: "Confirmez que vous avez lu le règlement de l'établissement.",
+    es: 'Confirma que has leído las normas del local.',
+    pt: 'Confirme que leu as regras do local.',
+    ru: 'Подтвердите, что вы прочитали правила заведения.',
+    zh: '请确认您已阅读该场所的规定。',
+    hi: 'कृपया पुष्टि करें कि आपने जगह के नियम पढ़ लिए हैं।',
+    bn: 'জায়গাটির নিয়মগুলো পড়েছেন বলে নিশ্চিত করুন।',
+    ur: 'براہِ کرم تصدیق کریں کہ آپ نے جگہ کے قواعد پڑھ لیے ہیں۔',
   },
 }
 

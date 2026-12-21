@@ -1,6 +1,12 @@
-import { GOVERNORATES } from '@vardenia/core'
+import { WEBSITE_REGIONS } from '@vardenia/core'
 import { describe, expect, it } from 'vitest'
-import { filterHref, parseFilterState, inlineRegions, type FilterState } from './ListingFilters'
+import {
+  filterHref,
+  parseFilterState,
+  inlineRegions,
+  sheetAmenities,
+  type FilterState,
+} from './ListingFilters'
 
 /**
  * Every filtered view is a URL, so this builder is what makes them shareable,
@@ -128,7 +134,7 @@ describe('parseFilterState', () => {
       parseFilterState(
         {
           filter: 'boutique-hotels',
-          where: 'keserwan',
+          where: 'keserwan-jbeil',
           city: 'jounieh',
           price: '3',
           has: 'pool,wifi',
@@ -137,7 +143,7 @@ describe('parseFilterState', () => {
       ),
     ).toEqual({
       subcategory: 'boutique-hotels',
-      governorate: 'keserwan',
+      governorate: 'keserwan-jbeil',
       city: 'jounieh',
       amenities: ['pool', 'wifi'],
       openNow: false,
@@ -149,8 +155,19 @@ describe('parseFilterState', () => {
     expect(parseFilterState({ filter: 'photographers' }, children).subcategory).toBeUndefined()
   })
 
-  it('drops a city that is not in the chosen governorate', () => {
-    expect(parseFilterState({ where: 'beirut', city: 'jounieh' }, children).city).toBeUndefined()
+  /** Towns are Google's (18 December 2026): any well-formed town slug is read. */
+  it('keeps a Google town, and drops a malformed one', () => {
+    const state = parseFilterState({ where: 'mount-lebanon', city: 'jal-el-dib' }, children)
+    expect(state.city).toBe('jal-el-dib')
+    expect(parseFilterState({ where: 'beirut', city: 'Bad Town!' }, children).city).toBeUndefined()
+  })
+
+  /** Old links named the magazine's regions; they open the website region. */
+  it('reads an old magazine region as its website region', () => {
+    expect(parseFilterState({ where: 'matn' }, children).governorate).toBe('mount-lebanon')
+    expect(parseFilterState({ where: 'chouf' }, children).governorate).toBe('mount-lebanon')
+    expect(parseFilterState({ where: 'keserwan' }, children).governorate).toBe('keserwan-jbeil')
+    expect(parseFilterState({ where: 'nabatieh' }, children).governorate).toBe('nabatieh')
   })
 
   it('reads an old ?district= link as the city, and writes it back as ?city=', () => {
@@ -205,18 +222,18 @@ describe('parseFilterState', () => {
 
 describe('compact region row', () => {
   it('keeps a selected zero-count region visible beyond the five-chip cap', () => {
-    const selected = GOVERNORATES[GOVERNORATES.length - 1]!
+    const selected = WEBSITE_REGIONS[WEBSITE_REGIONS.length - 1]!
     const counts = Object.fromEntries(
-      GOVERNORATES.map((region) => [region.slug, region === selected ? 0 : 10]),
+      WEBSITE_REGIONS.map((region) => [region.slug, region === selected ? 0 : 10]),
     )
     const shown = inlineRegions(counts, selected.slug)
     expect(shown).toHaveLength(5)
     expect(shown).toContain(selected)
-    expect(shown).toEqual(GOVERNORATES.filter((region) => shown.includes(region)))
+    expect(shown).toEqual(WEBSITE_REGIONS.filter((region) => shown.includes(region)))
   })
   it('hides empty unselected regions and preserves the no-count fallback', () => {
     expect(inlineRegions({})).toEqual([])
-    expect(inlineRegions(undefined)).toEqual(GOVERNORATES)
+    expect(inlineRegions(undefined)).toEqual(WEBSITE_REGIONS)
   })
 })
 
@@ -255,5 +272,35 @@ describe('bookable choice (restaurants only)', () => {
       '/eat-and-drink?filter=cafes',
     )
     expect(filterHref('/eat-and-drink', current, { subcategory: undefined })).toBe('/eat-and-drink')
+  })
+})
+
+describe('sheetAmenities', () => {
+  const slugs = (list: { slug: string }[]) => list.map((a) => a.slug)
+
+  it("offers the section's features, accessible first", () => {
+    const experiences = slugs(
+      sheetAmenities(['historic-sites', 'guided-tours', 'festivals', 'activities'], undefined),
+    )
+    expect(experiences[0]).toBe('accessible')
+    expect(experiences).not.toContain('wifi')
+    expect(experiences).not.toContain('halal')
+    expect(experiences).toContain('equipment-provided')
+  })
+
+  it('narrows to the chosen kind of place', () => {
+    const historic = slugs(sheetAmenities(['historic-sites', 'festivals'], 'historic-sites'))
+    const festivals = slugs(sheetAmenities(['historic-sites', 'festivals'], 'festivals'))
+    expect(festivals).toContain('alcohol')
+    expect(historic).not.toContain('alcohol')
+  })
+
+  it('keeps an applied feature so it can be turned off', () => {
+    expect(slugs(sheetAmenities(['services'], undefined, ['pool']))).toContain('pool')
+    expect(slugs(sheetAmenities(['services'], undefined))).not.toContain('pool')
+  })
+
+  it('offers the shared sixteen on the whole directory', () => {
+    expect(sheetAmenities([], undefined)).toHaveLength(16)
   })
 })

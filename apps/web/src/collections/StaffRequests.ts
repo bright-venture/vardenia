@@ -11,7 +11,8 @@ import { EVENT_TYPES, EVENT_TYPE_LABELS } from '../lib/staff-request-event-types
 
 /**
  * Requests for hostesses or waiters, from the Event Staff section (18 November
- * 2026).
+ * 2026), and since 14 December 2026 for a wedding planner, from the Weddings
+ * page (lib/staff-request-roles): same flow, plus the couple's names and budget.
  *
  * Event Staff has no listings: a signed-in guest fills in a form and the
  * Vardenia team answers. Created only through POST /booking/staff-request,
@@ -67,13 +68,13 @@ export const onlyGuestCancels: CollectionBeforeChangeHook = ({ data, originalDoc
 
 export const StaffRequests: CollectionConfig = {
   slug: 'staff-requests',
-  labels: { singular: 'Staff request', plural: 'Staff requests' },
+  labels: { singular: 'Staff or wedding request', plural: 'Staff and wedding requests' },
   admin: {
     useAsTitle: 'reference',
     defaultColumns: ['reference', 'role', 'eventDate', 'guests', 'name', 'status'],
     group: 'Bookings',
     description:
-      'Requests for hostesses and waiters from the Event Staff section. Call or email the guest, then set the status.',
+      'Requests for hostesses and waiters (Event Staff) and for a wedding planner (Weddings). Call or email the guest, then set the status.',
   },
   access: { read: ownOrStaff, create: isStaff, update: isStaff, delete: isStaff },
   hooks: {
@@ -90,6 +91,31 @@ export const StaffRequests: CollectionConfig = {
       options: [
         { label: 'Hostesses', value: 'hostesses' },
         { label: 'Waiters', value: 'waiters' },
+        { label: 'Hostesses and waiters', value: 'both' },
+        { label: 'Wedding planner', value: 'wedding-planner' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'hostessCount',
+          label: 'Hostesses requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          // Staff headcounts; a wedding planner request has none.
+          admin: { readOnly: true, condition: (data) => data?.role !== 'wedding-planner' },
+        },
+        {
+          name: 'waiterCount',
+          label: 'Waiters requested',
+          type: 'number',
+          min: 1,
+          max: 5000,
+          // Staff headcounts; a wedding planner request has none.
+          admin: { readOnly: true, condition: (data) => data?.role !== 'wedding-planner' },
+        },
       ],
     },
     {
@@ -157,6 +183,16 @@ export const StaffRequests: CollectionConfig = {
         { name: 'eventDate', label: 'Date', type: 'text', required: true, index: true },
         { name: 'startTime', label: 'Starts at', type: 'text' },
         { name: 'hours', type: 'number', min: 1, max: 24 },
+      ],
+    },
+    // A wedding planner request only (14 December 2026).
+    {
+      type: 'row',
+      admin: { condition: (data) => data?.role === 'wedding-planner' },
+      fields: [
+        { name: 'brideName', label: "Bride's name", type: 'text' },
+        { name: 'groomName', label: "Groom's name", type: 'text' },
+        { name: 'budget', label: 'Budget', type: 'text' },
       ],
     },
     { name: 'venue', label: 'Area or venue', type: 'text', required: true },

@@ -276,7 +276,10 @@ export async function checkSharedSendBudget(
  * turns a cost control into an outage, and the failure it prevents is a bill
  * rather than a broken product.
  */
-export function withSendCap<T extends EmailAdapter<unknown>>(adapter: T): T {
+export function withSendCap<T extends EmailAdapter<unknown>>(
+  adapter: T,
+  options: { keepUndeliverable?: boolean } = {},
+): T {
   const wrapped: EmailAdapter<unknown> = (args) => {
     const initialised = adapter(args)
     const send = initialised.sendEmail
@@ -291,9 +294,13 @@ export function withSendCap<T extends EmailAdapter<unknown>>(adapter: T): T {
           // Only real inboxes: made-up domains are dropped before anything is
           // counted or sent (see isUndeliverableAddress). Nothing real left,
           // nothing sent.
-          const to = realRecipients(original.to)
-          const cc = realRecipients(original.cc)
-          const bcc = realRecipients(original.bcc)
+          // Not on an SMTP test inbox (15 December 2026): nothing is delivered
+          // there, so made-up addresses cost nothing, and testers need the
+          // booking and partner emails sent to them. Resend keeps the filter.
+          const keep = options.keepUndeliverable === true
+          const to = keep ? original.to : realRecipients(original.to)
+          const cc = keep ? original.cc : realRecipients(original.cc)
+          const bcc = keep ? original.bcc : realRecipients(original.bcc)
           if (to === undefined && cc === undefined && bcc === undefined) return undefined
           message = {
             ...original,

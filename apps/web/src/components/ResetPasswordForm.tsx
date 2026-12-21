@@ -1,5 +1,6 @@
 'use client'
 
+import { PasswordInput } from './account/PasswordInput'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Lock } from 'lucide-react'
@@ -168,9 +169,10 @@ export function ResetPasswordForm({
           <span className={FIELD_ICON} aria-hidden>
             <Lock className="size-4" strokeWidth={1.75} />
           </span>
-          <input
+          <PasswordInput
+            allowReveal={endpoint === '/auth/reset'}
+            disabled={busy && endpoint === '/auth/reset'}
             id={`${ids}-password`}
-            type="password"
             required
             minLength={10}
             autoComplete="new-password"

@@ -48,6 +48,23 @@ export async function listingRoomTypes(listingId: number, locale: Locale): Promi
       locale: dataLocale(locale),
       sort: 'order',
       where: { and: [{ business: { equals: listingId } }, { active: { equals: true } }] },
+      // What the room cards show (14 December 2026). Without it, depth 1 also
+      // loaded each room's hotel in full, with its own lists, once per room.
+      select: {
+        name: true,
+        kind: true,
+        description: true,
+        beds: true,
+        sizeM2: true,
+        rooms: true,
+        sleepsAdults: true,
+        sleepsChildren: true,
+        views: true,
+        amenities: true,
+        photos: true,
+        options: true,
+      },
+      joins: false,
     })
     return result.docs.map((doc) => {
       const d = doc as unknown as Record<string, unknown>

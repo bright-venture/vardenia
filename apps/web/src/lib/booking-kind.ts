@@ -1,6 +1,5 @@
-import { isRestaurantListing } from '@vardenia/core'
+import { isRestaurantListing } from '@vardenia/core/restaurant-booking'
 import { beirutDate } from './beirut'
-import { restaurantOnly } from './partner-tabs'
 
 /**
  * What kind of booking a row is, for how it is shown (restaurant booking final
@@ -28,14 +27,11 @@ const subcategoriesOf = (business: unknown): string[] => {
 
 /**
  * A table at a restaurant: any booking carrying a duration tag (only the
- * restaurant path sets one), or an untagged one (made by staff) at a listing
- * that is a restaurant and nothing with rooms or a whole-property stay. A
- * hotel also filed as a restaurant books rooms as a hotel, so its untagged
- * bookings stay stays.
+ * restaurant path sets one), or an untagged one (made by staff) at a restaurant.
  */
 export function isRestaurantBooking(row: BookingRow): boolean {
   if (row.durationMode) return true
-  return restaurantOnly(subcategoriesOf(row.business))
+  return isRestaurantListing(subcategoriesOf(row.business))
 }
 
 /**

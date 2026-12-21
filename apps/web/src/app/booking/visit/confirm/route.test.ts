@@ -76,11 +76,18 @@ describe('POST /booking/visit/confirm', () => {
       ok: true,
       amount: 40,
       businessName: 'Beit',
+      fixedBill: false,
       already: false,
     })
     const result = await post({ token: 'abc', customerId: 99 })
     expect(result.status).toBe(200)
-    expect(result.body).toEqual({ ok: true, amount: 40, businessName: 'Beit', already: false })
+    expect(result.body).toEqual({
+      ok: true,
+      amount: 40,
+      businessName: 'Beit',
+      already: false,
+      fixedBill: false,
+    })
     expect(vi.mocked(confirmVisit).mock.calls[0]?.[0]).toMatchObject({
       token: 'abc',
       customerId: 5,

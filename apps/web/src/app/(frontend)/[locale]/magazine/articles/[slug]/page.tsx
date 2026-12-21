@@ -1,3 +1,4 @@
+import { publicFields } from '../../../../../../lib/directory-public'
 import { articleSummary } from '../../../../../../lib/plain-text'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -10,6 +11,7 @@ import { findArticleBySlug, findAllArticleSlugs } from '../../../../../../lib/ar
 import { isSeedTitleArt, resolveImage } from '../../../../../../lib/media'
 import { buildMetadata } from '../../../../../../lib/seo'
 import { articleSchema } from '../../../../../../lib/structured-data'
+import { Breadcrumbs } from '../../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../../components/JsonLd'
 import { kindLabel, printCredit } from '../../../../../../lib/editorial'
 import { ListingCard } from '../../../../../../components/ListingCard'
@@ -22,8 +24,8 @@ import { ListingCard } from '../../../../../../components/ListingCard'
  * which is how a reader who scanned a code confirms they reached the right story.
  */
 
-// Cached for an hour and regenerated in the background. See magazine/page.tsx.
-export const revalidate = 3600
+// Cached for a day and regenerated in the background. See magazine/page.tsx.
+export const revalidate = 86400
 
 interface Params {
   params: Promise<{ locale: string; slug: string }>
@@ -82,9 +84,11 @@ export default async function ArticlePage({ params }: Params) {
   // At depth 3 these arrive as full documents, but Payload types them as
   // "id or document" because a shallower query would return ids. Keep only the
   // resolved ones; an unresolved id has nothing to render anyway.
-  const featured = ((article.featuredBusinesses ?? []) as unknown[]).filter(
-    (entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null,
-  )
+  const featured = ((article.featuredBusinesses ?? []) as unknown[])
+    .filter(
+      (entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null,
+    )
+    .map((business) => publicFields(business, locale))
   const author = article.author as { name?: string | null } | null
 
   return (
@@ -109,6 +113,12 @@ export default async function ArticlePage({ params }: Params) {
         ) : null}
 
         <div className="vd-article-copy mx-auto max-w-3xl px-6 pt-10">
+          <Breadcrumbs
+            locale={locale}
+            home={t('nav.homepage')}
+            parent={{ path: '/magazine/articles', name: t('magazine.articles') }}
+            current={{ path: `/magazine/articles/${slug}`, name: article.title }}
+          />
           <p className="text-gold-700 text-xs uppercase tracking-[0.2em]">
             {kindLabel(article.kind, locale as Locale)}
           </p>
@@ -164,8 +174,9 @@ export default async function ArticlePage({ params }: Params) {
                   name={String(business.name ?? '')}
                   tagline={business.tagline as string | null}
                   category={business.category as string | null}
-                  governorate={business.governorate as string | null}
-                  city={business.city as string | null}
+                  region={business.region as string | null}
+                  town={business.town as string | null}
+                  townAr={business.townAr as string | null}
                   verified={business.verified as boolean | null}
                   heroImage={business.heroImage as never}
                   locale={locale}

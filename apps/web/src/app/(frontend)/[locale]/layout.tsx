@@ -2,14 +2,18 @@ import type { Metadata, Viewport } from 'next'
 import { colors } from '@vardenia/tokens'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
+import { getMessages } from '@vardenia/i18n/messages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dirFor, isLocale, LOCALES, type Locale } from '@vardenia/i18n'
+import { publicMessages } from '../../../i18n/client-messages'
 import { PageMotion } from '../../../components/editorial/PageMotion'
 import { CinematicGrade } from '../../../components/journey/CinematicGrade'
 import { SiteHeader } from '../../../components/SiteHeader'
 import { SiteAnnouncements } from '../../../components/header/SiteAnnouncements'
 import { SiteFooter } from '../../../components/SiteFooter'
 import { WhatsAppButton } from '../../../components/WhatsAppButton'
+import { siteAvailability } from '../../../lib/hidden-pages'
+import { RegistrationProvider } from '../../../components/RegistrationInvite'
 import { SavedProvider } from '../../../components/SavedProvider'
 import { getPathname } from '../../../i18n/routing'
 import { Analytics } from '../../../components/Analytics'
@@ -29,6 +33,7 @@ import '../../remaining-desktop.css'
 import '../../all-screens.css'
 import '../../pinned-photos.css'
 import '../../interaction-feedback.css'
+import '../../language-layouts.css'
 
 /**
  * Site-level metadata, per locale.
@@ -133,6 +138,7 @@ export default async function FrontendLayout({
   // from the router. Nothing here reads a cookie, so the layout - and every page
   // under it - stays statically rendered. See components/SavedProvider.
   const t = await getTranslations('common')
+  const { chosen, paused } = await siteAvailability()
   const loginPath = getPathname({ locale, href: '/account/login' })
 
   return (
@@ -159,31 +165,23 @@ export default async function FrontendLayout({
         {/* Titles never run past two lines, in any language (29 Nov 2026). */}
         <TitleFitter />
 
-        {/* Messages are inherited, not passed.
-
-            They used to be passed explicitly, with a note saying the provider
-            inherits the locale, the timezone and `now` from the request config
-            but not the catalogue - true, and checked, in v3. v4 inherits the
-            catalogue as well, so the prop is now the thing that would need
-            justifying rather than its absence.
-
-            The inherited value comes from i18n/request.ts, which is where the
-            catalogue was being read from anyway. Both together are a couple of
-            kilobytes, so the whole thing still ships rather than being sliced
-            per route - `messages={null}` is the opt-out if that ever changes. */}
-        <NextIntlClientProvider locale={locale}>
-          <SavedProvider loginPath={loginPath} saveLabel={t('save')} savedLabel={t('saved')}>
-            {/* The slim strip of messages above the header; it scrolls away, the
+        <NextIntlClientProvider locale={locale} messages={publicMessages(getMessages(locale))}>
+          <RegistrationProvider
+            value={{ paused, contact: !chosen.includes('contact'), faq: !chosen.includes('faq') }}
+          >
+            <SavedProvider loginPath={loginPath} saveLabel={t('save')} savedLabel={t('saved')}>
+              {/* The slim strip of messages above the header; it scrolls away, the
                 header stays (components/header/AnnouncementBar). */}
-            <SiteAnnouncements />
-            <SiteHeader locale={locale as Locale} />
-            <div id="vd-content" className="flex-1" tabIndex={-1}>
-              <PageMotion>{children}</PageMotion>
-            </div>
-            <SiteFooter locale={locale as Locale} />
-            {/* Renders nothing until NEXT_PUBLIC_WHATSAPP_NUMBER is set. */}
-            <WhatsAppButton />
-          </SavedProvider>
+              <SiteAnnouncements />
+              <SiteHeader locale={locale as Locale} />
+              <div id="vd-content" className="flex-1" tabIndex={-1}>
+                <PageMotion>{children}</PageMotion>
+              </div>
+              <SiteFooter locale={locale as Locale} />
+              {/* Renders nothing until NEXT_PUBLIC_WHATSAPP_NUMBER is set. */}
+              <WhatsAppButton />
+            </SavedProvider>
+          </RegistrationProvider>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -7,7 +7,7 @@ const place = (id: number, overrides: Partial<HomeCandidate> = {}): HomeCandidat
   slug: `test-place-${id}`,
   name: `Test place ${id}`,
   category: 'hospitality',
-  governorate: 'beirut',
+  region: 'beirut',
   _status: 'published',
   verified: true,
   heroImage: { url: `/test-only/photo-${id}.jpg`, mimeType: 'image/jpeg' },
@@ -44,16 +44,16 @@ describe('homepage directory selection', () => {
     const places = [
       place(1),
       place(2),
-      place(3, { category: 'food-and-beverage', governorate: 'north' }),
-      place(4, { category: 'tourism', governorate: 'bekaa' }),
-      place(5, { category: 'shopping', governorate: 'south' }),
-      place(6, { category: 'wellness', governorate: 'mount-lebanon' }),
-      place(7, { category: 'transport', governorate: 'beirut' }),
+      place(3, { category: 'food-and-beverage', region: 'north' }),
+      place(4, { category: 'tourism', region: 'bekaa' }),
+      place(5, { category: 'shopping', region: 'south' }),
+      place(6, { category: 'wellness', region: 'mount-lebanon' }),
+      place(7, { category: 'transport', region: 'beirut' }),
     ]
     const picks = selectHomePlaces(places)
     expect(picks.map((listing) => listing.id)).toEqual([1, 3, 4, 5, 6, 7])
     expect(new Set(picks.map((listing) => listing.category)).size).toBe(6)
-    expect(new Set(picks.map((listing) => listing.governorate)).size).toBe(5)
+    expect(new Set(picks.map((listing) => listing.region)).size).toBe(5)
     expect(places).toHaveLength(7)
   })
 
@@ -75,15 +75,15 @@ describe('homepage directory selection', () => {
 
   it('does not count missing categories or regions as new coverage', () => {
     const picks = selectHomePlaces([
-      place(1, { category: null, governorate: null }),
+      place(1, { category: null, region: null }),
       place(2),
-      place(3, { category: 'tourism', governorate: 'north' }),
+      place(3, { category: 'tourism', region: 'north' }),
     ])
     expect(picks.map((listing) => listing.id)).toEqual([2, 3, 1])
   })
 
   it('keeps the same places and order when names are translated', () => {
-    const places = [place(1), place(2, { category: 'tourism', governorate: 'north' })]
+    const places = [place(1), place(2, { category: 'tourism', region: 'north' })]
     expect(selectHomePlaces(places).map((listing) => listing.id)).toEqual(
       selectHomePlaces(
         places.map((listing) => ({ ...listing, name: 'اسم تجريبي طويل للاختبار' })),

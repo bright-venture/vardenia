@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
-import { GOVERNORATES } from '@vardenia/core'
+import { GOVERNORATES, readWebsiteRegion } from '@vardenia/core'
 import { EditionRegions } from './EditionRegions'
 import { parseFilterState } from '../ListingFilters'
 
@@ -28,8 +28,9 @@ for (const locale of ['en', 'ar'] as const) {
       expect(root.querySelector('nav')?.getAttribute('aria-label')).toBe(
         getMessages(locale).journey.editionRegions,
       )
+      // Each magazine region opens the website region it lies in.
       expect(links.map((link) => new URL(link.href).searchParams.get('where'))).toEqual(
-        GOVERNORATES.map((g) => g.slug),
+        GOVERNORATES.map((g) => readWebsiteRegion(g.slug)),
       )
       for (const link of links) {
         const where = new URL(link.href).searchParams.get('where')!

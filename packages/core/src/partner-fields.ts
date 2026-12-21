@@ -29,7 +29,16 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'seasonality',
   'address',
   'mapUrl',
+  // The Google place picked in the search box; the server fills the point,
+  // region and city from it (hooks/fillLocationFromPlace).
+  'googlePlaceId',
   'location',
+  // The website's region and town (core website-location): filled from the
+  // Google place, chosen or typed when Google gives none. The magazine's
+  // governorate and city stay the team's.
+  'region',
+  'town',
+  'townAr',
   'contact',
   'facilities',
   'popularFacilities',
@@ -37,11 +46,20 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'stay',
   'features',
   'seatingAreas',
+  // Nightlife booking setup (17 December 2026): table types, packages,
+  // extras, house rules. Nightlife listings only (hooks/guardKindFields).
+  'nightlife',
   'tags',
   'booking',
-  // The $ to $$$$ band (9 December 2026): the owner knows it best; the team
-  // can still correct it in admin.
-  'priceRange',
+  // The $ to $$$$ band was here from 9 to 15 December 2026; guests never see
+  // it, so partners no longer set it (the team still can, in admin).
+  // What a visitor pays and free entry (15 December 2026), for the kinds
+  // core guestPricesFor and canBeFreeEntry name.
+  'guestPrices',
+  'freeEntry',
+  // Festival dates, tour and activity details, seasons (15 December 2026),
+  // for the kinds core visitFieldsFor names.
+  'visit',
 ] as const)
 
 export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
@@ -130,6 +148,8 @@ export const STAFF_ONLY_LISTING_FIELDS = Object.freeze([
   'subcategories',
   'governorate',
   'city',
+  // Made from the town on save (hooks/fillWebsiteLocation), never sent.
+  'townSlug',
   'brand',
   'branchOf',
   'paidWith',

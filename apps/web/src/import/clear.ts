@@ -317,7 +317,7 @@ export async function resetContent(
       collection: collection as 'articles',
       limit: 1000,
       depth: 0,
-      ...(collection === 'articles' || collection === 'issues' ? { draft: true } : {}),
+      ...(collection === 'issues' ? { draft: true } : {}),
       overrideAccess: true,
     })
 

@@ -1,4 +1,5 @@
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { readWebsiteRegion, websiteFromMagazine } from '@vardenia/core/website-location'
 export type Feeling =
   'all' | 'coast' | 'mountain' | 'heritage' | 'nature' | 'villages' | 'harbours' | 'sunsets'
 export const DESTINATIONS = [
@@ -183,9 +184,17 @@ export function coordinates(p: { lat: number; lon: number }) {
  * whole directory. A city now names its governorate as well.
  */
 export function directoryFor(p: { where: string }) {
-  if (GOVERNORATES.some((g) => g.slug === p.where)) return `/directory?where=${p.where}`
+  // The destinations name magazine places; the directory filters on the
+  // website's regions and towns (18 December 2026), so each is mapped across.
+  const region = readWebsiteRegion(p.where)
+  if (region) return `/directory?where=${region}`
   const parent = GOVERNORATES.find((g) => g.cities.some((d) => d.slug === p.where))
-  return parent ? `/directory?where=${parent.slug}&city=${p.where}` : '/directory'
+  if (!parent) return '/directory'
+  const site = websiteFromMagazine(parent.slug, p.where)
+  if (!site.region) return '/directory'
+  return site.townSlug && site.townSlug !== site.region
+    ? `/directory?where=${site.region}&city=${site.townSlug}`
+    : `/directory?where=${site.region}`
 }
 
 export const BYBLOS_GUIDE_PATH = '/destinations/byblos'

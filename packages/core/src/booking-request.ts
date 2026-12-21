@@ -137,6 +137,18 @@ export const bookingRequestSchema = z
      */
     area: z.string().trim().min(1).max(80).optional(),
 
+    /**
+     * For a nightlife venue (17 December 2026): the table type by id, one
+     * extra by id (the package is `packageId` above), the occasion, a smoking
+     * preference and that the guest read the house rules. All checked against
+     * the listing on the server; a price is never sent and never read.
+     */
+    tableType: z.string().trim().min(1).max(80).optional(),
+    extraId: z.string().trim().min(1).max(80).optional(),
+    occasion: z.string().trim().max(80, 'too long').optional(),
+    smoking: z.boolean().optional(),
+    rulesAccepted: z.boolean().optional(),
+
     /** What the customer wants us to pass on: a dietary need, an anniversary. */
     notes: z.string().trim().max(1000, 'too long').optional(),
 

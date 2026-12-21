@@ -3,12 +3,31 @@
  * guest's form shows them. Used by the admin and the team email, which showed
  * the raw value ("corporate") until QA on 10 December 2026.
  */
-export const EVENT_TYPES = ['wedding', 'private-dinner', 'corporate', 'other'] as const
+export const EVENT_TYPES = [
+  'wedding',
+  'gala',
+  'private-party',
+  'private-birthday',
+  // Stored as 'private-dinner' since 18 November 2026; shown as Home Lunch/Dinner
+  // from 14 December 2026, so earlier requests keep their value.
+  'private-dinner',
+  'corporate',
+  'exhibition',
+  'opening',
+  'vip',
+  'other',
+] as const
 
 export const EVENT_TYPE_LABELS: Record<(typeof EVENT_TYPES)[number], string> = {
   wedding: 'Wedding',
-  'private-dinner': 'Private dinner',
+  gala: 'Gala',
+  'private-party': 'Private Party',
+  'private-birthday': 'Private Birthday',
+  'private-dinner': 'Home Lunch/Dinner',
   corporate: 'Corporate event',
+  exhibition: 'Exhibition',
+  opening: 'Opening',
+  vip: 'VIP Event',
   other: 'Other',
 }
 

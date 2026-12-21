@@ -47,8 +47,9 @@ export interface FormState {
   layout: PageLayout | null
   /**
    * The magazine issue, chosen first (27 November 2026); null until chosen.
-   * Its coverage decides the place asked next: a governorate (All Lebanon,
-   * no city) or a city of the issue's own governorate.
+   * Its coverage decides the place asked next: a governorate and one of its
+   * cities (All Lebanon; the city since 18 December 2026, so two locations in
+   * one region get their own names), or a city of the issue's own governorate.
    */
   issue: OpenIssue | null
   /**
@@ -58,14 +59,14 @@ export interface FormState {
    */
   places: AddedPlace[]
   /**
-   * Which listing each place after the first prints (11 December 2026), by
-   * place key (placeKey): 'new' for another branch of the brand, or the key
-   * of an earlier place it is the same place as. Missing: the business itself.
+   * Which branch each place after the first prints (11 December 2026), by
+   * place key (placeKey), as the owner chose it: 'new' for another branch, or
+   * the key of an earlier place it is the same branch as. Missing: decided by
+   * the city (branchStarts, 21 December 2026).
    */
   branchOf?: Record<string, string>
-  /** A new branch's address, by place key (optional). */
-  placeAddress?: Record<string, string>
   name: string
+  printTitle: string
   tagline: string
   description: string
   requestDescription: boolean
@@ -95,6 +96,7 @@ export function initialFormState(): FormState {
     issue: null,
     places: [],
     name: '',
+    printTitle: '',
     tagline: '',
     description: '',
     requestDescription: false,
@@ -142,6 +144,16 @@ export function withPlace(state: FormState, place: string): FormState {
 }
 
 /**
+ * The city of an All Lebanon place (18 December 2026). It names the location
+ * and is printed with it; the numbers are the governorate's block, so the
+ * layout and number already chosen stay.
+ */
+export function withCity(state: FormState, city: string): FormState {
+  if (city === state.city) return state
+  return { ...state, city }
+}
+
+/**
  * The place being chosen, once it is complete: an issue, its place (a
  * governorate, or a city for an issue for one governorate), a layout and a
  * number picked in that issue. Null while anything is missing.
@@ -154,11 +166,11 @@ export function editorPlace(
   const issue = state.issue
   if (!issue || !state.layout || !pick || pick.issue !== issue.issueId) return null
   const byCity = issue.coverage === 'governorate'
-  if (byCity ? !state.city : !state.governorate) return null
+  if (!state.city || (!byCity && !state.governorate)) return null
   return {
     issue,
     governorate: state.governorate,
-    city: byCity ? state.city : '',
+    city: state.city,
     layout: state.layout,
     number: pick.number,
     description: state.requestDescription ? '' : state.description,
@@ -233,27 +245,59 @@ export function placesTotal(
 export const placeKey = (place: Pick<AddedPlace, 'issue' | 'number'>) =>
   `${place.issue.issueId}-${place.number}`
 
+/** Where a place is: its magazine region and city. */
+const whereOf = (place: Pick<AddedPlace, 'governorate' | 'city'>) =>
+  `${place.governorate}/${place.city}`
+
 /**
- * What a place after the first prints, as the route reads it: another branch
- * (with its address), the same place as an earlier one (its position, 1 for
- * the first), or nothing (the business itself). A choice pointing at a place
- * no longer on the list, or a later one, counts as the business.
+ * Which branch each place prints (21 December 2026): for each place, the
+ * index of the place that starts its branch (0 is the first branch; a place
+ * that starts a branch points at itself).
+ *
+ * The owner's choice wins. Without one, the city decides: a place in the city
+ * of an earlier branch is that branch, and a place in another city is another
+ * branch (a Burger King in Zahle and one in Baabda are two branches). A choice
+ * pointing at a place no longer on the list, or a later one, is ignored.
+ */
+export function branchStarts(
+  state: Pick<FormState, 'branchOf'>,
+  places: readonly Pick<AddedPlace, 'issue' | 'number' | 'governorate' | 'city'>[],
+): number[] {
+  const keys = places.map(placeKey)
+  const home: number[] = []
+  places.forEach((place, i) => {
+    if (i === 0) return home.push(0)
+    const choice = state.branchOf?.[keys[i]!]
+    if (choice === 'new') return home.push(i)
+    const at = choice ? keys.indexOf(choice) : -1
+    if (at >= 0 && at < i) return home.push(home[at]!)
+    const sameCity = home.findIndex(
+      (start, j) => start === j && whereOf(places[j]!) === whereOf(place),
+    )
+    home.push(sameCity >= 0 ? sameCity : i)
+  })
+  return home
+}
+
+/** Whether the owner chose the branch of this place (else the city decided). */
+export function branchChosen(state: Pick<FormState, 'branchOf'>, key: string): boolean {
+  return Boolean(state.branchOf?.[key])
+}
+
+/**
+ * What a place after the first prints, as the route reads it: another branch,
+ * the same branch as an earlier place (the position of the place that starts
+ * it, 1 for the first), or nothing (the first branch).
  */
 export function branchData(
-  state: Pick<FormState, 'branchOf' | 'placeAddress'>,
-  places: readonly AddedPlace[],
+  state: Pick<FormState, 'branchOf'>,
+  places: readonly Pick<AddedPlace, 'issue' | 'number' | 'governorate' | 'city'>[],
   index: number,
 ): Record<string, unknown> {
   if (index === 0) return {}
-  const key = placeKey(places[index]!)
-  const choice = state.branchOf?.[key]
-  if (choice === 'new') {
-    const address = state.placeAddress?.[key]?.trim()
-    return { newBranch: true, ...(address ? { address } : {}) }
-  }
-  if (!choice) return {}
-  const at = places.findIndex((p) => placeKey(p) === choice)
-  return at > 0 && at < index ? { samePlaceAs: at + 1 } : {}
+  const start = branchStarts(state, places)[index]!
+  if (start === index) return { newBranch: true }
+  return start > 0 ? { samePlaceAs: start + 1 } : {}
 }
 
 /** One place as the route reads it in morePlaces. */
@@ -261,7 +305,7 @@ function placeData(place: AddedPlace): Record<string, unknown> {
   return {
     issue: place.issue.issueId,
     governorate: place.governorate,
-    ...(place.issue.coverage === 'governorate' && place.city ? { city: place.city } : {}),
+    ...(place.city ? { city: place.city } : {}),
     layout: place.layout,
     listingNumber: place.number,
     ...(place.requestDescription
@@ -284,17 +328,17 @@ export function buildSubmission(
 ): { data: unknown } {
   const places = state.places.length > 0 ? placesToSend(state, pick) : []
   const [first, ...more] = places
-  const cityOf = (issue: OpenIssue | null, city: string) =>
-    issue?.coverage === 'governorate' && city ? { city } : {}
+  const cityOf = (issue: OpenIssue | null, city: string) => (issue && city ? { city } : {})
   const data: Record<string, unknown> = {
     name: state.name,
+    ...(state.printTitle.trim() ? { printTitle: state.printTitle.trim() } : {}),
     tagline: state.tagline,
     ...((first ?? state).requestDescription
       ? { requestDescription: true }
       : { description: (first ?? state).description }),
     kind: state.kind,
     governorate: first ? first.governorate : state.governorate,
-    // Only an issue for one governorate asks for the city.
+    // Every issue asks the city: All Lebanon too since 18 December 2026.
     ...(first ? cityOf(first.issue, first.city) : cityOf(state.issue, state.city)),
     address: state.address,
     ...(state.payVardenia ? { payVardenia: state.payVardenia } : {}),
@@ -374,10 +418,16 @@ export function checkSubmission(
   state: FormState,
   pick: NumberPick | null,
   locale: Locale,
+  printTitleMax = 0,
 ): { ok: true; data: unknown } | { ok: false; errors: Record<string, string> } {
   const { data } = buildSubmission(state, pick, locale)
   const parsed = placeSubmissionSchema.safeParse(data)
   const errors = parsed.success ? {} : normaliseErrors(fieldErrors(parsed.error))
+  if (printTitleMax > 0) {
+    const title = state.printTitle.trim()
+    if (title.length > printTitleMax) errors.printTitle = 'too long'
+    else if (!title && state.name.trim().length > printTitleMax) errors.printTitle = 'required'
+  }
   // An unchosen select fails as "not available" or an enum error; to the
   // owner it is simply not filled in yet.
   for (const key of ['kind', 'governorate', 'city', 'layout'] as const) {
@@ -394,7 +444,7 @@ export function checkSubmission(
   }
   // The place depends on the issue, which the schema cannot see: with no
   // issue nothing else is asked; an All Lebanon issue asks the governorate
-  // and never the city; an issue for one governorate fixes the governorate
+  // and one of its cities; an issue for one governorate fixes the governorate
   // and asks the city.
   if (!state.issue) {
     errors.issue = 'required'
@@ -404,8 +454,8 @@ export function checkSubmission(
     delete errors.governorate
     if (!state.city) errors.city = 'required'
   } else {
-    delete errors.city
     if (!state.governorate) errors.governorate = 'required'
+    if (!state.city) errors.city = 'required'
   }
   if (Object.keys(errors).length === 0) return { ok: true, data }
   return { ok: false, errors }

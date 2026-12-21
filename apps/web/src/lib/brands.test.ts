@@ -84,14 +84,15 @@ describe('publicBrand', () => {
       [
         'address',
         'bookingEnabled',
-        'city',
-        'governorate',
         'id',
         'location',
         'mapUrl',
         'name',
         'openingHours',
+        'region',
         'slug',
+        'town',
+        'townAr',
       ].sort(),
     )
     expect(branch.bookingEnabled).toBe(false)

@@ -14,7 +14,7 @@
   transform: translateY(1px);
 }
 .vd-magazine-placeholder {
-  background: var(--vd-paper) url('/journey/natural-paper-grain.webp') center/1000px;
+  background: var(--vd-paper) var(--vd-paper-texture) center/1000px;
   color: var(--vd-ink);
   height: 100%;
   padding: 34px;
@@ -110,14 +110,16 @@
 .vd-discovery-composition li[data-active='true'] {
   background: var(--vd-stone, #eeeae2);
 }
-/* Ready sections in the left column, "Coming soon" in the right (29 Nov 2026).
-   The !important beats the per-count column rules in the scoped sheets. */
+/* Two even columns, filled top to bottom, "Coming soon" sections last (sorted
+   in SiteHeader) so they close the right column (14 Dec 2026; was ready on the
+   left and Coming soon on the right, which left one item alone once the other
+   sections opened). DiscoveryMenu sets --vd-menu-rows to half the items. The
+   !important beats the per-count column rules in the scoped sheets. */
 .vd-header .vd-discovery-menu ul[data-split] {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-flow: row dense;
+  grid-template-rows: repeat(var(--vd-menu-rows, 4), auto);
+  grid-auto-flow: column;
 }
-.vd-header .vd-discovery-menu ul[data-split] > li { grid-column: 1; }
-.vd-header .vd-discovery-menu ul[data-split] > li[data-soon] { grid-column: 2; }
 .vd-discovery-composition li a {
   display: flex;
   justify-content: space-between;
@@ -656,64 +658,6 @@
   }
 }
 
-/*
- * The footer's last lines, 10 November 2026: a hairline, then one ordered bar.
- * Desktop: the copyright at the start, the legal links and the motion switch
- * at the end. Phone: the links with the switch across from them, the
- * copyright under both. The motion setting used to sit alone below
- * everything, indented twice (its own gutter inside the footer's).
- */
-.vd-footer .vd-footer-bottom {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  grid-template-areas: 'copy legal motion';
-  align-items: center;
-  column-gap: 36px;
-  padding-top: 22px;
-  border-top: 1px solid rgb(250 248 243 / 0.16);
-  font-size: 13px;
-  color: var(--vd-paper);
-}
-.vd-footer .vd-footer-bottom > p {
-  grid-area: copy;
-  margin: 0;
-  color: rgb(250 248 243 / 0.72);
-}
-.vd-footer .vd-footer-bottom > nav {
-  grid-area: legal;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
-  margin: 0;
-}
-.vd-footer .vd-footer-bottom > nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--vd-paper);
-  text-decoration: none;
-  transition: opacity 160ms var(--vd-ease);
-}
-.vd-footer .vd-footer-bottom > nav a:hover {
-  opacity: 0.7;
-}
-.vd-footer .vd-footer-motion {
-  grid-area: motion;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 13px;
-  text-decoration: none;
-  color: var(--vd-paper);
-  cursor: pointer;
-}
-.vd-footer .vd-footer-bottom > nav a:focus-visible,
-.vd-footer .vd-footer-motion:focus-visible {
-  outline: 2px solid var(--vd-gold);
-  outline-offset: 4px;
-}
 /* The switch: a track and a knob, gold and to the end while motion is on. */
 .vd-footer-switch {
   position: relative;
@@ -745,30 +689,6 @@
 .vd-footer-motion[aria-pressed='true'] .vd-footer-switch > span {
   inset-inline-start: 14px;
   background: var(--vd-ink);
-}
-@media (max-width: 700px) {
-  /* The switch sits across from the links when they fit on one line (English)
-     and drops under them when they do not (the longer Arabic labels). */
-  .vd-footer .vd-footer-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0 20px;
-    padding-top: 12px;
-  }
-  .vd-footer .vd-footer-bottom > nav {
-    gap: 0 18px;
-  }
-  .vd-footer .vd-footer-bottom > p {
-    order: 3;
-    flex-basis: 100%;
-    margin-top: 10px;
-  }
-}
-/* Room under the last line for the WhatsApp button, fixed at the corner. */
-.vd-footer {
-  padding-bottom: calc(80px + env(safe-area-inset-bottom));
 }
 @media (prefers-reduced-motion: reduce) {
   .vd-footer-switch,

@@ -4,6 +4,7 @@ import { guardBookingWrite } from '../hooks/guardBookingWrite'
 import {
   NotReadyError,
   assertReady,
+  assertStarted,
   createStatement,
   drawUpStatements,
   sendDrafts,
@@ -105,6 +106,47 @@ describe('drawing up a month', () => {
     expect(() => assertReady('2026-10', new Date('2026-11-05T09:00:00Z'))).toThrow(NotReadyError)
     expect(() => assertReady('2026-10', NOW)).not.toThrow()
     expect(() => assertReady('October', NOW)).toThrow(NotReadyError)
+  })
+
+  it('lets staff draw up a month that has begun on any day, but not one still to come', () => {
+    // 17 December: December is under way, November is closed, January is not here.
+    const mid = new Date('2026-12-17T09:00:00Z')
+    expect(() => assertReady('2026-12', mid)).toThrow(NotReadyError)
+    expect(() => assertStarted('2026-12', mid)).not.toThrow()
+    expect(() => assertStarted('2026-11', mid)).not.toThrow()
+    expect(() => assertStarted('2027-01', mid)).toThrow(NotReadyError)
+    expect(() => assertStarted('December', mid)).toThrow(NotReadyError)
+    // The first day of the month in Beirut, not in UTC.
+    expect(() => assertStarted('2027-01', new Date('2026-12-31T22:30:00Z'))).not.toThrow()
+  })
+
+  it('draws up a month under way only when asked to, and only what has settled', async () => {
+    const mid = new Date('2026-12-17T09:00:00Z')
+    const h = harness({
+      defaultRate: 10,
+      venues: [{ id: 1, name: 'Em Sherif' }],
+      bookings: {
+        1: [
+          dinner(1, {
+            start: '2026-12-05T17:00:00.000Z',
+            end: '2026-12-05T19:00:00.000Z',
+            status: 'completed',
+            amount: 100,
+          }),
+          // Ended two days ago and unmarked: still inside its seven days, so not billed yet.
+          dinner(2, {
+            start: '2026-12-15T17:00:00.000Z',
+            end: '2026-12-15T19:00:00.000Z',
+            status: 'confirmed',
+            amount: 100,
+          }),
+        ],
+      },
+    })
+    await expect(drawUpStatements(h.payload, '2026-12', mid)).rejects.toThrow(NotReadyError)
+    const result = await drawUpStatements(h.payload, '2026-12', mid, { early: true })
+    expect(result.created).toBe(1)
+    expect(result.markedCompleted).toBe(0)
   })
 
   it('leaves a booking whose bill was entered in the last 24 hours to the scan and the job', async () => {
@@ -418,6 +460,23 @@ describe('sending a month', () => {
       noRecipient: [],
     })
     expect(h.updates.map((u) => u.id)).toEqual([1, 2])
+  })
+
+  it('sends an early draft when staff ask to, but not on the automatic path', async () => {
+    // 17 December: December is still under way, and the admin may send what it drew up.
+    const mid = new Date('2026-12-17T09:00:00Z')
+    await expect(
+      sendDrafts(sending({ 10: ['a@venue.lb'], 20: ['b@venue.lb'] }).payload, '2026-12', mid),
+    ).rejects.toThrow(NotReadyError)
+    await expect(
+      sendDrafts(sending({ 10: ['a@venue.lb'], 20: ['b@venue.lb'] }).payload, '2026-12', mid, {
+        early: true,
+      }),
+    ).resolves.toEqual({ sent: 2, noRecipient: [] })
+    // A month that has not begun still has nothing to send.
+    await expect(sendDrafts(sending({}).payload, '2027-01', mid, { early: true })).rejects.toThrow(
+      NotReadyError,
+    )
   })
 
   it('leaves a venue with no partner account as a draft, and names it', async () => {

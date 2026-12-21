@@ -99,14 +99,69 @@ const clearQrDestinations = async () => {
 
 type ListingDoc = { slug?: string | null; _status?: string | null; deletedAt?: string | null }
 
+/**
+ * Fields no public page reads (14 December 2026). Every save used to clear the
+ * whole listings cache, including the system's own writes (the QR code link,
+ * payment and submission bookkeeping), so the directory caches rarely stayed
+ * warm and the same full queries ran thousands of times. Only the submission's
+ * status is kept from that group: the magazine preview shows a place while its
+ * form is live.
+ */
+const NOT_PUBLIC = new Set([
+  'updatedAt',
+  'qrCode',
+  'internalNotes',
+  'salesOwner',
+  'importBatch',
+  'submission',
+])
+
+const publicPart = (doc: Record<string, unknown> | null | undefined) => {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(doc ?? {})) {
+    if (!NOT_PUBLIC.has(key)) out[key] = value
+  }
+  out.submissionStatus = (doc?.submission as { status?: unknown } | null | undefined)?.status
+  return out
+}
+
+/** Stable JSON (keys sorted), so the same values compare equal whatever their order. */
+const stable = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : v,
+  )
+
+/**
+ * Whether a save changed anything a visitor can see. When unsure (no previous
+ * doc, a value that does not serialise) it says yes: clearing too often only
+ * costs a rebuild, clearing too rarely shows stale data.
+ */
+export const changedPublicly = (doc: unknown, previousDoc: unknown): boolean => {
+  if (!previousDoc || typeof previousDoc !== 'object') return true
+  try {
+    return (
+      stable(publicPart(doc as Record<string, unknown>)) !==
+      stable(publicPart(previousDoc as Record<string, unknown>))
+    )
+  } catch {
+    return true
+  }
+}
+
 export const revalidateListingsAfterChange: CollectionAfterChangeHook = async ({
   doc,
   previousDoc,
 }) => {
   const now = doc as ListingDoc
   const before = (previousDoc ?? {}) as ListingDoc
-  await clearListingsCache()
-  await clearListingPages([now.slug, before.slug])
+  if (changedPublicly(doc, previousDoc)) {
+    await clearListingsCache()
+    await clearListingPages([now.slug, before.slug])
+  }
   // Moving to the trash or restoring is an update, not a delete, so it is
   // caught here: a printed code must stop (or start) leading to the listing.
   if (

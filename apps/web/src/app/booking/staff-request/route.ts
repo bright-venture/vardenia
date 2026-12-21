@@ -1,7 +1,7 @@
 import { headers as nextHeaders } from 'next/headers'
 import { getPayload } from 'payload'
 import { getTranslations } from 'next-intl/server'
-import { generateBookingReference, staffRoleForSlug } from '@vardenia/core'
+import { generateBookingReference } from '@vardenia/core'
 import { LOCALES, type Locale } from '@vardenia/i18n'
 import config from '../../../payload.config'
 import { CUSTOMER_COLLECTION } from '../../../access/index'
@@ -10,10 +10,15 @@ import { beirutDate } from '../../../lib/beirut'
 import { RATE_LIMIT, withRateLimit } from '../../../lib/rate-limit'
 import { reportError } from '../../../lib/report'
 import { renderSimpleEmail } from '../../../lib/magazine-email'
-import { EVENT_TYPES } from '../../../collections/StaffRequests'
+import { EVENT_TYPES } from '../../../lib/staff-request-event-types'
+import { guestRoleLabel, WEDDING_ROLE } from '../../../lib/staff-request-roles'
+import { isStaffSelection, type StaffSelection } from '../../../lib/staff-selection'
 
 /**
- * A guest asks the Vardenia team for hostesses or waiters (18 November 2026).
+ * A guest asks the Vardenia team for hostesses, waiters or both (18 November
+ * 2026; "both" since 14 December 2026),
+ * or for a wedding planner from the Weddings page (14 December 2026): then the
+ * event is a wedding, and the couple's names and the budget are asked too.
  *
  * The only way a staff request is made. Like a booking it needs a signed-in
  * customer with a verified address, and the name and email come from the
@@ -54,8 +59,18 @@ export const POST = withRateLimit(
     const locale: Locale = (LOCALES as readonly string[]).includes(lang) ? (lang as Locale) : 'en'
     const t = await getTranslations({ locale, namespace: 'eventStaff' })
 
-    const role = staffRoleForSlug(text(body.role, 20))
-    const eventType = text(body.eventType, 30)
+    // Event Staff sends hostesses, waiters or both; the Weddings page sends
+    // the wedding planner role.
+    const asked = body.role
+    const wedding = asked === WEDDING_ROLE
+    if (!wedding && !isStaffSelection(asked)) {
+      return json({ ok: false, message: t('error') }, 400)
+    }
+    const role = wedding ? WEDDING_ROLE : (asked as StaffSelection)
+    const eventType = wedding ? 'wedding' : text(body.eventType, 30)
+    const brideName = wedding ? text(body.brideName, 100) : ''
+    const groomName = wedding ? text(body.groomName, 100) : ''
+    const budget = wedding ? text(body.budget, 60) : ''
     const guests = whole(body.guests, 1, 5000)
     const eventDate = text(body.eventDate, 10)
     const startTime = text(body.startTime, 5)
@@ -68,7 +83,7 @@ export const POST = withRateLimit(
     const phoneOk = /^[+\d\s().-]+$/.test(phone) && phoneDigits >= 7 && phoneDigits <= 15
 
     const valid =
-      role &&
+      (!wedding || (brideName.length > 1 && groomName.length > 1 && budget.length > 0)) &&
       (EVENT_TYPES as readonly string[]).includes(eventType) &&
       guests !== null &&
       isCalendarDay(eventDate) &&
@@ -88,7 +103,7 @@ export const POST = withRateLimit(
         overrideAccess: true,
         data: {
           reference,
-          role: role.slug,
+          role,
           status: 'new',
           customer: Number(customer.id),
           name,
@@ -100,6 +115,7 @@ export const POST = withRateLimit(
           ...(startTime ? { startTime } : {}),
           ...(hours ? { hours } : {}),
           venue,
+          ...(wedding ? { brideName, groomName, budget } : {}),
           ...(text(body.notes, 1000) ? { notes: text(body.notes, 1000) } : {}),
           locale,
         },
@@ -111,15 +127,26 @@ export const POST = withRateLimit(
 
     // The guest's copy. Never fails the request.
     try {
-      const roleName = locale === 'ar' ? role.ar : role.en
-      const subject = t('emailSubject', { role: roleName })
+      // `kind` picks the singular in English ("your hostess request", 14 December
+      // 2026); the other languages name the role.
+      const subject = wedding
+        ? t('weddingEmailSubject')
+        : t('emailSubject', { role: guestRoleLabel({ role }, t), kind: String(role) })
+      const intro = wedding ? t('weddingEmailIntro') : t('emailIntro')
+      const couple: [string, string][] = wedding
+        ? [
+            [t('brideName'), brideName],
+            [t('groomName'), groomName],
+          ]
+        : []
       // The Tourism Magazine design, like every other email (2 December 2026).
       const { html } = renderSimpleEmail({
         locale,
         heading: subject,
-        paragraphs: [`${name},`, t('emailIntro')],
+        paragraphs: [`${name},`, intro],
         rows: [
           [t('reference'), reference],
+          ...couple,
           [t('date'), `${eventDate}${startTime ? ` ${startTime}` : ''}`],
           [t('guests'), String(guests)],
           [t('venue'), venue],
@@ -132,9 +159,10 @@ export const POST = withRateLimit(
         text: [
           `${name},`,
           '',
-          t('emailIntro'),
+          intro,
           '',
           `${t('reference')}: ${reference}`,
+          ...couple.map(([label, value]) => `${label}: ${value}`),
           `${t('date')}: ${eventDate}${startTime ? ` ${startTime}` : ''}`,
           `${t('guests')}: ${guests}`,
           `${t('venue')}: ${venue}`,

@@ -1,12 +1,14 @@
 import { PageHero } from '../../../../../../components/editorial/PageHero'
+import Image from 'next/image'
+import { ownerListingPhotos } from '../../../../../../lib/partner-listing-photos'
 import { placeListings } from '../../../../../../lib/partner-place'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../i18n/routing'
-import { currentOwner } from '../../../../../../lib/session'
-import { LINK } from '../../../../../../components/formStyles'
+import { currentOwner, ownerListings } from '../../../../../../lib/session'
+import { LINK, NOTICE_INFO } from '../../../../../../components/formStyles'
 import { QrCodePanel } from '../../../../../../components/QrCodePanel'
 
 /**
@@ -53,18 +55,29 @@ export default async function PartnerListingPage({ params }: Props) {
     )
   }
 
-  const listings = await placeListings()
+  const [listings, photos, places] = await Promise.all([
+    placeListings(),
+    ownerListingPhotos(),
+    ownerListings(),
+  ])
+  const place = listings[0]
+  const hero = photos.find((photo) => photo.id === place?.id)?.hero
 
   /** Only a published listing has a public page to send anybody to. */
   const published = listings.filter((listing) => listing.published && listing.slug)
+  // Nightlife and guided tours: booking is on its way, so say why there is no
+  // Bookings tab yet (15 December 2026).
+  const bookingSoon = listings.some((listing) => listing.bookingSoon && !listing.canBook)
 
   return (
     <>
-      {locale === 'en' && (
-        <h2 hidden className="vd-desk-heading" data-desk="listings">
-          {t('tabListing')}
-        </h2>
-      )}
+      <h1>{t('tabListing')}</h1>
+      {bookingSoon ? (
+        <p className={`${NOTICE_INFO} mt-8`} role="note">
+          {t('bookingSoonNote')}
+        </p>
+      ) : null}
+
       {/*
         The way out to their own listing, as the public reads it.
 
@@ -76,42 +89,43 @@ export default async function PartnerListingPage({ params }: Props) {
         404. When a listing exists and none are published, that is said in a
         sentence: silence there reads as a missing feature.
       */}
-      <section className="mt-8" aria-labelledby="public-page">
-        <h2
-          id="public-page"
-          className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]"
-        >
-          {t('publicPageTitle')}
-        </h2>
+      <section className="partner-profile" aria-labelledby="public-page">
+        {hero && <Image unoptimized src={hero.url} alt="" width={240} height={168} />}
+        <div>
+          <h2
+            id="public-page"
+            className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]"
+          >
+            {place?.name || t('publicPageTitle')}
+          </h2>
 
-        {published.length > 0 ? (
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {published.map((listing) => (
-              <Link key={listing.id} href={`/directory/${listing.slug}`} className={LINK}>
-                {published.length > 1 ? listing.name : t('viewListing')}
-              </Link>
-            ))}
-          </p>
-        ) : listings.length > 0 ? (
-          <p className="text-ink-500 mt-3 text-sm">{t('notPublishedYet')}</p>
-        ) : null}
-      </section>
-
-      {listings.length > 0 ? (
-        <p className="mt-4 text-sm">
-          <Link href="/partner/listing/details" className={LINK}>
+          {published.length > 0 ? (
+            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {published.map((listing) => (
+                <Link key={listing.id} href={`/directory/${listing.slug}`} className={LINK}>
+                  {published.length > 1 ? listing.name : t('viewListing')}
+                </Link>
+              ))}
+            </p>
+          ) : listings.length > 0 ? (
+            <p className="text-ink-500 mt-3 text-sm">{t('notPublishedYet')}</p>
+          ) : null}
+        </div>
+        {listings.length > 0 ? (
+          <Link href="/partner/listing/details" className="partner-edit-link">
             {t('editDetails')}
           </Link>
-        </p>
+        ) : null}
+      </section>
+      {place?.published && place.slug ? (
+        <QrCodePanel
+          listing={place}
+          locale={locale}
+          alternatives={places.filter(
+            (other) => other.id !== place.id && other.published && other.slug && other.code,
+          )}
+        />
       ) : null}
-
-      <QrCodePanel
-        listings={listings.map((listing) => ({
-          id: listing.id,
-          name: listing.name,
-          code: listing.code,
-        }))}
-      />
     </>
   )
 }

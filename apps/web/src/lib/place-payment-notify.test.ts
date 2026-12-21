@@ -307,7 +307,7 @@ describe('sendPaymentEmail', () => {
     const wrong: [PaymentEvent, Row][] = [
       ['E1', business('pending')],
       ['E1c', business('lapsed')],
-      ['E2', business('pending')], // no downpayment line
+      ['E2', business('pending')], // no down payment line
       ['E3', business('paid')],
       ['E3paid', business('accepted')],
       ['E4', business('rejected')],
@@ -486,7 +486,7 @@ describe('the engine asks for its emails after the change', () => {
     })
     expect(r.ok).toBe(true)
     expect(ownerMails()).toHaveLength(1)
-    expect(ownerMails()[0]!.subject).toBe('We received your downpayment')
+    expect(ownerMails()[0]!.subject).toBe('We received your down payment')
     expect(sub().payment.downpaymentEmailSentAt).toBe(NOW.toISOString())
   })
 
@@ -503,7 +503,7 @@ describe('the engine asks for its emails after the change', () => {
     expect(f.row('businesses').listingNumber).toBeNull()
     expect(ownerMails()).toHaveLength(1)
     expect(ownerMails()[0]!.html).toContain('12 (released)')
-    expect(ownerMails()[0]!.html).toContain('We will return your $500')
+    expect(ownerMails()[0]!.html).toContain('We will refund $500')
   })
 })
 
@@ -675,7 +675,7 @@ describe('finish: the owner gets ONE email (E1), the team its alert', () => {
     expect(r).toEqual({ ok: true, reference: 'VD-5' })
     const owner = f.emails.filter((e) => e.to === 'nour@example.com')
     expect(owner).toHaveLength(1)
-    expect(owner[0]!.subject).toBe('Pay the downpayment for Cafe Nour')
+    expect(owner[0]!.subject).toBe('Pay the down payment for Cafe Nour')
     expect(owner[0]!.html).toContain('$500')
     expect(owner[0]!.html).toContain('1 December 2026')
     expect(f.emails.filter((e) => e.to === 'team@example.com')).toHaveLength(1)
@@ -688,8 +688,8 @@ describe('finish: the owner gets ONE email (E1), the team its alert', () => {
   })
 })
 
-describe('refundMethod: a refund goes back the way the downpayment came in', () => {
-  it('reads the recorded downpayment, not the form choice', () => {
+describe('refundMethod: a refund goes back the way the down payment came in', () => {
+  it('reads the recorded down payment, not the form choice', () => {
     expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'whish' }])).toBe('whish')
     expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'cash' }])).toBe('cash')
     expect(refundMethod([{ type: 'downpayment', amount: 500, method: 'desk' }])).toBe('cash')

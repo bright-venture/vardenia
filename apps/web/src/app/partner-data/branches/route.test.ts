@@ -29,8 +29,8 @@ const partner = {
 const body = {
   sourceListingId: 10,
   name: 'Cafe Nour Jounieh',
-  governorate: 'keserwan',
-  city: 'jounieh',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Main road, Jounieh',
   mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
 }
@@ -60,8 +60,6 @@ describe('POST /partner-data/branches', () => {
       brandName: 'Cafe Nour',
       sourceName: 'Cafe Nour',
       paid: false,
-      freeUsed: 1,
-      free: 2,
     })
     process.env.PLACE_SUBMISSION_ALERT_TO = 'team@vardenia.example'
   })
@@ -129,11 +127,12 @@ describe('POST /partner-data/branches', () => {
     expect(createBranch).not.toHaveBeenCalled()
   })
 
-  it('refuses a city of another governorate', async () => {
+  /** The town is optional (18 December 2026); the region is not. */
+  it('refuses a branch with no region', async () => {
     auth.mockResolvedValue({ user: partner })
-    const result = await post({ ...body, governorate: 'beirut' })
+    const result = await post({ ...body, region: '' })
     expect(result.status).toBe(400)
-    expect(JSON.stringify(result.body)).toContain('city')
+    expect(JSON.stringify(result.body)).toContain('region')
   })
 
   it('answers 404 for a listing the partner does not own, without asking the service', async () => {
@@ -152,8 +151,6 @@ describe('POST /partner-data/branches', () => {
       listingId: 77,
       brandId: 5,
       paid: false,
-      freeUsed: 1,
-      free: 2,
     })
     expect(vi.mocked(createBranch).mock.calls[0]![0]).toMatchObject({
       partner: { id: 3, email: 'owner@example.com', name: 'Rita', phone: '+96170000000' },

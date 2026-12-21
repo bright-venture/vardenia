@@ -19,14 +19,14 @@ const call = (authorization?: string) =>
 
 beforeEach(() => {
   process.env.CRON_SECRET = 'sekret'
-  process.env.AFTER_VISIT_BILLING = 'on'
+  delete process.env.AFTER_VISIT_BILLING
   vi.mocked(autoCompleteVisits).mockReset()
   vi.mocked(reportError).mockClear()
 })
 
 describe('POST /booking/visit/auto-complete', () => {
-  it('does nothing while the bill flow is hidden', async () => {
-    delete process.env.AFTER_VISIT_BILLING
+  it('does nothing while the bill flow is hidden (AFTER_VISIT_BILLING=off)', async () => {
+    process.env.AFTER_VISIT_BILLING = 'off'
     const response = await call('Bearer sekret')
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ ok: true, skipped: true })

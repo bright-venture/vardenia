@@ -2,7 +2,13 @@ import { Bookmark, CalendarDays, FileText, ScanLine } from 'lucide-react'
 import { Link } from '../../i18n/routing'
 import { PRIMARY_BUTTON } from '../formStyles'
 
-const icons = { saved: Bookmark, bookings: CalendarDays, receipts: FileText, scans: ScanLine }
+const icons = {
+  saved: Bookmark,
+  bookings: CalendarDays,
+  receipts: FileText,
+  statements: FileText,
+  scans: ScanLine,
+}
 
 /** Quiet, consistent first-use and filtered-empty states. Copy comes from the caller's locale. */
 export function AccountEmptyState({

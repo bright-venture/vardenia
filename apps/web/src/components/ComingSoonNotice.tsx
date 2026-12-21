@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server'
+import { hiddenPages } from '../lib/hidden-pages'
 import { Link } from '../i18n/routing'
 import { EmptyState } from './ui/EmptyState'
 import { LinkArrow } from './LinkArrow'
@@ -11,6 +12,8 @@ import { LinkArrow } from './LinkArrow'
  */
 export async function ComingSoonNotice({ body }: { body: 'sectionBody' | 'eventStaffBody' }) {
   const t = await getTranslations('comingSoon')
+  const directory = !(await hiddenPages()).includes('directory')
+  const common = await getTranslations('common')
   return (
     <section className="vd-coming-notice mx-auto max-w-4xl px-6 py-12">
       <EmptyState
@@ -24,8 +27,8 @@ export async function ComingSoonNotice({ body }: { body: 'sectionBody' | 'eventS
         }
         body={t(body)}
         action={
-          <Link href="/directory" className="vd-button">
-            {t('explore')}
+          <Link href={directory ? '/directory' : '/'} className="vd-button">
+            {directory ? t('explore') : common('homepage')}
             <LinkArrow />
           </Link>
         }
@@ -36,12 +39,14 @@ export async function ComingSoonNotice({ body }: { body: 'sectionBody' | 'eventS
 
 export async function DesktopOpeningNotice({ body }: { body: 'sectionBody' | 'eventStaffBody' }) {
   const t = await getTranslations('comingSoon')
+  const directory = !(await hiddenPages()).includes('directory')
+  const common = await getTranslations('common')
   return (
     <div hidden className="vd-desktop-opening">
       <strong>{t('label')}</strong>
       <p>{t(body)}</p>
-      <Link href="/directory" className="vd-button">
-        {t('explore')} <LinkArrow />
+      <Link href={directory ? '/directory' : '/'} className="vd-button">
+        {directory ? t('explore') : common('homepage')} <LinkArrow />
       </Link>
     </div>
   )

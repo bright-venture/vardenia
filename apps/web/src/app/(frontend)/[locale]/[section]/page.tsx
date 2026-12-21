@@ -1,8 +1,9 @@
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { checkPageRange, collectionPage } from '../../../../lib/collection-page'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
+import { hiddenPages, notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import {
   SECTION_PATHS,
@@ -19,14 +20,13 @@ import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
 import { ComingSoonNotice, DesktopOpeningNotice } from '../../../../components/ComingSoonNotice'
 import {
-  countByCity,
+  countTowns,
   countByGovernorate,
   countBySubcategory,
   findListings,
 } from '../../../../lib/listings'
-import { BYBLOS_GUIDE_PATH } from '../../../../components/journey/destinations'
 import { PageHero } from '../../../../components/editorial/PageHero'
-import { sectionName, sectionSummary, cityLabel } from '../../../../lib/labels'
+import { sectionName, sectionSummary } from '../../../../lib/labels'
 import { sectionSeoCopy } from '../../../../lib/section-seo'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { SubcategoryTiles } from '../../../../components/SubcategoryTiles'
@@ -36,6 +36,7 @@ import {
   anyFilterApplied,
   filterHref,
   parseFilterState,
+  townFilterLabel,
   type RawFilterParams,
 } from '../../../../components/ListingFilters'
 import { Pagination } from '../../../../components/Pagination'
@@ -83,34 +84,40 @@ import { tripVerdicts } from '../../../../lib/trip-availability'
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ locale: string; section: string }>
-  searchParams: Promise<RawFilterParams & { page?: string; show?: string }>
+  params: Promise<{ pageNumber?: string; locale: string; section: string }>
+  searchParams: Promise<RawFilterParams & { page?: string | string[]; show?: string }>
 }
 
 /** Seven sections in two languages, all prerendered at build time. */
 export function generateStaticParams() {
-  return LOCALES.flatMap((locale) => SECTION_PATHS.map((section) => ({ locale, section })))
+  // Not Weddings: its own page, a request form (weddings/page.tsx, 14 December 2026).
+  return LOCALES.flatMap((locale) =>
+    SECTION_PATHS.filter((section) => section !== 'weddings').map((section) => ({
+      locale,
+      section,
+    })),
+  )
 }
 
 const nameFor = (section: SiteSection, locale: string) =>
   sectionName(section, isLocale(locale) ? locale : DEFAULT_LOCALE)
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, section: path } = await params
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { locale, section: path, pageNumber } = await params
   const section = sectionForPath(path)
   if (!section) return {}
 
   const resolvedLocale = isLocale(locale) ? locale : DEFAULT_LOCALE
   return buildMetadata({
-    seo: undefined,
+    seo: { noIndex: isComingSoonCategory(section.category) },
     ...sectionSeoCopy(section, resolvedLocale),
-    path: `/${section.path}`,
+    path: collectionPage(`/${section.path}`, pageNumber, await searchParams).path,
     locale: resolvedLocale,
   })
 }
 
 export default async function SectionPage({ params, searchParams }: Props) {
-  const { locale, section: path } = await params
+  const { locale, section: path, pageNumber } = await params
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
 
@@ -129,30 +136,33 @@ export default async function SectionPage({ params, searchParams }: Props) {
   // listings, and the listings themselves are not public (access/index).
   const comingSoon = isComingSoonCategory(section.category)
 
-  const englishDining = locale === 'en' && section.category === 'food-and-beverage'
-  const inJbeil = englishDining && parseFilterState(await searchParams, []).city === 'jbeil'
+  const dining = section.category === 'food-and-beverage'
+  const inJbeil = dining && parseFilterState(await searchParams, []).city === 'jbeil'
+
+  const collection = collectionPage(`/${section.path}`, pageNumber, await searchParams)
+  if (pageNumber && (comingSoon || section.path === 'weddings')) notFound()
+  const results = (
+    <SectionResults
+      locale={locale}
+      page={collection.page}
+      section={section}
+      searchParams={searchParams}
+    />
+  )
 
   return (
     <main className="vd-category-page" data-section={section.path}>
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
-        path={`/${section.path}`}
+        path={collection.path}
         name={nameFor(section, locale)}
         description={sectionSummary(section, locale)}
         type="CollectionPage"
       />
       <PageHero
-        title={inJbeil ? 'Eat & Drink in Jbeil' : nameFor(section, locale)}
-        intro={
-          inJbeil
-            ? 'Planning a meal around Byblos? This view covers the whole Jbeil district, from the old town to villages inland.'
-            : sectionSummary(section, locale)
-        }
-        body={
-          inJbeil
-            ? 'Check the address before setting out from the harbour. A place listed in Jbeil may be outside walking distance of the souk.'
-            : t(`sectionIntro.${section.path}` as 'sectionIntro.stay')
-        }
+        title={inJbeil ? t('jbeilTitle') : nameFor(section, locale)}
+        intro={inJbeil ? t('jbeilIntro') : sectionSummary(section, locale)}
+        body={inJbeil ? t('jbeilBody') : t(`sectionIntro.${section.path}` as 'sectionIntro.stay')}
         locale={locale}
         photo={
           path === 'stay' ||
@@ -182,18 +192,18 @@ export default async function SectionPage({ params, searchParams }: Props) {
       >
         {/* The "What kind of place ↓" jump button was removed (designer, 29 Nov
             2026): the results start right below anyway. */}
-        {comingSoon && locale === 'en' ? <DesktopOpeningNotice body="sectionBody" /> : null}
+        {comingSoon ? <DesktopOpeningNotice body="sectionBody" /> : null}
       </PageHero>
       {comingSoon ? (
         <ComingSoonNotice body="sectionBody" />
       ) : (
         <div className="vd-category-results" id="section-results">
-          {/* Same arrangement as the directory: `searchParams` is what makes a
-            route dynamic, so it is handed over unawaited and only this boundary
-            blocks on it. The heading above ships from the static build. */}
-          <Suspense fallback={<SectionSkeleton />}>
-            <SectionResults locale={locale} section={section} searchParams={searchParams} />
-          </Suspense>
+          {/* Send public results in the initial HTML. Only filtered first pages need a loading state. */}
+          {!collection.filtered || collection.page > 1 ? (
+            results
+          ) : (
+            <Suspense fallback={<SectionSkeleton />}>{results}</Suspense>
+          )}
         </div>
       )}
     </main>
@@ -203,13 +213,17 @@ export default async function SectionPage({ params, searchParams }: Props) {
 async function SectionResults({
   locale,
   section,
+  page,
   searchParams,
 }: {
   locale: Locale
   section: SiteSection
+  page: number
   searchParams: Props['searchParams']
 }) {
-  const { page, ...raw } = await searchParams
+  const hidden = await hiddenPages()
+  const more = await getTranslations('comingSoon')
+  const raw = await searchParams
   const t = await getTranslations('directory')
 
   // Widened from the literal type, because the tiles and the check below both
@@ -233,33 +247,24 @@ async function SectionResults({
    * second Frankfurt round trip does not sit in front of the render. The tile
    * counts are only fetched when the tiles are actually being drawn.
    */
-  const [counts, result, subcategoryCounts, cityCounts] = await Promise.all([
+  const [counts, result, subcategoryCounts, towns] = await Promise.all([
     countByGovernorate({ category: section.category, subcategory: state.subcategory }),
-    findListings({ locale, category: section.category, ...state, page: Number(page) || 1 }),
+    findListings({ locale, category: section.category, ...state, page }),
     countBySubcategory({ category: section.category }),
-    countByCity({ category: section.category, subcategory: state.subcategory }),
+    countTowns({ category: section.category, subcategory: state.subcategory }),
   ])
+  checkPageRange(page, result.totalPages)
 
-  const englishDining = locale === 'en' && section.category === 'food-and-beverage'
+  const dining = section.category === 'food-and-beverage'
   const jbeilOnly =
-    englishDining &&
+    dining &&
     state.city === 'jbeil' &&
     !anyFilterApplied({ ...state, governorate: undefined, city: undefined })
   // These tab totals are nationwide, so omit them when a dining search is narrowed.
-  const omitDiningTotals = englishDining && anyFilterApplied({ ...state, subcategory: undefined })
+  const omitDiningTotals = dining && anyFilterApplied({ ...state, subcategory: undefined })
   // The single featured place above the results ("Em Sherif · Set-menu…") was
   // removed (designer, 29 Nov 2026): the grid already shows it.
   const base = `/${section.path}`
-
-  /**
-   * Page links carry every filter with them. Reused from the same builder as the
-   * chips, so page two of a filtered view cannot quietly drop the filters and
-   * show a different set of listings under the same heading.
-   */
-  const pageHref = (n: number) => {
-    const href = filterHref(base, state, {})
-    return href.includes('?') ? `${href}&page=${n}` : `${href}?page=${n}`
-  }
 
   const total = result?.totalDocs ?? 0
 
@@ -272,7 +277,6 @@ async function SectionResults({
     : null
 
   const emptyCategory =
-    locale === 'en' &&
     (section.path === 'lifestyle' || section.path === 'weddings') &&
     !state.trip &&
     !anyFilterApplied(state) &&
@@ -283,36 +287,34 @@ async function SectionResults({
       {emptyCategory && (
         <section className="vd-weddings-empty" aria-labelledby="category-empty-title">
           <h2 id="category-empty-title">
-            {section.path === 'weddings' ? 'Wedding planners' : 'Lifestyle listings'}
+            {section.path === 'weddings' ? t('planners') : nameFor(section, locale)}
           </h2>
-          <p>
-            {section.path === 'weddings'
-              ? 'No wedding planners are listed yet.'
-              : t('emptySection')}
-          </p>
-          <Link className="vd-text-link" href="/directory">
-            Explore the directory <span aria-hidden>↗</span>
-          </Link>
+          <p>{section.path === 'weddings' ? t('noPlanners') : t('emptySection')}</p>
+          {!hidden.includes('directory') && (
+            <Link className="vd-text-link" href="/directory">
+              {more('explore')} <span aria-hidden>↗</span>
+            </Link>
+          )}
           {/* Somewhere to go in the meantime (designer, 29 Nov 2026). */}
-          <nav className="vd-empty-suggestions" aria-label="In the meantime">
-            <h3>In the meantime</h3>
+          <nav className="vd-empty-suggestions" aria-label={t('meanwhile')}>
+            <h3>{t('meanwhile')}</h3>
             <ul>
               <li>
                 <Link href="/experiences?filter=historic-sites">
-                  <strong>Historic sites</strong>
-                  <span>Castles, temples and old souks</span>
+                  <strong>{t('historic')}</strong>
+                  <span>{t('historicNote')}</span>
                 </Link>
               </li>
               <li>
                 <Link href="/experiences?filter=guided-tours">
-                  <strong>Guided tours</strong>
-                  <span>See it with someone who knows it</span>
+                  <strong>{t('tours')}</strong>
+                  <span>{t('toursNote')}</span>
                 </Link>
               </li>
               <li>
                 <Link href="/eat-and-drink">
-                  <strong>Eat &amp; Drink</strong>
-                  <span>Restaurants, cafes, pools and nightlife</span>
+                  <strong>{t('dining')}</strong>
+                  <span>{t('diningNote')}</span>
                 </Link>
               </li>
             </ul>
@@ -337,7 +339,8 @@ async function SectionResults({
           state={state}
           locale={locale}
           counts={counts}
-          cityCounts={cityCounts}
+          towns={towns}
+          kinds={children.map((kind) => kind.slug)}
         />
 
         {/* Order (designer, 29 Nov 2026): dates, then districts and Filters,
@@ -367,22 +370,18 @@ async function SectionResults({
 
         <ListingGrid
           listings={result?.docs ?? []}
-          townFilter={state.city ? cityLabel(state.city, locale) : null}
+          townFilter={state.city ? townFilterLabel(state.city, towns, locale) : null}
           locale={locale}
           // A section page is a results page: the grid starts near the top.
           eager
           trip={state.trip}
           verdicts={verdicts}
-          empty={
-            jbeilOnly && total === 0
-              ? 'No Eat & Drink listings in Jbeil yet'
-              : t('resultCount', { count: 0 })
-          }
+          empty={jbeilOnly && total === 0 ? t('jbeilEmpty') : t('resultCount', { count: 0 })}
           // Says which way out exists, rather than restating the problem. See
           // ui/EmptyState: the title is what happened, the body is what to do.
           emptyBody={
             jbeilOnly && total === 0
-              ? 'Browse the Lebanon directory for places to eat and drink in other regions.'
+              ? t('jbeilMore')
               : anyFilterApplied(state)
                 ? t('emptyFiltered')
                 : t('emptySection')
@@ -395,7 +394,11 @@ async function SectionResults({
                 rel="nofollow"
                 className={LINK}
               >
-                {jbeilOnly ? 'Browse Eat & Drink across Lebanon' : t('clearFilters')}
+                {jbeilOnly ? t('jbeilAll') : t('clearFilters')}
+              </Link>
+            ) : !hidden.includes('directory') ? (
+              <Link href="/directory" className="vd-text-link">
+                {more('explore')}
               </Link>
             ) : null
           }
@@ -405,7 +408,7 @@ async function SectionResults({
           className="mt-12"
           page={result?.page ?? 1}
           totalPages={result?.totalPages ?? 1}
-          href={pageHref}
+          base={filterHref(base, state, {})}
         />
       </div>
     </>

@@ -63,7 +63,7 @@ describe('emails when an Event Staff request changes status', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1)
     const message = sendEmail.mock.calls[0]![0]
     expect(message.to).toBe('rana@example.com')
-    expect(message.subject).toBe('Your request for Waiters is confirmed')
+    expect(message.subject).toBe('Your event staffing request is confirmed')
     expect(message.text).toContain('ES-1234')
     expect(message.text).toContain('2026-12-20 19:00')
   })
@@ -71,7 +71,7 @@ describe('emails when an Event Staff request changes status', () => {
   it('tells the guest when the team declines', async () => {
     const { sendEmail, run } = setup()
     await run('new', 'declined')
-    expect(sendEmail.mock.calls[0]![0].subject).toBe('About your request for Waiters')
+    expect(sendEmail.mock.calls[0]![0].subject).toBe('An update on your event staffing request')
   })
 
   it('tells the team, not the guest, when the guest cancels', async () => {

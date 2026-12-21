@@ -8,10 +8,16 @@ import { useJourneyMotion } from '../journey/browser-state'
  * switch only shows it.
  */
 export function MotionControl() {
-  const [enabled, toggle] = useJourneyMotion()
+  const [enabled, toggle, systemReduced] = useJourneyMotion()
   const t = useTranslations('journey')
   return (
-    <button className="vd-footer-motion" type="button" onClick={toggle} aria-pressed={enabled}>
+    <button
+      className="vd-footer-motion"
+      type="button"
+      onClick={toggle}
+      aria-pressed={enabled}
+      disabled={systemReduced}
+    >
       {t(enabled ? 'motionOn' : 'motionOff')}
       <span className="vd-footer-switch" aria-hidden>
         <span />

@@ -99,6 +99,32 @@ describe('parseSubmission', () => {
     const r = parseSubmission({ data: DATA })
     expect(r.ok && r.input.name).toBe('Cafe Cedar')
   })
+  it('rejects oversized title, tagline and mixed layout descriptions even without the form', () => {
+    const r = parseSubmission({
+      data: {
+        ...DATA,
+        name: 'N'.repeat(61),
+        tagline: 'T'.repeat(91),
+        description: 'A'.repeat(301),
+        morePlaces: [
+          { ...DATA, listingNumber: 6, layout: 'quarter-page', description: 'B'.repeat(81) },
+        ],
+      },
+    })
+    expect(r).toMatchObject({
+      ok: false,
+      status: 400,
+      body: {
+        errors: {
+          name: 'too long',
+          tagline: 'too long',
+          description: 'too long',
+          'morePlaces.0.description': 'too long',
+        },
+      },
+    })
+  })
+
   it('400s with a kind field error for an unknown kind', () => {
     const r = parseSubmission({ data: { ...DATA, kind: 'spaceport' } })
     expect(r.ok).toBe(false)
@@ -140,8 +166,8 @@ describe('parseSubmission: the website-only form (7 December 2026)', () => {
     plan: 'website',
     name: 'Cafe Cedar',
     kind: 'cafes',
-    governorate: 'keserwan',
-    city: 'jounieh',
+    region: 'keserwan-jbeil',
+    town: 'Jounieh',
     address: 'Main road',
     ownerName: 'Sami',
     ownerEmail: 'sami@example.com',
@@ -153,7 +179,7 @@ describe('parseSubmission: the website-only form (7 December 2026)', () => {
   it('reads plan website with the website schema: no issue, layout or number needed', () => {
     const parsed = parseSubmission({ data: WEBSITE })
     expect(parsed.ok).toBe(true)
-    if (parsed.ok) expect(parsed.input).toMatchObject({ plan: 'website', city: 'jounieh' })
+    if (parsed.ok) expect(parsed.input).toMatchObject({ plan: 'website', town: 'Jounieh' })
   })
 
   it('keeps reading a form without plan as a magazine form', () => {

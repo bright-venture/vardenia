@@ -106,12 +106,15 @@ export const UNMATCHED_PREFIXES = [
   'place-submissions',
   // The phone's photo upload for that form (multipart POST). Excluded from the matcher.
   'place-uploads',
+  'place-lookup',
   // Task 9's JSON endpoints, actions rather than pages: a public restaurant
   // brand (/brand-data/<slug>) and a partner adding a branch
   // (/partner-data/branches). Under -data prefixes so the page paths
   // /brands/<slug> and /partner/* stay pages. Excluded from the matcher.
   'brand-data',
   'partner-data',
+  // The instant search index (JSON, 21 December 2026). Excluded from the matcher.
+  'search-index',
 ] as const
 
 export const KNOWN_SEGMENTS: ReadonlySet<string> = new Set<string>([

@@ -1,4 +1,5 @@
 import type { Endpoint, PayloadRequest } from 'payload'
+import { isStaffUser } from '../access'
 import { reportError } from '../lib/report'
 import { runImport } from './run'
 
@@ -47,10 +48,9 @@ interface ImportBody {
   limit?: unknown
 }
 
-const isStaff = (user: PayloadRequest['user']): boolean => {
-  const roles = (user as { roles?: unknown } | null)?.roles
-  return Array.isArray(roles) && roles.some((role) => role === 'admin' || role === 'staff')
-}
+// The shared check, which also requires a team (`users`) account: a role
+// list alone is not enough (security audit, 16 December 2026).
+const isStaff = (user: PayloadRequest['user']): boolean => isStaffUser(user)
 
 /** A finite, non-negative integer, or the fallback. */
 const counted = (value: unknown, fallback: number): number => {

@@ -29,8 +29,9 @@ describe('directoryFor', () => {
     },
   )
 
-  it('names the governorate of a city', () => {
-    expect(directoryFor({ where: 'jbeil' })).toBe('/directory?where=keserwan&city=jbeil')
+  it('names the website region of a city', () => {
+    expect(directoryFor({ where: 'jbeil' })).toBe('/directory?where=keserwan-jbeil&city=jbeil')
+    expect(directoryFor({ where: 'matn' })).toBe('/directory?where=mount-lebanon')
     expect(directoryFor({ where: 'tyre' })).toBe('/directory?where=south-lebanon&city=tyre')
     expect(directoryFor({ where: 'beirut' })).toBe('/directory?where=beirut')
   })

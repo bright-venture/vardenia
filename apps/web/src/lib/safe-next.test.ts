@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeNextPath } from './safe-next'
+import { loginReturn, safeNextPath } from './safe-next'
 
 /**
  * An open redirect on a sign-in page is worth more to an attacker than one
@@ -53,6 +53,32 @@ describe('safeNextPath refuses', () => {
   })
 })
 
+describe('safeNextPath refuses what browsers turn into another site', () => {
+  /**
+   * Security audit, 16 December 2026: browsers delete tabs and line breaks
+   * from a URL before reading it, so these passed the old check and then
+   * became `//evil.com`.
+   */
+  it('a tab, line feed or carriage return hiding a second slash', () => {
+    for (const next of [
+      '/\t/evil.com',
+      '/\n/evil.com',
+      '/\r/evil.com',
+      '/\r\\evil.com',
+      '/\t\t/evil.com',
+    ]) {
+      expect(safeNextPath(next, FALLBACK), JSON.stringify(next)).toBe(FALLBACK)
+      expect(new URL(next, 'https://vardenia.com/en/account/login').host).not.toBe('vardenia.com')
+    }
+  })
+
+  it('any control character or backslash anywhere', () => {
+    expect(safeNextPath('/account\u0000', FALLBACK)).toBe(FALLBACK)
+    expect(safeNextPath('/a\\b', FALLBACK)).toBe(FALLBACK)
+    expect(safeNextPath('/account\u007F', FALLBACK)).toBe(FALLBACK)
+  })
+})
+
 describe('safeNextPath allows', () => {
   it('an ordinary path on this site', () => {
     expect(safeNextPath('/account', FALLBACK)).toBe('/account')
@@ -75,7 +101,22 @@ describe('safeNextPath allows', () => {
    * A slash somewhere in the middle is a normal path separator. Only the
    * position right after the first slash decides the host.
    */
+  it('a search with a plain space in it', () => {
+    expect(safeNextPath('/search?q=hotel beirut', FALLBACK)).toBe('/search?q=hotel beirut')
+  })
+
   it('a deep path', () => {
     expect(safeNextPath('/a/b/c/d', FALLBACK)).toBe('/a/b/c/d')
   })
+})
+
+describe('login return through the localized router', () => {
+  it.each([
+    ['/ar/directory/sama-palace?x=2#book', '/directory/sama-palace?x=2#book'],
+    ['/ar?x=2', '/?x=2'],
+    ['/ar', '/'],
+    ['/articles', '/articles'],
+    ['/ar//example.com', '/account'],
+    ['/event-staff?role=both&guests=7#request', '/event-staff?role=both&guests=7#request'],
+  ])('keeps the local part of %s', (next, want) => expect(loginReturn(next, 'ar')).toBe(want))
 })

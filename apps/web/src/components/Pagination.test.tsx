@@ -11,10 +11,10 @@ vi.mock('../i18n/routing', () => ({
   ),
 }))
 
-function links(page: number, totalPages: number) {
+function links(page: number, totalPages: number, base = '/stay?where=beirut') {
   const root = document.createElement('div')
   root.innerHTML = renderToStaticMarkup(
-    <Pagination page={page} totalPages={totalPages} href={(n) => `/stay?where=beirut&page=${n}`} />,
+    <Pagination page={page} totalPages={totalPages} base={base} />,
   )
   return [...root.querySelectorAll('a')]
 }
@@ -34,8 +34,24 @@ describe('Pagination', () => {
     expect(links(1, 3)[1]?.getAttribute('href')).toBe('/stay?where=beirut&page=2')
   })
 
+  it('links adjacent pages and uses the original URL for the first page', () => {
+    const anchors = links(2, 5, '/directory')
+    expect(anchors.map((a) => a.getAttribute('href'))).toEqual([
+      '/directory',
+      '/directory/page/2',
+      '/directory/page/3',
+      '/directory/page/4',
+      '/directory/page/5',
+    ])
+    expect(anchors[0]?.rel).toBe('prev')
+    expect(anchors[2]?.rel).toBe('next')
+    expect(
+      anchors.every((a) => !a.rel.includes('nofollow') && a.dataset.prefetch === 'false'),
+    ).toBe(true)
+  })
+
   /** Crawlers walked every page number of every section (14 November 2026). */
-  it('is nofollow and never prefetched', () => {
+  it('filtered pagination is nofollow and never prefetched', () => {
     for (const a of links(2, 5)) {
       expect(a.getAttribute('rel')).toBe('nofollow')
       expect(a.dataset.prefetch).toBe('false')

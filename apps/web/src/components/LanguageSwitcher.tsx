@@ -1,4 +1,5 @@
 'use client'
+import { motionAllowed } from './motion-preference'
 
 import NextLink from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -29,13 +30,8 @@ import { getPathname, usePathname } from '../i18n/routing'
  * with no JavaScript, so it keeps working during static generation and for a
  * reader with scripting off.
  *
- * Each entry is labelled with the language's English name (Arabic, Chinese),
- * not its endonym (العربية, 中文). Endonyms read well to a native speaker but
- * turn the menu into a wall of scripts a given reader mostly cannot decode, and
- * they surfaced before any font for those scripts was loaded, so several showed
- * as tofu boxes. English names stay legible in one script until a language is
- * genuinely translated and its font is in place. `hrefLang` still carries the
- * real target locale for crawlers.
+ * Readers can recognise their own language even after opening a link in
+ * another language. Each endonym sets its own pronunciation and direction.
  *
  * The href is built with `getPathname` and handed to a plain next/link rather
  * than to next-intl's `Link` with a `locale` prop, which forces the prefix on
@@ -123,7 +119,9 @@ export function LanguageSwitcherLinks({
           return (
             <li key={locale}>
               <span aria-current="true" className="vd-lang-option">
-                {meta.label}
+                <bdi lang={locale} dir={meta.dir}>
+                  {meta.nativeLabel}
+                </bdi>
                 <Check aria-hidden className="vd-lang-check" strokeWidth={2} />
               </span>
             </li>
@@ -136,15 +134,19 @@ export function LanguageSwitcherLinks({
               // Not prefetched: one of these is always the page already open,
               // and switching language is rare enough to wait for.
               prefetch={false}
-              href={pathname === BYBLOS_GUIDE_PATH
-                ? getPathname({ href: directoryFor({ where: 'jbeil' }), locale })
-                : pathname === BEIRUT_GUIDE_PATH
-                  ? getPathname({ href: directoryFor({ where: 'beirut' }), locale })
-                  : `${getPathname({ href: pathname, locale })}${search}`}
+              href={
+                pathname === BYBLOS_GUIDE_PATH
+                  ? getPathname({ href: directoryFor({ where: 'jbeil' }), locale })
+                  : pathname === BEIRUT_GUIDE_PATH
+                    ? getPathname({ href: directoryFor({ where: 'beirut' }), locale })
+                    : `${getPathname({ href: pathname, locale })}${search}`
+              }
               hrefLang={locale}
               className="vd-lang-option"
             >
-              {meta.label}
+              <bdi lang={locale} dir={meta.dir}>
+                {meta.nativeLabel}
+              </bdi>
             </NextLink>
           </li>
         )
@@ -159,14 +161,17 @@ export function LanguageSwitcherLinks({
         // It opens at the foot of the sheet: bring the choices into view.
         onToggle={(event) => {
           if (event.currentTarget.open) {
-            event.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+            event.currentTarget.scrollIntoView({
+              block: 'nearest',
+              behavior: motionAllowed() ? 'smooth' : 'instant',
+            })
           }
         }}
       >
         <summary>
           <Globe aria-hidden className="size-[18px] shrink-0" strokeWidth={1.5} />
           <span className="vd-lang-sheet-label">{t('language')}</span>
-          <span className="vd-lang-current">{LOCALE_META[current].label}</span>
+          <span className="vd-lang-current">{LOCALE_META[current].nativeLabel}</span>
           <ChevronDown aria-hidden className="vd-lang-chevron" strokeWidth={1.5} />
         </summary>
         {options}
@@ -176,7 +181,7 @@ export function LanguageSwitcherLinks({
 
   return (
     <details ref={menu} className="vd-lang-menu">
-      <summary aria-label={`${t('language')}: ${LOCALE_META[current].label}`}>
+      <summary aria-label={`${t('language')}: ${LOCALE_META[current].nativeLabel}`}>
         <Globe aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
         {/* A short code in the top bar (marketing team, 3 Dec 2026): ENG, not
             English. The full name stays in aria-label and in the panel. */}

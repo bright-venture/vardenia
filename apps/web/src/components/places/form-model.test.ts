@@ -20,6 +20,8 @@ import {
   withPlace,
   type FormState,
   branchData,
+  branchChosen,
+  branchStarts,
 } from './form-model'
 import type { OpenIssue } from './use-place-issues'
 
@@ -36,14 +38,14 @@ const keserwanOnly: OpenIssue = {
   governorate: 'keserwan',
 }
 
-/** A complete form on an All Lebanon issue: a governorate, no city. */
+/** A complete form on an All Lebanon issue: a governorate and its city (18 December 2026). */
 const filled = (): FormState => ({
   ...initialFormState(),
   issue: allLebanon,
   name: 'Le Petit Jardin',
   kind: 'restaurants',
   governorate: 'keserwan',
-  city: '',
+  city: 'jbeil',
   address: 'Old Port, Byblos',
   ownerName: 'Rita Haddad',
   ownerEmail: 'rita@example.com',
@@ -53,6 +55,26 @@ const filled = (): FormState => ({
 })
 
 const pick = { issue: 1, number: 47 }
+
+it('submits a separate magazine title without replacing the listing name', () => {
+  const state = {
+    ...filled(),
+    name: 'The Mediterranean Garden Restaurant and Terrace, Jounieh Bay',
+    printTitle: 'Mediterranean Garden',
+  }
+  expect(checkSubmission(state, pick, 'en', 20)).toMatchObject({
+    ok: true,
+    data: { name: state.name, printTitle: state.printTitle },
+  })
+  expect(checkSubmission({ ...state, printTitle: 'W'.repeat(21) }, pick, 'en', 20)).toMatchObject({
+    ok: false,
+    errors: { printTitle: 'too long' },
+  })
+  expect(checkSubmission({ ...state, printTitle: '' }, pick, 'en', 20)).toMatchObject({
+    ok: false,
+    errors: { printTitle: 'required' },
+  })
+})
 
 /** A complete form on an issue for Keserwan: its city chosen. */
 const filledByCity = (): FormState => ({
@@ -152,10 +174,9 @@ describe('buildSubmission', () => {
     expect(none).not.toHaveProperty('issue')
   })
 
-  it('sends no city for an All Lebanon issue, and the city for an issue for one governorate', () => {
-    const { data } = buildSubmission({ ...filled(), city: 'jbeil' }, pick, 'en')
-    expect(data).toMatchObject({ governorate: 'keserwan' })
-    expect(data).not.toHaveProperty('city')
+  it('sends the city for an All Lebanon issue too, and for an issue for one governorate', () => {
+    const { data } = buildSubmission(filled(), pick, 'en')
+    expect(data).toMatchObject({ governorate: 'keserwan', city: 'jbeil' })
     const { data: byCity } = buildSubmission(filledByCity(), cityPick, 'en')
     expect(byCity).toMatchObject({ issue: 2, governorate: 'keserwan', city: 'jbeil' })
     expect(placeSubmissionSchema.safeParse(byCity).success).toBe(true)
@@ -207,11 +228,13 @@ describe('checkSubmission', () => {
     expect(result.errors.city).toBeUndefined()
   })
 
-  it('requires the governorate, never a city, on an All Lebanon issue', () => {
-    const result = checkSubmission({ ...filled(), governorate: '' }, pick, 'en')
+  it('requires the governorate and its city on an All Lebanon issue', () => {
+    const result = checkSubmission({ ...filled(), governorate: '', city: '' }, pick, 'en')
     expect(result.ok).toBe(false)
     if (result.ok) return
-    expect(result.errors).toEqual({ governorate: 'required' })
+    expect(result.errors).toEqual({ governorate: 'required', city: 'required' })
+    const noCity = checkSubmission({ ...filled(), city: '' }, pick, 'en')
+    expect(!noCity.ok && noCity.errors).toEqual({ city: 'required' })
   })
 
   it('requires the city on an issue for one governorate', () => {
@@ -380,7 +403,8 @@ describe('more than one place', () => {
         },
       ],
     })
-    expect(data).not.toHaveProperty('city')
+    // The first place is All Lebanon, and sends its city too (18 December 2026).
+    expect(data).toMatchObject({ city: 'jbeil' })
     expect(placeSubmissionSchema.safeParse(data).success).toBe(true)
   })
 
@@ -413,19 +437,47 @@ describe('more than one place', () => {
   })
 })
 
-describe('branchData (11 December 2026)', () => {
+describe('branchStarts and branchData (21 December 2026)', () => {
   const issue = { issueId: 7 } as never
-  const places = [1, 2, 3].map((number) => ({ issue, number })) as never[]
-  it('sends nothing for the first place or an unchosen one', () => {
-    expect(branchData({}, places, 0)).toEqual({})
-    expect(branchData({}, places, 1)).toEqual({})
+  const at = (number: number, city: string, governorate = 'beqaa') =>
+    ({ issue, number, governorate, city }) as never
+  const zahle = at(1, 'zahle')
+  const baabda = at(2, 'baabda', 'matn')
+  const zahle2 = at(3, 'zahle')
+
+  it('makes a page in another city another branch, without asking', () => {
+    expect(branchStarts({}, [zahle, baabda])).toEqual([0, 1])
+    expect(branchData({}, [zahle, baabda], 1)).toEqual({ newBranch: true })
   })
-  it('sends another branch with its address', () => {
-    const state = { branchOf: { '7-2': 'new' }, placeAddress: { '7-2': ' Jdeideh ' } }
-    expect(branchData(state, places, 1)).toEqual({ newBranch: true, address: 'Jdeideh' })
+
+  it('makes a page in the same city the same branch until the owner says otherwise', () => {
+    expect(branchStarts({}, [zahle, zahle2])).toEqual([0, 0])
+    expect(branchData({}, [zahle, zahle2], 1)).toEqual({})
+    const two = { branchOf: { '7-3': 'new' } }
+    expect(branchStarts(two, [zahle, zahle2])).toEqual([0, 1])
+    expect(branchData(two, [zahle, zahle2], 1)).toEqual({ newBranch: true })
   })
-  it('sends the same place as an earlier place by position, never a later one', () => {
-    expect(branchData({ branchOf: { '7-3': '7-2' } }, places, 2)).toEqual({ samePlaceAs: 2 })
-    expect(branchData({ branchOf: { '7-2': '7-3' } }, places, 1)).toEqual({})
+
+  it('joins a later page to the branch in its city', () => {
+    const places = [zahle, baabda, at(4, 'baabda', 'matn')]
+    expect(branchStarts({}, places)).toEqual([0, 1, 1])
+    expect(branchData({}, places, 2)).toEqual({ samePlaceAs: 2 })
+  })
+
+  it("follows the owner's choice over the city", () => {
+    const state = { branchOf: { '7-2': '7-1' } }
+    expect(branchStarts(state, [zahle, baabda])).toEqual([0, 0])
+    expect(branchData(state, [zahle, baabda], 1)).toEqual({})
+    expect(branchChosen(state, '7-2')).toBe(true)
+    expect(branchChosen({}, '7-2')).toBe(false)
+  })
+
+  it('ignores a choice pointing at a later page or one no longer on the list', () => {
+    expect(branchStarts({ branchOf: { '7-2': '7-9' } }, [zahle, baabda])).toEqual([0, 1])
+    expect(branchStarts({ branchOf: { '7-1': '7-2' } }, [zahle, baabda])).toEqual([0, 1])
+  })
+
+  it('sends nothing for the first page', () => {
+    expect(branchData({}, [zahle, baabda], 0)).toEqual({})
   })
 })

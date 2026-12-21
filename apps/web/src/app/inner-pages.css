@@ -104,7 +104,7 @@
   inset: auto 0 -1px;
   height: 90px;
   pointer-events: none;
-  background: var(--vd-paper) url('/journey/natural-paper-grain.webp') 48% 56%/220% 600%;
+  background: var(--vd-paper) var(--vd-paper-texture) 48% 56%/220% 600%;
   background-blend-mode: soft-light;
   mask-image: url('/journey/photographed-torn-edge.webp');
   mask-mode: luminance;
@@ -253,9 +253,10 @@
   background: #eeeae2;
 }
 .vd-question summary {
+  min-height: 44px;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 24px;
   cursor: pointer;
   list-style: none;
@@ -671,9 +672,25 @@
 .vd-skip-link:focus {
   transform: translateY(0);
 }
-.vd-public :is(a, button, summary, input, select, textarea):focus-visible {
+.vd-public :is(a, button, summary):focus-visible {
   outline: 3px solid #92713d;
   outline-offset: 5px;
+}
+/* Keep focus inside the field so it cannot overlap labels or move the layout.
+   Search and currency inputs share one outline with their button or prefix. */
+.vd-public :is(input, select, textarea):focus,
+.vd-public .vd-field-group:focus-within {
+  outline: 2px solid var(--vd-ink);
+  outline-offset: -2px;
+}
+.vd-public .vd-field-group > input:focus {
+  outline: none;
+}
+.vd-public input:is([type='checkbox'], [type='radio'], [type='range']):focus {
+  outline-offset: 2px;
+}
+.vd-public :is(input, select, textarea):is([aria-invalid='true'], .border-state-danger):focus {
+  outline-color: theme('colors.state.danger');
 }
 .vd-public :is(button, a.vd-button):active {
   transform: scale(0.98);
@@ -916,7 +933,7 @@
   }
 }
 .vd-passport-page > section:first-of-type {
-  background-image: url('/journey/natural-paper-grain.webp');
+  background-image: var(--vd-paper-texture);
   background-blend-mode: soft-light;
   background-size: 220% 600%;
 }

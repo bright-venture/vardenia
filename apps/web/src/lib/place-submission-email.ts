@@ -2,7 +2,8 @@ import type { Locale } from '@vardenia/i18n'
 
 import { escapeHtml, oneLine, paragraphHtml, type EmailParagraph } from './email-content'
 import { emailPalette } from './email-palette'
-import { cityLabel, governorateLabel } from './labels'
+import { governorateLabel } from './labels'
+import { websiteRegionName } from '@vardenia/core/website-location'
 import {
   magazineGreeting,
   renderMagazineEmail,
@@ -90,7 +91,7 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
     origin: args.origin,
     heading: 'A new place was submitted',
     intro: [
-      'The owner accepted the terms. It waits for the downpayment, then for review. Nothing is public.',
+      'The owner accepted the terms. It waits for the down payment, then for review. Nothing is public.',
     ],
     details: {
       heading: 'Submission details',
@@ -129,7 +130,9 @@ export function placeSubmissionEmails(args: PlaceSubmissionEmailArgs): {
  */
 export function websiteSubmissionEmails(
   args: Omit<PlaceSubmissionEmailArgs, 'listingNumber' | 'issueTitle' | 'places'> & {
-    city: string
+    /** The website region (core website-location) and town. */
+    region: string
+    town: string
   },
 ): { team: PlaceSubmissionEmail } {
   const name = oneLine(args.businessName)
@@ -146,8 +149,8 @@ export function websiteSubmissionEmails(
         ['Reference', args.reference],
         ['Business', args.businessName],
         ['Form', 'Website only'],
-        ['Region', governorateLabel(args.governorate, 'en')],
-        ...(args.city ? ([['City', cityLabel(args.city, 'en')]] as [string, string][]) : []),
+        ['Region', websiteRegionName(args.region, 'en')],
+        ...(args.town ? ([['Town', args.town]] as [string, string][]) : []),
         ['Owner', args.ownerName],
         ['Email', args.ownerEmail],
         ['Phone', args.ownerPhone],
@@ -189,19 +192,19 @@ const REJECTION_COPY: Record<'en' | 'ar', RejectionCopy> = {
   en: {
     subject: 'About your Vardenia listing',
     heading: 'We could not accept your listing',
-    notAccepted: (business) =>
-      `Thank you for sending ${business}. We are sorry, but we could not accept it this time.`,
+    notAccepted: () =>
+      'Thank you for submitting your application. We are sorry, but we could not accept it this time.',
     reasonIntro: 'The reason:',
-    again: 'You are welcome to apply again. The form is on the Magazine Places page.',
+    again: 'You are welcome to submit a new application using the relevant listing form.',
     link: 'Apply again',
     reference: 'Reference',
   },
   ar: {
     subject: 'بخصوص إدراج مكانك في فارديينيا',
     heading: 'لم نتمكن من قبول طلبك',
-    notAccepted: (business) => `شكراً لإرسال ${business}. نأسف، لم نتمكن من قبوله هذه المرة.`,
+    notAccepted: () => 'شكراً لتقديم طلبك. نأسف، لم نتمكن من قبوله هذه المرة.',
     reasonIntro: 'السبب:',
-    again: 'يسعدنا أن تقدّم من جديد. النموذج في صفحة أماكن المجلة.',
+    again: 'يسعدنا أن تقدّم طلباً جديداً عبر نموذج الإدراج المناسب.',
     link: 'قدّم من جديد',
     reference: 'المرجع',
   },

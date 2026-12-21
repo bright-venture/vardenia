@@ -35,7 +35,8 @@ async function mount(kinds: DetailsFormListing['kinds'], initial: Partial<Listin
     kinds,
     descriptionEditable: true,
     requiredName: null,
-    initial: { ...emptyDraft(), ...initial },
+    // A listing on the website has a region and town (core website-location).
+    initial: { ...emptyDraft(), region: 'beirut', town: 'Beirut', ...initial },
   }
   container = document.createElement('div')
   document.body.append(container)
@@ -99,12 +100,6 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
   it('shows no notice on any other kind of place', async () => {
     await mount({ hotel: false, getaway: false, seating: false })
     expect(noticeInputs()).toHaveLength(0)
-  })
-
-  it('shows one notice, in the full settings, on a hotel that is also a restaurant', async () => {
-    await mount({ hotel: true, getaway: false, seating: true })
-    expect(noticeInputs()).toHaveLength(1)
-    expect(container.querySelector('[data-booking-status]')).not.toBeNull()
   })
 
   it('saves a hotel notice as that one key', async () => {

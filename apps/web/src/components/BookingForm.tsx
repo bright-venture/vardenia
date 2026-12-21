@@ -1,9 +1,11 @@
 'use client'
 
+import { RegistrationInvite } from './RegistrationInvite'
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { dataLocale, type Locale } from '@vardenia/i18n'
-import { Link, usePathname } from '../i18n/routing'
+import { useBookingReturn } from './useBookingReturn'
+import { Link } from '../i18n/routing'
 import { BookingExtras, PackagePicker, type BookingExtrasValue } from './booking/BookingExtras'
 import { StayCalendar } from './booking/StayCalendar'
 import type { BookingExtrasConfig } from '../lib/listing-public'
@@ -166,7 +168,6 @@ function BookingFormFields({
   const [time, setTime] = useState(initial.time)
   const [duration, setDuration] = useState(model.durationOptions[0] ?? 60)
   const [nights, setNights] = useState(initial.nights)
-  const [roomType, setRoomType] = useState(model.roomTypes[0]?.label ?? '')
   const [partySize, setPartySize] = useState(initial.partySize)
   const [extra, setExtra] = useState<BookingExtrasValue>({
     area: extras?.areas[0]?.key ?? '',
@@ -245,7 +246,7 @@ function BookingFormFields({
    * reader on their account page and they have to find the place again -
    * which, if they arrived from a printed code, they may not be able to.
    */
-  const next = usePathname()
+  const next = useBookingReturn('book')
 
   const field = (key: string) => (errors[key] ? `${INPUT} ${INPUT_ERROR}` : INPUT)
   const describedBy = (key: string) => (errors[key] ? `${ids}-${key}-error` : undefined)
@@ -291,8 +292,6 @@ function BookingFormFields({
       start: interval.start,
       ...(interval.end ? { end: interval.end } : {}),
       partySize: party,
-      // Only a stay sends one, and only when the listing offers a choice.
-      ...(model.mode === 'nights' && roomType ? { roomType } : {}),
       ...(extra.area ? { area: extra.area } : {}),
       ...(extra.packageId ? { packageId: extra.packageId } : {}),
       ...(phone.trim() ? { phone } : {}),
@@ -512,16 +511,20 @@ function BookingFormFields({
         )}
       </div>
 
-      {model.mode === 'nights' && wholeProperty ? (
+      {/* A guest house, and since 14 December 2026 a hotel booked without
+          room types and a restaurant (one day). The route answers 404 for any
+          other kind, and the calendar then shows nothing. */}
+      {model.mode === 'nights' || model.restaurant ? (
         <StayCalendar
           businessId={businessId}
           locale={locale}
           earliestDate={model.earliestDate}
           latestDate={model.latestDate}
           checkIn={date}
-          nights={stayNights}
+          nights={model.mode === 'nights' ? stayNights : 1}
           onPick={setDate}
-          allowArrival={allowArrival}
+          allowArrival={wholeProperty ? allowArrival : undefined}
+          single={model.restaurant}
           // A package can move the date to another month: start the calendar there.
           key={extra.packageId}
         />
@@ -543,29 +546,6 @@ function BookingFormFields({
               {model.durationOptions.map((minutes) => (
                 <option key={minutes} value={minutes}>
                   {durationLabel(minutes, dataLocale(locale))}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-
-        {/* Room type, a stay with a choice of rooms only. Presentation: the
-            server keeps it if it matches a configured type, and it does not
-            affect availability. */}
-        {model.mode === 'nights' && model.roomTypes.length > 0 ? (
-          <div>
-            <label className={LABEL} htmlFor={`${ids}-room`}>
-              {t('roomType')}
-            </label>
-            <select
-              id={`${ids}-room`}
-              value={roomType}
-              onChange={(e) => setRoomType(e.target.value)}
-              className={`mt-1.5 ${INPUT}`}
-            >
-              {model.roomTypes.map((room) => (
-                <option key={room.label} value={room.label}>
-                  {room.label}
                 </option>
               ))}
             </select>
@@ -713,12 +693,14 @@ function BookingFormFields({
       ) : (
         // Just the two ways in (designer, 1 Dec 2026): no box, no text.
         <div className="vd-account-gate-mini flex flex-wrap gap-2">
-          <Link
-            href={{ pathname: '/account/signup', query: { next } }}
-            className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
-          >
-            {t('accountCreate')}
-          </Link>
+          <RegistrationInvite>
+            <Link
+              href={{ pathname: '/account/signup', query: { next } }}
+              className="bg-cedar-900 !text-surface-base hover:bg-cedar-700 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-medium"
+            >
+              {t('accountCreate')}
+            </Link>
+          </RegistrationInvite>
           <Link
             href={{ pathname: '/account/login', query: { next } }}
             className="border-ink-300 text-ink-900 hover:border-ink-900 inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium"

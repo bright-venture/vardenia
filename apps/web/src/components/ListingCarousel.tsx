@@ -1,4 +1,5 @@
 'use client'
+import { motionAllowed } from './motion-preference'
 
 import Image from 'next/image'
 import { useRef, useState } from 'react'
@@ -29,7 +30,11 @@ export function ListingCarousel({
     const next = (to + count) % count
     // scrollLeft is negative in RTL; offsetLeft of the slide is the safe target.
     const slide = el.children[next] as HTMLElement | undefined
-    if (slide) el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: 'smooth' })
+    if (slide)
+      el.scrollTo({
+        left: slide.offsetLeft - el.offsetLeft,
+        behavior: motionAllowed() ? 'smooth' : 'instant',
+      })
     setIndex(next)
   }
 

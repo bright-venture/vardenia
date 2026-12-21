@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { LOCALES } from '@vardenia/i18n'
-import { articleSchema, listingSchema, organizationSchema } from './structured-data'
+import { faqPage } from './pages'
+import {
+  articleSchema,
+  breadcrumbSchema,
+  issueSchema,
+  listingSchema,
+  organizationSchema,
+  pageSchema,
+  websiteSchema,
+} from './structured-data'
 
 const LISTING = {
   name: 'Le Royal Hotel',
@@ -144,5 +153,64 @@ describe('organizationSchema', () => {
     const s = organizationSchema()
     expect(s['@type']).toBe('Organization')
     expect(s.name).toBe('Vardenia')
+    expect(s.logo).toBe(`${s.url}/brand/icon-512.png`)
+    expect(s.sameAs).toContain('https://www.instagram.com/vardenia.lb')
+    expect(s.sameAs).toContain('https://linktr.ee/vardenia')
+  })
+})
+
+describe('public page identities', () => {
+  it.each(LOCALES)('uses the canonical URLs for breadcrumbs in %s', (locale) => {
+    const base = websiteSchema().url
+    const prefix = locale === 'en' ? '' : '/' + locale
+    const trail = breadcrumbSchema(
+      [
+        { name: 'Home', path: '/' },
+        { name: 'Directory', path: '/directory' },
+        { name: 'Cafe', path: '/directory/cafe' },
+      ],
+      locale,
+    )
+    expect(trail['@type']).toBe('BreadcrumbList')
+    expect(trail.itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}${prefix || '/'}` },
+      { '@type': 'ListItem', position: 2, name: 'Directory', item: `${base}${prefix}/directory` },
+      { '@type': 'ListItem', position: 3, name: 'Cafe', item: `${base}${prefix}/directory/cafe` },
+    ])
+  })
+
+  it('connects a translated issue to the same magazine and publisher as the English archive', () => {
+    const archive = pageSchema({ path: '/magazine', locale: 'en', name: 'Magazine' })
+    const issue = issueSchema({ name: 'Liban', slug: 'lebanon', locale: 'fr', issueNumber: 1 })
+    expect(issue.isPartOf).toEqual(archive.mainEntity)
+    expect(issue.publisher).toEqual(websiteSchema().publisher)
+    expect(issue.publisher).toMatchObject({ '@id': organizationSchema()['@id'] })
+    expect(issue.url).toMatch(/\/fr\/magazine\/issues\/lebanon$/)
+    expect(issue).not.toHaveProperty('datePublished')
+  })
+
+  it('uses the same place identity across languages while keeping the local page URL', () => {
+    const en = listingSchema(LISTING, 'en')
+    const ar = listingSchema(LISTING, 'ar')
+    expect(ar['@id']).toBe(en['@id'])
+    expect(ar.mainEntityOfPage).toMatchObject({ inLanguage: 'ar', url: ar.url })
+  })
+
+  it('resolves local images and excludes placeholder photographs', () => {
+    const article = articleSchema({ heroImage: { url: '/photo.webp' } }, 'en')
+    expect(article.image).toBe(`${websiteSchema().url}/photo.webp`)
+    const listing = listingSchema(
+      { ...LISTING, heroImage: { url: '/import-placeholder.jpg' } },
+      'en',
+    )
+    expect(listing).not.toHaveProperty('image')
+  })
+
+  it.each(LOCALES)('uses the visible FAQ questions and plain link text in %s', (locale) => {
+    const page = faqPage(locale)
+    const data = pageSchema({ locale, name: page.title, path: '/faq', questions: page.sections })
+    expect(data['@type']).toBe('FAQPage')
+    expect(data.mainEntity).toMatchObject(page.sections.map(({ heading }) => ({ name: heading })))
+    expect(JSON.stringify(data.mainEntity)).not.toContain('](/add-your-business)')
   })
 })

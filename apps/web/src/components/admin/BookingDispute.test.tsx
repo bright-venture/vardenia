@@ -231,3 +231,29 @@ describe('BookingDispute', () => {
     expect(text).toContain('2,500,000 LBP')
   })
 })
+
+describe('a report with a reason', () => {
+  const reported = { problemReportedAt: '2026-11-03T10:00:00.000Z', guestAnswer: null }
+
+  it('"did not come": shows the reason and bills nothing if the guest is right', async () => {
+    booking({ ...reported, problemReason: 'did-not-come' }, 'guest')
+    const text = await render()
+    expect(text).toContain('I did not come')
+    expect(text).toContain('Nothing is billed')
+  })
+
+  it('"did not come": bills the venue amount if the venue is right', async () => {
+    booking({ ...reported, problemReason: 'did-not-come' }, 'venue')
+    expect(await render()).toContain('Billed on $120.00')
+  })
+
+  it('"amount differs": bills the guest amount if the guest is right, the venue amount if not', async () => {
+    const reason = { ...reported, problemReason: 'amount-differs', problemAmount: 70 }
+    booking(reason, 'guest')
+    const guestRight = await render()
+    expect(guestRight).toContain('The amount is different')
+    expect(guestRight).toContain('Billed on $70.00')
+    booking(reason, 'venue')
+    expect(await render()).toContain('Billed on $120.00')
+  })
+})

@@ -56,7 +56,7 @@ async function edit(selector: string, value: string) {
   })
 }
 function resendButton() {
-  return container.querySelector<HTMLButtonElement>('button[type="button"]')
+  return container.querySelector<HTMLButtonElement>('button[type="button"]:not([aria-controls])')
 }
 afterEach(async () => {
   await act(async () => root?.unmount())

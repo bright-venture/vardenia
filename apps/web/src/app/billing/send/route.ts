@@ -27,7 +27,7 @@ export async function POST(request: Request) {
 
   let message: string
   try {
-    const { sent, noRecipient } = await sendDrafts(payload, period)
+    const { sent, noRecipient } = await sendDrafts(payload, period, new Date(), { early: true })
     message = [
       `${sent} bill${sent === 1 ? '' : 's'} sent.`,
       noRecipient.length > 0

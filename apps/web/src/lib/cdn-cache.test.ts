@@ -3,8 +3,11 @@ import { SECTIONS } from '@vardenia/core'
 import { LOCALES } from '@vardenia/i18n'
 import {
   CACHED_SECTION_PATHS,
+  CDN_CACHE_LONG_VALUE,
   CDN_CACHE_VALUE,
+  LIVE_QUERY_KEYS,
   PREFIXED_LOCALES,
+  UNCACHED_SECTION_PATHS,
   cdnCacheHeaders,
 } from './cdn-cache'
 
@@ -14,8 +17,10 @@ import {
  * keep them in step with the real lists.
  */
 describe('CDN caching of the browsed pages', () => {
-  it('covers every section and every prefixed language', () => {
-    expect([...CACHED_SECTION_PATHS].sort()).toEqual(SECTIONS.map((s) => s.path).sort())
+  it('covers every section but Weddings, and every prefixed language', () => {
+    expect([...CACHED_SECTION_PATHS, ...UNCACHED_SECTION_PATHS].sort()).toEqual(
+      SECTIONS.map((s) => s.path).sort(),
+    )
     expect([...PREFIXED_LOCALES].sort()).toEqual(LOCALES.filter((l) => l !== 'en').sort())
   })
 
@@ -23,13 +28,43 @@ describe('CDN caching of the browsed pages', () => {
     const rules = cdnCacheHeaders()
     expect(rules.map((r) => r.source)).toContain('/directory')
     expect(rules.map((r) => r.source)).toContain('/:locale(en|ar|fr|es|pt|ru|zh|hi|bn|ur)/stay')
-    for (const rule of rules) {
+    const base = rules.filter((r) => !('missing' in r))
+    for (const rule of base) {
       const keys = rule.headers.map((h) => h.key)
       expect(keys).toEqual(['Netlify-CDN-Cache-Control', 'Netlify-Vary'])
-      expect(keys).not.toContain('Cache-Control')
+      expect(rule.headers[1]!.value).toBe('query')
+    }
+    for (const rule of rules) {
+      expect(rule.headers.map((h) => h.key)).not.toContain('Cache-Control')
     }
     expect(CDN_CACHE_VALUE).toMatch(/s-maxage=300/)
-    expect(rules[0]!.headers[1]!.value).toBe('query')
+  })
+
+  it('serves a saved copy for up to a day unless the address asks about now (14 December 2026)', () => {
+    expect(CDN_CACHE_LONG_VALUE).toMatch(/s-maxage=300/)
+    expect(CDN_CACHE_LONG_VALUE).toMatch(/stale-while-revalidate=86400/)
+    expect([...LIVE_QUERY_KEYS]).toEqual(['open', 'date'])
+    const rules = cdnCacheHeaders()
+    const long = rules.filter((r) => 'missing' in r)
+    // One long rule after each short one, for every path and both address forms.
+    expect(long).toHaveLength(rules.length / 2)
+    for (const [i, rule] of rules.entries()) {
+      if (!('missing' in rule)) {
+        expect(rules[i + 1]!.source).toBe(rule.source)
+        continue
+      }
+      expect(rule.missing).toEqual([
+        { type: 'query', key: 'open' },
+        { type: 'query', key: 'date' },
+      ])
+      expect(rule.headers).toEqual([
+        { key: 'Netlify-CDN-Cache-Control', value: CDN_CACHE_LONG_VALUE },
+      ])
+    }
+  })
+
+  it('never keeps the Weddings page, which shows the signed-in guest (14 December 2026)', () => {
+    for (const rule of cdnCacheHeaders()) expect(rule.source).not.toMatch(/weddings/)
   })
 
   /**

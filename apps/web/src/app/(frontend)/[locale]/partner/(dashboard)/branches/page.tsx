@@ -54,34 +54,18 @@ export default async function PartnerBranchesPage({ params }: Props) {
   const sources = placeGroups(groups)
     .map((group) => {
       // The oldest live listing of the brand that can have branches: the
-      // one the brand's free branches are counted against (lib/owner-addons).
+      // brand's main place (lib/owner-addons).
       const live = new Set(addOns?.families.flatMap((f) => f.sourceIds) ?? [])
       const eligible = group.listings.filter((l) => restaurantIds.has(l.id))
       const listing = eligible.find((l) => live.has(Number(l.id))) ?? eligible[0]
       return listing ? { ...listing, name: group.title } : null
     })
     .filter((listing) => listing !== null)
-    .map((listing) => {
-      // The free branches used of this place's brand (no price shown).
-      const family = addOns?.families.find((f) => f.sourceIds.includes(Number(listing.id)))
-      return {
-        id: listing.id,
-        name: listing.name,
-        ...(family
-          ? {
-              allowance: {
-                free: family.free,
-                freeUsed: family.freeUsed,
-                nextIsPaid: family.nextIsPaid,
-              },
-            }
-          : {}),
-      }
-    })
+    .map((listing) => ({ id: listing.id, name: listing.name }))
 
   return (
-    <section className="vd-partner-tools mt-10">
-      <h2 className="font-display text-ink-900 text-2xl">{t('title')}</h2>
+    <section className="partner-tools partner-branches">
+      <h1>{t('title')}</h1>
 
       {sources.length === 0 ? (
         <p className="border-ink-100 text-ink-700 mt-4 border-s-2 ps-4 text-sm">
@@ -91,7 +75,13 @@ export default async function PartnerBranchesPage({ params }: Props) {
         <>
           <p className="text-ink-500 mt-2 text-sm">{t('intro')}</p>
 
-          <section className="mt-8" aria-labelledby="your-listings">
+          <a
+            className="mt-2 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            href="#add-branch"
+          >
+            {t('addTitle')}
+          </a>
+          <section className="mt-4" aria-labelledby="your-listings">
             <h3
               id="your-listings"
               className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.14em]"
@@ -100,9 +90,11 @@ export default async function PartnerBranchesPage({ params }: Props) {
             </h3>
             {placeGroups(groups).map((group) => (
               <div key={group.listings[0]?.id ?? group.title} className="mt-4">
-                <p className="text-ink-900 text-sm font-semibold" dir="auto">
-                  {group.title}
-                </p>
+                {(group.listings.length !== 1 || group.listings[0]?.name !== group.title) && (
+                  <p className="text-ink-900 text-sm font-semibold" dir="auto">
+                    {group.title}
+                  </p>
+                )}
                 {/* Only before the first publish: an older live place without a
                     brand gets one from the team (lib/brand-backfill). */}
                 {group.pending && !group.listings[0]?.published ? (
@@ -153,12 +145,14 @@ export default async function PartnerBranchesPage({ params }: Props) {
               {t('otherTitle')}
             </h3>
             <p className="text-ink-700 mt-3 max-w-prose text-sm">{t('otherText')}</p>
-            <Link
-              href="/website-listing"
-              className={`${SECONDARY_BUTTON} mt-4 inline-flex px-4 py-2`}
-            >
-              {t('otherLink')}
-            </Link>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/website-listing" className={`${SECONDARY_BUTTON} inline-flex px-4 py-2`}>
+                {t('otherLink')}
+              </Link>
+              <Link href="/magazine-places" className={`${SECONDARY_BUTTON} inline-flex px-4 py-2`}>
+                {t('otherMagazineLink')}
+              </Link>
+            </div>
           </section>
         </>
       )}

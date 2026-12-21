@@ -1,6 +1,6 @@
 .vd-magazine-edition > .vd-magazine-spread-frame[data-featured-spread='true'] {display:block;}
 @media (min-width:701px), (max-width:700px) {
-@scope (html:lang(en):has(.vd-main-home)) {
+@scope (html[lang]:has(.vd-main-home)) {
 .vd-magazine-edition > .vd-magazine-spread-frame {display:block;}
 /* Public homepage header: approved overlay composition. Menus remain on paper. */
 .vd-header[data-home] { margin-bottom: -80px; }
@@ -39,6 +39,14 @@ html.vd-menu-open .vd-header[data-overlay]::before { display: none; }
 html.vd-menu-open .vd-header[data-overlay] .vd-brand,
 html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-ink); }
 .vd-public:has(.vd-header[data-home]) .vd-hero { top: 0; height: 100svh; }
+/* 701-899px: the header wraps to two rows (4px + two 44px rows, redesign.css),
+   so it overlays the hero by its full 92px or a strip of page shows above it. */
+@media (min-width:701px) and (max-width:899px) {
+  .vd-header[data-home] { margin-bottom: -92px; }
+  /* The menu row spans the width and centres, as on every other page
+     (redesign.css), not the second column, which pushed it to the right. */
+  .vd-header nav.vd-desktop-nav { grid-column: 1 / -1; }
+}
 @media(max-width:700px) {
   .vd-header[data-home] { margin-bottom: -70px; }
   .vd-header .vd-brand { grid-column: 1; }
@@ -359,7 +367,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   .vd-home .vd-hero-bridge { inset-block-start: 112px; }
   .vd-home .vd-hero-bridge p { max-width: 36ch; line-height: 1.5; margin-block: 12px 16px; }
 }
-:lang(ar) .vd-home .vd-hero h1 { letter-spacing: 0; line-height: 1.2; }
+:is(:lang(ar), :lang(ur)) .vd-home .vd-hero h1 { letter-spacing: 0; line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) {
   .vd-home .vd-film-controls .vd-film-chevron { transition: none; }
 }
@@ -402,7 +410,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     font-size: 16px;
   }
 }
-:lang(ar) .vd-home .vd-journey-intro h2 {
+:is(:lang(ar), :lang(ur)) .vd-home .vd-journey-intro h2 {
   line-height: 1.2;
   letter-spacing: 0;
 }
@@ -491,27 +499,27 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 
 .vd-trip-panel[data-empty='true'] .vd-trip-heading > span { display: none; }
 
-/* On English desktop, the journey intro leads directly into the destination map. */
+/* On desktop, the journey intro leads directly into the destination map. */
 @media (min-width: 701px) {
-  .vd-atlas:lang(en) {
+  .vd-atlas {
     padding-top: 56px;
   }
 
-  .vd-atlas:lang(en) > .vd-section-heading {
+  .vd-atlas > .vd-section-heading {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
     gap: 48px;
     padding-bottom: 32px;
   }
 
-  .vd-atlas:lang(en) > .vd-section-heading h2 {
+  .vd-atlas > .vd-section-heading h2 {
     font-size: clamp(64px, 6.6vw, 104px);
     line-height: 1.02;
   }
 
   /* Designer, 29 Nov 2026: the intro sits up beside the route's pin rather
      than on the heading's last line. */
-  .vd-atlas:lang(en) > .vd-section-heading > p {
+  .vd-atlas > .vd-section-heading > p {
     font-size: 18px;
     line-height: 1.6;
     max-width: 32ch;
@@ -519,18 +527,18 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     margin-block-start: 0;
   }
 
-  .vd-atlas:lang(en) > .vd-edition-regions {
+  .vd-atlas > .vd-edition-regions {
     display: none;
   }
 
   /* Featured destinations: a subtitle under the heading, on the navy band. */
-  .vd-atlas:lang(en) > .vd-featured-destinations-title {
+  .vd-atlas > .vd-featured-destinations-title {
     font-size: clamp(26px, 2.2vw, 34px);
     line-height: 1.2;
   }
 }
 
-/* English desktop postcards retain a separate keyboard and click control. */
+/* desktop postcards retain a separate keyboard and click control. */
 .vd-detours[data-desktop-postcards='true'] .vd-postcard-inner {
   transition-duration: 440ms;
 }
@@ -772,7 +780,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 .vd-scan-process[data-scan-phase='3'] .vd-scan-live-page { transform: none; }
 @media(prefers-reduced-motion:reduce) { .vd-scan-process .vd-scan-live-page,.vd-scan-process .vd-scan-camera-view,.vd-scan-process .vd-scan-detected { transition: none; } }
 
-/* On English desktop the replay belongs to the phone, and the hint to the print. */
+/* On desktop the replay belongs to the phone, and the hint to the print. */
 .vd-scan-process[data-scan-desktop='true'] .vd-print-stage {
   row-gap: 12px;
 }
@@ -886,58 +894,9 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
 }
 
 
-@media (min-width: 701px) {
-  body.vd-public .vd-footer:lang(en) .vd-footer-top {
-    margin-bottom: 44px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-top > .vd-button {
-    display: none;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-links {
-    /* Discover gets two columns of its own (designer, 29 Nov 2026). */
-    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-    max-width: 1100px;
-    gap: 24px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul {
-    margin-top: 8px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-column > ul > li {
-    margin-block: 0;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-link {
-    min-height: 28px;
-  }
-
-  body.vd-public .vd-footer:lang(en) [data-directory-slot='desktop'] {
-    display: list-item;
-  }
-
-  body.vd-public .vd-footer:lang(en) :is(
-    [data-directory-slot='standard'],
-    .vd-footer-column:has(> ul > [data-directory-slot='standard']:only-child)
-  ) {
-    display: none;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-word {
-    margin-block: 40px 24px;
-  }
-
-  body.vd-public .vd-footer:lang(en) .vd-footer-bottom {
-    padding-inline-end: max(32px, calc(112px - var(--vd-gutter)));
-  }
-}
-
-
 .vd-magazine-edition:has(.vd-magazine-spread-frame) > .vd-magazine-art { display:none; }
 .vd-home .vd-scene-image {border-radius:6px;}
-.vd-home :is(.vd-button,.vd-feelings button), .vd-footer .vd-button {border-radius:6px;}
+.vd-home :is(.vd-button,.vd-feelings button) {border-radius:6px;}
 .vd-postcard-return { display: none; }
 @media (max-width: 700px) {
   .vd-header[data-home] .vd-header-inner { padding-inline: var(--vd-gutter); }
@@ -1205,9 +1164,6 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   }
   .vd-postcard-return { display: inline; }
   .vd-home .vd-magazine-edition:has(.vd-magazine-spread-frame) { padding-block-start: 20px; }
-  .vd-footer-top h2 { font-size: clamp(32px,9.5vw,62px); white-space: nowrap; }
-  .vd-footer-top h2 br, .vd-footer-top > .vd-button, .vd-footer [data-directory-slot='standard'] { display: none; }
-  .vd-footer [data-directory-slot='desktop'] { display: list-item; }
 }
 
 }

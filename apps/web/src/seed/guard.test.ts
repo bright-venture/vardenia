@@ -220,8 +220,9 @@ describe('mayPushSchema', () => {
   const PROD = 'postgresql://postgres.prodref:pw@aws-0-eu.pooler.supabase.com:6543/postgres'
   const allowed = 'postgres.devref@aws-0-eu.pooler.supabase.com/postgres'
 
-  it('pushes to the development database named in SEED_ALLOWED_DB', () => {
-    expect(mayPushSchema({ connectionString: DEV, allowed, nodeEnv: undefined })).toBe(true)
+  it('never pushes to the shared development database, even when SEED_ALLOWED_DB names it', () => {
+    expect(mayPushSchema({ connectionString: DEV, allowed, nodeEnv: undefined })).toBe(false)
+    expect(mayPushSchema({ connectionString: DEV, allowed, nodeEnv: 'development' })).toBe(false)
   })
 
   it('never pushes to any other remote database, production included', () => {

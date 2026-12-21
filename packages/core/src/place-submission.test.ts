@@ -30,6 +30,30 @@ const parse = (over: Record<string, unknown> = {}) =>
   placeSubmissionSchema.safeParse({ ...valid, ...over })
 
 describe('placeSubmissionSchema', () => {
+  it.each([
+    ['full-spread', 600],
+    ['full-page', 300],
+    ['half-page', 200],
+    ['three-third', 120],
+    ['quarter-page', 80],
+  ] as const)('%s allows exactly %i characters per placement', (layout, max) => {
+    const description = 'ب'.repeat(max)
+    const more = { ...valid, listingNumber: 13, layout, description }
+    const exact = parse({ layout, description, morePlaces: [more] })
+    expect(exact.success && exact.data.description).toBe(description)
+    expect(exact.success && exact.data.morePlaces[0]?.description).toBe(description)
+    expect(parse({ layout, description: description + '!' }).success).toBe(false)
+    expect(parse({ morePlaces: [{ ...more, description: description + '!' }] }).success).toBe(false)
+  })
+
+  it('matches the form limits for the business name and tagline and supports editorial copy', () => {
+    const name = 'A'.repeat(60)
+    const tagline = 'B'.repeat(90)
+    expect(parse({ name, tagline, requestDescription: true }).success).toBe(true)
+    expect(parse({ name: name + '!' }).success).toBe(false)
+    expect(parse({ tagline: tagline + '!' }).success).toBe(false)
+  })
+
   it('requires a known page layout', () => {
     const without = Object.fromEntries(Object.entries(valid).filter(([k]) => k !== 'layout'))
     expect(placeSubmissionSchema.safeParse(without).success).toBe(false)
@@ -381,8 +405,8 @@ describe('websiteSubmissionSchema (7 December 2026)', () => {
     plan: 'website',
     name: 'Cafe Example',
     kind: 'cafes',
-    governorate: 'keserwan',
-    city: 'jounieh',
+    region: 'keserwan-jbeil',
+    town: 'Jounieh',
     address: 'Main road',
     ownerName: 'Sami',
     ownerEmail: 'sami@example.com',
@@ -404,9 +428,16 @@ describe('websiteSubmissionSchema (7 December 2026)', () => {
     expect(parseWebsite({ plan: 'magazine' }).success).toBe(false)
   })
 
-  it('requires a city of the chosen region', () => {
-    expect(parseWebsite({ city: '' }).success).toBe(false)
-    expect(parseWebsite({ city: 'beirut' }).success).toBe(false)
+  it('requires a website region and a town (21 December 2026)', () => {
+    expect(parseWebsite({ town: '' }).success).toBe(false)
+    expect(parseWebsite({ region: '' }).success).toBe(false)
+    expect(parseWebsite({ region: 'keserwan' }).success).toBe(false)
+    expect(parseWebsite({ region: 'nabatieh', town: 'Kfar Roummane' }).success).toBe(true)
+  })
+
+  it('takes a Google place id, and refuses one that is not', () => {
+    expect(parseWebsite({ googlePlaceId: 'ChIJabcdefghij' }).success).toBe(true)
+    expect(parseWebsite({ googlePlaceId: '../x' }).success).toBe(false)
   })
 
   it('requires how the owner pays', () => {

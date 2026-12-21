@@ -73,25 +73,26 @@ describe('ListingCard', () => {
     expect(html).not.toContain('hospitality')
   })
 
-  it('shows a place as city then governorate', () => {
-    const html = text(render({ governorate: 'keserwan', city: 'jbeil' }))
-    expect(html).toContain('Jbeil')
-    expect(html).toContain('Keserwan')
+  /** The website's town and region, never the magazine's (18 December 2026). */
+  it('shows a place as town then region', () => {
+    const html = text(render({ region: 'mount-lebanon', town: 'Jal El Dib' }))
+    expect(html).toContain('Jal El Dib')
+    expect(html).toContain('Mount Lebanon')
   })
 
   /** Beirut is both a governorate and its only city. "Beirut, Beirut" reads as a bug. */
   it('does not repeat a place that is its own city', () => {
-    const html = text(render({ governorate: 'beirut', city: 'beirut' }))
+    const html = text(render({ region: 'beirut', town: 'Beirut' }))
     expect(html).not.toContain('Beirut, Beirut')
     expect(html).toContain('Beirut')
   })
 
   it('shows no area at all while locations are hidden', () => {
     display.SHOW_LOCATION = false
-    const html = text(render({ governorate: 'keserwan', city: 'jbeil' }))
+    const html = text(render({ region: 'keserwan-jbeil', town: 'Jbeil' }))
     expect(html).not.toContain('Jbeil')
     expect(html).not.toContain('Keserwan')
-    expect(render({ governorate: 'keserwan', city: 'jbeil' })).not.toContain('vd-card-place')
+    expect(render({ region: 'keserwan-jbeil', town: 'Jbeil' })).not.toContain('vd-card-place')
   })
 
   /** Listings show no prices (decided 10 November 2026). */
@@ -145,8 +146,11 @@ describe('ListingCard', () => {
     })
 
     it('translates the place', () => {
-      const html = text(render({ governorate: 'matn', locale: 'ar' }))
-      expect(html).toMatch(/[؀-ۿ]/)
+      const html = text(
+        render({ region: 'mount-lebanon', town: 'Jal El Dib', townAr: 'جل الديب', locale: 'ar' }),
+      )
+      expect(html).toContain('جل الديب')
+      expect(html).not.toContain('Jal El Dib')
     })
 
     it('shows no Verified badge in Arabic either', () => {

@@ -5,7 +5,7 @@ import { Link } from '../i18n/routing'
  * One filter, as a link.
  *
  * A link and not a button, because every filtered view has to be a real URL:
- * shareable, indexable, and printable next to a QR code. That is the whole
+ * shareable and printable next to a QR code. That is the whole
  * reason the directory filters through the query string rather than through
  * client state.
  *
@@ -60,7 +60,7 @@ export function FilterChip({
       // not prefetched, or one visit to a section renders every chip on the
       // server (GPTBot, 14 November 2026: 47,000 renders in a day).
       prefetch={false}
-      rel="nofollow"
+      rel={href.includes('?') ? 'nofollow' : undefined}
       aria-current={active ? 'true' : undefined}
       className={
         'vd-filter-chip ' +

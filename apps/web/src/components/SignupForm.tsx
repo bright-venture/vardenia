@@ -1,5 +1,6 @@
 'use client'
 
+import { PasswordInput } from './account/PasswordInput'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
@@ -246,11 +247,10 @@ export function SignupForm({ locale }: { locale: Locale }) {
           <span className={FIELD_ICON} aria-hidden>
             <Lock className="size-4" strokeWidth={1.75} />
           </span>
-          <input
+          <PasswordInput
             id={`${ids}-password`}
             disabled={busy}
             aria-invalid={Boolean(errors.password)}
-            type="password"
             required
             minLength={10}
             autoComplete="new-password"

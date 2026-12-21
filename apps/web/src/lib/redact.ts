@@ -66,3 +66,20 @@ const REDACTIONS: [RegExp, string][] = [
 export function redact(text: string): string {
   return REDACTIONS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text)
 }
+
+/**
+ * Pages that carry a signed token as a path segment: the visit, report and
+ * confirm pages for a booking, and the account and partner reset and verify
+ * pages. The token is a credential, so it never leaves this site in a log, an
+ * error row or Sentry (16 December 2026: the error path of a request went out
+ * whole, so a working visit token could sit in Sentry).
+ */
+export function maskPathTokens(text: string): string {
+  return text.replace(/\/(visit|report|confirm|reset|verify)\/[^/?#\s]+/g, '/$1/[token]')
+}
+
+/** A URL or path fit for a log: no query string or fragment, no path token, redacted. */
+export function safePath(url: string): string {
+  const cut = url.search(/[?#]/)
+  return maskPathTokens(redact(cut === -1 ? url : url.slice(0, cut)))
+}

@@ -26,54 +26,39 @@ describe('familyKey', () => {
 })
 
 describe('allowanceFor', () => {
-  it('gives two free branches, then paid ones', () => {
-    const none = allowanceFor([restaurant(1)], 'l:1', 2)
-    expect(none).toMatchObject({ freeUsed: 0, extra: 0, nextIsPaid: false })
+  const ids = (a: { branches: OwnedListing[] }) => a.branches.map((b) => b.id)
 
-    const one = allowanceFor([restaurant(1), branch(2, 1)], 'l:1', 2)
-    expect(one).toMatchObject({ freeUsed: 1, extra: 0, nextIsPaid: false })
-
-    const two = allowanceFor([restaurant(1), branch(2, 1), branch(3, 1)], 'l:1', 2)
-    expect(two).toMatchObject({ freeUsed: 2, extra: 0, nextIsPaid: true })
-
-    const three = allowanceFor(
-      [
-        restaurant(1),
-        branch(2, 1),
-        branch(3, 1),
-        branch(4, 1, { submission: { plan: 'website' } }),
-      ],
-      'l:1',
-      2,
-    )
-    expect(three).toMatchObject({ freeUsed: 2, extra: 1, nextIsPaid: true })
+  it('lists the branches of one brand, oldest first, never the restaurant itself', () => {
+    expect(ids(allowanceFor([restaurant(1)], 'l:1'))).toEqual([])
+    const owned = [
+      restaurant(1),
+      branch(2, 1),
+      branch(3, 1),
+      branch(4, 1, { submission: { plan: 'website' } }),
+    ]
+    expect(ids(allowanceFor(owned, 'l:1'))).toEqual([2, 3, 4])
   })
 
-  it('keeps counting when the brand is made on publish', () => {
+  it('keeps a branch with its brand when the brand is made on publish', () => {
     // Branch 2 was published and got brand 9, which the source joined.
     const owned = [restaurant(1, 9), branch(2, 1, { brand: 9 }), branch(3, 1)]
-    expect(allowanceFor(owned, 'b:9', 2)).toMatchObject({ freeUsed: 2, nextIsPaid: true })
+    expect(ids(allowanceFor(owned, 'b:9'))).toEqual([2, 3])
   })
 
-  it('does not count turned-down or unpaid branches, nor the restaurant itself', () => {
+  it('leaves out turned-down or unpaid branches', () => {
     const owned = [
       restaurant(1),
       branch(2, 1, { submission: { status: 'rejected' } }),
       branch(3, 1, { submission: { status: 'abandoned' } }),
       branch(4, 1, { submission: { status: 'lapsed' } }),
     ]
-    expect(allowanceFor(owned, 'l:1', 2)).toMatchObject({ freeUsed: 0, nextIsPaid: false })
+    expect(ids(allowanceFor(owned, 'l:1'))).toEqual([])
   })
 
-  it('counts per brand: another restaurant has its own free branches', () => {
+  it('groups per brand: another restaurant has its own list', () => {
     const owned = [restaurant(1, 9), branch(2, 1), branch(3, 1), restaurant(5, 7), branch(6, 5)]
-    const all = allowances(owned, 2)
-    expect(all.find((a) => a.key === 'b:9')).toMatchObject({ freeUsed: 2, nextIsPaid: true })
-    expect(all.find((a) => a.key === 'b:7')).toMatchObject({ freeUsed: 1, nextIsPaid: false })
-  })
-
-  it('follows the Settings number of free branches', () => {
-    expect(allowanceFor([restaurant(1), branch(2, 1)], 'l:1', 0).nextIsPaid).toBe(true)
-    expect(allowanceFor([restaurant(1), branch(2, 1)], 'l:1', 3).nextIsPaid).toBe(false)
+    const all = allowances(owned)
+    expect(ids(all.find((a) => a.key === 'b:9')!)).toEqual([2, 3])
+    expect(ids(all.find((a) => a.key === 'b:7')!)).toEqual([6])
   })
 })

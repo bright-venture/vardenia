@@ -9,6 +9,7 @@ import {
   periodBounds,
   statementReadyOn,
   type AttendanceVerdict,
+  type ProblemReason,
   type BillableBooking,
   type BookingStatus,
   type GuestAnswer,
@@ -20,8 +21,8 @@ import { venueOwnerEmails } from './booking-email'
 /**
  * Drawing up a month of statements, and sending them.
  *
- * Staff run this from Commissions in the admin (/admin/billing) on or after the
- * 8th of the next month. It does
+ * Staff run this from Commissions in the admin (/admin/billing), any day of a
+ * month that has begun; the automatic run does it on the 8th of the next month. It does
  * three things, in order:
  *
  * A booking belongs to the month it ENDS in (see the query below for why).
@@ -90,6 +91,8 @@ interface BookingRow {
   amountEnteredAt?: string | null
   guestAmount?: number | null
   problemReportedAt?: string | null
+  problemReason?: ProblemReason | null
+  problemAmount?: number | null
   guestAnswer?: GuestAnswer | null
   attendanceVerdict?: AttendanceVerdict | null
 }
@@ -134,12 +137,34 @@ export function assertReady(period: string, now: Date): void {
   }
 }
 
+/**
+ * Refuses only a month that has not begun. What staff may draw up by hand, on
+ * any day (17 December 2026): the month under way as well as the closed ones.
+ * Safe because each booking is judged against `now`: a visit still inside its
+ * seven days is left off, not billed early, and is picked up by a later month's
+ * statement (below, `candidates` takes everything that ended before that month
+ * was out, and a booking already on a live statement is never billed again).
+ */
+export function assertStarted(period: string, now: Date): void {
+  if (!isPeriod(period)) throw new NotReadyError(`"${period}" is not a month like 2026-10.`)
+  const { first } = periodBounds(period)
+  if (beirutDate(now) < first) {
+    throw new NotReadyError(`${period} has not begun yet, so there is nothing to bill.`)
+  }
+}
+
 export async function drawUpStatements(
   payload: Payload,
   period: string,
   now: Date = new Date(),
+  /**
+   * `early`: staff pressing the button, any day of a month that has begun. The
+   * automatic run leaves it off and keeps to the day the month is settled.
+   */
+  options: { early?: boolean } = {},
 ): Promise<DrawUpResult> {
-  assertReady(period, now)
+  if (options.early) assertStarted(period, now)
+  else assertReady(period, now)
 
   const { next } = periodBounds(period)
   const to = beirutInstant(next, '00:00')
@@ -270,6 +295,8 @@ export async function drawUpStatements(
         guestAnswer: row.guestAnswer ?? null,
         verdict: row.attendanceVerdict ?? null,
         problemReportedAt: row.problemReportedAt ? new Date(row.problemReportedAt) : null,
+        problemReason: row.problemReason ?? null,
+        problemAmount: row.problemAmount ?? null,
       }
 
       /*
@@ -372,14 +399,18 @@ export async function sendDrafts(
   payload: Payload,
   period: string,
   now: Date = new Date(),
+  /** `early`: staff pressing Send, as with drawing up, any day of a month that has begun. */
+  options: { early?: boolean } = {},
 ): Promise<SendResult> {
   if (!isPeriod(period)) return { sent: 0, noRecipient: [] }
   /*
-   * The same readiness rule as drawing up. A draft can exist early - drawn up by
-   * hand, or from a run before the rule moved - and sending it would bill a
-   * month whose bookings have not had their seven days to be marked.
+   * Without `early`, the same readiness rule as drawing up, for anything that
+   * sends by itself: a draft that exists early would bill a month whose
+   * bookings have not had their seven days to be marked. Staff decide that for
+   * themselves from the admin (17 December 2026), so the button asks for `early`.
    */
-  assertReady(period, now)
+  if (options.early) assertStarted(period, now)
+  else assertReady(period, now)
 
   const drafts = await findEvery<{ id: number; business?: unknown }>(payload, {
     collection: 'statements',

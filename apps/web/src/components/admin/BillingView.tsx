@@ -139,6 +139,9 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
   const later = periodBounds(period).next.slice(0, 7)
   const readyOn = statementReadyOn(period)
   const ready = today >= readyOn
+  // Staff may prepare a month any day once it has begun (17 Dec 2026); `ready`
+  // above only says every booking in it has had its seven days.
+  const canDraw = today >= periodBounds(period).first
   const message = typeof searchParams?.message === 'string' ? searchParams.message : null
 
   const statements = await findEvery<Row>(req.payload, {
@@ -149,6 +152,13 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
     user: req.user,
     sort: 'number',
   })
+
+  // No default rate and no rate on a listing means nobody is billed, and the
+  // only sign of it used to be a line in the result after pressing Prepare.
+  const settings = (await req.payload
+    .findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
+    .catch(() => null)) as { defaultRate?: number | null } | null
+  const noDefaultRate = !(Number(settings?.defaultRate ?? 0) > 0)
 
   const now = new Date()
   const rows = statements.docs.map((doc) => ({
@@ -172,8 +182,8 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
 
   // Where the month is, step by step. One step is "to do now" at a time.
   const steps: Record<1 | 2 | 3 | 4 | 5, StepStatus> = {
-    1: ready ? 'done' : 'now',
-    2: !ready ? 'waiting' : drawn ? 'done' : 'now',
+    1: ready ? 'done' : canDraw ? 'waiting' : 'now',
+    2: !canDraw ? 'waiting' : drawn ? 'done' : 'now',
     3: drafts.length > 0 ? 'now' : drawn ? 'done' : 'waiting',
     4: drafts.length > 0 ? 'next' : waiting.length + paid.length > 0 ? 'done' : 'waiting',
     5:
@@ -221,6 +231,14 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
               </Link>
             </nav>
 
+            {noDefaultRate ? (
+              <p role="note" style={styles.note}>
+                No default commission rate is set. A venue is billed only if its own listing has a
+                rate (Commercial tab); every other venue is skipped. Set the default in{' '}
+                <Link href="/admin/globals/settings">Settings, Commission</Link>.
+              </p>
+            ) : null}
+
             {message ? (
               <p role="status" style={styles.note}>
                 {message}
@@ -246,8 +264,10 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
                         {monthName(period)} opens on {dayName(readyOn)}
                       </strong>{' '}
                       (in {daysBetween(today, readyOn)} day
-                      {daysBetween(today, readyOn) === 1 ? '' : 's'}). Until then the buttons below
-                      stay off.
+                      {daysBetween(today, readyOn) === 1 ? '' : 's'}).{' '}
+                      {canDraw
+                        ? 'You can prepare it before then: only visits already settled are billed, and the rest go on a later bill. Venues that already have a bill for the month are then skipped by the automatic run on that day.'
+                        : 'It has not begun yet, so the buttons below stay off.'}
                     </p>
                   )
                 }
@@ -265,8 +285,8 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
                         came&quot;.
                       </li>
                       <li>
-                        Each visit is billed a percentage of what the guest spent: the receipt total
-                        first, then the venue&apos;s figure, then the guest&apos;s estimate.
+                        Each visit is billed a percentage of what the guest spent: the amount the
+                        venue entered, else the guest&apos;s own estimate.
                       </li>
                       <li>
                         One bill is made per venue that owes something, as a draft only the team can
@@ -278,7 +298,7 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
                         {live.length} bill{live.length === 1 ? '' : 's'} made. Preparing again only
                         adds bills for venues that are still missing one.
                       </p>
-                    ) : ready ? (
+                    ) : canDraw ? (
                       <p style={styles.p}>
                         If nobody visited a venue through Vardenia this month, there is nothing to
                         bill it, and that is normal.
@@ -291,8 +311,8 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
                     <input type="hidden" name="period" value={period} />
                     <button
                       type="submit"
-                      disabled={!ready}
-                      style={ready ? styles.primary : styles.disabled}
+                      disabled={!canDraw}
+                      style={canDraw ? styles.primary : styles.disabled}
                     >
                       {drawn ? 'Prepare again' : 'Prepare the bills'}
                     </button>
@@ -380,9 +400,9 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
               <h2 style={styles.h2}>The bills</h2>
               {rows.length === 0 ? (
                 <p style={styles.muted}>
-                  {ready
+                  {canDraw
                     ? `No bills for ${monthName(period)} yet. Step 2 prepares them.`
-                    : `No bills for ${monthName(period)} yet. They can be prepared from ${dayName(readyOn)}.`}
+                    : `No bills for ${monthName(period)} yet. The month has not begun.`}
                 </p>
               ) : (
                 <table style={styles.table}>

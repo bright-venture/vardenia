@@ -1,18 +1,10 @@
 'use client'
 
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { usePathname } from 'next/navigation'
+import { Check, ChevronDown } from 'lucide-react'
 
-/**
- * One tab per place, above the dashboard tabs, for an owner with two or more
- * (11 December 2026, lib/partner-place). The tabs under it show the chosen
- * place; Branches and Add-ons are account-wide, so there no place is marked
- * and choosing one opens its bookings.
- *
- * Plain links to GET /partner-data/place, which checks the place is the
- * owner's, stores the choice and comes back here. Wraps onto more lines rather
- * than scrolling, so every place stays in view on a phone.
- */
-
+// Account-wide pages have no active venue. Picking one returns to its dashboard.
 const ACCOUNT_WIDE = /\/partner\/(branches|add-ons)(\/|$)/
 
 export function PlaceTabs({
@@ -30,30 +22,70 @@ export function PlaceTabs({
   const back = accountWide
     ? pathname.replace(ACCOUNT_WIDE, '/partner')
     : pathname.replace(/\/partner\/statements\/.+$/, '/partner/statements')
+  const current = accountWide ? undefined : places.find((place) => String(place.id) === selected)
+  // Keep the checkmark visible even when the list needs to scroll.
+  const options = current ? [current, ...places.filter((place) => place !== current)] : places
+  const picker = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    const closeOutside = (event: Event) => {
+      const el = picker.current
+      if (el?.open && event.target instanceof Node && !el.contains(event.target)) el.open = false
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('focusin', closeOutside)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('focusin', closeOutside)
+    }
+  }, [])
+
+  function closePicker() {
+    if (!picker.current) return
+    picker.current.open = false
+    picker.current.querySelector('summary')?.focus()
+  }
+
+  function navigate(event: KeyboardEvent<HTMLDetailsElement>) {
+    const el = event.currentTarget
+    if (event.key === 'Escape' && el.open) {
+      closePicker()
+      return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    el.open = true
+    const choices = Array.from(el.querySelectorAll('button'))
+    const index = choices.findIndex((button) => button === event.target)
+    const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? -1 : index - 1
+    choices.at(next % choices.length)?.focus()
+  }
 
   return (
-    <nav aria-label={label} className="mt-8">
-      <p className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">{label}</p>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {places.map((place) => {
-          const current = !accountWide && String(place.id) === selected
-          return (
-            <li key={place.id}>
-              <a
-                href={`/partner-data/place?id=${encodeURIComponent(String(place.id))}&next=${encodeURIComponent(back)}`}
-                aria-current={current ? 'page' : undefined}
-                className={`focus-visible:outline-gold-500 inline-flex min-h-11 items-center rounded-md border px-4 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                  current
-                    ? 'border-cedar-900 bg-cedar-900 text-surface-base'
-                    : 'border-ink-100 text-ink-700 hover:border-ink-500 hover:text-ink-900'
-                }`}
-              >
-                <span dir="auto">{place.name}</span>
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
+    <details ref={picker} className="partner-place" onKeyDown={navigate}>
+      <summary>
+        <span>
+          {current && <span className="sr-only">{label} </span>}
+          <bdi>{current?.name ?? label}</bdi>
+        </span>
+        <ChevronDown aria-hidden size={18} />
+      </summary>
+      <form action="/partner-data/place" method="get" aria-label={label}>
+        <input type="hidden" name="next" value={back} />
+        {options.map((place) => (
+          <button
+            type={place === current ? 'button' : 'submit'}
+            onClick={place === current ? closePicker : undefined}
+            key={place.id}
+            name="id"
+            value={place.id}
+            aria-current={place === current ? 'true' : undefined}
+          >
+            <bdi>{place.name}</bdi>
+            {place === current && <Check aria-hidden size={18} strokeWidth={2.25} />}
+          </button>
+        ))}
+      </form>
+    </details>
   )
 }

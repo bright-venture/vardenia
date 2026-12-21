@@ -3,6 +3,8 @@ import type { Payload } from 'payload'
 import {
   canReportProblem,
   CONFIRM_WITHIN_HOURS,
+  fixedBillFor,
+  isProblemReason,
   shouldAutoComplete,
   visitStage,
   type BookingStatus,
@@ -86,7 +88,7 @@ export function visitQrUrl(
 }
 
 export type ConfirmOutcome =
-  | { ok: true; amount: number; businessName: string; already: boolean }
+  | { ok: true; amount: number; businessName: string; already: boolean; fixedBill: boolean }
   | { ok: false; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 interface Row {
@@ -160,6 +162,7 @@ export async function confirmVisit({
     amount: amount ?? 0,
     businessName,
     already,
+    fixedBill: fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null,
   })
 
   if (row.status === 'completed' && row.visitConfirmedAt && row.visitConfirmedBy === 'scan') {
@@ -392,7 +395,7 @@ async function isCompleted(payload: Payload, id: number): Promise<boolean> {
 // The problem report
 // ---------------------------------------------------------------------------
 
-export type ReportOutcome = 'recorded' | 'already' | 'closed' | 'not-found'
+export type ReportOutcome = 'recorded' | 'already' | 'closed' | 'not-found' | 'invalid'
 
 /**
  * What a report token names: the emailed attendance token proves itself (no
@@ -436,11 +439,17 @@ export async function reportProblem({
   payload,
   token,
   customerId,
+  reason,
+  amount,
   now,
 }: {
   payload: Payload
   token: string
   customerId?: number
+  /** Why: "did-not-come" or "amount-differs" (core PROBLEM_REASONS). */
+  reason?: unknown
+  /** What the guest says they paid; only for "amount-differs". */
+  amount?: unknown
   now: Date
 }): Promise<ReportOutcome> {
   const target = reportTarget(token, customerId)
@@ -457,6 +466,26 @@ export async function reportProblem({
   }
   if (!canReportProblem(facts, now)) return 'closed'
 
+  // The reason, and for "the amount differs" what the guest says they paid. The
+  // bill of a nightlife package is fixed when it is booked, so there is no
+  // amount to dispute there; "did not come" still applies.
+  if (!isProblemReason(reason)) return 'invalid'
+  let problemAmount: number | null = null
+  if (reason === 'amount-differs') {
+    const typed = typeof amount === 'number' ? amount : Number.NaN
+    problemAmount = Math.round(typed * 100) / 100
+    const venue = typeof row.amount === 'number' ? row.amount : null
+    if (
+      !Number.isFinite(problemAmount) ||
+      problemAmount <= 0 ||
+      problemAmount > 1_000_000 ||
+      problemAmount === venue ||
+      fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null
+    ) {
+      return 'invalid'
+    }
+  }
+
   const written = await payload.update({
     collection: 'bookings',
     where: {
@@ -467,7 +496,11 @@ export async function reportProblem({
         { problemReportedAt: { exists: false } },
       ],
     },
-    data: { problemReportedAt: now.toISOString() } as never,
+    data: {
+      problemReportedAt: now.toISOString(),
+      problemReason: reason,
+      problemAmount,
+    } as never,
     depth: 0,
     overrideAccess: true,
   })
@@ -490,6 +523,8 @@ export interface ReportSummary {
   open: boolean
   /** One was already made. */
   reported: boolean
+  /** The bill was fixed when booked (a nightlife package): no amount to dispute. */
+  fixedBill: boolean
 }
 
 /** What the report page shows for an emailed token; null when it is not ours. */
@@ -515,5 +550,6 @@ export async function reportSummary(
       now,
     ),
     reported: Boolean(row.problemReportedAt),
+    fixedBill: fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null,
   }
 }

@@ -65,7 +65,7 @@ describe('bookingCancelState', () => {
 
   // Flipped in Task 12b: hotels and guest houses (and a room line at a hotel
   // also filed as a restaurant) were "changes nothing"; they now follow the rule.
-  it('applies to a hotel room, a guest house and a hotel-restaurant room line', () => {
+  it('applies to a hotel room and a guest house', () => {
     const inside = at('2027-03-01T16:59:00Z')
     const before = at('2027-03-01T14:59:00Z')
     const rooms = [{ roomType: 1, count: 1 }]
@@ -73,8 +73,6 @@ describe('bookingCancelState', () => {
       { business: listing(2, ['hotels']), rooms },
       { business: listing(2, ['hotels']) },
       { business: listing(2, ['getaways']) },
-      { business: listing(2, ['getaways', 'restaurants']) },
-      { business: listing(2, ['hotels', 'restaurants']), rooms },
     ]) {
       expect(bookingCancelState(row(over), inside)).toEqual({
         mayCancel: false,
@@ -87,12 +85,9 @@ describe('bookingCancelState', () => {
     }
   })
 
-  it('words a table as a restaurant booking, even at a hotel', () => {
+  it('words a table as a restaurant booking', () => {
     const now = at('2027-03-01T14:59:00Z')
     expect(bookingCancelState(row(), now).wording).toBe('restaurant')
-    expect(
-      bookingCancelState(row({ business: listing(2, ['hotels', 'restaurants']) }), now).wording,
-    ).toBe('restaurant')
   })
 
   it('gives no deadline once the booking is over or settled', () => {

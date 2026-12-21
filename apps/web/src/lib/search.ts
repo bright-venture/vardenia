@@ -1,3 +1,5 @@
+import { publicFields } from './directory-public'
+import { directoryDemos } from './review-listing'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
@@ -6,6 +8,8 @@ import type { Article, Business } from '../payload-types'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { reportError } from './report'
 import { SIMILARITY_THRESHOLD, bestFieldScore } from './search-text'
+import { CARD_SELECT } from './listings'
+import { withBrandCards } from './brand-collapse'
 
 /**
  * Site search, across listings and editorial.
@@ -110,17 +114,28 @@ const client = async () => getPayload({ config })
  * page's own tiebreak (tier, then name, or date), and the sort here is stable, so
  * two equally-relevant results keep that order rather than jump around.
  */
-function rankByScore<T>(
+export function rankByScore<T>(
   docs: T[],
   query: string,
   fields: (doc: T) => (string | null | undefined)[],
   limit: number,
   requestedPage: number,
+  groupOf?: (doc: T) => string | null,
 ) {
-  const scored = docs
+  const all = docs
     .map((doc) => ({ doc, score: bestFieldScore(query, fields(doc)) }))
     .filter((entry) => entry.score >= SIMILARITY_THRESHOLD)
     .sort((a, b) => b.score - a.score)
+  // One entry per group (a brand's branches), its best match, before paging,
+  // so the count and the pages stay honest.
+  const seen = new Set<string>()
+  const scored = all.filter(({ doc }) => {
+    const group = groupOf?.(doc) ?? null
+    if (group === null) return true
+    if (seen.has(group)) return false
+    seen.add(group)
+    return true
+  })
 
   const totalPages = Math.ceil(scored.length / limit)
   const page = Math.min(normaliseSearchPage(requestedPage), Math.max(1, totalPages))
@@ -134,7 +149,7 @@ function rankByScore<T>(
 }
 
 /** Listings ranked by how well the query matches the name or tagline. */
-type ListingCandidate = Pick<Business, 'id' | 'name' | 'tagline'>
+type ListingCandidate = Pick<Business, 'id' | 'name' | 'tagline' | 'brand'>
 
 /**
  * Every published listing's name and tagline in one locale, cached for an hour.
@@ -174,6 +189,7 @@ const listingCandidates = (locale: Locale) =>
       const payload = await client()
       const candidates = await findEvery<ListingCandidate>(payload, {
         collection: 'businesses',
+        where: { slug: { not_in: directoryDemos } },
         locale: dataLocale(locale),
         depth: 0,
         // Paying listings first, then alphabetical - the same order the
@@ -181,16 +197,16 @@ const listingCandidates = (locale: Locale) =>
         // you arrived.
         sort: ['-tier', 'name'],
         overrideAccess: false,
-        select: { name: true, tagline: true },
+        select: { name: true, tagline: true, slug: true, brand: true },
       })
 
       // Inside the cache, so it is said once per rebuild rather than on every
       // search for the hour the short answer is held.
       if (!candidates.complete) await reportIncomplete('listings')
 
-      return candidates.docs
+      return candidates.docs.map((doc) => publicFields(doc, locale))
     },
-    ['search-candidates', 'businesses', locale],
+    ['search-candidates', 'directory-v5', 'brands-v1', locale],
     { revalidate: 60 * 60, tags: ['businesses'] },
   )()
 
@@ -198,15 +214,43 @@ async function searchListings(locale: Locale, q: string, limit: number, page: nu
   const payload = await client()
   const candidates = await listingCandidates(locale)
 
-  const ranked = rankByScore(candidates, q, (doc) => [doc.name, doc.tagline], limit, page)
+  // A restaurant brand shows once, as on Eat & Drink and the directory (21
+  // December 2026): a brand with two or more branches is one brand card that
+  // opens the brand page with its branches, even when one branch matched.
+  const ranked = rankByScore(
+    candidates,
+    q,
+    (doc) => [doc.name, doc.tagline],
+    limit,
+    page,
+    (doc) => brandKey(doc.brand),
+  )
 
   const docs = await findByIdsInOrder<Business>(
     payload,
     ranked.docs.map((doc) => doc.id),
-    { collection: 'businesses', locale: dataLocale(locale), depth: 1, overrideAccess: false },
+    {
+      collection: 'businesses',
+      locale: dataLocale(locale),
+      depth: 1,
+      overrideAccess: false,
+      // The card fields only (14 December 2026).
+      select: CARD_SELECT,
+    },
   )
 
-  return { ...ranked, docs }
+  const shown = docs.map((doc) => publicFields(doc, locale))
+  return { ...ranked, docs: await withBrandCards(payload, shown, locale) }
+}
+
+/** A listing's brand id, from a populated brand or its bare id; null when none. */
+function brandKey(brand: unknown): string | null {
+  if (brand === null || brand === undefined || brand === '') return null
+  if (typeof brand === 'object') {
+    const id = (brand as { id?: unknown }).id
+    return id === undefined || id === null ? null : String(id)
+  }
+  return String(brand)
 }
 
 /**

@@ -45,14 +45,14 @@ const COPY: Record<CategorySlug, Record<'en' | 'ar', Copy>> = {
   },
   weddings: {
     en: {
-      title: 'Wedding & Event Planners in Lebanon',
+      title: 'Wedding Planners in Lebanon',
       description:
-        'Explore wedding and event planners in Lebanon. Browse providers by location and view their details in the Vardenia directory.',
+        'Book a wedding planner in Lebanon through Vardenia. Tell us about your day and the Vardenia team arranges a planner for you.',
     },
     ar: {
-      title: 'منظمو أعراس ومناسبات في لبنان',
+      title: 'منظمو أعراس في لبنان',
       description:
-        'اكتشف منظمي أعراس ومناسبات في لبنان. تصفّح مقدمي الخدمات حسب الموقع واطّلع على تفاصيلهم في دليل فاردينيا.',
+        'احجزوا منظّم أعراس في لبنان عبر فاردينيا. أخبرونا عن يومكم الكبير ويتولّى فريق فاردينيا ترتيب منظّم لكم.',
     },
   },
   lifestyle: {

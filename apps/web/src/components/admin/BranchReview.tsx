@@ -99,7 +99,7 @@ export function BranchReview() {
   return (
     <div style={box}>
       <h3 style={{ margin: '0 0 8px' }}>
-        {paid ? 'Branch review: paid extra branch' : 'Branch review: free branch'}
+        {paid ? 'Branch review: paid branch' : 'Branch review: free branch'}
       </h3>
       <p style={{ margin: '0 0 6px' }}>
         Added by its owner as a branch of{' '}
@@ -116,8 +116,8 @@ export function BranchReview() {
       {!published ? (
         <p style={{ margin: '0 0 10px', color: 'var(--theme-elevation-600)' }}>
           {paid
-            ? 'Beyond the free branches of this brand: record the payment in the panel below, then publish. It runs a year, like a website listing.'
-            : 'Free: no payment and no contract date. Add its opening hours and photos, then press Publish. The owner is emailed when it is live.'}
+            ? 'A paid branch: record the payment in the panel below, then publish. It runs a year, like a website listing.'
+            : 'Free (added before 16 December 2026, when branches were free): no payment and no contract date. Add its opening hours and photos, then press Publish. The owner is emailed when it is live.'}
         </p>
       ) : null}
       {!paid && !published ? (

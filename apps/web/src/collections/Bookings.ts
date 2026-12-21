@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import {
+  EVENT_TYPES,
   SEATING_AREA_KEYS,
   SEATING_AREA_NAMES,
   ATTENDANCE_VERDICTS,
@@ -473,6 +474,54 @@ export const Bookings: CollectionConfig = {
     },
 
     {
+      /**
+       * What a nightlife booking remembers (17 December 2026): the event night
+       * it falls on, the table type, the package and extra chosen (their
+       * prices are in `price.lines`), the occasion and when the guest accepted
+       * the house rules. Written once by the booking service, never through
+       * the API; read like the price: staff, the venue and the guest. Empty on
+       * every other booking.
+       */
+      name: 'nightlife',
+      type: 'group',
+      access: {
+        read: bookingPriceRead,
+        create: () => false,
+        // Staff can correct what the guest wrote (a typo in the occasion); nobody else.
+        update: isStaffFieldLevel,
+      },
+      admin: {
+        condition: (data) =>
+          Boolean(
+            data?.nightlife?.tableTypeId ||
+            data?.nightlife?.packageId ||
+            data?.nightlife?.eventName ||
+            data?.nightlife?.rulesAcceptedAt,
+          ),
+        description: 'Set when a nightlife booking is made. Staff can correct it.',
+      },
+      fields: [
+        { name: 'eventName', type: 'text', maxLength: 80 },
+        {
+          name: 'eventType',
+          type: 'select',
+          options: EVENT_TYPES.map((value) => ({ label: value, value })),
+        },
+        { name: 'tableTypeId', type: 'text', maxLength: 80 },
+        { name: 'tableTypeName', type: 'text', maxLength: 80 },
+        { name: 'smoking', type: 'checkbox' },
+        { name: 'occasion', type: 'text', maxLength: 80 },
+        { name: 'packageId', type: 'text', maxLength: 80 },
+        { name: 'extraId', type: 'text', maxLength: 80 },
+        {
+          name: 'rulesAcceptedAt',
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' } },
+        },
+      ],
+    },
+
+    {
       name: 'status',
       type: 'select',
       required: true,
@@ -722,6 +771,29 @@ export const Bookings: CollectionConfig = {
             description: 'The guest reported a problem with this visit. Billing waits for staff.',
             date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
           },
+        },
+        {
+          name: 'problemReason',
+          label: 'Reason given',
+          type: 'select',
+          options: [
+            { label: 'Did not come', value: 'did-not-come' },
+            { label: 'The amount differs', value: 'amount-differs' },
+          ],
+          access: { read: isStaffOrOwnerFieldLevel, create: () => false, update: () => false },
+          admin: {
+            readOnly: true,
+            description:
+              'Why the guest reported it. If the team sides with the guest: "did not come" bills nothing, "amount differs" bills the amount below.',
+          },
+        },
+        {
+          name: 'problemAmount',
+          label: 'Amount the guest says (USD)',
+          type: 'number',
+          min: 0,
+          access: { read: isStaffOrOwnerFieldLevel, create: () => false, update: () => false },
+          admin: { readOnly: true, description: 'Only for "the amount differs".' },
         },
       ],
     },

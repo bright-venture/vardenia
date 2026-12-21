@@ -15,16 +15,6 @@ describe('bookingNeedsHours', () => {
     expect(bookingNeedsHours({ subcategories: ['restaurants'], stored: {}, data: on })).toBe(true)
   })
 
-  it('leaves a hotel also filed as a restaurant alone (it books rooms)', () => {
-    expect(
-      bookingNeedsHours({
-        subcategories: ['hotels', 'restaurants'],
-        stored: { booking: { enabled: false } },
-        data: on,
-      }),
-    ).toBe(false)
-  })
-
   it('refuses a restaurant whose only session closes at 24:00', () => {
     expect(
       bookingNeedsHours({

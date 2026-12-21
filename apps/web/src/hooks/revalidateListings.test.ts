@@ -105,3 +105,49 @@ describe('listing cache invalidation', () => {
     await expect(revalidateListingsAfterDelete({ doc } as never)).resolves.toBe(doc)
   })
 })
+
+/** 14 December 2026: internal saves no longer empty the public caches. */
+describe('only a change a visitor can see clears the caches', () => {
+  const base = {
+    id: 1,
+    slug: 'watar',
+    _status: 'published',
+    name: 'Watar',
+    submission: { status: 'approved', payment: { stage: 'fully_paid' } },
+  }
+
+  it.each([
+    ['the QR code link', { qrCode: 9 }],
+    ['internal notes', { internalNotes: 'call back' }],
+    [
+      'the payment bookkeeping',
+      { submission: { status: 'approved', payment: { stage: 'refund_due' } } },
+    ],
+    ['only the save time', { updatedAt: '2026-12-14T10:00:00.000Z' }],
+  ])('%s: nothing is cleared', async (_name, change) => {
+    await revalidateListingsAfterChange({ doc: { ...base, ...change }, previousDoc: base } as never)
+    expect(tags()).toEqual([])
+    expect(paths()).toEqual([])
+  })
+
+  it('the form status still clears (the magazine preview shows live forms)', async () => {
+    await revalidateListingsAfterChange({
+      doc: { ...base, submission: { status: 'lapsed' } },
+      previousDoc: base,
+    } as never)
+    expect(tags()).toEqual(['businesses'])
+  })
+
+  it('a new listing (no previous doc) clears', async () => {
+    await revalidateListingsAfterChange({ doc: base, previousDoc: undefined } as never)
+    expect(tags()).toContain('businesses')
+  })
+
+  it('the same values in another key order do not clear', async () => {
+    await revalidateListingsAfterChange({
+      doc: { booking: { enabled: true, mode: 'x' }, ...base },
+      previousDoc: { ...base, booking: { mode: 'x', enabled: true } },
+    } as never)
+    expect(tags()).toEqual([])
+  })
+})

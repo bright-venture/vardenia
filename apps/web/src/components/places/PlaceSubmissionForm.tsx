@@ -1,4 +1,6 @@
 'use client'
+import { preserveLongPaste } from './description-paste'
+import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -30,6 +32,8 @@ import {
 import {
   MAX_PLACES_PER_SUBMISSION,
   addPlace,
+  branchChosen,
+  branchStarts,
   canAddMore,
   checkSubmission,
   chosenNumbers,
@@ -42,6 +46,7 @@ import {
   placesTotal,
   removePlace,
   withIssue,
+  withCity,
   withPlace,
   type AddedPlace,
   type FormState,
@@ -51,7 +56,12 @@ import { IssuePagePreview } from './IssuePagePreview'
 import { NumberPicker } from './NumberPicker'
 import { PhoneStep } from './PhoneStep'
 import { PhoneWithCountry } from './PhoneWithCountry'
-import { DESCRIPTION_MAX, NAME_MAX, TAGLINE_MAX } from './preview-model'
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  TAGLINE_MAX,
+  PRINT_DESCRIPTION_MAX,
+} from '@vardenia/core/placement-copy'
 import { postSubmission, type Quote, type SubmitResult } from './submit-client'
 import { TermsStep } from './TermsStep'
 import { ThanksStep } from './ThanksStep'
@@ -134,10 +144,22 @@ const NUMBER_PART = 2
 export function PlaceSubmissionForm({
   locale,
   salesView = false,
+  printTitleMax = 0,
+  lockedEmail,
 }: {
   locale: Locale
   salesView?: boolean
+  /** Supplied by the page only when the server can store a separate title. */
+  printTitleMax?: number
+  /**
+   * A signed-in partner adding another place: the owner's email is theirs, so the
+   * place lands under their account. Shown, not editable; the server uses the
+   * signed-in email whatever is sent (/place-submissions).
+   */
+  lockedEmail?: string
 }) {
+  const withLockedEmail = (initial: FormState): FormState =>
+    lockedEmail ? { ...initial, ownerEmail: lockedEmail } : initial
   const stages = salesView ? [0, 0, 0, 1, 1, 2, 2] : [0, 1, 2, 3, 4, 5, 6]
   const lastStage = stages[LAST]!
   const numberStage = stages[NUMBER_PART]!
@@ -154,7 +176,7 @@ export function PlaceSubmissionForm({
   const [part, setPart] = useState(0)
   const [session, setSession] = useState<Session | null>(null)
   const [reference, setReference] = useState<string | null>(null)
-  const [state, setState] = useState<FormState>(initialFormState)
+  const [state, setState] = useState<FormState>(() => withLockedEmail(initialFormState()))
   const [pick, setPick] = useState<NumberPick | null>(null)
   /** Raw schema messages, keyed by input; translated when shown. */
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -256,7 +278,7 @@ export function PlaceSubmissionForm({
   const reset = useCallback(() => {
     generation.current += 1
     turnstile.current?.reset()
-    setState(initialFormState())
+    setState(withLockedEmail(initialFormState()))
     setPick(null)
     setErrors({})
     setProblem(null)
@@ -384,6 +406,13 @@ export function PlaceSubmissionForm({
     })
   }
 
+  // Switching sizes and copying another placement must preserve the entire draft.
+  const descriptionMax = state.layout ? PRINT_DESCRIPTION_MAX[state.layout] : DESCRIPTION_MAX
+  const descriptionError =
+    state.layout && !state.requestDescription && state.description.length > descriptionMax
+      ? t('places.shortenDescription', { max: descriptionMax })
+      : null
+
   /**
    * The place being chosen goes into the list of places (1 December 2026):
    * its price as the picker shows it, for the total. The issue and its place
@@ -399,7 +428,7 @@ export function PlaceSubmissionForm({
       pick,
       offer ? { amount: offer.price, currency: offer.currency } : null,
     )
-    if (!place || !canAddMore(state)) return
+    if (!place || !canAddMore(state) || descriptionError) return
     setState((current) => addPlace(current, place))
     setPick(null)
     setNumberNotice(null)
@@ -419,7 +448,19 @@ export function PlaceSubmissionForm({
     })
   }
 
+  const name = state.name.trim()
+  const titleRequired = printTitleMax > 0 && name.length > printTitleMax
+  const titleTooLong = printTitleMax > 0 && state.printTitle.trim().length > printTitleMax
+  const fallbackTitle = titleRequired ? '' : name
+  const printTitle = titleTooLong ? '' : state.printTitle.trim() || fallbackTitle
+
   function message(key: string): string | null {
+    if (key === 'printTitle') {
+      if (titleTooLong) return t('places.shortenTitle', { max: printTitleMax })
+      if (errors.printTitle && titleRequired && !printTitle) return t('places.titleRequired')
+      if (printTitle) return null
+    }
+    if (key === 'description' && descriptionError) return descriptionError
     const raw = errors[key]
     return raw ? t(`errors.${errorKind(raw)}`) : null
   }
@@ -468,12 +509,12 @@ export function PlaceSubmissionForm({
     event.preventDefault()
     if (submitting.current) return
     if (salesView && part < lastStage) {
-      if (part !== numberStage || pick || hasPlaces) goToPart(part + 1)
+      if (!requirement) goToPart(part + 1)
       return
     }
     setProblem(null)
 
-    const checked = checkSubmission(state, pick, locale)
+    const checked = checkSubmission(state, pick, locale, printTitleMax)
     if (!checked.ok) {
       showFieldErrors(checked.errors)
       return
@@ -588,7 +629,7 @@ export function PlaceSubmissionForm({
   async function finish() {
     if (submitting.current || !session) return
     setFinishProblem(null)
-    const checked = checkSubmission(state, pick, locale)
+    const checked = checkSubmission(state, pick, locale, printTitleMax)
     if (!checked.ok) {
       // Cannot happen after step 3, but never send a form the server would refuse.
       setStep(1)
@@ -645,10 +686,15 @@ export function PlaceSubmissionForm({
 
   /** Moves between the sections of step 1, back to the top of the form. */
   function goToPart(to: number) {
+    if (part === stages[3] && to > part && (titleTooLong || (titleRequired && !printTitle))) {
+      setErrors((current) => ({ ...current, printTitle: 'required' }))
+      formRef.current?.querySelector<HTMLInputElement>('[name="printTitle"]')?.focus()
+      return
+    }
     if (salesView && part === stages[3] && to > part) {
-      const checked = checkSubmission(state, pick, locale)
+      const checked = checkSubmission(state, pick, locale, printTitleMax)
       if (!checked.ok) {
-        const listingFields = ['name', 'description', 'kind', 'address']
+        const listingFields = ['name', 'printTitle', 'description', 'kind', 'address']
         const errors = Object.fromEntries(
           Object.entries(checked.errors).filter(([key]) => listingFields.includes(key)),
         )
@@ -660,14 +706,7 @@ export function PlaceSubmissionForm({
     }
     setPart(to)
     setProblem(null)
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      formRef.current
-        ?.closest('[data-place-form]')
-        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => focusPart(formRef.current))
   }
 
   const dir = dirFor(locale)
@@ -732,7 +771,9 @@ export function PlaceSubmissionForm({
               <button
                 type="button"
                 disabled={i > current || step !== 1}
+                aria-label={title}
                 aria-current={i === current ? 'step' : undefined}
+                // eslint-disable-next-line react-hooks/refs -- a click handler, not render
                 onClick={() => goToPart(i)}
               >
                 <span className="vd-place-stepper-mark" aria-hidden>
@@ -827,14 +868,17 @@ export function PlaceSubmissionForm({
   const errorLine = (key: string) => {
     const error = message(key)
     return error ? (
-      <p id={`${fid(key)}-error`} className={ERROR_TEXT}>
+      <p
+        id={`${fid(key)}-error`}
+        className={ERROR_TEXT}
+        role={key === 'description' ? 'status' : undefined}
+      >
         {error}
       </p>
     ) : null
   }
 
-  const counter = (value: string, max: number) =>
-    t('form.counter', { count: Array.from(value).length, max })
+  const counter = (value: string, max: number) => t('form.counter', { count: value.length, max })
 
   // One section shows at a time, so its legend is the step's title: Playfair
   // only at a size it reads well (designer, 29 Nov 2026: never small).
@@ -843,6 +887,39 @@ export function PlaceSubmissionForm({
   const byCity = state.issue?.coverage === 'governorate'
   const placeKey = byCity ? 'city' : 'governorate'
   const placeValue = byCity ? state.city : state.governorate
+  const descriptionNotice = part === numberStage && descriptionError
+  function nextRequirement() {
+    if (descriptionNotice) return descriptionNotice
+    if (hasPlaces || busy) return null
+    if (part === 0 && !placeValue) {
+      if (!state.issue) {
+        if (openIssues.state === 'loading') return t('form.issuesLoading')
+        if (openIssues.state === 'error') return t('form.issuesError')
+        return openIssues.issues.length ? t('numbers.chooseIssue') : t('form.noIssues')
+      }
+      if (issuePlaces.state === 'loading') return t('form.placesLoading')
+      if (issuePlaces.state === 'error') return t('form.placesError')
+      if (issuePlaces.state === 'ready' && !issuePlaces.places.length) return t('numbers.noRange')
+      return t(byCity ? 'numbers.chooseCity' : 'numbers.chooseRegion')
+    }
+    if ((part === stages[1] && !state.layout) || (part === numberStage && !pick)) {
+      if (numbers.state === 'loading') return t('numbers.loading')
+      if (numbers.state === 'error') return t('numbers.error')
+      if (numbers.state === 'ready' && !numbers.issues.length) return t('numbers.noRange')
+      if (!state.layout) return t('numbers.chooseLayout')
+      return t('flow.nextNeeds')
+    }
+    return null
+  }
+  const requirement = nextRequirement()
+  // The issue field already explains why the next step is unavailable.
+  const issueNotice =
+    !!requirement &&
+    part === 0 &&
+    !state.issue &&
+    (openIssues.state === 'loading' ||
+      openIssues.state === 'error' ||
+      (openIssues.state === 'ready' && !openIssues.issues.length))
   const issueText = (issue: { title: string; coverage: string; governorate: string | null }) => {
     const where =
       issue.coverage === 'governorate'
@@ -851,13 +928,14 @@ export function PlaceSubmissionForm({
     return issue.title ? `${issue.title} · ${where}` : where
   }
   /** One added place in a line: issue, its place, size and number. */
-  const placeText = (place: AddedPlace) =>
+  // `regionOnly`: the region in place of the city, where the city is shown
+  // on its own just before (the branch pages, 21 December 2026).
+  const placeText = (place: AddedPlace, regionOnly = false) =>
     t('places.line', {
       issue: place.issue.title || t('form.allLebanon'),
       place:
-        place.issue.coverage === 'governorate'
-          ? cityLabel(place.city, locale)
-          : governorateLabel(place.governorate, locale),
+        (regionOnly ? '' : cityLabel(place.city, locale)) ||
+        governorateLabel(place.governorate, locale),
       layout: t(`form.layouts.${place.layout}`),
       n: place.number,
     })
@@ -884,10 +962,9 @@ export function PlaceSubmissionForm({
         >
           {t('form.intro')}
         </p>
-        {locale === 'en' && !salesView && (
+        {!salesView && (
           <p hidden data-desktop-intro>
-            Choose your place in the magazine, then fill in your page. In the next step, scan the
-            code with your phone to send your logo and main photo.
+            {t('form.desktopIntro')}
           </p>
         )}
 
@@ -920,18 +997,27 @@ export function PlaceSubmissionForm({
                 ))}
               </select>
               {openIssues.state === 'loading' ? (
-                <p className={HINT} role="status">
+                <p id={issueNotice ? fid('next-needs') : undefined} className={HINT} role="status">
                   {t('form.issuesLoading')}
                 </p>
               ) : openIssues.state === 'error' ? (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <p className="text-state-danger text-sm">{t('form.issuesError')}</p>
+                  <p
+                    id={issueNotice ? fid('next-needs') : undefined}
+                    className="text-state-danger text-sm"
+                  >
+                    {t('form.issuesError')}
+                  </p>
                   <button type="button" className={SECONDARY_BUTTON} onClick={openIssues.reload}>
                     {t('numbers.retry')}
                   </button>
                 </div>
               ) : openIssues.state === 'ready' && openIssues.issues.length === 0 ? (
-                <p className={`${NOTICE_INFO} mt-2`} role="status">
+                <p
+                  id={issueNotice ? fid('next-needs') : undefined}
+                  className={`${NOTICE_INFO} mt-2`}
+                  role="status"
+                >
                   {t('form.noIssues')}
                 </p>
               ) : null}
@@ -1031,6 +1117,33 @@ export function PlaceSubmissionForm({
                 {errorLine(placeKey)}
               </div>
             ) : null}
+
+            {/* All Lebanon: the city of the chosen region too (18 December
+                2026), so each location has its own name ("bb Broummana").
+                The numbers stay the region's. */}
+            {state.issue && !byCity && state.governorate ? (
+              <div>
+                <label className={LABEL} htmlFor={fid('city')}>
+                  {t('form.city')}
+                </label>
+                <select
+                  {...control('city')}
+                  required
+                  value={state.city}
+                  onChange={(e) => setState((now) => withCity(now, e.target.value))}
+                >
+                  <option value="">{t('form.chooseCity')}</option>
+                  {(GOVERNORATES.find((g) => g.slug === state.governorate)?.cities ?? []).map(
+                    (c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {cityLabel(c.slug, locale)}
+                      </option>
+                    ),
+                  )}
+                </select>
+                {errorLine('city')}
+              </div>
+            ) : null}
           </fieldset>
 
           {/* How much of the magazine: plain radios with the price, once the place is chosen. */}
@@ -1063,6 +1176,11 @@ export function PlaceSubmissionForm({
                       <span className="text-ink-900 text-sm font-semibold">
                         {t(`form.layouts.${layout}`)}
                       </span>
+                      {!unavailable && (
+                        <span className="text-ink-500 text-xs">
+                          {t('places.descriptionLimit', { max: PRINT_DESCRIPTION_MAX[layout] })}
+                        </span>
+                      )}
                       {unavailable && numbers.state === 'ready' ? (
                         <span className="text-ink-500 text-sm">{t('form.layoutUnavailable')}</span>
                       ) : price ? (
@@ -1212,13 +1330,16 @@ export function PlaceSubmissionForm({
                   <textarea
                     {...control('description', true)}
                     rows={6}
-                    maxLength={DESCRIPTION_MAX}
+                    maxLength={descriptionMax}
+                    onPaste={(event) =>
+                      preserveLongPaste(event, (description) => set({ description }))
+                    }
                     dir="auto"
                     value={state.description}
                     onChange={(e) => set({ description: e.target.value })}
                   />
                   <p id={`${fid('description')}-hint`} className={HINT}>
-                    {t('places.descriptionHint')} {counter(state.description, DESCRIPTION_MAX)}
+                    {t('places.descriptionHint')} {counter(state.description, descriptionMax)}
                   </p>
                   {errorLine('description')}
                   {hasPlaces ? (
@@ -1246,7 +1367,7 @@ export function PlaceSubmissionForm({
                   type="button"
                   className={SECONDARY_BUTTON}
                   data-add-place
-                  disabled={!ready || full}
+                  disabled={!ready || full || !!descriptionError}
                   onClick={addThisPlace}
                 >
                   {t('places.add')}
@@ -1353,6 +1474,30 @@ export function PlaceSubmissionForm({
               {errorLine('name')}
             </div>
 
+            {printTitleMax > 0 && (
+              <div>
+                <label className={LABEL} htmlFor={fid('printTitle')}>
+                  {t('places.printTitle')}
+                </label>
+                <input
+                  {...control('printTitle', true)}
+                  type="text"
+                  dir="auto"
+                  autoComplete="off"
+                  required={titleRequired}
+                  maxLength={printTitleMax}
+                  placeholder={fallbackTitle}
+                  value={state.printTitle}
+                  onPaste={(event) => preserveLongPaste(event, (printTitle) => set({ printTitle }))}
+                  onChange={(event) => set({ printTitle: event.target.value })}
+                />
+                <p id={`${fid('printTitle')}-hint`} className={HINT}>
+                  {t(titleRequired ? 'places.titleLongName' : 'places.titleHint')}{' '}
+                  {counter(state.printTitle || printTitle, printTitleMax)}
+                </p>
+                {errorLine('printTitle')}
+              </div>
+            )}
             {!salesView && (
               <div>
                 <label className={LABEL} htmlFor={fid('tagline')}>
@@ -1414,95 +1559,93 @@ export function PlaceSubmissionForm({
           >
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
-            {/* One location or several (11 December 2026). The owner never
-                sees "brand" or "branch": each page they reserved is for one
-                location of their business; a different location gets its own
-                website page and QR code (hooks/splitFormBranches). Page 1 is
-                the first location. The address is optional. */}
+            {/* One branch or several (11 December 2026; reworked 21 December
+                2026). The owner is not asked to understand the magazine: the
+                city of each page decides (form-model branchStarts), and only a
+                page in the same city as an earlier branch asks whether it is
+                the same branch. A preview shows what the website will have.
+                Each branch gets its own website page and QR code
+                (hooks/splitFormBranches). No address is asked: the owner picks
+                each branch on Google Maps from the dashboard. */}
             {(() => {
               const sent = placesToSend(state, pick)
               const business = state.name.trim() || t('branches.yourBusiness')
-              const addressInput = (key: string | null, value: string) => (
-                <div>
-                  <label className={LABEL} htmlFor={fid(key ? `address-${key}` : 'address')}>
-                    {t('branches.address')}
-                  </label>
-                  <input
-                    {...(key
-                      ? { id: fid(`address-${key}`), className: INPUT }
-                      : control('address'))}
-                    type="text"
-                    maxLength={300}
-                    autoComplete="street-address"
-                    dir="auto"
-                    value={value}
-                    onChange={(e) =>
-                      key
-                        ? setState((current) => ({
-                            ...current,
-                            placeAddress: { ...current.placeAddress, [key]: e.target.value },
-                          }))
-                        : set({ address: e.target.value })
-                    }
-                  />
-                  {key ? null : errorLine('address')}
+              const keys = sent.map((place) => addedPlaceKey(place))
+              const home = branchStarts(state, sent)
+              const starts = home.flatMap((h, i) => (h === i ? [i] : []))
+              const several = starts.length > 1
+              const cityOf = (place: AddedPlace) =>
+                cityLabel(place.city, locale) || governorateLabel(place.governorate, locale)
+              // The name the website will show: the business name, plus the
+              // town when there are several branches (as the server names them).
+              const nameOf = (start: number) =>
+                several
+                  ? `${business} ${cityLabel(sent[start]!.city, 'en') || governorateLabel(sent[start]!.governorate, 'en')}`.trim()
+                  : business
+              const pagesOf = (start: number) => {
+                const list = home.flatMap((h, i) => (h === start ? [i + 1] : []))
+                return list.length > 1
+                  ? t('branches.pages', { pages: list.join(', ') })
+                  : t('branches.onePage', { n: list[0]! })
+              }
+              const choose = (key: string, value: string) =>
+                setState((current) => ({
+                  ...current,
+                  branchOf: { ...current.branchOf, [key]: value },
+                }))
+              const preview = (
+                <div
+                  className="border-ink-100 bg-surface-raised flex flex-col gap-2 rounded-md border p-4 text-sm"
+                  data-locations-summary
+                  aria-live="polite"
+                >
+                  <p className="text-ink-500 text-xs font-semibold uppercase tracking-wide">
+                    {t('branches.previewTitle')}
+                  </p>
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    {starts.map((start) => (
+                      <li key={start} className="flex flex-col">
+                        <strong className="text-ink-900" dir="auto">
+                          {nameOf(start)}
+                        </strong>
+                        <span className="text-ink-700">
+                          {sent.length > 1 ? `${pagesOf(start)} · ` : ''}
+                          {several ? t('branches.previewOwn') : t('branches.previewOne')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )
               if (sent.length <= 1) {
                 return (
                   <>
-                    {addressInput(null, state.address)}
+                    {preview}
                     <p className={HINT}>{t('branches.addressHint')}</p>
                   </>
                 )
               }
-              // Which location each page is for: the index of the page that
-              // starts it (0 is the first location).
-              const keys = sent.map((place) => addedPlaceKey(place))
-              const home: number[] = []
-              sent.forEach((_, i) => {
-                const choice = i === 0 ? '' : (state.branchOf?.[keys[i]!] ?? '')
-                const at = choice && choice !== 'new' ? keys.indexOf(choice) : -1
-                home.push(i === 0 ? 0 : choice === 'new' ? i : at >= 0 && at < i ? home[at]! : 0)
-              })
-              const starts = home.filter((h, i) => h === i)
-              const several = starts.length > 1
-              // The name the website will show: the business name, plus the
-              // town when there are several locations (as the server names them).
-              const town = (place: AddedPlace) =>
-                place.issue.coverage === 'governorate'
-                  ? cityLabel(place.city, 'en')
-                  : governorateLabel(place.governorate, 'en')
-              const nameOf = (start: number) =>
-                several ? `${business} ${town(sent[start]!)}`.trim() : business
-              const pages = (start: number) =>
-                home
-                  .map((h, i) => (h === start ? i + 1 : null))
-                  .filter((n) => n !== null)
-                  .join(', ')
               return (
                 <>
-                  <div className="flex flex-col gap-2">
-                    <p className="text-ink-900 text-base font-semibold">
-                      {t('branches.question', { count: sent.length, name: business })}
-                    </p>
-                    <p className="text-ink-700 text-sm">
-                      {t('branches.explain', { name: business })}
-                    </p>
-                  </div>
+                  <p className="text-ink-700 text-sm">
+                    {t('branches.intro', { count: sent.length, name: business })}
+                  </p>
                   <ol className="m-0 flex list-none flex-col gap-4 p-0" data-branch-choices>
                     {sent.map((place, index) => {
                       const key = keys[index]!
                       const isStart = home[index] === index
-                      const choice = state.branchOf?.[key] ?? ''
-                      const choose = (value: string) =>
-                        setState((current) => ({
-                          ...current,
-                          branchOf: { ...current.branchOf, [key]: value },
-                        }))
+                      const earlier = starts.filter((start) => start < index)
+                      const sameCity = earlier.find(
+                        (start) =>
+                          sent[start]!.governorate === place.governorate &&
+                          sent[start]!.city === place.city,
+                      )
+                      // Asked when the page shares a city with an earlier
+                      // branch, or when the owner opened the choice.
+                      const ask = index > 0 && (sameCity !== undefined || branchChosen(state, key))
                       const option = (value: string, title: string, hint?: string) => (
                         <label
-                          key={value || 'first'}
+                          key={value}
                           className="border-ink-100 has-[:checked]:border-cedar-900 has-[:checked]:bg-surface-raised has-[:focus-visible]:outline-gold-500 flex cursor-pointer items-start gap-3 rounded-md border p-3 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
                         >
                           <input
@@ -1511,11 +1654,10 @@ export function PlaceSubmissionForm({
                             value={value}
                             checked={
                               value === 'new'
-                                ? choice === 'new'
-                                : choice !== 'new' &&
-                                  home[index] === (value ? keys.indexOf(value) : 0)
+                                ? isStart
+                                : !isStart && home[index] === keys.indexOf(value)
                             }
-                            onChange={() => choose(value)}
+                            onChange={() => choose(key, value)}
                             className={`${CHECK} mt-0.5`}
                           />
                           <span className="flex flex-col">
@@ -1530,77 +1672,59 @@ export function PlaceSubmissionForm({
                         <li
                           key={key}
                           className="border-ink-100 flex flex-col gap-3 rounded-md border p-4"
+                          data-branch-page={index + 1}
                         >
-                          <p className="text-ink-900 text-sm font-semibold [overflow-wrap:anywhere]">
-                            {t('branches.page', { n: index + 1 })}
-                            <span className="text-ink-500 font-normal"> · {placeText(place)}</span>
+                          <p className="text-ink-700 text-sm [overflow-wrap:anywhere]">
+                            <span className="text-ink-900 font-semibold">
+                              {t('branches.page', { n: index + 1 })}
+                            </span>
+                            {' · '}
+                            <strong className="text-ink-900">{cityOf(place)}</strong>
+                            <span className="text-ink-500"> · {placeText(place, true)}</span>
                           </p>
-                          {index === 0 ? (
-                            <p className="text-ink-700 text-sm">{t('branches.firstPage')}</p>
-                          ) : (
+                          {ask ? (
                             <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-                              <legend className="text-ink-700 mb-2 text-sm font-semibold">
-                                {t('branches.which')}
+                              <legend className="text-ink-900 mb-2 text-sm font-semibold">
+                                {sameCity !== undefined
+                                  ? t('branches.sameCity', { city: cityOf(place), name: business })
+                                  : t('branches.which')}
                               </legend>
-                              {starts
-                                .filter((start) => start < index)
-                                .map((start) =>
-                                  option(
-                                    start === 0 ? '' : keys[start]!,
-                                    t('branches.sameAs', { n: start + 1, name: nameOf(start) }),
-                                  ),
-                                )}
+                              {earlier.map((start) =>
+                                option(
+                                  keys[start]!,
+                                  t('branches.sameAs', { n: start + 1, name: nameOf(start) }),
+                                ),
+                              )}
                               {option(
                                 'new',
-                                t('branches.newLocation', { name: business }),
-                                t('branches.newLocationHint'),
+                                t('branches.newBranch', { name: business }),
+                                t('branches.newBranchHint'),
                               )}
                             </fieldset>
-                          )}
-                          {isStart ? (
-                            <>
-                              {several ? (
-                                <p className="text-ink-700 text-sm">
-                                  {t('branches.nameOnSite')}{' '}
-                                  <strong className="text-ink-900" dir="auto">
-                                    {nameOf(index)}
-                                  </strong>
-                                </p>
+                          ) : (
+                            <div className="flex flex-col items-start gap-1">
+                              <p className="text-ink-700 text-sm">
+                                {index === 0 ? t('branches.firstPage') : t('branches.autoNew')}{' '}
+                                <strong className="text-ink-900" dir="auto">
+                                  {nameOf(index)}
+                                </strong>
+                              </p>
+                              {index > 0 ? (
+                                <button
+                                  type="button"
+                                  className="text-cedar-900 text-sm underline underline-offset-4"
+                                  onClick={() => choose(key, keys[earlier[0] ?? 0]!)}
+                                >
+                                  {t('branches.sameLink')}
+                                </button>
                               ) : null}
-                              {addressInput(
-                                index === 0 ? null : key,
-                                index === 0 ? state.address : (state.placeAddress?.[key] ?? ''),
-                              )}
-                            </>
-                          ) : null}
+                            </div>
+                          )}
                         </li>
                       )
                     })}
                   </ol>
-                  <div
-                    className="border-ink-100 bg-surface-raised flex flex-col gap-1 rounded-md border p-4 text-sm"
-                    data-locations-summary
-                    aria-live="polite"
-                  >
-                    <p className="text-ink-900 font-semibold">
-                      {several
-                        ? t('branches.summaryMany', { count: starts.length })
-                        : t('branches.summaryOne', { name: business })}
-                    </p>
-                    {several ? (
-                      <ul className="text-ink-700 m-0 list-disc ps-5">
-                        {starts.map((start) => (
-                          <li key={start}>
-                            <span dir="auto">{nameOf(start)}</span>
-                            {' · '}
-                            {pages(start).includes(',')
-                              ? t('branches.pages', { pages: pages(start) })
-                              : t('branches.onePage', { n: pages(start) })}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
+                  {preview}
                   <p className={HINT}>{t('branches.addressHint')}</p>
                 </>
               )
@@ -1751,8 +1875,10 @@ export function PlaceSubmissionForm({
                 maxLength={254}
                 autoComplete="email"
                 value={state.ownerEmail}
+                readOnly={Boolean(lockedEmail)}
                 onChange={(e) => set({ ownerEmail: e.target.value })}
               />
+              {lockedEmail ? <p className={HINT}>{t('form.ownerEmailLocked')}</p> : null}
               {errorLine('ownerEmail')}
             </div>
 
@@ -1803,10 +1929,13 @@ export function PlaceSubmissionForm({
                 <button
                   type="button"
                   className={PRIMARY_BUTTON}
-                  disabled={
-                    (part === 0 && !placeValue && !hasPlaces) ||
-                    (part === stages[1] && !state.layout && !hasPlaces) ||
-                    (part === numberStage && !pick && !hasPlaces)
+                  disabled={!!requirement}
+                  aria-describedby={
+                    descriptionNotice
+                      ? `${fid('description')}-error`
+                      : requirement
+                        ? fid('next-needs')
+                        : undefined
                   }
                   onClick={() => goToPart(part + 1)}
                 >
@@ -1816,16 +1945,17 @@ export function PlaceSubmissionForm({
                 <button
                   type="submit"
                   disabled={!canNext}
-                  aria-describedby={canNext ? undefined : fid('next-needs')}
+                  aria-describedby={canNext || busy ? undefined : fid('next-needs')}
                   className={PRIMARY_BUTTON}
                 >
                   {busy ? t('form.sending') : t('form.submitRequest')}
                 </button>
               )}
             </div>
-            {part === numberStage && !pick && !hasPlaces && (!salesView || state.layout) ? (
-              <p id={fid('next-needs')} className={HINT}>
-                {t('flow.nextNeeds')}
+            {(requirement && !issueNotice && !descriptionNotice) ||
+            (part === lastStage && !canNext && !busy) ? (
+              <p id={fid('next-needs')} role="status" className={HINT}>
+                {requirement ?? t('flow.nextNeeds')}
               </p>
             ) : null}
           </div>
@@ -1849,7 +1979,7 @@ export function PlaceSubmissionForm({
               locale={locale}
               draft={{
                 number: previewPlace.number,
-                name: state.name.trim(),
+                name: printTitle,
                 tagline: '',
                 // The section the chosen kind belongs to, as the listing will print it
                 // (the server saves the same: categoryOfKind; 4 December 2026).

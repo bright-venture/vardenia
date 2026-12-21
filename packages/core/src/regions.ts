@@ -194,6 +194,17 @@ export const CITY_ALIASES: Readonly<Record<string, string>> = {
   tyre: 'tyre',
   sour: 'tyre',
   naqoura: 'tyre',
+  // Google Maps' own spellings (17 December 2026), so a place picked on Google
+  // finds its city: Bikfaya is "Bikfaiya", Aley district "Aalay", and so on.
+  bikfaiya: 'bikfaya',
+  'beit ed dine': 'beiteddine',
+  'beit eddine': 'beiteddine',
+  baakleen: 'baakline',
+  aakkar: 'akkar',
+  aalay: 'aley',
+  baissour: 'bassour',
+  baisour: 'bassour',
+  rachaiya: 'western-beqaa',
 }
 
 /** A place name made comparable: lowercase, accents and punctuation gone. */

@@ -2,6 +2,16 @@
 
 import { usePathname } from 'next/navigation'
 import { Link } from '../i18n/routing'
+import {
+  CalendarDays,
+  Store,
+  SquarePen,
+  ScanLine,
+  ReceiptText,
+  BedDouble,
+  MapPin,
+  Blocks,
+} from 'lucide-react'
 import styles from './PartnerTabs.module.css'
 
 /**
@@ -66,10 +76,7 @@ export function PartnerTabs({
   const onAddOns = /\/partner\/add-ons(\/|$)/.test(pathname)
 
   return (
-    <nav
-      className={`${styles.navigation} vd-partner-tabs border-ink-100 mt-8 gap-6 border-b`}
-      aria-label={bookings ?? listing}
-    >
+    <nav className={`${styles.navigation} partner-links`} aria-label={bookings ?? listing}>
       {bookings ? (
         <Tab
           href="/partner"
@@ -121,6 +128,17 @@ export function PartnerTabs({
   )
 }
 
+const icons: Record<string, typeof Store> = {
+  '/partner': CalendarDays,
+  '/partner/listing': Store,
+  '/partner/listing/details': SquarePen,
+  '/partner/scans': ScanLine,
+  '/partner/statements': ReceiptText,
+  '/partner/rooms': BedDouble,
+  '/partner/branches': MapPin,
+  '/partner/add-ons': Blocks,
+}
+
 function Tab({
   href,
   active,
@@ -130,18 +148,14 @@ function Tab({
   active: boolean
   children: React.ReactNode
 }) {
+  const Icon = icons[href] ?? Store
   return (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      // `-mb-px` pulls the underline onto the nav's own border so the two are one
-      // line rather than two a pixel apart.
-      className={`focus-visible:outline-gold-500 -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 pb-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 ${
-        active
-          ? 'border-cedar-900 text-ink-900'
-          : 'text-ink-500 hover:text-ink-900 border-transparent'
-      }`}
+      className="focus-visible:outline-gold-500 inline-flex min-h-11 items-center gap-3 text-sm focus-visible:outline"
     >
+      <Icon size={18} strokeWidth={1.65} aria-hidden />
       {children}
     </Link>
   )

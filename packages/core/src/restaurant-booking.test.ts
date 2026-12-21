@@ -24,10 +24,6 @@ describe('isRestaurantListing', () => {
     expect(isRestaurantListing(['getaways'])).toBe(false)
     expect(isRestaurantListing([])).toBe(false)
   })
-
-  it('is false for a guest house also filed as a restaurant (booked whole)', () => {
-    expect(isRestaurantListing(['restaurants', 'getaways'])).toBe(false)
-  })
 })
 
 describe('restaurantInterval', () => {
@@ -238,10 +234,7 @@ describe('cancelNoticeWording', () => {
   it('speaks of the property for a room or a stay', () => {
     expect(cancelNoticeWording({ subcategories: ['hotels'] })).toBe('stay')
     expect(cancelNoticeWording({ subcategories: ['getaways'] })).toBe('stay')
-    expect(cancelNoticeWording({ subcategories: ['getaways', 'restaurants'] })).toBe('stay')
-    expect(
-      cancelNoticeWording({ subcategories: ['hotels', 'restaurants'], roomBooking: true }),
-    ).toBe('stay')
+    expect(cancelNoticeWording({ subcategories: ['hotels'], roomBooking: true })).toBe('stay')
   })
 })
 

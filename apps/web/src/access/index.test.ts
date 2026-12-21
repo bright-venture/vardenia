@@ -264,7 +264,8 @@ describe('ownedBusinessIds', () => {
 const PUBLIC_LISTINGS = {
   and: [
     { _status: { equals: 'published' } },
-    { category: { not_in: ['weddings', 'transportation', 'other'] } },
+    { deletedAt: { exists: false } },
+    { category: { not_in: ['transportation', 'weddings', 'other'] } },
   ],
 }
 
@@ -316,15 +317,25 @@ describe('publishedStaffOrOwned', () => {
       and: Record<string, Record<string, unknown>>[]
     }
     expect(Object.keys(where), 'the public rule is no longer an and').toEqual(['and'])
-    expect(where.and, 'the public rule gained or lost a condition').toHaveLength(2)
-    const [status, category] = where.and as [
+    expect(where.and, 'the public rule gained or lost a condition').toHaveLength(3)
+    const [status, trash, category] = where.and as [
       { _status: { equals: string } },
+      { deletedAt: { exists: boolean } },
       { category: { not_in: string[] } },
     ]
+    expect(trash).toEqual({ deletedAt: { exists: false } })
 
-    // Plus the trash, which Payload adds to its own queries by itself.
     expect(PUBLISHED_SQL).toBe(
       `b._status = '${status._status.equals}' and b.deleted_at is null and b.category::text not in (${category.category.not_in.map((c) => `'${c}'`).join(', ')})`,
+    )
+  })
+})
+
+/** Security audit, 16 December 2026: `?trash=true` showed deleted listings to anyone. */
+describe('publishedStaffOrOwned and the trash', () => {
+  it('keeps deleted listings out of the public rule', () => {
+    expect(JSON.stringify(publishedStaffOrOwned(ctx(null)))).toContain(
+      '{"deletedAt":{"exists":false}}',
     )
   })
 })
@@ -420,7 +431,15 @@ describe('staffOrOwnedListing', () => {
  * public; a partner's upload is theirs and the team's until it is attached.
  */
 describe('mediaRead', () => {
-  const PUBLIC = [{ uploadedBy: { exists: false } }, { attached: { equals: true } }]
+  const PUBLIC = [
+    {
+      and: [
+        { uploadedBy: { exists: false } },
+        { or: [{ fromForm: { equals: false } }, { fromForm: { exists: false } }] },
+      ],
+    },
+    { attached: { equals: true } },
+  ]
 
   it('gives staff everything', () => {
     expect(mediaRead(ctx(staff))).toBe(true)
@@ -435,6 +454,15 @@ describe('mediaRead', () => {
     expect(mediaRead(ctx(owner(5, [7])))).toEqual({
       or: [...PUBLIC, { uploadedBy: { equals: 5 } }],
     })
+  })
+
+  /**
+   * Security audit, 16 December 2026: a business-form photo has no uploader
+   * either, and was listed publicly with the business name until this.
+   */
+  it('keeps business-form photos out of the public team uploads', () => {
+    const where = JSON.stringify(mediaRead(ctx(null)))
+    expect(where).toContain('"fromForm":{"equals":false}')
   })
 
   it('does not take a customer with the same id for the uploader', () => {

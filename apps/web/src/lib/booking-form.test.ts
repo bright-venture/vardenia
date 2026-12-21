@@ -125,18 +125,17 @@ describe('bookingFormModel', () => {
   })
 
   /**
-   * The old simple room labels are not offered any more (18 November 2026):
-   * hotels sell real room types from their page's room list.
+   * The old simple room labels are gone (15 December 2026): hotels sell real
+   * room types from their page's room list, and the form has no label picker.
    */
-  it('offers none of the old room labels, for a stay or a sitting', () => {
+  it('has no old room labels in the model, whatever the listing still stores', () => {
     const withRooms = {
       ...hotel,
       roomTypes: [{ label: 'Standard', price: 120 }, { label: 'Suite' }],
     }
-    expect(bookingFormModel(withRooms, NOW).roomTypes).toEqual([])
-    expect(
-      bookingFormModel({ ...restaurant, roomTypes: [{ label: 'Standard' }] }, NOW).roomTypes,
-    ).toEqual([])
+    expect(bookingFormModel(withRooms, NOW)).not.toHaveProperty('roomTypes')
+    const restaurantWithLabels = { ...restaurant, roomTypes: [{ label: 'Standard' }] }
+    expect(bookingFormModel(restaurantWithLabels, NOW)).not.toHaveProperty('roomTypes')
   })
 })
 

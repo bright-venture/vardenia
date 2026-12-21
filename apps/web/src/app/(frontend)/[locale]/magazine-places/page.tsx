@@ -8,6 +8,7 @@ import { PlaceSubmissionForm } from '../../../../components/places/PlaceSubmissi
 import { hiddenPages } from '../../../../lib/hidden-pages'
 import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
+import { currentOwner } from '../../../../lib/session'
 
 /**
  * Where businesses book a place in the printed magazine (19 November 2026).
@@ -39,13 +40,16 @@ export default async function MagazinePlacesPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
   const t = await getTranslations('magazinePlaces')
+  // A signed-in partner adding another place keeps their own email, so the place
+  // joins their account (hooks/linkPartnerOnPublish).
+  const owner = await currentOwner().catch(() => null)
 
   // "More info" sits here, not in the menu (designer, 29 Nov 2026): the page
   // for a business that wants to know more before booking. A text link at the
   // end of the intro line (4 Dec 2026; it was a button on its own row, which
   // read like a step of the form).
   const moreInfo = (await hiddenPages()).includes('add-your-business') ? null : (
-    <Link href={BUSINESS_GUIDE_HREF} className="vd-text-link whitespace-nowrap" data-how-it-works>
+    <Link href={BUSINESS_GUIDE_HREF} className="vd-text-link" data-how-it-works>
       {businessGuide[locale].title} <LinkArrow />
     </Link>
   )
@@ -65,12 +69,16 @@ export default async function MagazinePlacesPage({ params }: Props) {
             magazine stays the main path. */}
         <p data-website-link>
           {t('website.linkLead')}{' '}
-          <Link href="/website-listing" className="vd-text-link whitespace-nowrap">
+          <Link href="/website-listing" className="vd-text-link">
             {t('website.link')} <LinkArrow />
           </Link>
         </p>
       </header>
-      <PlaceSubmissionForm locale={locale as Locale} salesView />
+      <PlaceSubmissionForm
+        locale={locale as Locale}
+        salesView
+        {...(owner?.email ? { lockedEmail: owner.email } : {})}
+      />
     </main>
   )
 }

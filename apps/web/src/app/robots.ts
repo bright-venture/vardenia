@@ -17,8 +17,7 @@ import { isIndexingAllowed } from '../lib/indexing'
  *    not content, and a "we could not find that code" page ranking for the brand
  *    would be embarrassing.
  *
- * `/directory?category=` is deliberately NOT blocked. Those are real, useful,
- * linkable pages - "hotels in Lebanon" is exactly a search someone runs.
+ * Public collections use clean paths such as /stay and /stay/page/2.
  */
 export default function robots(): MetadataRoute.Robots {
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
@@ -54,9 +53,8 @@ export default function robots(): MetadataRoute.Robots {
    * per listing through the Save button. Each one was a page rendered on
    * the server, and together they were nearly all of the Netlify bill.
    *
-   * Every page worth finding is a plain address in the sitemap, so `/*?` asks
-   * crawlers to skip the filtered and paginated views (and Next's `_rsc`
-   * fetches) without hiding anything. `/_next/` stays open: the optimised
+   * Clean pagination stays accessible while `/*?` blocks filter combinations,
+   * trip dates and Next's `_rsc` fetches. `/_next/` stays open: the optimised
    * images are fetched with a query string, and the longer rule wins.
    */
   return {

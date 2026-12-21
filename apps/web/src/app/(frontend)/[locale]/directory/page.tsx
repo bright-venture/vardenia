@@ -1,19 +1,25 @@
+import { directoryListSchema } from '../../../../lib/structured-data'
+import { JsonLd } from '../../../../components/JsonLd'
+import { checkPageRange, collectionPage } from '../../../../lib/collection-page'
 import { publicPageCopy } from '../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import { Suspense } from 'react'
 import { ResultsSkeleton } from '../../../../components/ResultsSkeleton'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { notFoundIfHidden } from '../../../../lib/hidden-pages'
+import { isHrefHidden, notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { SECTIONS } from '@vardenia/core'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
-import { countByCity, countByGovernorate, findListings } from '../../../../lib/listings'
-import { sectionName, cityLabel } from '../../../../lib/labels'
+import { countByGovernorate, countTowns, findListings } from '../../../../lib/listings'
+import { sectionName } from '../../../../lib/labels'
+import { townFilterLabel } from '../../../../components/ListingFilters'
 import { ListingGrid } from '../../../../components/ListingGrid'
 import { LINK } from '../../../../components/formStyles'
+import { SearchForm } from '../../../../components/SearchForm'
+import { DirectoryCategories } from '../../../../components/DirectoryCategories'
 import { FilterChip } from '../../../../components/FilterChip'
 import { Pagination } from '../../../../components/Pagination'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
@@ -26,23 +32,6 @@ import {
   parseFilterState,
   type RawFilterParams,
 } from '../../../../components/ListingFilters'
-
-/**
- * The browsable directory.
- *
- * Filtering is done with plain links and query strings rather than client-side
- * state. That keeps every filtered view a real, shareable, indexable URL, which
- * matters for a product whose whole growth story is search and print.
- *
- * The query string is why this page cannot be prerendered whole: reading
- * `searchParams` makes a route dynamic. Awaiting it at the top made the entire
- * page dynamic, so the title and the chrome waited on a database round trip that
- * had nothing to do with them.
- *
- * So the results are isolated behind Suspense and the promise is passed down
- * unawaited. The shell ships immediately from the static build and the listings
- * stream in when they are ready.
- */
 
 /**
  * Rendered per request, declared rather than inferred.
@@ -58,54 +47,73 @@ import {
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<RawFilterParams & { category?: string; page?: string }>
+  params: Promise<{ pageNumber?: string; locale: string }>
+  searchParams: Promise<RawFilterParams & { category?: string; page?: string | string[] }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+async function directoryCopy(locale: Locale, collection: ReturnType<typeof collectionPage>) {
   const t = await getTranslations({ locale })
+  const title = locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title')
+  const description =
+    locale === 'en' ? publicPageCopy['/directory'].description : t('directory.metaDescription')
+  if (collection.filtered || collection.page === 1) return { title, description }
+  const page = collection.page
+  const label = locale === 'ar' ? `الصفحة ${page}` : locale === 'en' ? `Page ${page}` : String(page)
+  return { title: `${title} · ${label}`, description: `${label} · ${description}` }
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { locale, pageNumber } = await params
+  const language = isLocale(locale) ? locale : DEFAULT_LOCALE
+  const collection = collectionPage('/directory', pageNumber, await searchParams)
   return buildMetadata({
     seo: undefined,
-    title: locale === 'en' ? publicPageCopy['/directory'].title : t('directory.title'),
-    description:
-      locale === 'en' ? publicPageCopy['/directory'].description : t('directory.metaDescription'),
-    path: '/directory',
-    locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
+    ...(await directoryCopy(language, collection)),
+    path: collection.path,
+    locale: language,
   })
 }
 
 export default async function DirectoryPage({ params, searchParams }: Props) {
-  const { locale } = await params
+  const { locale, pageNumber } = await params
   if (!isLocale(locale)) notFound()
   // An admin can hide the directory (Settings, Pages); its listings stay up.
-  await notFoundIfHidden('directory')
+  const hidden = await notFoundIfHidden('directory')
   setRequestLocale(locale)
+
+  const collection = collectionPage('/directory', pageNumber, await searchParams)
+  const copy = await directoryCopy(locale, collection)
+  const results = (
+    <DirectoryResults
+      locale={locale}
+      listPath={collection.filtered ? undefined : collection.path}
+      page={collection.page}
+      hidden={hidden}
+      searchParams={searchParams}
+    />
+  )
 
   return (
     <main className="vd-directory mx-auto max-w-6xl px-6 py-16">
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
-        path={'/directory'}
-        name={publicPageCopy['/directory'].title}
-        description={publicPageCopy['/directory'].description}
+        path={collection.path}
+        name={copy.title}
+        description={copy.description}
         type="CollectionPage"
       />
-      {/*
-        The design puts the result count beside the title. It cannot go here:
-        this shell is deliberately static and the count needs the query, so
-        hoisting it would make the whole page wait on a database round trip for
-        one number - the exact thing the Suspense boundary below exists to
-        avoid. It stays above the grid, inside the boundary, where it already
-        was.
-      */}
-      <EditorialIntro locale={locale} />
+      <EditorialIntro locale={locale}>
+        <div className="mt-5 max-w-md">
+          <SearchForm locale={locale} compact />
+        </div>
+      </EditorialIntro>
 
-      {/* `searchParams` is handed over unawaited so this boundary is the only
-          thing that blocks on it. */}
-      <Suspense fallback={<ResultsSkeleton />}>
-        <DirectoryResults locale={locale} searchParams={searchParams} />
-      </Suspense>
+      {/* Send public results in the initial HTML. Only filtered first pages need a loading state. */}
+      {!collection.filtered || collection.page > 1 ? (
+        results
+      ) : (
+        <Suspense fallback={<ResultsSkeleton />}>{results}</Suspense>
+      )}
     </main>
   )
 }
@@ -119,9 +127,15 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
  */
 async function DirectoryResults({
   locale,
+  hidden,
+  listPath,
+  page,
   searchParams,
 }: {
   locale: Locale
+  hidden: readonly HideablePage[]
+  listPath?: string
+  page: number
   searchParams: Props['searchParams']
 }) {
   /**
@@ -133,7 +147,7 @@ async function DirectoryResults({
    * the status can no longer change. A crawler sees the shell of a page that no
    * longer exists. Middleware answers with a real 308 before any of this runs.
    */
-  const { page, ...raw } = await searchParams
+  const raw = await searchParams
   const t = await getTranslations('directory')
 
   /**
@@ -146,13 +160,14 @@ async function DirectoryResults({
    */
   const state = parseFilterState(raw, [])
 
-  const [counts, result, cityCounts] = await Promise.all([
+  const [counts, result, towns] = await Promise.all([
     // No category here - /directory is every section at once, so the counts are
     // "listings in this governorate" across the whole directory.
     countByGovernorate({}),
-    findListings({ locale, ...state, page: Number(page) || 1 }),
-    countByCity({}),
+    findListings({ locale, ...state, page }),
+    countTowns({}),
   ])
+  checkPageRange(page, result.totalPages)
 
   // Only with plans set, and only for the places on this page that take
   // bookings: two reads, never cached. See lib/trip-availability.
@@ -162,12 +177,9 @@ async function DirectoryResults({
   // setting a date does not lose it.
   const tripSuffix = state.trip ? `?${new URLSearchParams(tripParams(state.trip))}` : ''
 
-  const pageHref = (n: number) => {
-    const href = filterHref('/directory', state, {})
-    return href.includes('?') ? `${href}&page=${n}` : `${href}?page=${n}`
-  }
-
+  const list = listPath && directoryListSchema(result?.docs ?? [], listPath, locale)
   const total = result?.totalDocs ?? 0
+  const sections = SECTIONS.filter((section) => !isHrefHidden(`/${section.path}`, hidden))
 
   return (
     <>
@@ -190,25 +202,22 @@ async function DirectoryResults({
         the kind of place is chosen. Kept above the filters so the distinction is
         visible - one row changes the page, the rest narrow it.
 
-        A rail rather than a wrapping row, per the design: seven sections plus
+        A rail rather than a wrapping row, per the design: the sections plus
         "All" wrapped to three ragged lines on a phone and pushed the listings
         off the screen. Scrolling sideways keeps the whole set one line tall at
         every width, and the rules above and below make it read as a band rather
         than as loose buttons.
       */}
-      <nav
-        className="vd-directory-categories border-ink-100 scrollbar-none mt-10 flex gap-2 overflow-x-auto border-y py-4"
-        aria-label={t('sections')}
-      >
+      <DirectoryCategories label={t('sections')}>
         <FilterChip href="/directory" active>
           {t('all')}
         </FilterChip>
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <FilterChip key={section.path} href={`/${section.path}${tripSuffix}`} active={false}>
             {sectionName(section, locale)}
           </FilterChip>
         ))}
-      </nav>
+      </DirectoryCategories>
 
       {/* No "When are you going?" on the whole directory (18 November 2026):
           what a date means differs per kind of place, so it is asked in each
@@ -219,18 +228,19 @@ async function DirectoryResults({
         state={state}
         locale={locale}
         counts={counts}
-        cityCounts={cityCounts}
+        towns={towns}
         showBookable
       />
 
-      {locale === 'en' && total > 0 && (
+      {total > 0 && (
         <p hidden className="vd-directory-result-summary">
           {t('resultCount', { count: total })}
         </p>
       )}
+      {list && <JsonLd data={list} />}
       <ListingGrid
         listings={result?.docs ?? []}
-        townFilter={state.city ? cityLabel(state.city, locale) : null}
+        townFilter={state.city ? townFilterLabel(state.city, towns, locale) : null}
         locale={locale}
         // The results are the page. The first card is the largest thing above
         // the fold, so its image is worth preloading. See ListingGrid.
@@ -253,7 +263,11 @@ async function DirectoryResults({
         }
       />
 
-      <Pagination page={result?.page ?? 1} totalPages={result?.totalPages ?? 1} href={pageHref} />
+      <Pagination
+        page={result?.page ?? 1}
+        totalPages={result?.totalPages ?? 1}
+        base={filterHref('/directory', state, {})}
+      />
     </>
   )
 }

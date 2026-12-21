@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { type Labelled } from '@vardenia/core/attributes'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { WEBSITE_REGIONS } from '@vardenia/core/website-location'
 import type { Locale } from '@vardenia/i18n'
 import { useRouter } from '../i18n/routing'
-import { amenityLabel, cityLabel, governorateLabel } from '../lib/labels'
-import { displayAmenities, filterHref, type FilterState } from './ListingFilters'
+import { amenityLabel, websiteRegionLabel } from '../lib/labels'
+import type { TownCount } from '../lib/listings'
+import { filterHref, type FilterState } from './ListingFilters'
 
 /**
  * The rest of the filters, in a sheet.
@@ -111,15 +111,18 @@ export function FilterSheet({
   state,
   locale,
   counts,
-  cityCounts,
+  towns,
+  amenities,
 }: {
   base: string
   state: FilterState
   locale: Locale
   /** Listings per governorate, for the Region group. See lib/listings. */
   counts?: Record<string, number>
-  /** Listings per city, for the city chips. */
-  cityCounts?: Record<string, number>
+  /** The towns with listings, per region, for the town chips. */
+  towns?: TownCount[]
+  /** The features this section offers, in order (ListingFilters sheetAmenities). */
+  amenities: readonly string[]
 }) {
   const t = useTranslations('filters')
   const router = useRouter()
@@ -182,11 +185,9 @@ export function FilterSheet({
     return () => dialog.removeEventListener('close', onClose)
   }, [])
 
-  // The chosen region's cities: since 24 November 2026 these are the
-  // towns and places readers know (Jounieh, Faqra / Faraya), which replaced
-  // the separate Areas list.
-  const cities =
-    GOVERNORATES.find((g) => g.slug === draft.governorate)?.cities ?? ([] as Labelled[])
+  // The chosen region's towns that have listings (18 December 2026): Google's
+  // towns from the pins, so the list comes from the listings themselves.
+  const cities = (towns ?? []).filter((town) => town.region === draft.governorate)
 
   /**
    * How many facets are narrowing the result right now, from the URL.
@@ -340,7 +341,7 @@ export function FilterSheet({
             {/* No "All of Lebanon" (18 November 2026): no region chosen is
                 every listing, and tapping the chosen region again unselects it. */}
             <Group title={t('region')}>
-              {GOVERNORATES.map((g) => (
+              {WEBSITE_REGIONS.map((g) => (
                 <Toggle
                   key={g.slug}
                   active={draft.governorate === g.slug}
@@ -352,14 +353,14 @@ export function FilterSheet({
                   }
                   count={counts?.[g.slug] ?? (counts ? 0 : undefined)}
                 >
-                  {governorateLabel(g.slug, locale)}
+                  {websiteRegionLabel(g.slug, locale)}
                 </Toggle>
               ))}
             </Group>
 
-            {/* Every city of the chosen region, each with its count, 0
-                included. Shown once a region is chosen, because a flat list of
-                every city is not a choice anybody can make. */}
+            {/* Every town of the chosen region that has a place, with its
+                count. Shown once a region is chosen, because a flat list of
+                every town is not a choice anybody can make. */}
             {cities.length > 0 ? (
               <Group title={t('city')}>
                 {cities.map((d) => (
@@ -367,22 +368,22 @@ export function FilterSheet({
                     key={d.slug}
                     active={draft.city === d.slug}
                     onClick={() => set({ city: draft.city === d.slug ? undefined : d.slug })}
-                    count={cityCounts?.[d.slug] ?? (cityCounts ? 0 : undefined)}
+                    count={d.n}
                   >
-                    {cityLabel(d.slug, locale)}
+                    {locale === 'ar' && d.ar ? d.ar : d.en}
                   </Toggle>
                 ))}
               </Group>
             ) : null}
 
             <Group title={t('features')}>
-              {displayAmenities.map((a) => (
+              {amenities.map((slug) => (
                 <Toggle
-                  key={a.slug}
-                  active={draft.amenities.includes(a.slug)}
-                  onClick={() => toggleAmenity(a.slug)}
+                  key={slug}
+                  active={draft.amenities.includes(slug)}
+                  onClick={() => toggleAmenity(slug)}
                 >
-                  {amenityLabel(a.slug, locale)}
+                  {amenityLabel(slug, locale)}
                 </Toggle>
               ))}
             </Group>

@@ -3,10 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ComponentProps } from 'react'
 import Page from './page'
+import StatementPage from './[id]/page'
 
 const state = vi.hoisted(() => ({
   statements: [] as Record<string, unknown>[],
-  listings: [{ restaurant: true, bookingEnabled: true }],
+  listings: [{ canBook: true, restaurant: true, bookingEnabled: true }] as Record<
+    string,
+    unknown
+  >[],
+  hasStatements: false,
+  month: null as Record<string, unknown> | null,
   redirected: null as string | null,
 }))
 vi.mock('../../../../../../lib/session', () => ({
@@ -15,6 +21,11 @@ vi.mock('../../../../../../lib/session', () => ({
 }))
 vi.mock('../../../../../../lib/owner-statements', () => ({
   ownerStatements: async () => state.statements,
+  ownerStatement: async () => state.statements[0],
+  ownerHasStatements: async () => state.hasStatements,
+}))
+vi.mock('../../../../../../lib/owner-month', () => ({
+  ownerMonthSoFar: async () => state.month,
 }))
 vi.mock('../../../../../../i18n/routing', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
@@ -29,7 +40,12 @@ vi.mock('next-intl/server', () => ({
 }))
 vi.mock('../../../../../../components/editorial/PageHero', () => ({ PageHero: () => null }))
 vi.mock('../../../../../../lib/statement-format', () => ({
-  STATE_KEY: { paid: 'statementStatePaid', overdue: 'statementStateOverdue' },
+  STATE_KEY: {
+    open: 'statementStateOpen',
+    void: 'statementStateVoid',
+    paid: 'statementStatePaid',
+    overdue: 'statementStateOverdue',
+  },
   dayLabel: (date: string) => date,
   money: (value: number) => `$${value}`,
   monthLabel: (period: string) => period,
@@ -74,11 +90,84 @@ describe('partner statement states', () => {
     expect(region.textContent).toContain('statementStatePaid')
   })
 
-  it('sends a restaurant-only owner with booking off to the Business profile (9 December 2026)', async () => {
-    state.listings = [{ restaurant: true, bookingEnabled: false }]
+  // Tabs by kind of place (15 December 2026): the booking switch never hides it.
+  it('stays for a restaurant with booking off', async () => {
+    state.listings = [{ canBook: true, restaurant: true, bookingEnabled: false }]
+    state.redirected = null
+    state.statements = []
+    const container = await render()
+    expect(state.redirected).toBeNull()
+    expect(container.textContent).toContain('statementsNone')
+  })
+
+  it('sends a place that can never book and has no statement to the Business profile', async () => {
+    state.listings = [{ canBook: false, restaurant: false, bookingEnabled: false }]
+    state.hasStatements = false
     state.redirected = null
     await expect(render()).rejects.toThrow('NEXT_REDIRECT')
     expect(state.redirected).toBe('/partner/listing')
-    state.listings = [{ restaurant: true, bookingEnabled: true }]
+  })
+
+  it('stays for a place that can never book but has statements', async () => {
+    state.listings = [{ canBook: false, restaurant: false, bookingEnabled: false }]
+    state.hasStatements = true
+    state.redirected = null
+    await render()
+    expect(state.redirected).toBeNull()
+    state.listings = [{ canBook: true, restaurant: true, bookingEnabled: true }]
+    state.hasStatements = false
+  })
+
+  it('shows this month so far, with commission, even before the first statement', async () => {
+    state.statements = []
+    state.month = {
+      period: '2026-12',
+      total: 2,
+      awaitingAmount: 0,
+      lines: [
+        {
+          id: '3',
+          day: '2026-12-15',
+          reference: '7SN2C6AN',
+          guest: 'Kitty T.',
+          base: 20,
+          baseFrom: 'venue',
+          rate: 10,
+          amount: 2,
+        },
+      ],
+    }
+    const container = await render()
+    const section = container.querySelector('[data-section="month-so-far"]')
+    expect(section?.textContent).toContain('7SN2C6AN')
+    expect(section?.textContent).toContain('Kitty T.')
+    expect(section?.textContent).toContain('$20')
+    expect(section?.textContent).toContain('$2')
+    expect(container.textContent).toContain('statementsNone')
+  })
+
+  it('hides it when the venue has no commission rate', async () => {
+    state.statements = []
+    state.month = null
+    const container = await render()
+    expect(container.querySelector('[data-section="month-so-far"]')).toBeNull()
+  })
+})
+
+describe('statement payment instructions', () => {
+  it.each([
+    ['paid', false],
+    ['void', false],
+    ['open', true],
+    ['overdue', true],
+  ] as const)('shows the right actions for a %s statement', async (status, due) => {
+    state.statements = [
+      { id: 7, period: '2026-10', number: 'INV-7', total: 123, state: status, lines: [] },
+    ]
+    const html = renderToStaticMarkup(
+      await StatementPage({ params: Promise.resolve({ locale: 'en', id: '7' }) }),
+    )
+    expect(html.includes('statementHowToPay')).toBe(due)
+    expect(html).toContain('/invoice/7')
   })
 })

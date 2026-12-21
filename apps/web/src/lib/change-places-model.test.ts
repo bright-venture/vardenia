@@ -45,6 +45,26 @@ const DOWN = {
 }
 
 describe('change places model', () => {
+  it('warns staff about oversized text on a move or a copied placement', () => {
+    const description = 'x'.repeat(81)
+    const to = spot(500)
+    const add: EditRow = {
+      key: 'a',
+      kind: 'add',
+      to,
+      description,
+      writeDescription: false,
+      photoFrom: null,
+    }
+    const move: EditRow = { key: 'm', kind: 'move', to, place: { ...places[0]!, description } }
+    for (const row of [add, move])
+      expect(previewChange([row], view())).toMatchObject({
+        ok: false,
+        message: expect.stringContaining('80'),
+      })
+    expect(previewChange([{ ...add, description: description.slice(1) }], view()).ok).toBe(true)
+  })
+
   it('starts with every place kept and nothing changed', () => {
     const rows = initialRows(places)
     expect(isChanged(rows, places)).toBe(false)

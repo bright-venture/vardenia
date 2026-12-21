@@ -55,9 +55,9 @@ vi.mock('qrcode', () => ({
 import QRCode from 'qrcode'
 import { PlaceSubmissionForm } from './PlaceSubmissionForm'
 
-const wrap = (locale: Locale, salesView = false) => (
+const wrap = (locale: Locale, salesView = false, printTitleMax = 0) => (
   <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
-    <PlaceSubmissionForm locale={locale} salesView={salesView} />
+    <PlaceSubmissionForm locale={locale} salesView={salesView} printTitleMax={printTitleMax} />
   </NextIntlClientProvider>
 )
 
@@ -359,10 +359,14 @@ describe('PlaceSubmissionForm, the four steps', () => {
     vi.useRealTimers()
   })
 
-  /** The All Lebanon issue, then Keserwan: the numbers are asked for once both are chosen. */
+  /**
+   * The All Lebanon issue, then Keserwan and its city (asked since 18
+   * December 2026): the numbers are asked for once the region is chosen.
+   */
   async function chooseKeserwan() {
     await setValue(q('select[name="issue"]'), '1')
     await click(placeRadio('governorate', 'keserwan'))
+    await setValue(q('select[name="city"]'), 'jbeil')
   }
 
   async function fillAndPick() {
@@ -375,7 +379,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
     await setValue(q('input[name="name"]'), 'Le Petit Jardin')
     await setValue(q('select[name="kind"]'), 'restaurants')
     await click(nextButton())
-    await setValue(q('input[name="address"]'), 'Old Port, Byblos')
     await click(nextButton())
     await click(q('input[name="payVardenia"][value="whish"]'))
     await click(nextButton())
@@ -403,6 +406,31 @@ describe('PlaceSubmissionForm, the four steps', () => {
   }
 
   describe('step 1: details', () => {
+    it('omits the title field until the server supports saving it', () => {
+      expect(
+        doc(renderToStaticMarkup(wrap('en', true))).querySelector('[name="printTitle"]'),
+      ).toBeNull()
+    })
+    it('keeps the full name and asks for a print title when it cannot carry over', async () => {
+      await act(async () => root.render(wrap('en', true, 20)))
+      await chooseKeserwan()
+      await click(layoutRadio('full-page'))
+      await click(numberButton(4))
+      await click(nextButton())
+      const fullName = 'The Mediterranean Garden Restaurant'
+      const name = q<HTMLInputElement>('input[name="name"]')
+      const title = q<HTMLInputElement>('input[name="printTitle"]')
+      await setValue(name, fullName)
+      await click(nextButton())
+      expect(title.getAttribute('aria-invalid')).toBe('true')
+      await setValue(title, 'بيت البحر')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('بيت البحر')
+      expect(name.value).toBe(fullName)
+      await setValue(name, 'Bay House')
+      expect(title.value).toBe('بيت البحر')
+      await setValue(title, '')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('Bay House')
+    })
     it('groups tablet sales entry into three steps and previews the selected slot as the name changes', async () => {
       await act(async () => root.render(wrap('en', true)))
       expect(container.querySelector('[name="tagline"]')).toBeNull()
@@ -416,7 +444,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 2 of 4')
       await setValue(q('select[name="kind"]'), 'restaurants')
-      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
       await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 3 of 4')
       await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
@@ -719,7 +746,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
         await setValue(q('select[name="kind"]'), 'restaurants')
         await setValue(q('select[name="issue"]'), '2')
         await click(placeRadio('city', 'jbeil'))
-        await setValue(q('input[name="address"]'), 'Old Port, Byblos')
         await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
         await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
         await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
@@ -760,11 +786,29 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
     it('puts a server field error on the right input', async () => {
       await fillAndPick()
-      routes['/place-submissions'] = () => json({ ok: false, errors: { address: 'required' } }, 400)
+      routes['/place-submissions'] = () => json({ ok: false, errors: { name: 'required' } }, 400)
       await pressNext()
-      expect(q('input[name="address"]').getAttribute('aria-invalid')).toBe('true')
+      expect(q('input[name="name"]').getAttribute('aria-invalid')).toBe('true')
       expect(container.textContent).toContain(m.errors.check)
+      expect(q('[data-step]').textContent).toBe('Step 4 of 7')
+    })
+
+    /** Each location is picked on Google Maps from the dashboard (21 December 2026). */
+    it('asks no street address in Where it is, and says where to pick the place', async () => {
+      await chooseKeserwan()
+      await click(nextButton())
+      await click(layoutRadio('full-page'))
+      await click(nextButton())
+      await click(numberButton(4))
+      await click(nextButton())
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin')
+      await setValue(q('select[name="kind"]'), 'restaurants')
+      await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 5 of 7')
+      expect(container.querySelector('input[name="address"]')).toBeNull()
+      expect(container.querySelector('input[autocomplete="street-address"]')).toBeNull()
+      expect(container.textContent).toContain(m.branches.addressHint)
+      expect(q('[data-locations-summary]').textContent).toContain('Le Petit Jardin')
     })
 
     it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {
@@ -836,7 +880,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
         json({ ok: true, places: [{ governorate: 'keserwan', city: 'jounieh', free: 2 }] })
       await setValue(q('input[name="name"]'), 'Le Petit Jardin')
       await setValue(q('select[name="kind"]'), 'restaurants')
-      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
       await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
       await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
       await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
@@ -917,8 +960,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
         kind: 'restaurants',
         governorate: 'keserwan',
       })
-      // An All Lebanon listing has no city, and no page design is sent.
-      expect(body.data).not.toHaveProperty('city')
+      // An All Lebanon listing names its city too (18 December 2026); no page design is sent.
+      expect(body.data).toMatchObject({ city: 'jbeil' })
       expect(body.data).not.toHaveProperty('pageTemplate')
       expect(body.data).not.toHaveProperty('price')
       expect(body.turnstileToken).toBe('ts-1')
@@ -940,6 +983,126 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await setValue(q('textarea[name="description"]'), 'Our rooftop')
       await click(addButton())
     }
+
+    /** Two pages in two cities, or in one (21 December 2026). */
+    async function addInCities(second: string) {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await setValue(q('select[name="city"]'), second)
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await setValue(q('textarea[name="description"]'), 'Our rooftop')
+      await click(addButton())
+    }
+    const page = (n: number) => q(`[data-branch-page="${n}"]`)
+    const preview = () => q('[data-locations-summary]').textContent ?? ''
+
+    it('makes a page in another city another branch without asking', async () => {
+      await addInCities('jounieh')
+      expect(page(1).textContent).toContain('Jbeil')
+      expect(page(2).textContent).toContain('Jounieh')
+      expect(page(2).querySelector('input[type="radio"]')).toBeNull()
+      expect(page(2).textContent).toContain(m.branches.autoNew)
+      expect(preview()).toContain('Le Petit Jardin Jbeil')
+      expect(preview()).toContain('Le Petit Jardin Jounieh')
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).toMatchObject({ newBranch: true })
+    })
+
+    it('lets the owner say a page in another city is the same branch', async () => {
+      await addInCities('jounieh')
+      const link = [...page(2).querySelectorAll('button')].find(
+        (b) => b.textContent === m.branches.sameLink,
+      )!
+      await click(link)
+      const radios = page(2).querySelectorAll<HTMLInputElement>('input[type="radio"]')
+      expect(radios).toHaveLength(2)
+      expect(radios[0]!.checked).toBe(true)
+      expect(preview()).not.toContain('Jounieh')
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).not.toHaveProperty('newBranch')
+    })
+
+    it('asks only when two pages are in the same city, the same branch by default', async () => {
+      await addInCities('jbeil')
+      const legend = page(2).querySelector('legend')!.textContent
+      expect(legend).toContain('Jbeil')
+      expect(legend).toContain('Le Petit Jardin')
+      const [same, other] = page(2).querySelectorAll<HTMLInputElement>('input[type="radio"]')
+      expect(same!.checked).toBe(true)
+      expect(preview()).toContain(m.branches.previewOne)
+      await click(other!)
+      expect(preview()).toContain(m.branches.previewOwn)
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).toMatchObject({ newBranch: true })
+    })
+
+    it('preserves text on downsizing, blocks the next step and recovers on correction', async () => {
+      await chooseKeserwan()
+      await click(nextButton())
+      await click(layoutRadio('full-page'))
+      await click(nextButton())
+      await click(numberButton(4))
+      const text = q<HTMLTextAreaElement>('textarea[name="description"]')
+      expect(text.maxLength).toBe(300)
+      const draft = 'A'.repeat(200)
+      await setValue(text, draft)
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      expect(text.value).toBe(draft)
+      expect(text.maxLength).toBe(80)
+      expect(text.getAttribute('aria-invalid')).toBe('true')
+      expect(addButton().disabled).toBe(true)
+      expect(nextButton().disabled).toBe(true)
+      await setValue(text, 'B'.repeat(80))
+      expect(text.getAttribute('aria-invalid')).toBe('false')
+      expect(addButton().disabled).toBe(false)
+      expect(nextButton().disabled).toBe(false)
+    })
+
+    it('keeps the entire paste for editing instead of silently clipping it', async () => {
+      await chooseKeserwan()
+      await click(nextButton())
+      await click(layoutRadio('quarter-page'))
+      await click(nextButton())
+      await click(numberButton(7))
+      const field = q<HTMLTextAreaElement>('textarea[name="description"]')
+      await setValue(field, 'Before replace after')
+      field.setSelectionRange(7, 14)
+      const paste = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { getData: () => 'ب'.repeat(90) },
+      })
+      await act(async () => {
+        field.dispatchEvent(paste)
+      })
+      expect(paste.defaultPrevented).toBe(true)
+      expect(field.value).toBe('Before ' + 'ب'.repeat(90) + ' after')
+      expect(nextButton().disabled).toBe(true)
+      expect(container.textContent?.match(/Shorten your description/g)).toHaveLength(1)
+    })
+
+    it('checks copied descriptions against the new placement without changing the first', async () => {
+      await fillAndPick()
+      const draft = 'A'.repeat(105)
+      await setValue(q('textarea[name="description"]'), draft)
+      await click(addButton())
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await click(q('button[data-same-as-first]'))
+      expect(q<HTMLTextAreaElement>('textarea[name="description"]').value).toBe(draft)
+      expect(addButton().disabled).toBe(true)
+      await click(q('input[name="requestDescription"]'))
+      expect(addButton().disabled).toBe(false)
+      await click(addButton())
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.description).toBe(draft)
+      expect(data.morePlaces[0]).not.toHaveProperty('description')
+    })
 
     it('keeps Add this place disabled until a place is complete', async () => {
       expect(addButton().disabled).toBe(true)

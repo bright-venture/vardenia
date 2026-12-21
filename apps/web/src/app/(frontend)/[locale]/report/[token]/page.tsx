@@ -7,6 +7,7 @@ import config from '../../../../../payload.config'
 import { Link } from '../../../../../i18n/routing'
 import { formatWhen } from '../../../../../lib/booking-email'
 import { afterVisitBillingEnabled } from '../../../../../lib/feature-flags'
+import { ProblemReasonFields } from '../../../../../components/ProblemReasonFields'
 import { reportSummary } from '../../../../../lib/visit-confirmation'
 
 /**
@@ -118,10 +119,16 @@ export default async function ReportPage({
           {t('error')}
         </p>
       ) : null}
+      {done === 'invalid' ? (
+        <p role="alert" className="text-state-danger mt-4 text-sm">
+          {t('invalid')}
+        </p>
+      ) : null}
       <form method="post" action="/booking/visit/report" className="mt-8">
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="locale" value={locale} />
-        <button type="submit" className={PRIMARY}>
+        <ProblemReasonFields fixedBill={summary.fixedBill} />
+        <button type="submit" className={`${PRIMARY} mt-6`}>
           {t('button')}
         </button>
       </form>

@@ -1,12 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- a same-origin media path, sized by the page */
 import { useEffect, useState } from 'react'
-import {
-  DESCRIPTION_MAX,
-  NAME_MAX,
-  PAGE_HEIGHT,
-  clampStyle,
-  clampText,
-} from '../places/preview-model'
+import { DESCRIPTION_MAX, NAME_MAX, clampText } from '../places/preview-model'
+import { FittedCopy } from './FittedCopy'
 import type { MagazineLabels } from './magazine-labels'
 import { placeIn, type Box, type TemplateSlot } from './template-boxes'
 import type { MagazineBusiness } from './types'
@@ -26,7 +21,7 @@ import type { MagazineBusiness } from './types'
  * "Main photo" on it). Sizes are in `u` (one page width / 100).
  */
 
-const u = (n: number) => `calc(var(--u) * ${n})`
+const u = (n: number) => `calc(var(--u) * ${n} * var(--copy-scale, 1))`
 
 /**
  * The design's type, measured from the pages (a page is 925 px wide, so 1u is
@@ -52,19 +47,11 @@ const TYPE = {
    */
   headroom: 0.8,
   beforeDescription: 4.24,
-  /** Where the description's first line starts, under a one-line name. */
-  descriptionTop: 11.33,
 }
 const NAVY = 'rgb(12, 22, 52)'
 const BODY_INK = 'rgb(40, 40, 44)'
 /** The design's paper and category colour, until the page image has been read. */
 const PAPER = 'rgb(240, 239, 235)'
-
-/** How many description lines fit in the slot's text box under a one-line name. */
-export function descriptionLines(text: Box): number {
-  const room = (text.y1 - text.y0) * PAGE_HEIGHT - TYPE.descriptionTop
-  return Math.max(1, Math.floor(room / TYPE.bodyLeading))
-}
 
 export function PrintedListing({
   business,
@@ -84,8 +71,8 @@ export function PrintedListing({
   const description = clampText(business.description, DESCRIPTION_MAX)
   const paper = (b: Box) => artwork.paperIn(b) ?? PAPER
   // The text starts at the design's place and may run down to the box's end.
-  const { height: maxHeight, ...placed } = placeIn(text, card)
-  const textBox = { ...placed, maxHeight: `calc(${maxHeight} + ${u(TYPE.headroom)})` }
+  const { height, ...placed } = placeIn(text, card)
+  const textBox = { ...placed, height: `calc(${height} + ${u(TYPE.headroom)})` }
   return (
     <div
       data-listing={business.number}
@@ -132,57 +119,60 @@ export function PrintedListing({
           fontFamily: TYPE.family,
         }}
       >
-        {business.category ? (
-          <p
-            className="uppercase"
-            style={{
-              fontFamily: TYPE.family,
-              fontSize: u(TYPE.category),
-              lineHeight: TYPE.categoryLeading,
-              letterSpacing: '0.02em',
-              marginBottom: u(TYPE.afterCategory),
-              color: artwork.inkIn(slot.category) ?? NAVY,
-            }}
-          >
-            {labels.category(business.category)}
-          </p>
-        ) : (
-          <p
-            aria-hidden
-            style={{ height: u(TYPE.category * TYPE.categoryLeading + TYPE.afterCategory) }}
-          />
-        )}
-        <h3
-          className="[overflow-wrap:anywhere]"
-          style={{
-            // The site styles headings in its display serif: the design's own sans, set here.
-            fontFamily: TYPE.family,
-            fontWeight: 700,
-            letterSpacing: 'normal',
-            fontSize: u(TYPE.name),
-            lineHeight: TYPE.nameLeading,
-            color: NAVY,
-            ...clampStyle(2),
-          }}
-        >
-          {clampText(business.name, NAME_MAX)}
-        </h3>
-        {description ? (
-          <p
+        <FittedCopy>
+          {business.category ? (
+            <p
+              className="uppercase"
+              style={{
+                fontFamily: TYPE.family,
+                fontSize: u(TYPE.category),
+                lineHeight: TYPE.categoryLeading,
+                letterSpacing: '0.02em',
+                marginBottom: u(TYPE.afterCategory),
+                color: artwork.inkIn(slot.category) ?? NAVY,
+              }}
+            >
+              {labels.category(business.category)}
+            </p>
+          ) : (
+            <p
+              aria-hidden
+              style={{ height: u(TYPE.category * TYPE.categoryLeading + TYPE.afterCategory) }}
+            />
+          )}
+          <h3
+            data-print-title
+            dir="auto"
             className="[overflow-wrap:anywhere]"
             style={{
+              // The site styles headings in its display serif: the design's own sans, set here.
               fontFamily: TYPE.family,
-              fontSize: u(TYPE.body),
-              lineHeight: u(TYPE.bodyLeading),
-              marginTop: u(TYPE.beforeDescription),
-              color: BODY_INK,
-              ...clampStyle(descriptionLines(text)),
+              fontWeight: 700,
+              letterSpacing: 'normal',
+              fontSize: `calc(${u(TYPE.name)} * var(--title-scale, 1))`,
+              lineHeight: TYPE.nameLeading,
+              color: NAVY,
             }}
-            data-description
           >
-            {description}
-          </p>
-        ) : null}
+            {clampText(business.name, NAME_MAX)}
+          </h3>
+          {description ? (
+            <p
+              className="[overflow-wrap:anywhere]"
+              style={{
+                fontFamily: TYPE.family,
+                fontSize: u(TYPE.body),
+                lineHeight: u(TYPE.bodyLeading),
+                marginTop: `calc(var(--u) * var(--copy-gap, ${TYPE.beforeDescription}) * var(--copy-scale, 1))`,
+                color: BODY_INK,
+              }}
+              dir="auto"
+              data-description
+            >
+              {description}
+            </p>
+          ) : null}
+        </FittedCopy>
       </div>
     </div>
   )

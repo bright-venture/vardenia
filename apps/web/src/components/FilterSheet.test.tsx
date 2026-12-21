@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
 import { FilterSheet } from './FilterSheet'
-import type { FilterState } from './ListingFilters'
+import { sheetAmenities, type FilterState } from './ListingFilters'
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }))
 vi.mock('../i18n/routing', () => ({ useRouter: () => ({ push }), Link: 'a' }))
@@ -29,7 +29,14 @@ const render = (locale: 'en' | 'ar' = 'en', state = initial) =>
   act(() =>
     root.render(
       <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
-        <FilterSheet base="/stay" state={state} locale={locale} />
+        <FilterSheet
+          base="/stay"
+          state={state}
+          locale={locale}
+          amenities={sheetAmenities(['hotels', 'getaways'], undefined, state.amenities).map(
+            (a) => a.slug,
+          )}
+        />
       </NextIntlClientProvider>,
     ),
   )

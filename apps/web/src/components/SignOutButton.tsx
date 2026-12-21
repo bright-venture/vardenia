@@ -1,5 +1,6 @@
 'use client'
 
+import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '../i18n/routing'
@@ -55,7 +56,14 @@ export function SignOutButton({
   }
 
   return (
-    <button type="button" onClick={signOut} disabled={busy} className={SECONDARY_BUTTON}>
+    <button
+      type="button"
+      onClick={signOut}
+      disabled={busy}
+      aria-busy={busy}
+      className={SECONDARY_BUTTON}
+    >
+      {collection === 'customers' && <LogOut size={18} aria-hidden className="rtl:-scale-x-100" />}
       {t('signOut')}
     </button>
   )

@@ -164,7 +164,11 @@ export const Settings: GlobalConfig = {
     afterChange: [
       async ({ doc, previousDoc }) => {
         await clearListingsCache()
-        if (hiddenPagesChanged(previousDoc?.hiddenPages, doc?.hiddenPages)) await showHiddenPages()
+        if (
+          hiddenPagesChanged(previousDoc?.hiddenPages, doc?.hiddenPages) ||
+          !!previousDoc?.signupsPaused !== !!doc?.signupsPaused
+        )
+          await showHiddenPages()
         return doc
       },
     ],
@@ -176,7 +180,7 @@ export const Settings: GlobalConfig = {
         {
           label: 'Commission',
           description:
-            'Each guest who books through Vardenia and comes is billed to the venue as a percentage of what they spent: the total on the receipt the guest sent, else what the venue entered, else what the guest says. Bills are prepared each month from Monthly billing.',
+            'Each guest who books through Vardenia and comes is billed to the venue as a percentage of what they spent: what the venue entered when it confirmed the visit, else what the guest says. Bills are prepared each month from Monthly billing.',
           fields: [
             {
               name: 'defaultRate',
@@ -445,7 +449,7 @@ export const Settings: GlobalConfig = {
           // partner Add-ons page, which never shows the price.
           label: 'Branches',
           description:
-            'Restaurant branches an owner adds from their dashboard. Each owner adds some branches free for each brand they run; every branch beyond that is a yearly add-on, paid like a website-only listing (in one payment, within the Website listings hours) and reviewed by the team.',
+            'Branches an owner adds from their dashboard. Every branch is a yearly add-on (no free branches since 16 December 2026), paid like a website-only listing (in one payment, within the Website listings hours) and reviewed by the team.',
           fields: [
             {
               name: 'branchAddOns',
@@ -453,26 +457,13 @@ export const Settings: GlobalConfig = {
               access: { read: isAdminFieldLevel, update: isAdminFieldLevel },
               fields: [
                 {
-                  name: 'freeBranches',
-                  label: 'Free branches per owner per brand',
-                  type: 'number',
-                  min: 0,
-                  max: 20,
-                  defaultValue: 2,
-                  admin: {
-                    step: 1,
-                    description:
-                      'Branches an owner adds free for each brand, besides their first listing. 2 means the third added branch is paid.',
-                  },
-                },
-                {
                   name: 'extraBranchPrice',
-                  label: 'Extra branch price per year',
+                  label: 'Branch price per year',
                   type: 'number',
                   min: 1,
                   admin: {
                     description:
-                      'The price of one extra branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches beyond the free ones (they are told to contact the team).',
+                      'The price of one branch for one year, in the Magazine places currency. Leave empty to stop owners adding branches (they are told to contact the team).',
                   },
                 },
               ],

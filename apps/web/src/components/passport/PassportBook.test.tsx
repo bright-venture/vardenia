@@ -7,6 +7,7 @@ import type { PassportView } from '../../lib/passport'
 
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('../../i18n/routing', () => ({ Link: (props: ComponentProps<'a'>) => <a {...props} /> }))
+vi.mock('../SignOutButton', () => ({ SignOutButton: () => null }))
 vi.mock('next/image', () => ({ default: () => <span data-testid="brand-mark" /> }))
 
 const empty: PassportView = { stamps: [], pending: [], points: 0, milestones: [] }
@@ -46,8 +47,9 @@ describe('passport layout', () => {
       name: 'Cedar House',
       slug: 'cedar',
       category: null,
-      governorate: null,
-      city: null,
+      region: null,
+      town: null,
+      townAr: null,
     }
     const container = await render({
       ...empty,

@@ -1,7 +1,7 @@
 import type { Locale } from '@vardenia/i18n'
 import { BUSINESS_GUIDE_ID, businessGuide } from './business-guide'
 import type { LegalDocument } from './legal'
-import { TBD, contactEmail, contactPhone, contactPostal } from './placeholder'
+import { contactEmail, contactPhone, contactPostal } from './placeholder'
 
 /**
  * The standing pages: About, Contact, FAQ, and the three that sell a listing.
@@ -118,7 +118,7 @@ export function aboutPage(locale: Locale = 'en'): ContentPage {
       ur: 'Vardenia کے بارے میں',
     }),
     intro: pick(locale, {
-      en: 'Vardenia brings together a printed tourism magazine and an online directory of destinations and experiences across Lebanon. Together, they form one unified experience: every listing featured in print also appears online, with a QR code linking directly to its details.',
+      en: 'Vardenia is a print travel magazine and online directory for Lebanon. Scan the QR code beside a business in the magazine to open its listing, see where it is and check whether you can book online.',
       ar: 'تجمع فاردينيا بين مجلّة سياحية مطبوعة ودليل إلكتروني للوجهات والتجارب في لبنان. كل مؤسسة تظهر في المجلّة لها صفحة في الدليل، ويربط رمز QR القارئ مباشرة بتفاصيلها.',
       fr: 'Vardenia réunit un magazine de tourisme imprimé et un annuaire en ligne consacré aux destinations et aux expériences du Liban. Chaque adresse publiée dans le magazine figure aussi dans l’annuaire. Son code QR ouvre directement sa fiche.',
       es: 'Vardenia reúne una revista de turismo impresa y un directorio digital de destinos y experiencias del Líbano. Cada negocio que aparece en la revista también tiene una ficha en línea. Su código QR te lleva directamente a los detalles.',
@@ -1014,7 +1014,7 @@ export function faqPage(locale: Locale = 'en'): ContentPage {
       ur: 'سوالات',
     }),
     intro: pick(locale, {
-      en: 'The things people ask most often, answered plainly.',
+      en: 'How to book a stay or a table in Lebanon, use a QR code in the magazine and list your business with Vardenia.',
       ar: 'أكثر ما يُسأل عنه، بإجابات واضحة.',
       fr: "Ce qu'on nous demande le plus souvent, avec des réponses claires.",
       es: 'Lo que más nos preguntan, con respuestas claras.',
@@ -1219,50 +1219,40 @@ export function faqPage(locale: Locale = 'en'): ContentPage {
         }),
         body: pick(locale, {
           en: [
-            'It depends on the venue. Some confirm immediately; others want to look at the book first, and those arrive as a request.',
-            'Either way you are told by email what happened, and the listing says which kind it is before you send anything.',
+            'No. When you book online through Vardenia, the venue reviews your request. Your booking is confirmed once the venue accepts it. We’ll email you the decision.',
           ],
           ar: [
-            'يعتمد على المكان. بعضهم يؤكد فوراً، وبعضهم يريد مراجعة دفتر الحجوزات أولاً، فيصل الطلب عندهم كطلب لا كتأكيد.',
-            'في الحالتين نخبرك بالبريد بما حدث، وصفحة المكان تقول أي النوعين هو قبل أن ترسل أي شيء.',
+            'لا. عندما تطلب الحجز عبر موقع فاردينيا، تراجع الجهة المعنيّة طلبك. يتأكّد حجزك بعد موافقتها، ونرسل لك النتيجة عبر البريد الإلكتروني.',
           ],
           fr: [
-            "Cela dépend de l'établissement. Certains confirment immédiatement ; d'autres veulent d'abord consulter leur carnet, et la réservation leur arrive alors sous forme de demande.",
-            "Dans les deux cas, vous êtes informé par e-mail de la suite, et la fiche indique de quel type il s'agit avant que vous n'envoyiez quoi que ce soit.",
+            'Non. L’établissement examine votre demande de réservation en ligne sur Vardenia. La réservation est confirmée dès qu’il l’accepte. Vous recevrez sa réponse par e-mail.',
           ],
           es: [
-            'Depende del local. Algunos confirman al instante; otros prefieren revisar antes su libro de reservas, y a esos les llega como solicitud.',
-            'En cualquier caso te avisamos por correo de lo que ha pasado, y la ficha indica de qué tipo es antes de que envíes nada.',
+            'No. El establecimiento revisa tu solicitud de reserva en línea en Vardenia. La reserva se confirma cuando la acepta. Te enviaremos su respuesta por correo electrónico.',
           ],
           pt: [
-            'Depende do estabelecimento. Alguns confirmam na hora; outros preferem olhar a agenda antes, e para esses o pedido chega como solicitação.',
-            'De qualquer forma, você fica sabendo por e-mail o que aconteceu, e a ficha diz de que tipo é antes de você enviar qualquer coisa.',
+            'Não. O estabelecimento analisa o pedido de reserva feito pelo site da Vardenia. A reserva é confirmada quando o estabelecimento aceita o pedido. Enviaremos a resposta por e-mail.',
           ],
           ru: [
-            'Зависит от заведения. Одни подтверждают сразу; другие сначала хотят свериться с книгой бронирований, и к ним бронирование приходит как запрос.',
-            'В любом случае мы сообщим вам по почте, чем всё закончилось, а на странице заведения указано, какой это вариант, ещё до того, как вы что-то отправите.',
+            'Нет. Заведение рассматривает заявку, которую вы отправили через сайт Vardenia. Бронь подтверждается, когда заведение принимает заявку. Ответ придёт по электронной почте.',
           ],
           zh: [
-            '这取决于商户。有些会立即确认；有些想先看看预订簿，这类预订会以请求的形式送达。',
-            '无论哪种情况，结果都会通过邮件告诉您；而且在您提交之前，商户页面就会注明属于哪一种。',
+            '不会。您在 Vardenia 网站上提交的预订申请需经商家审核。商家接受后，预订才会确认。我们会通过电子邮件通知您结果。',
           ],
           hi: [
-            'यह उस जगह पर निर्भर करता है। कुछ तुरंत पुष्टि कर देती हैं; कुछ पहले अपनी बुकिंग देखना चाहती हैं, और उनके पास यह एक अनुरोध के रूप में पहुँचती है।',
-            'दोनों ही सूरतों में आपको ईमेल से बताया जाता है कि क्या हुआ, और कुछ भी भेजने से पहले लिस्टिंग पर लिखा होता है कि वह किस तरह की है।',
+            'नहीं। Vardenia पर ऑनलाइन बुकिंग का अनुरोध भेजने के बाद संबंधित प्रतिष्ठान उसकी समीक्षा करता है। उसकी मंज़ूरी मिलने पर ही बुकिंग पक्की होती है। हम आपको ईमेल से जवाब भेजेंगे।',
           ],
           bn: [
-            'এটা জায়গাটির ওপর নির্ভর করে। কেউ সঙ্গে সঙ্গে নিশ্চিত করে; কেউ আগে নিজেদের বুকিংয়ের খাতা দেখে নিতে চায়, তাদের কাছে এটি অনুরোধ হিসেবে পৌঁছায়।',
-            'যেভাবেই হোক, কী হলো তা আপনাকে ইমেলে জানানো হয়, আর কিছু পাঠানোর আগেই লিস্টিংয়ে লেখা থাকে সেটি কোন ধরনের।',
+            'না। Vardenia-তে অনলাইনে বুকিংয়ের অনুরোধ পাঠালে সংশ্লিষ্ট প্রতিষ্ঠান তা পর্যালোচনা করে। প্রতিষ্ঠানটি অনুরোধ গ্রহণ করলে বুকিং নিশ্চিত হয়। আমরা ইমেলে আপনাকে সিদ্ধান্ত জানাব।',
           ],
           ur: [
-            'یہ مقام پر منحصر ہے۔ کچھ فوراً تصدیق کر دیتے ہیں؛ کچھ پہلے اپنی بکنگ دیکھنا چاہتے ہیں، اور ان کے پاس یہ ایک درخواست کی صورت میں پہنچتی ہے۔',
-            'دونوں صورتوں میں آپ کو ای میل سے بتایا جاتا ہے کہ کیا ہوا، اور کچھ بھیجنے سے پہلے ہی لسٹنگ پر لکھا ہوتا ہے کہ وہ کس قسم کی ہے۔',
+            'نہیں۔ واردینیا پر آن لائن بکنگ کی درخواست متعلقہ ادارہ دیکھتا ہے۔ ادارے کی منظوری کے بعد ہی بکنگ پکی ہوتی ہے۔ ہم آپ کو فیصلے کی اطلاع ای میل سے دیں گے۔',
           ],
         }),
       },
       {
         heading: pick(locale, {
-          en: 'Why is the listing no longer available after scanning?',
+          en: 'Why does a magazine QR code say the listing is unavailable?',
           ar: 'لماذا لم تعد صفحة المؤسسة متاحة عند مسح الرمز؟',
           fr: 'Pourquoi la fiche est-elle indisponible quand je scanne le code ?',
           es: '¿Por qué la ficha ya no está disponible al escanear el código?',
@@ -1275,8 +1265,8 @@ export function faqPage(locale: Locale = 'en'): ContentPage {
         }),
         body: pick(locale, {
           en: [
-            'This means the business is no longer part of Vardenia, or its listing was removed after the magazine was printed. The QR code remains permanently active and directs you to a page explaining why the listing is no longer available.',
-            'From there, you can continue browsing the directory to discover other destinations, services and experiences across Lebanon.',
+            'The business may have left Vardenia or the listing may have been removed after the magazine went to print.',
+            'The QR code still works. Follow the link on the notice to browse other places in the directory.',
           ],
           ar: [
             'يعني ذلك أنّ المؤسسة لم تعد ضمن فاردينيا، أو أنّ صفحتها أُزيلت بعد طباعة المجلّة. يبقى رمز QR فعّالاً بشكل دائم ويفتح صفحة توضّح سبب إزالة الإدراج.',
@@ -1331,34 +1321,34 @@ export function faqPage(locale: Locale = 'en'): ContentPage {
         }),
         body: pick(locale, {
           en: [
-            'Choose [Add your business](/add-your-business) to contact our team; businesses cannot publish their own listings.',
+            'Start with [Add your business](/add-your-business) to see what to prepare. In the Business menu, choose “List on the website” for an online listing or “Apply to be in the magazine” for print. Vardenia reviews each application before publication.',
           ],
           ar: [
-            'اختر [أضف عملك](/add-your-business) للتواصل مع فريقنا. لا تستطيع المؤسسات نشر إدراجاتها بنفسها.',
+            'راجع [أضف عملك](/add-your-business) لمعرفة ما تحتاج إلى تحضيره. من قائمة الأعمال، اختر إدراج نشاطك على الموقع أو التقدّم للظهور في المجلّة المطبوعة. يراجع فريق فاردينيا كل طلب قبل النشر.',
           ],
           fr: [
-            'Sélectionnez [Ajouter votre établissement](/add-your-business) pour contacter notre équipe. Les établissements ne peuvent pas publier leur fiche eux-mêmes.',
+            'Consultez [Ajouter votre établissement](/add-your-business) pour préparer votre dossier. Dans le menu professionnel, choisissez une fiche en ligne ou une parution dans le magazine imprimé. Vardenia examine chaque demande avant publication.',
           ],
           es: [
-            'Selecciona [Añade tu negocio](/add-your-business) para contactar con nuestro equipo. Los negocios no pueden publicar sus propias fichas.',
+            'Consulta [Añade tu negocio](/add-your-business) para saber qué preparar. En el menú de empresas, elige entre una ficha en la web y una solicitud para aparecer en la revista impresa. Vardenia revisa cada solicitud antes de publicar.',
           ],
           pt: [
-            'Selecione [Adicione seu negócio](/add-your-business) para contactar a nossa equipa. Os estabelecimentos não podem publicar as suas próprias fichas.',
+            'Veja o que preparar em [Adicione seu negócio](/add-your-business). No menu para empresas, escolha entre uma ficha no site e uma candidatura à revista impressa. A Vardenia analisa cada pedido antes da publicação.',
           ],
           ru: [
-            'Нажмите [Добавить своё заведение](/add-your-business), чтобы связаться с нашей командой. Заведения не могут самостоятельно публиковать карточки.',
+            'На странице [Добавить своё заведение](/add-your-business) указано, что нужно подготовить. В меню для бизнеса выберите размещение на сайте или подайте заявку на публикацию в печатном журнале. Vardenia рассматривает каждую заявку до публикации.',
           ],
           zh: [
-            '请选择[添加您的商户](/add-your-business)联系我们的团队。商户无法自行发布名录条目。',
+            '请先查看[添加您的商户](/add-your-business)，了解需要准备的资料。在商户菜单中，您可以选择在网站上发布商户信息，或申请在纸质杂志上刊登。Vardenia 会在发布前审核每份申请。',
           ],
           hi: [
-            'हमारी टीम से संपर्क करने के लिए [अपना व्यवसाय जोड़ें](/add-your-business) चुनें। व्यवसाय अपनी लिस्टिंग स्वयं प्रकाशित नहीं कर सकते।',
+            'ज़रूरी जानकारी के लिए [अपना व्यवसाय जोड़ें](/add-your-business) देखें। व्यवसाय मेन्यू में वेबसाइट पर लिस्टिंग या मुद्रित पत्रिका में प्रकाशन का विकल्प चुनें। Vardenia प्रकाशन से पहले हर आवेदन की समीक्षा करता है।',
           ],
           bn: [
-            'আমাদের দলের সঙ্গে যোগাযোগ করতে [আপনার ব্যবসা যোগ করুন](/add-your-business) বেছে নিন। প্রতিষ্ঠান নিজের লিস্টিং নিজে প্রকাশ করতে পারে না।',
+            'কী কী প্রস্তুত করতে হবে তা [আপনার ব্যবসা যোগ করুন](/add-your-business) পাতায় দেখুন। ব্যবসা মেনু থেকে ওয়েবসাইটে তালিকাভুক্তি বা মুদ্রিত পত্রিকায় প্রকাশের জন্য আবেদন করুন। প্রকাশের আগে Vardenia প্রতিটি আবেদন যাচাই করে।',
           ],
           ur: [
-            'ہماری ٹیم سے رابطے کے لیے [اپنا کاروبار شامل کریں](/add-your-business) چنیں۔ کاروبار اپنی لسٹنگ خود شائع نہیں کر سکتے۔',
+            'تیاری کی تفصیل کے لیے [اپنا کاروبار شامل کریں](/add-your-business) دیکھیں۔ کاروبار کے مینو سے ویب سائٹ پر اندراج یا مطبوعہ رسالے میں اشاعت کا انتخاب کریں۔ واردینیا اشاعت سے پہلے ہر درخواست کا جائزہ لیتا ہے۔',
           ],
         }),
       },
@@ -1593,6 +1583,7 @@ function listingSections(locale: Locale): ContentPage['sections'] {
        * QR code, gold adds first place in its own category, and platinum adds
        * the home page band.
        */
+      id: 'listing-levels',
       heading: pick(locale, {
         en: 'What Each Level Includes',
         ar: 'ما الذي يشمله كل مستوى؟',

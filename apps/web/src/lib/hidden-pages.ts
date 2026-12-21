@@ -28,14 +28,17 @@ export type { HideablePage } from './hideable-pages'
 
 export const HIDDEN_PAGES_TAG = 'hidden-pages'
 
-async function read(): Promise<HideablePage[]> {
+async function read() {
   const payload = await getPayload({ config })
   const settings = (await payload.findGlobal({
     slug: 'settings',
     depth: 0,
     overrideAccess: true,
-  })) as { hiddenPages?: unknown }
-  return cleanHiddenPages(settings?.hiddenPages)
+  })) as { hiddenPages?: unknown; signupsPaused?: boolean }
+  return {
+    chosen: cleanHiddenPages(settings?.hiddenPages),
+    paused: settings?.signupsPaused === true,
+  }
 }
 
 /**
@@ -43,17 +46,19 @@ async function read(): Promise<HideablePage[]> {
  * hiccup should not take pages down, and a page shown by mistake is the
  * smaller failure.
  */
-export async function hiddenPages(): Promise<HideablePage[]> {
-  let chosen: HideablePage[] = []
+export async function siteAvailability() {
   try {
-    chosen = await unstable_cache(read, ['hidden-pages'], {
+    return await unstable_cache(read, ['site-availability'], {
       revalidate: 3600,
       tags: [HIDDEN_PAGES_TAG],
     })()
   } catch {
-    chosen = []
+    return { chosen: [] as HideablePage[], paused: false }
   }
-  return withAdminOnlySections(chosen)
+}
+
+export async function hiddenPages(): Promise<HideablePage[]> {
+  return withAdminOnlySections((await siteAvailability()).chosen)
 }
 
 /**
@@ -72,6 +77,8 @@ export function withAdminOnlySections(chosen: readonly HideablePage[]): Hideable
  * For a page's route: answers "not found" when the admin has hidden it. Read
  * through the same cached list, so it costs no database read per view.
  */
-export async function notFoundIfHidden(page: HideablePage): Promise<void> {
-  if ((await hiddenPages()).includes(page)) notFound()
+export async function notFoundIfHidden(page: HideablePage) {
+  const hidden = await hiddenPages()
+  if (hidden.includes(page)) notFound()
+  return hidden
 }

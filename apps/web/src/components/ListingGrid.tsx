@@ -7,6 +7,7 @@ import type { BookingRules } from '../lib/availability'
 import type { Trip } from '../lib/trip'
 import type { TripVerdict } from '../lib/trip-availability'
 import { EmptyState } from './ui'
+import { publicWeeklyHours } from '../lib/hours'
 
 /**
  * A page of listings, or the sentence explaining why there are none.
@@ -155,11 +156,12 @@ export function ListingGrid({
             name={listing.name ?? ''}
             tagline={listing.tagline}
             category={listing.category}
-            governorate={listing.governorate}
-            city={listing.city}
+            region={listing.region}
+            town={listing.town}
+            townAr={listing.townAr}
             verified={listing.verified}
             heroImage={listing.heroImage as never}
-            openingHours={listing.openingHours}
+            openingHours={publicWeeklyHours(listing.openingHours, listing.subcategories)}
             priority={eager && index === 0}
             sizes={PHOTO_SIZES[kind]}
             trip={trip}

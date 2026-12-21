@@ -1,13 +1,14 @@
 'use client'
+import { focusPart } from './focus-part'
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
-import { LISTING_GOVERNORATES } from '@vardenia/core/listing-numbers'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { WEBSITE_REGIONS } from '@vardenia/core/website-location'
 import { submittableKindsByCategory } from '@vardenia/core/taxonomy'
-import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
+import { categoryLabel, subcategoryLabel } from '../../lib/labels'
+import { PlaceSearch } from '../PlaceSearch'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
 import {
   ERROR_TEXT,
@@ -35,7 +36,6 @@ import {
   firstPartWithError,
   initialWebsiteState,
   partErrors,
-  withGovernorate,
   type WebsiteFormState,
 } from './website-model'
 
@@ -71,18 +71,28 @@ export function WebsiteListingForm({
   locale,
   annualPrice,
   holdMinutes,
+  lockedEmail,
 }: {
   locale: Locale
   annualPrice: string | null
   holdMinutes: number
+  /**
+   * A partner adding another place from their own account: the owner's email is
+   * theirs, so the place lands under the same account. Shown, not editable; the
+   * server uses the signed-in email whatever is sent (/place-submissions).
+   */
+  lockedEmail?: string
 }) {
   const t = useTranslations('magazinePlaces')
+  const locT = useTranslations('websiteLocation')
   const ids = useId()
+  const withLockedEmail = (initial: WebsiteFormState): WebsiteFormState =>
+    lockedEmail ? { ...initial, ownerEmail: lockedEmail } : initial
   const fid = (key: string) => `${ids}-${key}`
 
   const [step, setStep] = useState<Step>(1)
   const [part, setPart] = useState(0)
-  const [state, setState] = useState<WebsiteFormState>(initialWebsiteState)
+  const [state, setState] = useState<WebsiteFormState>(() => withLockedEmail(initialWebsiteState()))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string | null>(null)
   const [finishProblem, setFinishProblem] = useState<string | null>(null)
@@ -113,7 +123,7 @@ export function WebsiteListingForm({
   const reset = useCallback(() => {
     generation.current += 1
     turnstile.current?.reset()
-    setState(initialWebsiteState())
+    setState(withLockedEmail(initialWebsiteState()))
     setErrors({})
     setProblem(null)
     setFinishProblem(null)
@@ -162,14 +172,7 @@ export function WebsiteListingForm({
   function goToPart(to: number) {
     setPart(to)
     setProblem(null)
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    requestAnimationFrame(() =>
-      formRef.current
-        ?.closest('[data-place-form]')
-        ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }),
-    )
+    requestAnimationFrame(() => focusPart(formRef.current))
   }
 
   /** Next within the details: stops on this section's own mistakes only. */
@@ -458,7 +461,6 @@ export function WebsiteListingForm({
     t('form.counter', { count: Array.from(value).length, max })
   const legend = 'font-display text-ink-900 text-[28px] leading-tight'
   const kindGroups = submittableKindsByCategory()
-  const cities = GOVERNORATES.find((g) => g.slug === state.governorate)?.cities ?? []
 
   return (
     <div
@@ -577,52 +579,60 @@ export function WebsiteListingForm({
             <legend className={`${legend} mb-1`}>{t('form.locationLegend')}</legend>
 
             <div>
-              <label className={LABEL} htmlFor={fid('governorate')}>
-                {t('form.governorate')}
-              </label>
-              <select
-                {...control('governorate')}
-                required
-                value={state.governorate}
-                onChange={(e) => {
-                  setState((current) => withGovernorate(current, e.target.value))
-                  setErrors((current) => {
-                    const next = { ...current }
-                    delete next.governorate
-                    delete next.city
-                    return next
+              <PlaceSearch
+                language={locale}
+                onPick={(place) =>
+                  set({
+                    googlePlaceId: place.placeId,
+                    address: place.address,
+                    // What Google could not name stays to be chosen or typed.
+                    region: place.region ?? '',
+                    town: place.town ?? '',
+                    townAr: place.townAr ?? '',
                   })
-                }}
-              >
-                <option value="">{t('form.chooseGovernorate')}</option>
-                {LISTING_GOVERNORATES.map((slug) => (
-                  <option key={slug} value={slug}>
-                    {governorateLabel(slug, locale)}
-                  </option>
-                ))}
-              </select>
-              {errorLine('governorate')}
+                }
+              />
+              <p className={HINT}>{locT('searchHint')}</p>
             </div>
 
             <div>
-              <label className={LABEL} htmlFor={fid('city')}>
-                {t('form.city')}
+              <label className={LABEL} htmlFor={fid('region')}>
+                {locT('region')}
               </label>
               <select
-                {...control('city')}
+                {...control('region')}
                 required
-                disabled={!state.governorate}
-                value={state.city}
-                onChange={(e) => set({ city: e.target.value })}
+                value={state.region}
+                onChange={(e) => set({ region: e.target.value })}
               >
-                <option value="">{t('form.chooseCity')}</option>
-                {cities.map((city) => (
-                  <option key={city.slug} value={city.slug}>
-                    {cityLabel(city.slug, locale)}
+                <option value="">{locT('chooseRegion')}</option>
+                {WEBSITE_REGIONS.map((r) => (
+                  <option key={r.slug} value={r.slug}>
+                    {locale === 'ar' ? r.ar : r.en}
                   </option>
                 ))}
               </select>
-              {errorLine('city')}
+              {errorLine('region')}
+            </div>
+
+            <div>
+              <label className={LABEL} htmlFor={fid('town')}>
+                {locT('town')}
+              </label>
+              <input
+                {...control('town', true)}
+                required
+                type="text"
+                maxLength={80}
+                dir="auto"
+                value={state.town}
+                // A town typed by hand drops Google's Arabic name for the old one.
+                onChange={(e) => set({ town: e.target.value, townAr: '' })}
+              />
+              <p id={`${fid('town')}-hint`} className={HINT}>
+                {locT('townHint')}
+              </p>
+              {errorLine('town')}
             </div>
 
             <div>
@@ -786,8 +796,10 @@ export function WebsiteListingForm({
                 maxLength={254}
                 autoComplete="email"
                 value={state.ownerEmail}
+                readOnly={Boolean(lockedEmail)}
                 onChange={(e) => set({ ownerEmail: e.target.value })}
               />
+              {lockedEmail ? <p className={HINT}>{t('form.ownerEmailLocked')}</p> : null}
               {errorLine('ownerEmail')}
             </div>
 
@@ -876,7 +888,9 @@ function Stepper({
               <span className="vd-place-stepper-mark" data-step-mark aria-hidden>
                 {i < current ? <Check size={16} strokeWidth={2.5} /> : i + 1}
               </span>
-              <span className="vd-place-stepper-label" data-step-title>{title}</span>
+              <span className="vd-place-stepper-label" data-step-title>
+                {title}
+              </span>
             </button>
           </li>
         ))}

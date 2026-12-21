@@ -33,17 +33,12 @@ export interface AddOnFamily {
   name: string
   /** Restaurants of this brand the owner can add a branch from. */
   sourceIds: number[]
-  free: number
-  freeUsed: number
-  extra: number
-  nextIsPaid: boolean
   branches: AddOnBranch[]
 }
 
 export interface OwnerAddOns {
-  /** Whether extra branches can be requested at all (a price is set). */
+  /** Whether branches can be requested at all (a price is set). */
   extraOpen: boolean
-  free: number
   families: AddOnFamily[]
 }
 
@@ -62,7 +57,6 @@ export async function ownerAddOns(locale: Locale): Promise<OwnerAddOns | null> {
   if (ids.length === 0)
     return {
       extraOpen: settings.extraBranchPrice !== null,
-      free: settings.freeBranches,
       families: [],
     }
 
@@ -106,7 +100,7 @@ export async function ownerAddOns(locale: Locale): Promise<OwnerAddOns | null> {
   }
 
   const families: AddOnFamily[] = order.map((key) => {
-    const allowance = allowanceFor(restaurants, key, settings.freeBranches)
+    const allowance = allowanceFor(restaurants, key)
     const branches: AddOnBranch[] = allowance.branches.map((row) => {
       const status = row.submission?.status
       const published = row._status === 'published'
@@ -130,17 +124,12 @@ export async function ownerAddOns(locale: Locale): Promise<OwnerAddOns | null> {
       key,
       name: names.get(key) ?? branches[0]?.name ?? '',
       sourceIds: sources.get(key) ?? [],
-      free: allowance.free,
-      freeUsed: allowance.freeUsed,
-      extra: allowance.extra,
-      nextIsPaid: allowance.nextIsPaid,
       branches,
     }
   })
 
   return {
     extraOpen: settings.extraBranchPrice !== null,
-    free: settings.freeBranches,
     families: families.filter(
       (family) => family.sourceIds.length > 0 || family.branches.length > 0,
     ),

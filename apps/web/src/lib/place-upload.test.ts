@@ -81,6 +81,7 @@ describe('attachPlacePhoto', () => {
       alt: 'Cafe Nour',
       usageRights: 'supplied',
       attached: false,
+      fromForm: true,
     })
     const mediaId = f.row('media').id
     expect(business(f).logo).toBe(mediaId)

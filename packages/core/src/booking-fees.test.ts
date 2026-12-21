@@ -172,6 +172,86 @@ describe('a visit the guest reported', () => {
   })
 })
 
+describe('a visit the guest reported, with the reason they gave', () => {
+  const reported = { problemReportedAt: new Date('2026-10-10T20:00:00Z') }
+
+  it('"did not come": no bill when the team sides with the guest', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'did-not-come',
+      verdict: 'guest',
+      ...reported,
+    })
+    expect(countsAsCompleted(row, NOW)).toBe(false)
+    expect(commissionFor({ rate: 10 }, row, NOW)).toBeNull()
+  })
+
+  it('"did not come": billed on the venue amount when the team sides with the venue', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'did-not-come',
+      verdict: 'venue',
+      ...reported,
+    })
+    expect(commissionFor({ rate: 10 }, row, NOW)).toMatchObject({
+      base: 100,
+      baseFrom: 'venue',
+      amount: 10,
+    })
+  })
+
+  it('"amount differs": billed on the guest amount when the team sides with the guest', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'amount-differs',
+      problemAmount: 60,
+      verdict: 'guest',
+      ...reported,
+    })
+    expect(commissionFor({ rate: 10 }, row, NOW)).toMatchObject({
+      base: 60,
+      baseFrom: 'guest',
+      amount: 6,
+    })
+  })
+
+  it('"amount differs": billed on the venue amount when the team sides with the venue', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'amount-differs',
+      problemAmount: 60,
+      verdict: 'venue',
+      ...reported,
+    })
+    expect(commissionFor({ rate: 10 }, row, NOW)).toMatchObject({
+      base: 100,
+      baseFrom: 'venue',
+      amount: 10,
+    })
+  })
+
+  it('"amount differs" with no decision yet is not billed', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'amount-differs',
+      problemAmount: 60,
+      ...reported,
+    })
+    expect(commissionFor({ rate: 10 }, row, NOW)).toBeNull()
+  })
+
+  it('"amount differs" with no usable guest amount falls back to the venue amount', () => {
+    const row = booking({
+      amount: 100,
+      problemReason: 'amount-differs',
+      problemAmount: null,
+      verdict: 'guest',
+      ...reported,
+    })
+    expect(billableAmount(row)).toEqual({ amount: 100, from: 'venue' })
+  })
+})
+
 describe('a receipt in dollars', () => {
   it('keeps dollars as they are, to the cent', () => {
     expect(receiptInDollars(84.5, 'USD', null)).toBe(84.5)

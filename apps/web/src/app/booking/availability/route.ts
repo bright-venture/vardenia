@@ -86,6 +86,10 @@ export const GET = withRateLimit(async (request: Request) => {
       overrideAccess: true,
       // Seating area labels in the reader's language (Task 8).
       locale,
+      // Not the three lists (room types, room dates, magazine places): nothing
+      // here reads them, and each was a subquery on every call (14 December 2026).
+      select: { roomTypeList: false, roomDateList: false, magazinePlaces: false },
+      joins: false,
     })
     .catch(() => null)
 
@@ -122,8 +126,7 @@ export const GET = withRateLimit(async (request: Request) => {
   /*
    * A restaurant (Task 4, 4 December 2026) counts no capacity, so its
    * bookings are not read: the answer is the one the booking service gives
-   * (lib/restaurant-booking), never "fully booked". A hotel also filed as a
-   * restaurant still answers from its room types below.
+   * (lib/restaurant-booking), never "fully booked".
    */
   const subcategoriesOf = (business as { subcategories?: string[] | null }).subcategories ?? []
   const atRestaurant = !wholeProperty && isRestaurantListing(subcategoriesOf)

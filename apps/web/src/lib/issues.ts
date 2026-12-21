@@ -1,9 +1,13 @@
+import { DIRECTORY_COPY_VERSION, publicFields } from './directory-public'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
+import { isReviewListing } from './review-listing'
+import { ALL_LEBANON_SLUG, LEGACY_ALL_LEBANON_SLUG } from './issue-presentation'
 import type { ListingSummary } from './listings'
+import { CARD_SELECT } from './listings'
 
 /**
  * Read side for print editions.
@@ -56,8 +60,18 @@ export const findIssueBySlug = cache(async (slug: string, locale: Locale) => {
   return result.docs[0] ?? null
 })
 
+// Link to the published edition. Older databases only have the original slug.
+export async function findAllLebanonIssue() {
+  return (
+    (await findIssueBySlug(ALL_LEBANON_SLUG, 'en')) ??
+    findIssueBySlug(LEGACY_ALL_LEBANON_SLUG, 'en')
+  )
+}
+
 /** Slugs for static generation. Published only, because that is all this returns. */
-export async function findAllIssueSlugs() {
+export async function findAllIssueSlugs({
+  indexableOnly = false,
+}: { indexableOnly?: boolean } = {}) {
   const payload = await client()
   const result = await payload.find({
     collection: 'issues',
@@ -65,9 +79,12 @@ export async function findAllIssueSlugs() {
     depth: 0,
     pagination: false,
     overrideAccess: false,
-    select: { slug: true },
+    select: { slug: true, title: true },
   })
-  return result.docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
+  const docs = indexableOnly
+    ? result.docs.filter((doc) => !isReviewListing({ name: doc.title, slug: doc.slug }))
+    : result.docs
+  return docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
 }
 
 /**
@@ -149,11 +166,14 @@ export async function findListingsInIssue(
       // Drafts are excluded by the collection's own access rule.
       overrideAccess: false,
       sort: ['name'],
+      // The card fields only (14 December 2026).
+      select: CARD_SELECT,
+      joins: false,
     })
-    return result.docs as ListingSummary[]
+    return result.docs.map((doc) => publicFields(doc, locale)) as ListingSummary[]
   }
 
-  return unstable_cache(run, ['issue-listings', String(issueId), locale], {
+  return unstable_cache(run, ['issue-listings', DIRECTORY_COPY_VERSION, String(issueId), locale], {
     revalidate: 60 * 60,
     tags: ['businesses', 'issues'],
   })()

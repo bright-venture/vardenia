@@ -17,9 +17,10 @@ import { ReceiptPreview, useReceiptsFor, type ReceiptSummary } from './ReceiptPr
  * sets the line's outcome in the form like the dropdown did, and Save records
  * it, so the totals and the venue's page follow from the same save as before.
  *
- * Where the guest sent a receipt for the booking, it sits under the venue's
- * reason, next to the amount the line was billed on: "the guest spent less" is
- * answered by looking at it.
+ * Where a receipt is on file for the booking (older visits), it sits under the
+ * venue's reason, next to the amount the line was billed on. Visits now are
+ * completed by the guest's scan and billed on the venue's entry, so most have
+ * none, and nothing is said about that.
  */
 
 type Outcome = 'none' | 'open' | 'upheld' | 'rejected'
@@ -185,11 +186,7 @@ function Dispute({ line, receipt }: { line: Line; receipt?: ReceiptSummary }) {
         {line.base !== null ? (
           <span style={styles.reasonLabel}>Billed on {money(line.base)} spent</span>
         ) : null}
-        {receipt ? (
-          <ReceiptPreview receipt={receipt} compact />
-        ) : (
-          <span style={styles.muted}>The guest did not send a receipt for this visit.</span>
-        )}
+        {receipt ? <ReceiptPreview receipt={receipt} compact /> : null}
       </div>
 
       {decided ? (

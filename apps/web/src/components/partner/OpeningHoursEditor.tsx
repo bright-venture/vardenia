@@ -73,7 +73,7 @@ export function OpeningHoursEditor({
 
   return (
     <div>
-      <ul className="mt-3 space-y-4">
+      <ul className="partner-week mt-3">
         {DAY_ORDER.map((day) => {
           const rows = value
             .map((row, index) => ({ row, index }))

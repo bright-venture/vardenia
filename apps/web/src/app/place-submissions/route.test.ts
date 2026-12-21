@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('payload', () => ({ getPayload: vi.fn(async () => ({})) }))
+vi.mock('payload', () => ({
+  getPayload: vi.fn(async () => ({ auth: async () => ({ user: null }) })),
+}))
 vi.mock('../../payload.config', () => ({ default: {} }))
 vi.mock('../../lib/rate-limit', () => ({
   withRateLimit: (handler: (request: Request) => Promise<Response>) => handler,
@@ -12,6 +14,7 @@ vi.mock('../../lib/place-submission', () => ({ openPlaceSession: vi.fn() }))
 const { POST } = await import('./route')
 const { verifyTurnstile } = await import('../../lib/turnstile')
 const { openPlaceSession } = await import('../../lib/place-submission')
+const { getPayload } = await import('payload')
 
 const DATA = {
   name: 'Cafe Cedar',
@@ -144,5 +147,30 @@ describe('POST /place-submissions', () => {
     expect(text).not.toContain('sami@example.com')
     expect(text).not.toContain('70123456')
     expect(openPlaceSession).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a signed-in partner adding another place', () => {
+  const signedIn = (user: unknown) =>
+    vi.mocked(getPayload).mockResolvedValue({ auth: vi.fn(async () => ({ user })) } as never)
+  const emailSent = () => vi.mocked(openPlaceSession).mock.calls[0]?.[0].input.ownerEmail
+
+  beforeEach(() => {
+    vi.mocked(openPlaceSession).mockResolvedValue({ ok: false, code: 'error', message: 'x' })
+  })
+
+  it('always uses their own email, whatever the form sent', async () => {
+    signedIn({ id: 3, collection: 'business-users', email: 'Rita@Example.com' })
+    await post({ data: { ...DATA, ownerEmail: 'someone.else@example.com' } })
+    expect(emailSent()).toBe('rita@example.com')
+  })
+
+  it('leaves the email alone for a visitor, a customer or staff', async () => {
+    for (const user of [null, { id: 4, collection: 'customers', email: 'c@example.com' }]) {
+      vi.mocked(openPlaceSession).mockClear()
+      signedIn(user)
+      await post({ data: DATA })
+      expect(emailSent()).toBe('sami@example.com')
+    }
   })
 })

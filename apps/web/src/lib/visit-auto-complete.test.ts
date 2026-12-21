@@ -244,7 +244,9 @@ describe('reportProblem', () => {
 
   it('records a report from the emailed link and tells the team', async () => {
     const { payload, update, rows } = fake([done()])
-    expect(await reportProblem({ payload, token: emailToken(), now: NOW })).toBe('recorded')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+    ).toBe('recorded')
     expect(rows[0]?.problemReportedAt).toBe(NOW.toISOString())
     const call = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>
     expect(call).toMatchObject({
@@ -256,13 +258,23 @@ describe('reportProblem', () => {
 
   it('works at 23 h 59 m after the visit was confirmed and not at 24 h 01 m', async () => {
     const inside = fake([done({ visitConfirmedAt: ago(24 * HOUR - 60_000) })])
-    expect(await reportProblem({ payload: inside.payload, token: emailToken(), now: NOW })).toBe(
-      'recorded',
-    )
+    expect(
+      await reportProblem({
+        reason: 'did-not-come',
+        payload: inside.payload,
+        token: emailToken(),
+        now: NOW,
+      }),
+    ).toBe('recorded')
     const outside = fake([done({ visitConfirmedAt: ago(24 * HOUR + 60_000) })])
-    expect(await reportProblem({ payload: outside.payload, token: emailToken(), now: NOW })).toBe(
-      'closed',
-    )
+    expect(
+      await reportProblem({
+        reason: 'did-not-come',
+        payload: outside.payload,
+        token: emailToken(),
+        now: NOW,
+      }),
+    ).toBe('closed')
     expect(outside.update).not.toHaveBeenCalled()
   })
 
@@ -274,13 +286,19 @@ describe('reportProblem', () => {
         visitConfirmedAt: ago(HOUR),
       }),
     ])
-    expect(await reportProblem({ payload, token: emailToken(), now: NOW })).toBe('recorded')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+    ).toBe('recorded')
   })
 
   it('answers "already" the second time and alerts the team once', async () => {
     const { payload } = fake([done()])
-    expect(await reportProblem({ payload, token: emailToken(), now: NOW })).toBe('recorded')
-    expect(await reportProblem({ payload, token: emailToken(), now: NOW })).toBe('already')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+    ).toBe('recorded')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+    ).toBe('already')
     expect(alertTeam).toHaveBeenCalledTimes(1)
   })
 
@@ -291,39 +309,138 @@ describe('reportProblem', () => {
       done({ status: 'no-show' }),
     ]) {
       const { payload, update } = fake([row])
-      expect(await reportProblem({ payload, token: emailToken(), now: NOW })).toBe('closed')
+      expect(
+        await reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+      ).toBe('closed')
       expect(update).not.toHaveBeenCalled()
     }
   })
 
   it('is not-found for a bad or foreign-signed token and for a missing booking', async () => {
     const { payload, findByID } = fake([done()])
-    expect(await reportProblem({ payload, token: 'garbage', now: NOW })).toBe('not-found')
-    expect(await reportProblem({ payload, token: '7.AAAAAAAAAAAAAAAAAAAAAAAA', now: NOW })).toBe(
-      'not-found',
-    )
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: 'garbage', now: NOW }),
+    ).toBe('not-found')
+    expect(
+      await reportProblem({
+        reason: 'did-not-come',
+        payload,
+        token: '7.AAAAAAAAAAAAAAAAAAAAAAAA',
+        now: NOW,
+      }),
+    ).toBe('not-found')
     expect(findByID).not.toHaveBeenCalled()
-    expect(await reportProblem({ payload, token: emailToken(99), now: NOW })).toBe('not-found')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload, token: emailToken(99), now: NOW }),
+    ).toBe('not-found')
   })
 
   it('takes the visit token from the scan screen only with the booking customer signed in', async () => {
     const row = done()
     const token = visitToken({ id: 7, amount: 40, amountEnteredAt: row.amountEnteredAt as string })
     const stranger = fake([row])
-    expect(await reportProblem({ payload: stranger.payload, token, customerId: 6, now: NOW })).toBe(
-      'not-found',
-    )
-    expect(await reportProblem({ payload: stranger.payload, token, now: NOW })).toBe('not-found')
+    expect(
+      await reportProblem({
+        reason: 'did-not-come',
+        payload: stranger.payload,
+        token,
+        customerId: 6,
+        now: NOW,
+      }),
+    ).toBe('not-found')
+    expect(
+      await reportProblem({ reason: 'did-not-come', payload: stranger.payload, token, now: NOW }),
+    ).toBe('not-found')
     expect(stranger.update).not.toHaveBeenCalled()
-    expect(await reportProblem({ payload: stranger.payload, token, customerId: 5, now: NOW })).toBe(
-      'recorded',
-    )
+    expect(
+      await reportProblem({
+        reason: 'did-not-come',
+        payload: stranger.payload,
+        token,
+        customerId: 5,
+        now: NOW,
+      }),
+    ).toBe('recorded')
   })
 
   it('reports a per-document refusal and does not alert or claim success', async () => {
     const { payload } = fake([done()], { errors: [{ message: 'guard said no' }] })
-    await expect(reportProblem({ payload, token: emailToken(), now: NOW })).rejects.toThrow()
+    await expect(
+      reportProblem({ reason: 'did-not-come', payload, token: emailToken(), now: NOW }),
+    ).rejects.toThrow()
     expect(alertTeam).not.toHaveBeenCalled()
     expect(reportError).toHaveBeenCalledTimes(1)
+  })
+
+  describe('the reason', () => {
+    it('keeps "did not come" on the booking, with no amount', async () => {
+      const { payload, rows } = fake([done()])
+      expect(
+        await reportProblem({ payload, token: emailToken(), reason: 'did-not-come', now: NOW }),
+      ).toBe('recorded')
+      expect(rows[0]).toMatchObject({ problemReason: 'did-not-come', problemAmount: null })
+    })
+
+    it('keeps "amount differs" with the amount the guest typed, to the cent', async () => {
+      const { payload, rows } = fake([done()])
+      expect(
+        await reportProblem({
+          payload,
+          token: emailToken(),
+          reason: 'amount-differs',
+          amount: 25.456,
+          now: NOW,
+        }),
+      ).toBe('recorded')
+      expect(rows[0]).toMatchObject({ problemReason: 'amount-differs', problemAmount: 25.46 })
+    })
+
+    it.each([
+      ['no reason', undefined, undefined],
+      ['an unknown reason', 'rude staff', undefined],
+      ['"amount differs" with no amount', 'amount-differs', undefined],
+      ['"amount differs" with zero', 'amount-differs', 0],
+      ['"amount differs" with a negative amount', 'amount-differs', -5],
+      ['"amount differs" with a huge amount', 'amount-differs', 2_000_000],
+      ['"amount differs" with the venue\'s own amount', 'amount-differs', 40],
+    ])('refuses %s and writes nothing', async (_, reason, amount) => {
+      const { payload, update } = fake([done()])
+      expect(
+        await reportProblem({
+          payload,
+          token: emailToken(),
+          reason: reason as never,
+          amount: amount as never,
+          now: NOW,
+        }),
+      ).toBe('invalid')
+      expect(update).not.toHaveBeenCalled()
+      expect(alertTeam).not.toHaveBeenCalled()
+    })
+
+    it('refuses "amount differs" on a nightlife package, whose bill is fixed', async () => {
+      const { payload, update } = fake([
+        done({ nightlife: { packageId: 'vip' }, price: { total: 450 }, amount: 450 }),
+      ])
+      expect(
+        await reportProblem({
+          payload,
+          token: emailToken(),
+          reason: 'amount-differs',
+          amount: 300,
+          now: NOW,
+        }),
+      ).toBe('invalid')
+      expect(update).not.toHaveBeenCalled()
+    })
+
+    it('still takes "did not come" on a nightlife package', async () => {
+      const { payload } = fake([
+        done({ nightlife: { packageId: 'vip' }, price: { total: 450 }, amount: 450 }),
+      ])
+      expect(
+        await reportProblem({ payload, token: emailToken(), reason: 'did-not-come', now: NOW }),
+      ).toBe('recorded')
+    })
   })
 })

@@ -75,7 +75,6 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'autoConfirm',
       'capacity',
       'minDurationMinutes',
-      'roomTypes',
       'cancellationPolicy',
     ]) {
       expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[], staffOnly).not.toContain(staffOnly)

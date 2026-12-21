@@ -21,6 +21,10 @@ import { monthGrid, stayClash } from '../../lib/stay-calendar'
  * A guide only, like the quote. A night taken after the calendar loaded is
  * still refused by the booking service, in a sentence the form renders. If the
  * calendar cannot load, it says nothing and the form works as before.
+ *
+ * Hotels and restaurants too (14 December 2026): the route says which kind it
+ * answered for. A hotel's crossed nights are fully booked or closed; a
+ * restaurant picks one day (`single`), and its crossed days are closed.
  */
 export function StayCalendar({
   businessId,
@@ -31,6 +35,7 @@ export function StayCalendar({
   nights,
   onPick,
   allowArrival,
+  single = false,
 }: {
   businessId: number | string
   locale: Locale
@@ -41,9 +46,12 @@ export function StayCalendar({
   onPick: (date: string) => void
   /** A package's arrival rule: other days cannot be picked (10 December 2026). */
   allowArrival?: (day: string) => boolean
+  /** One day, not a stay: a restaurant's date. No check-out day is drawn. */
+  single?: boolean
 }) {
   const t = useTranslations('booking')
   const [taken, setTaken] = useState<Set<string> | null>(null)
+  const [kind, setKind] = useState<'stay' | 'hotel' | 'restaurant'>('stay')
   const [month, setMonth] = useState(() => (checkIn || earliestDate).slice(0, 7))
 
   useEffect(() => {
@@ -52,8 +60,9 @@ export function StayCalendar({
       signal: controller.signal,
     })
       .then((response) => (response.ok ? response.json() : null))
-      .then((body: { ok?: boolean; nights?: unknown } | null) => {
+      .then((body: { ok?: boolean; nights?: unknown; kind?: unknown } | null) => {
         if (body?.ok && Array.isArray(body.nights)) {
+          if (body.kind === 'hotel' || body.kind === 'restaurant') setKind(body.kind)
           setTaken(new Set(body.nights.filter((n): n is string => typeof n === 'string')))
         }
       })
@@ -61,14 +70,26 @@ export function StayCalendar({
     return () => controller.abort()
   }, [businessId])
 
+  const length = single ? 1 : nights
   const stay = useMemo(() => {
     const days = new Set<string>()
     if (!checkIn) return days
-    for (let i = 0; i < nights; i++) days.add(addDays(checkIn, i))
+    for (let i = 0; i < length; i++) days.add(addDays(checkIn, i))
     return days
-  }, [checkIn, nights])
-  const checkOut = checkIn ? addDays(checkIn, nights) : ''
-  const clash = taken ? stayClash(taken, checkIn, nights) : false
+  }, [checkIn, length])
+  const checkOut = checkIn && !single ? addDays(checkIn, length) : ''
+  const clash = taken ? stayClash(taken, checkIn, length) : false
+  // The words for a crossed-out day and for a clash, by what the route read.
+  const takenWord = t(
+    kind === 'hotel' ? 'calendarFull' : kind === 'restaurant' ? 'calendarClosed' : 'calendarTaken',
+  )
+  const clashWord = t(
+    kind === 'hotel'
+      ? 'calendarClashFull'
+      : kind === 'restaurant'
+        ? 'calendarClashClosed'
+        : 'calendarClash',
+  )
 
   if (!taken) return null
 
@@ -143,7 +164,7 @@ export function StayCalendar({
             day < earliestDate || day > latestDate || (allowArrival ? !allowArrival(day) : false)
           const inStay = stay.has(day)
           const isCheckOut = day === checkOut
-          const label = `${dayLabel(day)}${isTaken ? `, ${t('calendarTaken')}` : ''}`
+          const label = `${dayLabel(day)}${isTaken ? `, ${takenWord}` : ''}`
           return (
             <button
               key={day}
@@ -175,20 +196,20 @@ export function StayCalendar({
       <ul className="text-ink-500 flex flex-wrap gap-x-4 gap-y-1 text-xs">
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className="bg-cedar-900 h-3 w-3 rounded-md" />
-          {t('calendarYourStay')}
+          {t(single ? 'calendarYourDate' : 'calendarYourStay')}
         </li>
         <li className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
             className="bg-surface-sunken border-ink-100 h-3 w-3 rounded-md border"
           />
-          {t('calendarTaken')}
+          {takenWord}
         </li>
       </ul>
 
       {clash ? (
         <p role="alert" className="text-state-danger text-sm">
-          {t('calendarClash')}
+          {clashWord}
         </p>
       ) : null}
     </section>

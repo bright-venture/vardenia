@@ -7,6 +7,7 @@ import {
   facilityProblem,
   isWholePropertyStay,
   canHaveSeatingAreas,
+  isNightlifeListing,
   hotelFacilityOptions,
   propertyHighlightOptions,
   isInRange,
@@ -24,6 +25,7 @@ import {
   PAGE_LAYOUT_LABELS,
   SUBCATEGORY_PARENT,
   amenityOptions,
+  guestPriceOptions,
   isValidPoint,
   mapsUrlProblem,
   priceRangeOptions,
@@ -41,15 +43,25 @@ import { tierField } from '../fields/tier'
 import { commissionField } from '../fields/commission'
 import { bookingRulesField } from '../fields/bookingRules'
 import { featuresField, stayField } from '../fields/stay'
+import { visitField } from '../fields/visit'
 import { guardKindFields } from '../hooks/guardKindFields'
 import { guardBookingHours } from '../hooks/guardBookingHours'
 import { protectSeatingAreaBookings } from '../hooks/protectSeatingAreaBookings'
 import { seatingAreasField } from '../fields/seatingAreas'
-import { categoryOptions, cityOptions, governorateOptions, subcategoryOptions } from './options'
+import { nightlifeField } from '../fields/nightlife'
+import {
+  categoryOptions,
+  cityOptions,
+  governorateOptions,
+  subcategoryOptions,
+  websiteRegionOptions,
+} from './options'
 import { ensureQrCode } from '../hooks/ensureQrCode'
 import { linkFormBranches, nameFormMainPlace, splitFormBranches } from '../hooks/splitFormBranches'
 import { syncQrPrintedIssues } from '../hooks/syncQrPrintedIssues'
 import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
+import { fillLocationFromPlace } from '../hooks/fillLocationFromPlace'
+import { fillWebsiteLocation } from '../hooks/fillWebsiteLocation'
 import { releaseListingNumber } from '../hooks/releaseListingNumber'
 import { guardPageLayout, refuseLayoutChange } from '../hooks/guardPageLayout'
 import { syncOwnerPhoneSearch } from '../hooks/syncOwnerPhoneSearch'
@@ -329,6 +341,13 @@ export const validListingNumber = async (
 const valueOf = (option: string | { value: string }) =>
   typeof option === 'string' ? option : option.value
 
+/** Listings sold on a magazine form, or branches split from one: they carry a magazine region. */
+const isMagazineListing = (data: unknown) => {
+  const d = data as { submission?: { status?: unknown; plan?: unknown } | null; paidWith?: unknown }
+  const s = d?.submission
+  return Boolean((s && s.status && s.plan !== 'website') || d?.paidWith)
+}
+
 /** Which governorate each city belongs to. */
 const CITY_PARENT: Record<string, string> = Object.fromEntries(
   GOVERNORATES.flatMap((governorate) =>
@@ -450,6 +469,8 @@ export const Businesses: CollectionConfig = {
       refusePublishingUnfinished,
       requireContractToPublish,
       fillLocationFromMapUrl,
+      fillLocationFromPlace,
+      fillWebsiteLocation,
       guardKindFields,
       guardBookingHours,
       protectSeatingAreaBookings,
@@ -595,6 +616,35 @@ export const Businesses: CollectionConfig = {
             },
             {
               /**
+               * What a visitor pays, in US dollars (15 December 2026): a pool's
+               * entry, a gym's day pass, a tour per person, a festival's
+               * tickets. The kinds a listing may state follow its kind of
+               * place (core guestPricesFor); the partner sets them in Listing
+               * details and the listing page shows them under Prices.
+               */
+              name: 'guestPrices',
+              type: 'array',
+              labels: { singular: 'Price', plural: 'Guest prices' },
+              admin: {
+                description:
+                  'What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.',
+              },
+              fields: [
+                { name: 'kind', type: 'select', required: true, options: guestPriceOptions },
+                { name: 'price', type: 'number', required: true, min: 0.01 },
+              ],
+            },
+            {
+              // Historic sites and festivals (core canBeFreeEntry), shown as
+              // "Free entry" on the listing.
+              name: 'freeEntry',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Free entry',
+            },
+            visitField,
+            {
+              /**
                * How a guest can pay the venue, each a plain yes or no.
                *
                * Vardenia never takes the money, so "you pay the venue" is true of
@@ -662,6 +712,11 @@ export const Businesses: CollectionConfig = {
                   : options,
               validate: (value: unknown, { data }: { data: Partial<{ category: string }> }) => {
                 const chosen = Array.isArray(value) ? (value as string[]) : []
+                // A nightlife venue books as nightlife and nothing else (18 December 2026):
+                // each kind of place has its own options and booking.
+                if (chosen.includes('nightlife') && chosen.some((sub) => sub === 'restaurants')) {
+                  return 'A nightlife venue cannot also be a restaurant: each has its own booking. Pick one.'
+                }
                 const stray = chosen.filter((sub) => SUBCATEGORY_PARENT[sub] !== data?.category)
                 return stray.length === 0
                   ? true
@@ -754,32 +809,97 @@ export const Businesses: CollectionConfig = {
         {
           label: 'Location',
           fields: [
+            /**
+             * Two locations since 18 December 2026 (core website-location).
+             * The website's (region, town) is where the pin is: directory
+             * filters, cards and nearby read it. The magazine's (governorate,
+             * city) is what a magazine form sold and what is printed; it is
+             * never filled from a pin.
+             */
             {
-              name: 'governorate',
-              type: 'select',
-              required: true,
-              index: true,
-              options: governorateOptions,
-            },
-            {
-              name: 'city',
-              label: 'City',
+              name: 'region',
+              label: 'Region (website)',
               type: 'select',
               index: true,
-              options: cityOptions,
-              // Only the chosen governorate's cities, for the same reason.
-              filterOptions: ({ options, data }) =>
-                data?.governorate
-                  ? options.filter((option) => CITY_PARENT[valueOf(option)] === data.governorate)
-                  : options,
-              validate: (value: unknown, { data }: { data: Partial<{ governorate: string }> }) =>
-                !value || CITY_PARENT[String(value)] === data?.governorate
-                  ? true
-                  : 'That city is not in the chosen governorate.',
+              options: websiteRegionOptions,
+              // Not required (18 December 2026): empty until the place is
+              // picked on Google or chosen; a listing publishes without it.
               admin: {
                 description:
-                  'The city or place guests filter by (Jounieh, Faqra / Faraya). Only the cities of the governorate above are offered.',
+                  'One of the nine governorates. Filled from the Google place; choose it when Google gives none.',
               },
+            },
+            {
+              name: 'town',
+              label: 'Town (website)',
+              type: 'text',
+              maxLength: 80,
+              // Optional (18 December 2026): only the region is needed to publish.
+              admin: {
+                description:
+                  'Optional. The town guests filter by, as Google names it. Type it when Google gives none.',
+              },
+            },
+            {
+              name: 'townAr',
+              label: 'Town in Arabic',
+              type: 'text',
+              maxLength: 80,
+              admin: {
+                description: 'From Google. Optional: the English name is shown when empty.',
+              },
+            },
+            {
+              // The filter value (?city=jal-el-dib), made from the town on save
+              // (hooks/fillWebsiteLocation).
+              name: 'townSlug',
+              type: 'text',
+              index: true,
+              maxLength: 80,
+              admin: { readOnly: true, hidden: true },
+            },
+            {
+              type: 'collapsible',
+              label: 'Magazine location',
+              admin: {
+                initCollapsed: false,
+                description:
+                  'Where the magazine prints this place: from the magazine form, for listing numbers, QR sheets and magazine pages. Never filled from Google.',
+              },
+              fields: [
+                {
+                  name: 'governorate',
+                  label: 'Magazine region',
+                  type: 'select',
+                  index: true,
+                  options: governorateOptions,
+                  validate: (value: unknown, { data }: { data: unknown }) =>
+                    value || !isMagazineListing(data)
+                      ? true
+                      : 'A magazine listing needs its magazine region.',
+                },
+                {
+                  name: 'city',
+                  label: 'Magazine city',
+                  type: 'select',
+                  index: true,
+                  options: cityOptions,
+                  // Only the chosen governorate's cities, for the same reason.
+                  filterOptions: ({ options, data }) =>
+                    data?.governorate
+                      ? options.filter(
+                          (option) => CITY_PARENT[valueOf(option)] === data.governorate,
+                        )
+                      : options,
+                  validate: (
+                    value: unknown,
+                    { data }: { data: Partial<{ governorate: string }> },
+                  ) =>
+                    !value || CITY_PARENT[String(value)] === data?.governorate
+                      ? true
+                      : 'That city is not in the chosen governorate.',
+                },
+              ],
             },
             { name: 'address', type: 'textarea', localized: true },
             {
@@ -796,6 +916,16 @@ export const Businesses: CollectionConfig = {
                 typeof value !== 'string' || value.trim() === ''
                   ? true
                   : mapsUrlProblem(value) || true,
+            },
+            {
+              // The Google place this listing was picked from (place search). The
+              // server re-reads it on save (hooks/fillLocationFromPlace); the
+              // browser never sets the point, region or city.
+              name: 'googlePlaceId',
+              type: 'text',
+              index: true,
+              maxLength: 300,
+              admin: { description: 'Set by the place search. Leave as it is.' },
             },
             {
               // Fills the point below from a pasted link. See components/admin/MapsLinkField.
@@ -1003,6 +1133,18 @@ export const Businesses: CollectionConfig = {
             condition: (data) => canHaveSeatingAreas((data?.subcategories as string[]) ?? []),
           },
           fields: [seatingAreasField],
+        },
+        {
+          // Nightlife booking (17 December 2026): table types, packages, extras
+          // and house rules. Public, managed by the owner, nightlife only
+          // (fields/nightlife).
+          label: 'Nightlife',
+          description:
+            'Table types, packages, extras and house rules for guests booking a night. Partners manage the same from their dashboard.',
+          admin: {
+            condition: (data) => isNightlifeListing((data?.subcategories as string[]) ?? []),
+          },
+          fields: [nightlifeField],
         },
         {
           label: 'Commercial',

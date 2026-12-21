@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev-preflight.mjs && node scripts/prepare-reader.mjs && next dev",
+    "dev": "node scripts/dev-preflight.mjs && node scripts/dev-migrate.mjs && node scripts/prepare-reader.mjs && next dev",
     "build": "node scripts/prepare-reader.mjs && next build",
     "start": "next start",
     "lint": "eslint .",

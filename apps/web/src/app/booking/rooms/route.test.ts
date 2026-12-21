@@ -46,7 +46,7 @@ describe('GET /booking/rooms', () => {
     expect((body.types as unknown[]).length).toBe(1)
   })
 
-  it.each([[['getaways']], [['hotels', 'getaways']], [['restaurants']]])(
+  it.each([[['getaways']], [['restaurants']]])(
     'lists no rooms for %j, without reading room types',
     async (subcategories) => {
       const { body } = await ask(subcategories)

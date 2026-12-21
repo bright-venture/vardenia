@@ -1,10 +1,10 @@
 import { publicPageCopy } from '../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../components/PublicPageSchema'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { hiddenPages, isHrefHidden } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
+import { DEFAULT_LOCALE, isLocale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { EditorialIntro } from '../../../../components/journey/EditorialIntro'
 import { IssueArchive } from '../../../../components/magazine/IssueArchive'
@@ -50,8 +50,19 @@ import { ButtonLink } from '../../../../components/ui'
  * broken filter. That clears the cached queries immediately, whatever this says.
  * The window is the ceiling for a change made behind Payload's back, straight in
  * the database.
+ *
+ * # A day since 14 December 2026
+ *
+ * "It costs the reader nothing" was not quite true on Netlify: serving the stale
+ * copy still goes through the server, and on a quiet site an expired page met a
+ * server that had gone to sleep. Real visitors waited 4 to 7 s on about one
+ * visit in twenty (Sentry). Kept a day, a page rarely expires between edits.
+ * Edits clear it as before (businesses, issues, media, QR codes, reviews, room
+ * types, Settings, and articles since the same day), and "Open now" is decided
+ * in the browser (components/OpenNow), so nothing on these pages goes stale with
+ * the clock.
  */
-export const revalidate = 3600
+export const revalidate = 86400
 
 interface Props {
   params: Promise<{ locale: string }>
@@ -81,6 +92,13 @@ export default async function MagazinePage({ params }: Props) {
   if (hidden.includes('magazine')) {
     return (
       <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
+        <PublicPageSchema
+          locale={locale}
+          path="/magazine"
+          name={t('magazine.issues')}
+          description={t('magazine.metaDescription')}
+          type="CollectionPage"
+        />
         <IssueArchive locale={locale} standalone />
       </main>
     )
@@ -90,11 +108,13 @@ export default async function MagazinePage({ params }: Props) {
 
   return (
     <main className="vd-magazine-index mx-auto max-w-6xl px-6 py-16">
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={'/magazine'}
-        name={publicPageCopy['/magazine'].title}
-        description={publicPageCopy['/magazine'].description}
+        name={locale === 'en' ? publicPageCopy['/magazine'].title : t('magazine.title')}
+        description={
+          locale === 'en' ? publicPageCopy['/magazine'].description : t('magazine.metaDescription')
+        }
         type="CollectionPage"
       />
       <EditorialIntro locale={locale} kind="magazine" />
@@ -116,7 +136,6 @@ export default async function MagazinePage({ params }: Props) {
           {t('nav.beInMagazine')}
         </ButtonLink>
       </section>
-
     </main>
   )
 }

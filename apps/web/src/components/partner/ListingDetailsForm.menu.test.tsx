@@ -40,7 +40,7 @@ async function mount(kinds: ListingKinds, menu: typeof PDF | null = null) {
     kinds,
     descriptionEditable: true,
     requiredName: null,
-    initial: { ...emptyDraft(), menu },
+    initial: { ...emptyDraft(), region: 'beirut', town: 'Beirut', menu },
   }
   container = document.createElement('div')
   document.body.append(container)

@@ -41,12 +41,8 @@ export interface PlaceSettings {
    */
   websitePaymentHours: number
   /**
-   * Branches an owner adds free for each brand (Settings, Branches tab, 11
-   * December 2026; brands and branches PRD). 2 unless set.
-   */
-  freeBranches: number
-  /**
-   * One extra branch for one year, beyond the free ones. Null while unset:
+   * One branch for one year (Settings, Branches tab). Every branch is paid
+   * since 16 December 2026: there are no free branches. Null while unset:
    * owners are then told to contact the team for more branches. Never shown
    * to owners on the site.
    */
@@ -66,7 +62,6 @@ export const DEFAULT_PLACE_SETTINGS: PlaceSettings = {
   termsVersion: '2026-11-24',
   websitePrice: null,
   websitePaymentHours: 72,
-  freeBranches: 2,
   extraBranchPrice: null,
 }
 
@@ -104,20 +99,11 @@ function websitePaymentHoursFrom(raw: unknown): number {
   return positiveInt(hours, DEFAULT_PLACE_SETTINGS.websitePaymentHours)
 }
 
-/** The branch add-on settings: the free count (0 to 20) and the extra branch price. */
-function branchSettingsFrom(
-  raw: unknown,
-): Pick<PlaceSettings, 'freeBranches' | 'extraBranchPrice'> {
-  const g = (
-    raw as { branchAddOns?: { freeBranches?: unknown; extraBranchPrice?: unknown } } | null
-  )?.branchAddOns
-  const free = g?.freeBranches
+/** The branch add-on setting: the price of one branch for a year. */
+function branchSettingsFrom(raw: unknown): Pick<PlaceSettings, 'extraBranchPrice'> {
+  const g = (raw as { branchAddOns?: { extraBranchPrice?: unknown } } | null)?.branchAddOns
   const price = g?.extraBranchPrice
   return {
-    freeBranches:
-      typeof free === 'number' && Number.isInteger(free) && free >= 0 && free <= 20
-        ? free
-        : DEFAULT_PLACE_SETTINGS.freeBranches,
     extraBranchPrice:
       typeof price === 'number' && Number.isFinite(price) && price >= 1 ? price : null,
   }

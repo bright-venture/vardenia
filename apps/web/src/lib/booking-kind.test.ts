@@ -18,10 +18,9 @@ describe('isRestaurantBooking', () => {
   it('is true for an untagged booking at a restaurant-only listing (made by staff)', () => {
     expect(isRestaurantBooking({ business: business(['restaurants']) })).toBe(true)
   })
-  it('is false for hotels and guest houses, and for a hotel also filed as a restaurant', () => {
+  it('is false for hotels and guest houses', () => {
     expect(isRestaurantBooking({ business: business(['hotels']) })).toBe(false)
     expect(isRestaurantBooking({ business: business(['getaways']) })).toBe(false)
-    expect(isRestaurantBooking({ business: business(['hotels', 'restaurants']) })).toBe(false)
     expect(isRestaurantBooking({ business: 3 })).toBe(false)
   })
 })

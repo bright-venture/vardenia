@@ -1,16 +1,24 @@
 import {
   CONTACT_FIELDS,
-  PRICE_SLUGS,
   STAY_FEATURES,
   STAY_PACKAGE_UNITS,
+  amenitiesFor,
+  canBeFreeEntry,
   canHaveBrand,
+  guestPricesFor,
+  runsOnDates,
+  visitFieldsFor,
   canHaveRoomTypes,
   canHaveSeatingAreas,
+  canTakeBookings,
   isWholePropertyStay,
+  isNightlifeListing,
+  weekendNightsOf,
   type StayPackageUnit,
 } from '@vardenia/core'
 import { DEFAULT_LOCALE } from '@vardenia/i18n'
 import { DAY_ORDER, type DayKey } from './hours'
+import { isMagazineListing } from './website-location-note'
 import {
   PAYMENT_METHODS,
   descriptionParagraphs,
@@ -39,6 +47,12 @@ export interface EditableListing {
    * PatchOptions). Empty when no name is known.
    */
   requiredName: string
+  /**
+   * The magazine region and city of a listing that carries a magazine place
+   * (a magazine form, or a branch split from one), for the note under its pin
+   * (lib/website-location-note). Null for any other listing. Read only.
+   */
+  magazine: { governorate: string | null; city: string | null } | null
   initial: ListingDraft
 }
 
@@ -110,7 +124,20 @@ export function toEditable(
     hotel: canHaveRoomTypes(subcategories),
     getaway: isWholePropertyStay(subcategories),
     seating: canHaveSeatingAreas(subcategories),
+    // Only when true, so every other kind of listing reads exactly as before.
+    ...(isNightlifeListing(subcategories) ? { nightlife: true } : {}),
+    canBook: canTakeBookings(subcategories),
+    amenities: amenitiesFor(subcategories),
+    guestPrices: guestPricesFor(subcategories),
+    freeEntry: canBeFreeEntry(subcategories),
+    visit: visitFieldsFor(subcategories),
+    runsOnDates: runsOnDates(subcategories),
   }
+  const visit = (doc.visit ?? {}) as Record<string, unknown>
+  const numText = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : ''
+  // One box per kind of price this place may state, filled from what is saved.
+  const savedPrices = new Map(rows(doc.guestPrices).map((row) => [str(row.kind), row] as const))
   const paragraphs = descriptionParagraphs(doc.description)
   const contact = (doc.contact ?? {}) as Record<string, unknown>
   const stay = (doc.stay ?? {}) as Record<string, unknown>
@@ -131,6 +158,9 @@ export function toEditable(
     restaurant: canHaveBrand(subcategories),
     descriptionEditable: paragraphs !== null,
     requiredName: str(doc.name).trim() ? str(doc.name) : anyLanguage(all?.name),
+    magazine: isMagazineListing(doc as Parameters<typeof isMagazineListing>[0])
+      ? { governorate: str(doc.governorate) || null, city: str(doc.city) || null }
+      : null,
     initial: {
       tagline: str(doc.tagline),
       description: (paragraphs ?? []).join('\n'),
@@ -139,6 +169,10 @@ export function toEditable(
       ) as ListingDraft['contact'],
       address: str(doc.address),
       mapUrl: str(doc.mapUrl),
+      googlePlaceId: str(doc.googlePlaceId),
+      region: str(doc.region),
+      town: str(doc.town),
+      townAr: str(doc.townAr),
       amenities: list(doc.amenities),
       payments: Object.fromEntries(
         PAYMENT_METHODS.map((method) => [method, payments[method] === true]),
@@ -154,6 +188,9 @@ export function toEditable(
         childrenCountAsGuests: stay.childrenCountAsGuests !== false,
         minNights: num(stay.minNights),
         weekendPrice: num(stay.weekendPrice),
+        weekendNights: weekendNightsOf(
+          typeof stay.weekendNights === 'string' ? stay.weekendNights : null,
+        ),
         cleaningFee: num(stay.cleaningFee),
         cleaningNights: num(stay.cleaningNights) || '0',
         seasons: rows(stay.seasons).map((row, index) => ({
@@ -197,8 +234,55 @@ export function toEditable(
         tables: num(row.tables),
         label: str(row.label),
       })),
-      // Restaurants only (Task 6). Read for every listing; the form and the
-      // patch builder only use them when `kinds.seating`.
+      nightlife: (() => {
+        const n = (doc.nightlife ?? {}) as Record<string, unknown>
+        const r = (n.rules ?? {}) as Record<string, unknown>
+        const rowId = (row: Record<string, unknown>) =>
+          typeof row.id === 'string' && row.id ? row.id : null
+        return {
+          tableTypes: rows(n.tableTypes).map((row, index) => ({
+            key: `table-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            note: str(row.note),
+            minSeats: num(row.minSeats),
+            maxSeats: num(row.maxSeats),
+          })),
+          packages: rows(n.packages).map((row, index) => ({
+            key: `night-package-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            description: str(row.description),
+            drinks: str(row.drinks),
+            price: num(row.price),
+            unit: row.unit === 'per-guest' ? ('per-guest' as const) : ('per-table' as const),
+            minGuests: num(row.minGuests),
+            maxGuests: num(row.maxGuests),
+            nights: list(row.nights),
+            tableTypes: list(row.tableTypes),
+            active: row.active !== false,
+          })),
+          extras: rows(n.extras).map((row, index) => ({
+            key: `night-extra-${String(row.id ?? index)}`,
+            id: rowId(row),
+            name: str(row.name),
+            price: num(row.price),
+            unit:
+              row.unit === 'per-guest' || row.unit === 'per-table'
+                ? (row.unit as 'per-guest' | 'per-table')
+                : ('each' as const),
+            active: row.active !== false,
+          })),
+          rules: {
+            minAge: num(r.minAge),
+            dressCode: str(r.dressCode),
+            holdMinutes: num(r.holdMinutes),
+          },
+        }
+      })(),
+      // Read for every listing; the form and the patch builder use them for
+      // every place that is not a stay (lib/partner-listing-edit
+      // editsOpeningHours, 15 December 2026).
       openingHours: rows(doc.openingHours).map((row) => ({
         ...(typeof row.id === 'string' && row.id ? { id: row.id } : {}),
         day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : 'mon',
@@ -234,9 +318,74 @@ export function toEditable(
             : '',
       },
       menu: menuDraft(doc.menu),
-      priceRange: (PRICE_SLUGS as readonly string[]).includes(str(doc.priceRange))
-        ? str(doc.priceRange)
-        : '',
+      guestPrices: (kinds.guestPrices ?? []).map((kind) => {
+        const row = savedPrices.get(kind)
+        return {
+          key: `price-${kind}`,
+          id: row && typeof row.id === 'string' && row.id ? row.id : null,
+          kind,
+          price: row && row.price !== null && row.price !== undefined ? String(row.price) : '',
+        }
+      }),
+      freeEntry: doc.freeEntry === true,
+      visit: {
+        festivalDates: rows(visit.festivalDates).map((row, index) => ({
+          key: `edition-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          startsOn: str(row.startsOn),
+          endsOn: str(row.endsOn),
+          lineup: str(row.lineup),
+          tickets: rows(row.tickets).map((ticket, t) => ({
+            key: `ticket-${String(ticket.id ?? `${index}-${t}`)}`,
+            id: typeof ticket.id === 'string' && ticket.id ? ticket.id : null,
+            name: str(ticket.name),
+            price: numText(ticket.price),
+          })),
+        })),
+        lineup: str(visit.lineup),
+        ticketUrl: str(visit.ticketUrl),
+        meetingPoint: str(visit.meetingPoint),
+        departures: rows(visit.departures).map((row, index) => ({
+          key: `departure-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          day: (DAY_ORDER as readonly string[]).includes(str(row.day))
+            ? (row.day as DayKey)
+            : 'mon',
+          time: str(row.time),
+        })),
+        durationHours: numText(visit.durationHours),
+        maxGroupSize: numText(visit.maxGroupSize),
+        minAge: numText(visit.minAge),
+        languages: list(visit.languages),
+        included: str(visit.included),
+        seasonFrom: numText(visit.seasonFrom),
+        seasonTo: numText(visit.seasonTo),
+        eventNights: rows(visit.eventNights).map((row, index) => ({
+          key: `night-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          name: str(row.name),
+          day: (DAY_ORDER as readonly string[]).includes(str(row.day)) ? (row.day as DayKey) : '',
+          date: str(row.date),
+          details: str(row.details),
+          type: str(row.type),
+          startTime: str(row.startTime),
+          closed: row.closed === true,
+        })),
+        serviceType: str(visit.serviceType),
+        areaServed: list(visit.areaServed),
+        activityTypes: list(visit.activityTypes),
+        activityOffers: rows(visit.activityOffers).map((row, index) => ({
+          key: `offer-${String(row.id ?? index)}`,
+          id: typeof row.id === 'string' && row.id ? row.id : null,
+          name: str(row.name),
+          activityType: str(row.activityType),
+          durationHours: numText(row.durationHours),
+          minAge: numText(row.minAge),
+          level: str(row.level),
+          price: numText(row.price),
+          childPrice: numText(row.childPrice),
+        })),
+      },
     },
   }
 }

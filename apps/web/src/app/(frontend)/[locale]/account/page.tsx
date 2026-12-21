@@ -1,3 +1,4 @@
+import { RegistrationInvite } from '../../../../components/RegistrationInvite'
 import { ReaderDeskNav } from '../../../../components/account/ReaderDeskNav'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
@@ -15,9 +16,14 @@ import {
   customerReviewedListings,
   partitionBookings,
 } from '../../../../lib/session'
-import { beirutDate, beirutDayLabel, formatBeirut } from '../../../../lib/beirut'
+import { beirutDate, beirutDayLabel, formatBeirut, dateLocale } from '../../../../lib/beirut'
 import { LINK, NOTICE_INFO } from '../../../../components/formStyles'
-import { SignOutButton } from '../../../../components/SignOutButton'
+import {
+  customerBookingResults,
+  type CustomerBookingQuery,
+} from '../../../../lib/customer-booking-filters'
+import { BookingPeriods } from '../../../../components/account/BookingPeriods'
+import { AccountEmptyState } from '../../../../components/account/AccountEmptyState'
 import { CancelBookingButton } from '../../../../components/CancelBookingButton'
 import { ChangeEmail, ChangeName, ChangePassword } from '../../../../components/ProfileForms'
 import { reviewEligibility } from '../../../../lib/review-eligibility'
@@ -25,6 +31,7 @@ import { bookingCancelState } from '../../../../lib/cancel-notice'
 import { offerTodayFor } from '../../../../lib/booking-kind'
 import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
 import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
+import { guestRoleLabel } from '../../../../lib/staff-request-roles'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -54,7 +61,13 @@ export async function generateMetadata({
   return { title: t('title'), robots: { index: false, follow: false } }
 }
 
-export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AccountPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<CustomerBookingQuery & { view?: string }>
+}) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
@@ -69,17 +82,45 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
           <Link href="/account/login" className="vd-button">
             {t('signIn')} <span aria-hidden>↗</span>
           </Link>
-          <Link href="/account/signup" className="vd-text-link">
-            {t('signUp')}
-          </Link>
+          <RegistrationInvite>
+            <Link href="/account/signup" className="vd-text-link">
+              {t('signUp')}
+            </Link>
+          </RegistrationInvite>
         </PageHero>
       </main>
     )
   }
 
-  const [bookings, reviewed] = await Promise.all([customerBookings(), customerReviewedListings()])
+  const query = await searchParams
+  if (query.view === 'details') {
+    return (
+      <main className="reader-shell">
+        <ReaderDeskNav name={customer.name} current="/account?view=details" t={t} />
+        <section className="reader-content reader-profile">
+          <h1 id="reader-details">{t('details')}</h1>
+          {!customer.verified && <p className={NOTICE_INFO}>{t('verifyBanner')}</p>}
+          <div className="reader-fields">
+            <ChangeName current={customer.name} />
+            <ChangeEmail current={customer.email} />
+            <ChangePassword />
+          </div>
+          <Link href="/account/close" className="reader-close">
+            {t('closeAccount')}
+          </Link>
+        </section>
+      </main>
+    )
+  }
+
+  const [bookings, reviewed] = await Promise.all([
+    customerBookings('history'),
+    customerReviewedListings(),
+  ])
+  // Keep the review invitation on the latest eligible visit, even when filtered.
   // The clock lives in lib/session, not here. See partitionBookings.
-  const { upcoming, past } = partitionBookings(bookings)
+  const periods = partitionBookings(bookings)
+  const results = customerBookingResults(periods, query)
 
   /*
    * One invitation per place, on its most recent finished booking. A guest can
@@ -90,7 +131,10 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
    */
   const invite = new Set<string>()
   const offered = new Set<string>()
-  for (const booking of [...upcoming, ...past]) {
+  for (const booking of periods.past) {
+    // Walk-ins may be reviewed from the directory, but a reservation only
+    // prompts for a review once the venue marks that visit complete.
+    if (booking.status !== 'completed') continue
     const business = booking.business
     if (typeof business !== 'object' || !business?.slug) continue
     const place = String(business.id)
@@ -108,97 +152,29 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   }
 
   return (
-    <main data-ui className="vd-account-page mx-auto max-w-3xl px-6 py-16">
-      {locale === 'en' && <ReaderDeskNav t={t} current="/account" />}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-ink-900 text-3xl">{t('title')}</h1>
-          <p className="text-ink-500 mt-2 text-sm">{customer.email}</p>
-          {locale === 'en' && (
-            <a hidden className="vd-reader-bookings-jump" href="#reader-bookings">
-              {t('bookings')} <span aria-hidden>↓</span>
-            </a>
-          )}
-          <p className="vd-account-shortcuts mt-3 flex flex-wrap gap-x-6 gap-y-2">
-            <Link href="/account/passport" className={LINK}>
-              {t('passportLink')}
-            </Link>
-            <Link href="/account/saved" className={LINK}>
-              {t('savedLink')}
-            </Link>
-          </p>
-        </div>
-        <SignOutButton />
-      </header>
-
-      {/* Shown rather than enforced. An unverified customer can still hold
-          bookings, because a guest booking creates the record before anybody has
-          proven the address - telling them why the verification mail is sitting
-          in their inbox is more use than locking the page. */}
-      {customer.verified ? null : <p className={`${NOTICE_INFO} mt-8`}>{t('verifyBanner')}</p>}
-
-      {/* Details before bookings, because this is the part of the page that is
-          about them rather than about a restaurant. Each row is closed at rest,
-          so the page still opens as a short summary of what is true rather than
-          as a settings panel. */}
-      <h2 id="reader-details" className="text-ink-500 mt-12 text-xs uppercase tracking-widest">
-        {t('details')}
-      </h2>
-
-      <div className="mt-4">
-        <ChangeName current={customer.name} />
-        <ChangeEmail current={customer.email} />
-        <ChangePassword />
+    <main className="reader-shell">
+      <ReaderDeskNav name={customer.name} current="/account" t={t} />
+      <div className="reader-content">
+        <h1 id="reader-bookings">{t('bookings')}</h1>
+        {!customer.verified && <p className={NOTICE_INFO}>{t('verifyBanner')}</p>}
+        {bookings.length === 0 ? (
+          <AccountEmptyState
+            kind="bookings"
+            message={t('noBookings')}
+            action={{ href: '/directory', label: t('browse') }}
+          />
+        ) : (
+          <BookingPeriods results={results} locale={locale}>
+            <BookingList
+              title={t(results.period)}
+              bookings={results.bookings}
+              locale={locale}
+              invite={invite}
+            />
+          </BookingPeriods>
+        )}
+        <StaffRequestList customerId={customer.id} />
       </div>
-
-      <h2
-        id="reader-bookings"
-        tabIndex={-1}
-        className="text-ink-500 mt-12 text-xs uppercase tracking-widest"
-      >
-        {t('bookings')}
-      </h2>
-
-      {bookings.length === 0 ? (
-        <div className="mt-6">
-          <p className="text-ink-500">{t('noBookings')}</p>
-          <Link href="/directory" className={`${LINK} mt-3 inline-block`}>
-            {t('browse')}
-          </Link>
-        </div>
-      ) : (
-        <>
-          {upcoming.length > 0 ? (
-            <BookingList
-              title={t('upcoming')}
-              bookings={upcoming}
-              locale={locale as Locale}
-              invite={invite}
-            />
-          ) : null}
-          {past.length > 0 ? (
-            <BookingList
-              title={t('past')}
-              bookings={past}
-              locale={locale as Locale}
-              invite={invite}
-            />
-          ) : null}
-        </>
-      )}
-      <StaffRequestList customerId={customer.id} />
-
-      {/* At the bottom, quiet, and a link rather than a button. Closing an
-          account is irreversible and takes upcoming reservations with it; it
-          should take a deliberate navigation rather than a stray tap. */}
-      <p className="border-ink-100 mt-16 border-t pt-8">
-        <Link
-          href="/account/close"
-          className="text-ink-500 hover:text-ink-900 text-xs underline underline-offset-4"
-        >
-          {t('closeAccount')}
-        </Link>
-      </p>
     </main>
   )
 }
@@ -222,10 +198,17 @@ async function BookingList({
   const t = await getTranslations('booking')
   const partner = await getTranslations('partner')
   const now = new Date()
+  const month = new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: 'Asia/Beirut',
+    month: 'short',
+  })
+  const day = new Intl.DateTimeFormat(dateLocale(locale), {
+    timeZone: 'Asia/Beirut',
+    day: 'numeric',
+  })
 
   return (
-    <section className="mt-6">
-      <h3 className="text-ink-500 text-sm font-semibold">{title}</h3>
+    <section className="reader-list" aria-label={title}>
       <ul className="mt-3 flex flex-col gap-3">
         {bookings.map((booking) => {
           // depth: 1 resolves the relationship, but a booking whose listing was
@@ -265,113 +248,127 @@ async function BookingList({
 
           const canReview = invite.has(String(booking.id))
           return (
-            <li
-              key={booking.id}
-              data-status={booking.status}
-              className="vd-reservation border-ink-100 bg-surface-raised rounded-md border p-4"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                {slug ? (
-                  <Link href={`/directory/${slug}`} className="text-ink-900 font-semibold">
-                    {name}
-                  </Link>
-                ) : (
-                  <span className="text-ink-900 font-semibold">{name}</span>
-                )}
-                <span className="text-ink-500 text-xs uppercase tracking-wider">
-                  {status(booking.status as BookingStatus)}
-                </span>
-              </div>
+            <li key={booking.id} data-status={booking.status} className="reader-booking">
+              <time aria-hidden="true" dateTime={firstDay}>
+                <span>{month.format(new Date(booking.start))}</span>
+                <strong>{day.format(new Date(booking.start))}</strong>
+              </time>
+              <div className="reader-reservation">
+                <div className="reader-venue">
+                  {slug ? (
+                    <Link href={`/directory/${slug}`} className="text-ink-900 font-semibold">
+                      {name}
+                    </Link>
+                  ) : (
+                    <span className="text-ink-900 font-semibold">{name}</span>
+                  )}
+                  <span className="reader-status">{status(booking.status as BookingStatus)}</span>
+                </div>
 
-              <p className="text-ink-700 mt-2 text-sm">
-                {nights > 0
-                  ? t('stayDates', {
-                      from: beirutDayLabel(new Date(booking.start), dataLocale(locale)),
-                      to: beirutDayLabel(new Date(booking.end), dataLocale(locale)),
-                      nights,
-                    })
-                  : formatBeirut(new Date(booking.start), dataLocale(locale))}
-              </p>
-              <p className="text-ink-500 mt-1 text-sm">
-                {partner('people', { count: booking.partySize })}
-                {booking.roomType ? ` · ${booking.roomType}` : ''}
-              </p>
+                <p className="text-ink-700 mt-2 text-sm">
+                  {nights > 0
+                    ? t('stayDates', {
+                        from: beirutDayLabel(new Date(booking.start), dataLocale(locale)),
+                        to: beirutDayLabel(new Date(booking.end), dataLocale(locale)),
+                        nights,
+                      })
+                    : formatBeirut(new Date(booking.start), dataLocale(locale))}
+                </p>
+                <p className="text-ink-500 mt-1 text-sm">
+                  {partner('people', { count: booking.partySize })}
+                  {booking.roomType ? ` · ${booking.roomType}` : ''}
+                </p>
 
-              {/* The venue's own words, when it turned the booking down. They
+                {/* The venue's own words, when it turned the booking down. They
                   were emailed and nowhere else, so the page said "Cancelled"
                   and the reason was lost with the email. */}
-              {booking.status === 'cancelled' && booking.declineReason ? (
-                <p dir="auto" className="text-ink-700 border-ink-100 mt-3 border-s-2 ps-3 text-sm">
-                  {t('venueSaid', { reason: booking.declineReason })}
-                </p>
-              ) : null}
-              {/* A restaurant's offer for today, written beside its refusal.
+                {booking.status === 'cancelled' && booking.declineReason ? (
+                  <p
+                    dir="auto"
+                    className="text-ink-700 border-ink-100 mt-3 border-s-2 ps-3 text-sm"
+                  >
+                    {t('venueSaid', { reason: booking.declineReason })}
+                  </p>
+                ) : null}
+                {/* A restaurant's offer for today, written beside its refusal.
                   Restaurants only, like the email (lib/booking-kind). */}
-              {booking.status === 'cancelled' && offerTodayFor(booking) ? (
-                <p dir="auto" className="text-ink-700 border-ink-100 mt-2 border-s-2 ps-3 text-sm">
-                  {t('venueOffers', { availability: offerTodayFor(booking) ?? '' })}
+                {booking.status === 'cancelled' && offerTodayFor(booking) ? (
+                  <p
+                    dir="auto"
+                    className="text-ink-700 border-ink-100 mt-2 border-s-2 ps-3 text-sm"
+                  >
+                    {t('venueOffers', { availability: offerTodayFor(booking) ?? '' })}
+                  </p>
+                ) : null}
+
+                <p className="text-ink-500 mt-1 text-xs">
+                  {t('reference')}{' '}
+                  <span dir="ltr" className="select-all font-mono">
+                    {booking.reference}
+                  </span>
                 </p>
-              ) : null}
 
-              <p className="text-ink-500 mt-1 text-xs">
-                {t('reference')} <span className="select-all font-mono">{booking.reference}</span>
-              </p>
-
-              {/* Renders nothing for a booking that is already finished, by
+                {/* Renders nothing for a booking that is already finished, by
                   status or by clock. See CancelBookingButton - the decision is
                   availableActions', not this page's. */}
-              {/* Once the deadline is past (9 December 2026): what the guest
+                {/* Once the deadline is past (9 December 2026): what the guest
                   cannot do, the place's own rule, and the way out, with a
                   one-tap call when the listing has a phone. Before it, the
                   deadline and the Cancel button. */}
-              {cancel.deadline && cancel.deadlinePassed ? (
-                <div className="border-ink-100 mt-3 border-t pt-3 text-sm">
-                  <p className="text-ink-900 font-semibold">{t('cancelClosedTitle')}</p>
-                  {cancel.noticeHours ? (
+                {cancel.deadline && cancel.deadlinePassed ? (
+                  <div className="border-ink-100 mt-3 border-t pt-3 text-sm">
+                    <p className="text-ink-900 font-semibold">{t('cancelClosedTitle')}</p>
+                    {cancel.noticeHours ? (
+                      <p className="text-ink-700 mt-1">
+                        {t(
+                          cancel.wording === 'stay' ? 'cancelClosedRuleStay' : 'cancelClosedRule',
+                          {
+                            place: name,
+                            hours: cancel.noticeHours,
+                          },
+                        )}
+                      </p>
+                    ) : null}
                     <p className="text-ink-700 mt-1">
-                      {t(cancel.wording === 'stay' ? 'cancelClosedRuleStay' : 'cancelClosedRule', {
-                        place: name,
-                        hours: cancel.noticeHours,
-                      })}
+                      {t(
+                        cancel.wording === 'stay' ? 'cancelClosedActionStay' : 'cancelClosedAction',
+                      )}
                     </p>
-                  ) : null}
-                  <p className="text-ink-700 mt-1">
-                    {t(cancel.wording === 'stay' ? 'cancelClosedActionStay' : 'cancelClosedAction')}
+                    {phone ? (
+                      <a
+                        href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+                        dir="ltr"
+                        className="border-ink-300 text-ink-900 hover:border-ink-900 focus-visible:ring-gold-300 mt-3 inline-flex min-h-11 items-center gap-2 rounded-md border px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2"
+                      >
+                        <Phone aria-hidden className="size-4" />
+                        <span dir="auto">{t('callPlace', { place: name })}</span>
+                      </a>
+                    ) : null}
+                  </div>
+                ) : cancel.deadline ? (
+                  <p className="text-ink-500 mt-3 text-sm">
+                    {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
+                      time: formatBeirut(cancel.deadline, dataLocale(locale)),
+                    })}
                   </p>
-                  {phone ? (
-                    <a
-                      href={`tel:${phone.replace(/[^\d+]/g, '')}`}
-                      dir="ltr"
-                      className="border-ink-300 text-ink-900 hover:border-ink-900 focus-visible:ring-gold-300 mt-3 inline-flex min-h-11 items-center gap-2 rounded-md border px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2"
-                    >
-                      <Phone aria-hidden className="size-4" />
-                      <span dir="auto">{t('callPlace', { place: name })}</span>
-                    </a>
-                  ) : null}
-                </div>
-              ) : cancel.deadline ? (
-                <p className="text-ink-500 mt-3 text-sm">
-                  {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
-                    time: formatBeirut(cancel.deadline, dataLocale(locale)),
-                  })}
-                </p>
-              ) : null}
+                ) : null}
 
-              <CancelBookingButton
-                id={booking.id}
-                status={booking.status as BookingStatus}
-                ended={booking.ended}
-                mayCancel={cancel.mayCancel}
-              />
+                <CancelBookingButton
+                  id={booking.id}
+                  status={booking.status as BookingStatus}
+                  ended={booking.ended}
+                  mayCancel={cancel.mayCancel}
+                />
 
-              {canReview ? (
-                <Link
-                  href={`/directory/${slug}#reviews`}
-                  className={`${LINK} mt-3 inline-block text-sm`}
-                >
-                  {t('writeReview')}
-                </Link>
-              ) : null}
+                {canReview ? (
+                  <Link
+                    href={`/directory/${slug}#reviews`}
+                    className={`${LINK} mt-3 inline-block text-sm`}
+                  >
+                    {t('writeReview')}
+                  </Link>
+                ) : null}
+              </div>
             </li>
           )
         })}
@@ -394,14 +391,22 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
     overrideAccess: true,
     sort: '-createdAt',
     where: { customer: { equals: customerId } },
-    select: { reference: true, role: true, eventDate: true, guests: true, status: true },
+    select: {
+      reference: true,
+      role: true,
+      hostessCount: true,
+      waiterCount: true,
+      eventDate: true,
+      guests: true,
+      status: true,
+    },
   })
   if (result.docs.length === 0) return null
   const t = await getTranslations('eventStaff')
   return (
     <>
-      <h2 className="text-ink-500 mt-12 text-xs uppercase tracking-widest">{t('accountTitle')}</h2>
-      <ul className="border-ink-100 mt-4 divide-y border-y">
+      <h2 className="reader-events">{t('accountTitle')}</h2>
+      <ul className="reader-requests">
         {result.docs.map((doc) => {
           const d = doc as unknown as Record<string, unknown>
           return (
@@ -410,9 +415,8 @@ async function StaffRequestList({ customerId }: { customerId: number }) {
               className="flex flex-wrap items-baseline justify-between gap-3 py-3"
             >
               <span className="text-ink-900">
-                {t(d.role === 'waiters' ? 'role_waiters' : 'role_hostesses')} ·{' '}
-                <span dir="ltr">{String(d.eventDate ?? '')}</span> · {t('guests')}:{' '}
-                {String(d.guests ?? '')}
+                {guestRoleLabel(doc, t)} · <span dir="ltr">{String(d.eventDate ?? '')}</span> ·{' '}
+                {t('guests')}: {String(d.guests ?? '')}
               </span>
               <span className="text-ink-500 text-sm">
                 <span className="font-mono" dir="ltr">

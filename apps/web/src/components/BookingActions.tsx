@@ -78,6 +78,8 @@ export function BookingActions({
   qr = null,
   /** ISO instant the amount was entered; the 24 h auto-complete counts from it. */
   amountEnteredAt = null,
+  /** A nightlife package's price: the bill is fixed at it (core fixedBillFor). */
+  fixedBill = null,
   /** ISO instant the visit was confirmed, and how. Null on older completed bookings. */
   visitConfirmedAt = null,
   visitConfirmedBy = null,
@@ -93,6 +95,7 @@ export function BookingActions({
   stage: VisitStage
   qr?: string | null
   amountEnteredAt?: string | null
+  fixedBill?: number | null
   visitConfirmedAt?: string | null
   visitConfirmedBy?: 'scan' | 'auto' | null
   /**
@@ -109,7 +112,7 @@ export function BookingActions({
 
   /** Entering (or changing) the bill. */
   const [askingBill, setAskingBill] = useState(false)
-  const [bill, setBill] = useState('')
+  const [bill, setBill] = useState(fixedBill !== null ? String(fixedBill) : '')
 
   const [busy, setBusy] = useState<BookingStatus | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -269,14 +272,16 @@ export function BookingActions({
           <label className="text-ink-900 block text-sm font-medium" htmlFor={`bill-${id}`}>
             {t('billAmountLabel')}
           </label>
-          <p className="text-ink-500 mt-0.5 text-xs">{t('billHint')}</p>
+          <p className="text-ink-500 mt-0.5 text-xs">
+            {fixedBill !== null ? t('billFixedHint') : t('billHint')}
+          </p>
           {/* One box with the currency as a fixed prefix. The focus ring is the
               box's: the site-wide outline sits 5px outside the input, and this
               box clipped it into a stray gold bar beside the "$" (9 December
               2026), so the input itself draws none. */}
           <div
             dir="ltr"
-            className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2"
+            className="vd-field-group border-ink-300 bg-surface-raised mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors"
           >
             <span
               className="text-ink-500 border-ink-100 bg-surface-sunken flex items-center border-e px-3 text-sm font-medium"
@@ -290,10 +295,11 @@ export function BookingActions({
               inputMode="decimal"
               autoComplete="off"
               value={bill}
+              readOnly={fixedBill !== null}
               onChange={(event) => setBill(event.target.value)}
               autoFocus
               placeholder="0.00"
-              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums outline-none focus-visible:!outline-none"
+              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums"
             />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -369,7 +375,7 @@ export function BookingActions({
             maxLength={500}
             autoFocus
             placeholder={t('declineReasonPlaceholder')}
-            className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
+            className="border-ink-100 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
           />
 
           {restaurant ? (
@@ -385,7 +391,7 @@ export function BookingActions({
                 maxLength={300}
                 rows={2}
                 placeholder={t('declineAvailabilityPlaceholder')}
-                className="border-ink-100 focus-within:border-gold-500 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
+                className="border-ink-100 text-ink-900 placeholder:text-ink-500 mt-2 w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none transition-colors"
               />
             </>
           ) : null}

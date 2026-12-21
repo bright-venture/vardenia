@@ -20,13 +20,14 @@ import {
   type StayPackageUnit,
 } from '@vardenia/core/stay'
 import { MAX_SEATING_AREAS } from '@vardenia/core/seating'
-import { AMENITIES, PRICE_RANGES } from '@vardenia/core/attributes'
+import { AMENITIES, GUEST_PRICE_KINDS } from '@vardenia/core/attributes'
 import {
   PAYMENT_METHODS,
   adoptRowIds,
   buildListingPatch,
   readSaveErrors,
   splitFieldErrors,
+  editsOpeningHours,
   toggleFacility,
   type BookingDraft,
   type PaymentMethod,
@@ -39,12 +40,18 @@ import {
 } from '../../lib/partner-listing-edit'
 import { UPLOAD_MAX_BYTES } from '../../lib/upload-limits'
 import { CheckboxGroup, Field } from './PartnerField'
+import { PlaceSearch } from '../PlaceSearch'
+import { WebsiteLocationFields } from '../WebsiteLocationFields'
+import { magazineNote, type MagazineLocation } from '../../lib/website-location-note'
 import { BookingSettings } from './BookingSettings'
 import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
 import { dateLocale } from '../../lib/beirut'
+import { weekendNightsWords } from '../../lib/weekend-nights'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
+import { NightlifeSetupFields } from './NightlifeSetupFields'
+import { VisitDetailsFields } from './VisitDetailsFields'
 import { OpeningHoursEditor, hasUsableHours, openingHoursProblems } from './OpeningHoursEditor'
 import {
   ERROR_TEXT,
@@ -80,6 +87,12 @@ export interface DetailsFormListing {
   descriptionEditable: boolean
   /** Sent with every change off the default language (PatchOptions). */
   requiredName: string | null
+  /**
+   * The magazine region and city, for a listing with a magazine place: a note
+   * appears under the pin when it is elsewhere (lib/website-location-note).
+   * Absent or null for any other listing.
+   */
+  magazine?: MagazineLocation | null
   initial: ListingDraft
 }
 
@@ -150,6 +163,7 @@ export function ListingDetailsForm({
   showName: boolean
 }) {
   const t = useTranslations('partnerDetails')
+  const locT = useTranslations('websiteLocation')
   const router = useRouter()
   const { kinds } = listing
   const id = (name: string) => `listing-${listing.id}-${name}`
@@ -163,6 +177,16 @@ export function ListingDetailsForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [menuBusy, setMenuBusy] = useState(false)
   const [menuError, setMenuError] = useState<string | null>(null)
+  /** The magazine region and city of the place just picked on Google, for the note. */
+  const [pinMagazine, setPinMagazine] = useState<MagazineLocation | null>(null)
+  const note = magazineNote({
+    magazine: listing.magazine ?? null,
+    region: draft.region,
+    town: draft.town,
+    townAr: draft.townAr,
+    locale,
+    pin: pinMagazine,
+  })
 
   const label = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
 
@@ -191,7 +215,14 @@ export function ListingDetailsForm({
     const weekend = Number(row.weekendPrice)
     const args = { from: day(row.startsOn), to: day(row.endsOn), price: usd(nightly) }
     return row.weekendPrice.trim() !== '' && Number.isFinite(weekend)
-      ? t('seasonSummaryWeekend', { ...args, weekend: usd(weekend) })
+      ? t('seasonSummaryWeekend', {
+          ...args,
+          weekend: usd(weekend),
+          days: weekendNightsWords(
+            draft.stay.weekendNights,
+            dateLocale(isLocale(locale) ? locale : 'en'),
+          ),
+        })
       : t('seasonSummary', args)
   }
   const setSeason = (index: number, change: Partial<SeasonRow>) =>
@@ -263,7 +294,9 @@ export function ListingDetailsForm({
   async function save() {
     setFieldErrors({})
     setNotice(null)
-    if (kinds.seating) {
+    // The website location is optional (18 December 2026): empty until the
+    // place is picked on Google or chosen here, so nothing is checked for it.
+    if (editsOpeningHours(kinds)) {
       // Opening hours and booking (Task 6). A time the admin field would refuse,
       // or booking switched on with no hours to book against, is said here
       // rather than saved and discovered by a guest.
@@ -273,9 +306,8 @@ export function ListingDetailsForm({
       const hoursError =
         openingHoursProblems(draft.openingHours).length > 0
           ? t('hoursInvalid')
-          : // A restaurant-only listing (lib/booking-hours, as the server
-            // judges it): a hotel also filed as a restaurant books rooms.
-            !kinds.hotel &&
+          : // A restaurant (lib/booking-hours, as the server judges it).
+            kinds.seating &&
               draft.booking.enabled &&
               (hoursChanged || bookingChanged) &&
               !hasUsableHours(draft.openingHours)
@@ -307,11 +339,27 @@ export function ListingDetailsForm({
                     ? t('advanceInvalid')
                     : p === 'booking.maxNights'
                       ? t('maxNightsInvalid')
-                      : problems[p] === 'order'
-                        ? t('checkTimesOrder')
-                        : problems[p] === 'time'
-                          ? t('checkTimeInvalid')
-                          : t('invalidNumber'),
+                      : problems[p] === 'required' && p.includes('.tickets.')
+                        ? t('visitTicketNameRequired')
+                        : problems[p] === 'required' && p.startsWith('visit.activityOffers.')
+                          ? t('visitOfferNameRequired')
+                          : problems[p] === 'unticked'
+                            ? t('visitOfferKindUnticked')
+                            : problems[p] === 'required'
+                              ? t('visitNameRequired')
+                              : problems[p] === 'date' && p.startsWith('visit.eventNights.')
+                                ? t('visitNightWhen')
+                                : problems[p] === 'date'
+                                  ? t('visitDateInvalid')
+                                  : problems[p] === 'url'
+                                    ? t('visitLinkInvalid')
+                                    : problems[p] === 'time' && p.startsWith('visit.')
+                                      ? t('visitTimeInvalid')
+                                      : problems[p] === 'order'
+                                        ? t('checkTimesOrder')
+                                        : problems[p] === 'time'
+                                          ? t('checkTimeInvalid')
+                                          : t('invalidNumber'),
           ]),
         ),
       )
@@ -366,6 +414,10 @@ export function ListingDetailsForm({
     }
   }
 
+  // Any guest price refused (`guestPrices.1.price`): one line, under the first box.
+  const priceError =
+    fieldErrors.guestPrices ??
+    Object.entries(fieldErrors).find(([path]) => path.startsWith('guestPrices.'))?.[1]
   // A server refusal names a row (`openingHours.2.opens`); the editor shows one line.
   const hoursError =
     fieldErrors.openingHours ??
@@ -387,14 +439,82 @@ export function ListingDetailsForm({
       )}
 
       <form
+        className="partner-editor"
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void save()
         }}
       >
+        <div className="partner-actions">
+          <select
+            aria-label={t('jump')}
+            value=""
+            onChange={(event) => {
+              const target = document.getElementById(event.currentTarget.value)
+              target?.focus({ preventScroll: true })
+              target?.scrollIntoView({ block: 'start' })
+            }}
+          >
+            <option value="" disabled>
+              {t('jump')}
+            </option>
+            <option value={id('section-about')}>{t('about')}</option>
+            <option value={id('section-contact')}>{t('contact')}</option>
+            <option value={id('section-location')}>{t('location')}</option>
+            {(kinds.visit?.length ?? 0) > 0 && (
+              <option value={id('section-visitTitle')}>{t('visitTitle')}</option>
+            )}
+            {((kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry) && (
+              <option value={id('section-guestPricesTitle')}>{t('guestPricesTitle')}</option>
+            )}
+            <option value={id('section-amenities')}>{t('amenities')}</option>
+            {kinds.canBook !== false && (
+              <option value={id('section-payments')}>{t('payments')}</option>
+            )}
+            {kinds.hotel && (
+              <option value={id('section-facilitiesTitle')}>{t('facilitiesTitle')}</option>
+            )}
+            {kinds.getaway && <option value={id('section-stayTitle')}>{t('stayTitle')}</option>}
+            {kinds.seating && (
+              <option value={id('section-seatingTitle')}>{t('seatingTitle')}</option>
+            )}
+            {(kinds.hotel || kinds.getaway) && (
+              <>
+                <option value={id('section-checkTimesTitle')}>{t('checkTimesTitle')}</option>
+                <option value={id('section-cancellationTitle')}>{t('cancellationTitle')}</option>
+              </>
+            )}
+            {editsOpeningHours(kinds) && (
+              <option value={id('section-hoursTitle')}>{t('hoursTitle')}</option>
+            )}
+            {kinds.nightlife && <option value={id('section-nlTitle')}>{t('nlTitle')}</option>}
+            {(kinds.seating || kinds.nightlife) && (
+              <option value={id('section-bookingTitle')}>{t('bookingTitle')}</option>
+            )}
+            {kinds.seating && <option value={id('section-menuTitle')}>{t('menuTitle')}</option>}
+          </select>
+          {notice ? (
+            <p
+              className={`${
+                notice.kind === 'success'
+                  ? NOTICE_SUCCESS
+                  : notice.kind === 'info'
+                    ? NOTICE_INFO
+                    : NOTICE_ERROR
+              } mb-4`}
+              role={notice.kind === 'error' ? 'alert' : 'status'}
+            >
+              {notice.text}
+            </p>
+          ) : null}
+          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+            {busy ? t('saving') : t('save')}
+          </button>
+        </div>
+
         {/* About */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-about')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('about')}</legend>
           <div className="mt-4 space-y-5">
             <Field
@@ -441,7 +561,7 @@ export function ListingDetailsForm({
         </fieldset>
 
         {/* Contact */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-contact')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('contact')}</legend>
           <p className={HINT}>{t('contactHint')}</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
@@ -477,9 +597,27 @@ export function ListingDetailsForm({
         </fieldset>
 
         {/* Address and map */}
-        <fieldset className={SECTION}>
+        <fieldset id={id('section-location')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('location')}</legend>
           <div className="mt-4 space-y-5">
+            <div className="sm:col-span-2">
+              <PlaceSearch
+                language={locale}
+                onPick={(place) => {
+                  setPinMagazine({ governorate: place.governorate, city: place.city })
+                  update({
+                    googlePlaceId: place.placeId,
+                    mapUrl: place.mapUrl,
+                    address: place.address,
+                    // What Google could not name stays to be chosen or typed.
+                    region: place.region ?? '',
+                    town: place.town ?? '',
+                    townAr: place.townAr ?? '',
+                  })
+                }}
+              />
+              <p className={HINT}>{locT('searchHint')}</p>
+            </div>
             <Field fieldId={id('address')} error={fieldErrors['address']} title={t('address')}>
               {(props) => (
                 <textarea
@@ -492,6 +630,26 @@ export function ListingDetailsForm({
                 />
               )}
             </Field>
+            <WebsiteLocationFields
+              idPrefix={id('place')}
+              locale={locale}
+              region={draft.region}
+              town={draft.town}
+              onChange={(change) => {
+                setPinMagazine(null)
+                // A town typed by hand drops Google's Arabic name for the old one.
+                update({ ...change, ...(change.town !== undefined ? { townAr: '' } : {}) })
+              }}
+              errors={{ region: fieldErrors['region'], town: fieldErrors['town'] }}
+              note={
+                note
+                  ? locT(note.noTown ? 'magazineNoteNoTown' : 'magazineNote', {
+                      magazine: note.magazine,
+                      pin: note.pin,
+                    })
+                  : null
+              }
+            />
             <Field
               fieldId={id('mapUrl')}
               error={fieldErrors['mapUrl']}
@@ -506,43 +664,112 @@ export function ListingDetailsForm({
                   inputMode="url"
                   maxLength={2000}
                   value={draft.mapUrl}
-                  onChange={(e) => update({ mapUrl: e.target.value })}
+                  onChange={(e) => update({ mapUrl: e.target.value, googlePlaceId: '' })}
                 />
               )}
             </Field>
           </div>
         </fieldset>
 
-        {/* Every kind: price range (9 December 2026), amenities and payment methods */}
-        <div className={SECTION}>
-          <div className="mb-6 sm:max-w-xs">
-            <Field
-              fieldId={id('price-range')}
-              title={t('priceRange')}
-              hint={t('priceRangeHint')}
-              {...(fieldErrors.priceRange ? { error: fieldErrors.priceRange } : {})}
-            >
-              {(props) => (
-                <select
-                  {...props}
-                  value={draft.priceRange}
-                  onChange={(e) => update({ priceRange: e.target.value })}
-                >
-                  <option value="">{t('priceRangeNone')}</option>
-                  {PRICE_RANGES.map((range) => (
-                    <option key={range.slug} value={range.slug}>
-                      {range.marks} {t(`priceRange${range.slug}` as 'priceRange1')}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
+        {/* Visit details (15 December 2026): festival dates, line-up and tickets;
+            tour and activity details; seasons. Only what core visitFieldsFor
+            names for the kind of place. */}
+        {(kinds.visit?.length ?? 0) > 0 ? (
+          <fieldset id={id('section-visitTitle')} tabIndex={-1} className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
+            <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
+            <VisitDetailsFields
+              fields={kinds.visit ?? []}
+              value={draft.visit}
+              onChange={(visit) => update({ visit })}
+              fieldErrors={fieldErrors}
+              fieldId={id}
+            />
+          </fieldset>
+        ) : null}
+
+        {/* Nightlife (17 December 2026): table types, packages, extras, house rules. */}
+        {kinds.nightlife ? (
+          <fieldset id={id('section-nlTitle')} tabIndex={-1} className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('nlTitle')}</legend>
+            <NightlifeSetupFields
+              value={draft.nightlife}
+              eventNights={draft.visit.eventNights}
+              onChange={(nightlife) => update({ nightlife })}
+              fieldErrors={fieldErrors}
+              fieldId={id}
+            />
+          </fieldset>
+        ) : null}
+
+        {/* What a visitor pays (15 December 2026): one box per kind of price the
+            place may state (core guestPricesFor), and free entry for historic
+            sites and festivals. A blank box is no price. */}
+        {(kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry ? (
+          <fieldset id={id('section-guestPricesTitle')} tabIndex={-1} className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('guestPricesTitle')}</legend>
+            <p className={HINT}>{t('guestPricesHint')}</p>
+            {(kinds.guestPrices?.length ?? 0) > 0 ? (
+              <div className="mt-4 grid gap-5 sm:grid-cols-2">
+                {draft.guestPrices.map((row, index) => {
+                  const kind = GUEST_PRICE_KINDS.find((k) => k.slug === row.kind)
+                  return (
+                    <Field
+                      key={row.key}
+                      fieldId={id(`price-${row.kind}`)}
+                      title={t('guestPriceUsd', { label: kind ? label(kind) : row.kind })}
+                      {...(priceError && index === 0 ? { error: priceError } : {})}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={row.price}
+                          onChange={(e) =>
+                            update({
+                              guestPrices: draft.guestPrices.map((other) =>
+                                other.key === row.key ? { ...other, price: e.target.value } : other,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                    </Field>
+                  )
+                })}
+              </div>
+            ) : null}
+            {kinds.freeEntry ? (
+              <label className={`${CHECK} mt-4`}>
+                <input
+                  type="checkbox"
+                  checked={draft.freeEntry}
+                  onChange={(e) => update({ freeEntry: e.target.checked })}
+                />
+                {t('freeEntry')}
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
+
+        {/* Every kind: amenities and payment methods. Price range ($ to $$$$) left the
+            form on 15 December 2026: guests never see it (no price band, no price filter). */}
+        <div className={SECTION} id={id('section-amenities')} tabIndex={-1}>
           <CheckboxGroup
             groupId={id('amenities')}
             legend={t('amenities')}
             error={fieldErrors.amenities}
-            options={AMENITIES.map((option) => ({
+            options={AMENITIES.filter(
+              // The kind's own list (core amenitiesFor), plus any already saved
+              // so it can still be unticked.
+              (option) =>
+                !kinds.amenities ||
+                kinds.amenities.includes(option.slug) ||
+                initial.amenities.includes(option.slug),
+            ).map((option) => ({
               value: option.slug,
               label: label(option),
               checked: draft.amenities.includes(option.slug),
@@ -554,23 +781,28 @@ export function ListingDetailsForm({
                 }),
             }))}
           />
-          <CheckboxGroup
-            groupId={id('payments')}
-            legend={t('payments')}
-            hint={t('paymentsHint')}
-            error={fieldErrors.payments}
-            options={PAYMENT_METHODS.map((method) => ({
-              value: method,
-              label: t(PAYMENT_KEY[method]),
-              checked: draft.payments[method],
-              onChange: (checked) => update({ payments: { ...draft.payments, [method]: checked } }),
-            }))}
-          />
+          {/* Shown to guests only next to the Book button (BookingPanel), so a
+              place that can never book has nothing to set here (15 December 2026). */}
+          {kinds.canBook !== false ? (
+            <CheckboxGroup
+              groupId={id('section-payments')}
+              legend={t('payments')}
+              hint={t('paymentsHint')}
+              error={fieldErrors.payments}
+              options={PAYMENT_METHODS.map((method) => ({
+                value: method,
+                label: t(PAYMENT_KEY[method]),
+                checked: draft.payments[method],
+                onChange: (checked) =>
+                  update({ payments: { ...draft.payments, [method]: checked } }),
+              }))}
+            />
+          ) : null}
         </div>
 
         {/* Hotels: facilities, popular facilities, highlights */}
         {kinds.hotel ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-facilitiesTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('facilitiesTitle')}</legend>
 
             <CheckboxGroup
@@ -634,7 +866,7 @@ export function ListingDetailsForm({
         {/* Guest houses: stay prices, packages, features */}
         {kinds.getaway ? (
           <>
-            <fieldset className={SECTION}>
+            <fieldset id={id('section-stayTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('stayTitle')}</legend>
               <p className={HINT}>{t('stayHint')}</p>
 
@@ -728,6 +960,23 @@ export function ListingDetailsForm({
                     )}
                   </Field>
                 </div>
+                {/* Sunday night as a weekend night (14 December 2026). Friday and
+                    Saturday always are; the owner only says whether Sunday to
+                    Monday is too. Other nights an admin saved are kept. */}
+                <label className={`${CHECK} mt-3`}>
+                  <input
+                    type="checkbox"
+                    checked={draft.stay.weekendNights.includes(0)}
+                    onChange={(e) =>
+                      setStay({
+                        weekendNights: e.target.checked
+                          ? [0, ...draft.stay.weekendNights.filter((n) => n !== 0)]
+                          : draft.stay.weekendNights.filter((n) => n !== 0),
+                      })
+                    }
+                  />
+                  {t('weekendSunday')}
+                </label>
               </div>
 
               {/* 3. Seasons */}
@@ -1135,7 +1384,7 @@ export function ListingDetailsForm({
 
         {/* Restaurants: seating areas. No prices. */}
         {kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-seatingTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('seatingTitle')}</legend>
             <p className={HINT}>{t('seatingHint', { max: MAX_SEATING_AREAS })}</p>
             <ul className="mt-3 space-y-4">
@@ -1235,7 +1484,7 @@ export function ListingDetailsForm({
         {/* A hotel or guest house (10 December 2026): when guests arrive and
             leave. Empty uses 15:00 and 11:00, the times every stay used before. */}
         {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-checkTimesTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('checkTimesTitle')}</legend>
             <p className={HINT}>{t('checkTimesHint')}</p>
             <div className="mt-4 grid gap-4 sm:max-w-md sm:grid-cols-2">
@@ -1274,7 +1523,7 @@ export function ListingDetailsForm({
         {/* A hotel or guest house (Task 12b): the cancellation notice alone.
             A hotel that is also a restaurant has it in the restaurant block. */}
         {(kinds.hotel || kinds.getaway) && !kinds.seating ? (
-          <fieldset className={SECTION}>
+          <fieldset id={id('section-cancellationTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('cancellationTitle')}</legend>
             <BookingSettings
               noticeOnly
@@ -1310,21 +1559,26 @@ export function ListingDetailsForm({
           </fieldset>
         ) : null}
 
-        {/* Restaurants: opening hours, then booking. Hours first: booking is
-            refused to turn on without them. */}
-        {kinds.seating ? (
+        {/* Opening hours: restaurants, and every place that is not a stay
+            (lib/partner-listing-edit editsOpeningHours, 15 December 2026).
+            For a restaurant they come before booking, which is refused to
+            turn on without them. */}
+        {editsOpeningHours(kinds) ? (
+          <fieldset id={id('section-hoursTitle')} tabIndex={-1} className={SECTION}>
+            <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
+            {/* Lunch and dinner for a restaurant; morning and evening for the rest. */}
+            <p className={HINT}>{t(kinds.seating ? 'hoursHint' : 'hoursHintGeneral')}</p>
+            <OpeningHoursEditor
+              value={draft.openingHours}
+              onChange={(next) => update({ openingHours: next })}
+              dir={dir}
+              {...(hoursError ? { error: hoursError } : {})}
+            />
+          </fieldset>
+        ) : null}
+        {kinds.seating || kinds.nightlife ? (
           <>
-            <fieldset className={SECTION}>
-              <legend className={SECTION_TITLE}>{t('hoursTitle')}</legend>
-              <p className={HINT}>{t('hoursHint')}</p>
-              <OpeningHoursEditor
-                value={draft.openingHours}
-                onChange={(next) => update({ openingHours: next })}
-                dir={dir}
-                {...(hoursError ? { error: hoursError } : {})}
-              />
-            </fieldset>
-            <fieldset className={SECTION}>
+            <fieldset id={id('section-bookingTitle')} tabIndex={-1} className={SECTION}>
               <legend className={SECTION_TITLE}>{t('bookingTitle')}</legend>
               <p className={HINT}>{t('bookingHint')}</p>
               <BookingSettings
@@ -1361,98 +1615,82 @@ export function ListingDetailsForm({
               />
             </fieldset>
 
-            {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
+            {kinds.seating ? (
+              <>
+                {/* The menu (Task 11): a PDF or a photo, replaced or removed here;
                 guests see it as a "View menu" link once saved. */}
-            <fieldset className={SECTION}>
-              <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
-              <p className={HINT}>{t('menuHint')}</p>
-              <div className="mt-4 space-y-3">
-                {draft.menu ? (
-                  <p className="text-ink-900 text-sm" dir="auto">
-                    {draft.menu.url ? (
-                      <a
-                        href={draft.menu.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={LINK}
-                      >
-                        {draft.menu.name || t('menuCurrent')}
-                      </a>
+                <fieldset id={id('section-menuTitle')} tabIndex={-1} className={SECTION}>
+                  <legend className={SECTION_TITLE}>{t('menuTitle')}</legend>
+                  <p className={HINT}>{t('menuHint')}</p>
+                  <div className="mt-4 space-y-3">
+                    {draft.menu ? (
+                      <p className="text-ink-900 text-sm" dir="auto">
+                        {draft.menu.url ? (
+                          <a
+                            href={draft.menu.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={LINK}
+                          >
+                            {draft.menu.name || t('menuCurrent')}
+                          </a>
+                        ) : (
+                          t('menuCurrent')
+                        )}
+                      </p>
                     ) : (
-                      t('menuCurrent')
+                      <p className="text-ink-500 text-sm">{t('menuNone')}</p>
                     )}
-                  </p>
-                ) : (
-                  <p className="text-ink-500 text-sm">{t('menuNone')}</p>
-                )}
-                {draft.menu?.id !== initial.menu?.id ? (
-                  <p className={NOTICE_INFO} role="status">
-                    {t('menuUnsaved')}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-3">
-                  <label className={`${SECONDARY_BUTTON} inline-flex cursor-pointer`}>
-                    {menuBusy
-                      ? t('menuUploading')
-                      : draft.menu
-                        ? t('menuReplace')
-                        : t('menuUpload')}
-                    <input
-                      type="file"
-                      id={id('menu')}
-                      accept={MENU_ACCEPT}
-                      className="sr-only"
-                      disabled={menuBusy}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) void uploadMenu(file)
-                        e.target.value = ''
-                      }}
-                    />
-                  </label>
-                  {draft.menu ? (
-                    <button
-                      type="button"
-                      className={SECONDARY_BUTTON}
-                      disabled={menuBusy}
-                      onClick={() => {
-                        setMenuError(null)
-                        update({ menu: null })
-                      }}
-                    >
-                      {t('menuRemove')}
-                    </button>
-                  ) : null}
-                </div>
-                {menuError || fieldErrors.menu ? (
-                  <p className={ERROR_TEXT} role="alert">
-                    {menuError ?? fieldErrors.menu}
-                  </p>
-                ) : null}
-              </div>
-            </fieldset>
+                    {draft.menu?.id !== initial.menu?.id ? (
+                      <p className={NOTICE_INFO} role="status">
+                        {t('menuUnsaved')}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-3">
+                      <label className={`${SECONDARY_BUTTON} inline-flex cursor-pointer`}>
+                        {menuBusy
+                          ? t('menuUploading')
+                          : draft.menu
+                            ? t('menuReplace')
+                            : t('menuUpload')}
+                        <input
+                          type="file"
+                          id={id('menu')}
+                          accept={MENU_ACCEPT}
+                          className="sr-only"
+                          disabled={menuBusy}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (file) void uploadMenu(file)
+                            e.target.value = ''
+                          }}
+                        />
+                      </label>
+                      {draft.menu ? (
+                        <button
+                          type="button"
+                          className={SECONDARY_BUTTON}
+                          disabled={menuBusy}
+                          onClick={() => {
+                            setMenuError(null)
+                            update({ menu: null })
+                          }}
+                        >
+                          {t('menuRemove')}
+                        </button>
+                      ) : null}
+                    </div>
+                    {menuError || fieldErrors.menu ? (
+                      <p className={ERROR_TEXT} role="alert">
+                        {menuError ?? fieldErrors.menu}
+                      </p>
+                    ) : null}
+                  </div>
+                </fieldset>
+              </>
+            ) : null}
           </>
         ) : null}
-
-        <div className="border-ink-100 mt-8 border-t pt-6">
-          {notice ? (
-            <p
-              className={`${
-                notice.kind === 'success'
-                  ? NOTICE_SUCCESS
-                  : notice.kind === 'info'
-                    ? NOTICE_INFO
-                    : NOTICE_ERROR
-              } mb-4`}
-              role={notice.kind === 'error' ? 'alert' : 'status'}
-            >
-              {notice.text}
-            </p>
-          ) : null}
-          <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
-            {busy ? t('saving') : t('save')}
-          </button>
-        </div>
       </form>
     </section>
   )

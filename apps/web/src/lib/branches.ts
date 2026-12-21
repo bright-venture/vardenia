@@ -11,6 +11,7 @@ import {
   MAX_BRANCHES_PER_BRAND,
   MAX_NEW_BRANCHES_PER_DAY,
   canHaveBrand,
+  townSlugOf,
   type BranchRequest,
 } from '@vardenia/core'
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@vardenia/i18n'
@@ -20,7 +21,6 @@ import { notifyAfterChange } from './place-payment-notify'
 import { formatSubmissionReference } from './submission-reference'
 import { reportError } from './report'
 import { advisoryLock, partnerLockKey } from './partner-lock'
-import { allowanceFor, familyKey, type OwnedListing } from './branch-allowance'
 import { getPlaceSettings } from './place-settings'
 import { addHours } from './place-payment-rules'
 
@@ -68,7 +68,7 @@ import { addHours } from './place-payment-rules'
  * # Slugs
  *
  * As in the public submission: the plain slug of the name, then the name with
- * the city (or governorate), then twice with four random hex characters.
+ * the town (or region), then twice with four random hex characters.
  * Taken slugs (trashed listings included) are skipped before writing, so a
  * clash does not kill the transaction. If another save takes the slug between
  * that check and the insert, the whole branch is retried from scratch, up to
@@ -93,11 +93,8 @@ export type BranchOutcome =
       brandId: number | null
       brandName: string | null
       sourceName: string
-      /** A paid add-on (beyond the free branches of this brand). */
+      /** A paid add-on: always true since 16 December 2026 (no free branches). */
       paid: boolean
-      /** Free branches of this brand used, this one included, and the allowance. */
-      freeUsed: number
-      free: number
     }
   | { ok: false; code: BranchRefusalCode | 'error'; status: number; message: string }
 
@@ -525,36 +522,17 @@ async function attemptBranch(opts: {
     if (members.totalDocs >= MAX_BRANCHES_PER_BRAND) throw new Refusal('brand-full')
   }
 
-  // 5b. Free or paid: the owner's branches of this brand so far (lib/branch-allowance).
+  // 5b. Every branch is a paid yearly add-on (16 December 2026: no free
+  // branches). Closed while Settings has no branch price.
   const settings = await getPlaceSettings(payload, req)
-  const mine = await payload.find({
-    collection: 'businesses',
-    where: { id: { in: owned } },
-    select: { brand: true, branchOf: true, submission: true },
-    limit: 1000,
-    pagination: false,
-    depth: 0,
-    locale: DEFAULT_LOCALE,
-    overrideAccess: true,
-    req,
-  })
-  const ownedListings = mine.docs as unknown as OwnedListing[]
-  const byId = new Map(ownedListings.map((listing) => [String(listing.id), listing]))
-  const sourceRow: OwnedListing = { id: source.id, brand: source.brand }
-  byId.set(String(source.id), sourceRow)
-  const allowance = allowanceFor(
-    ownedListings,
-    familyKey(byId.get(String(source.id)) ?? sourceRow, byId),
-    settings.freeBranches,
-  )
-  const paid = allowance.nextIsPaid
-  if (paid && settings.extraBranchPrice === null) throw new Refusal('extra-closed')
+  const paid = true
+  if (settings.extraBranchPrice === null) throw new Refusal('extra-closed')
 
   // 6. The branch: the allow-listed copy plus the new place.
   const base = slugBase(input.name, 'branch')
   const slug = await freeSlug(req, 'businesses', [
     base,
-    `${base}-${input.city ?? input.governorate}`,
+    `${base}-${townSlugOf(input.town ?? '') || input.region}`,
     `${base}-${hex()}`,
     `${base}-${hex()}`,
   ])
@@ -583,10 +561,16 @@ async function attemptBranch(opts: {
         ...(label !== undefined ? { label } : {}),
       }
     }),
-    governorate: input.governorate,
-    city: input.city,
+    // The website's location; a branch has no magazine place, so no magazine
+    // region or city (core website-location).
+    region: input.region,
+    ...(input.town ? { town: input.town } : {}),
+    ...(input.townAr ? { townAr: input.townAr } : {}),
     address: input.address,
     mapUrl: input.mapUrl,
+    // Read again on the server by hooks/fillLocationFromPlace, which fills the
+    // point, address, region and town from the place itself.
+    ...(input.googlePlaceId ? { googlePlaceId: input.googlePlaceId } : {}),
     location: input.location,
     openingHours: (input.openingHours ?? []).map((row) => ({
       day: row.day,
@@ -698,6 +682,12 @@ async function attemptBranch(opts: {
       }))
     }
     if (Object.keys(update).length === 0) continue
+    // The name is required and written once, in the default locale. Payload
+    // checks required fields in the locale being saved, with no fallback, so
+    // a save in another language must carry it or fails "Name" (Sentry
+    // JAVASCRIPT-NEXTJS-S/T, 15 December 2026; the partner form does the same,
+    // lib/partner-listing-edit requiredName).
+    update.name = input.name
     await payload.update({
       collection: 'businesses',
       id: listingId,
@@ -749,7 +739,5 @@ async function attemptBranch(opts: {
     brandName,
     sourceName,
     paid,
-    freeUsed: Math.min(allowance.branches.length + 1, settings.freeBranches),
-    free: settings.freeBranches,
   }
 }

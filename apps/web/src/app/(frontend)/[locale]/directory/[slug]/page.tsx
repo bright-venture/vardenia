@@ -1,8 +1,9 @@
-import { isReviewListing } from '../../../../../lib/review-listing'
+import { directoryCopy } from '../../../../../lib/directory-public'
+import { nightlifePublicOf } from '../../../../../lib/nightlife-config'
+import { isPreviewBusiness } from '../../../../../lib/review-listing'
 import { ResilientPhoto } from '../../../../../components/ui/ResilientPhoto'
 import { Suspense, type ReactNode } from 'react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { Image as ImageIcon } from 'lucide-react'
 import { ListingTags } from '../../../../../components/listing/ListingTags'
@@ -11,11 +12,19 @@ import { ListingMenu } from '../../../../../components/ListingMenu'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { ListingCarousel } from '../../../../../components/ListingCarousel'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { can, canTakeBookings, hasBookingComingSoon, tierOf } from '@vardenia/core'
-import { DEFAULT_LOCALE, dataLocale, isLocale, type Locale } from '@vardenia/i18n'
+import {
+  can,
+  canTakeBookings,
+  hasBookingComingSoon,
+  tierOf,
+  sectionForCategory,
+  isComingSoonCategory,
+} from '@vardenia/core'
+import { DEFAULT_LOCALE, dataLocale, dirFor, isLocale, type Locale } from '@vardenia/i18n'
 import {
   findListingBySlug,
   findAllListingSlugs,
+  findNearHere,
   findRelatedListings,
 } from '../../../../../lib/listings'
 import {
@@ -29,16 +38,25 @@ import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { buildMetadata } from '../../../../../lib/seo'
 import { listingSchema } from '../../../../../lib/structured-data'
 import { resolveRules, type BookingRules } from '../../../../../lib/availability'
+import {
+  BEIRUT_GUIDE_PATH,
+  BYBLOS_GUIDE_PATH,
+} from '../../../../../components/journey/destinations'
+import { Breadcrumbs } from '../../../../../components/Breadcrumbs'
 import { JsonLd } from '../../../../../components/JsonLd'
 import {
+  activityTypeLabel,
   amenityLabel,
   categoryLabel,
-  placeLabel,
+  websitePlaceLabel,
+  sectionName,
   subcategoryLabel,
 } from '../../../../../lib/labels'
-import { isOpenNow } from '../../../../../lib/hours'
+import type { OpeningHour } from '../../../../../lib/hours'
+import { OpenNow } from '../../../../../components/OpenNow'
 import { Link } from '../../../../../i18n/routing'
 import { ActionBar } from '../../../../../components/ActionBar'
+import { ListingMap } from '../../../../../components/ListingMap'
 import { SHOW_LOCATION } from '../../../../../lib/location-display'
 import { hasMapTarget, mapsLink } from '../../../../../lib/maps-link'
 import { SaveButton } from '../../../../../components/SaveButton'
@@ -49,13 +67,25 @@ import { listingRoomTypes } from '../../../../../lib/room-display'
 import { bookingFormModel } from '../../../../../lib/booking-form'
 import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
+import { publicWeeklyHours } from '../../../../../lib/hours'
+import {
+  ACTIVITY_TYPE_SLUGS,
+  RETIRED_AMENITY_SLUGS,
+  visitFieldsFor,
+} from '@vardenia/core/attributes'
 import { ListingGrid } from '../../../../../components/ListingGrid'
 import { ScanArrival } from '../../../../../components/ScanArrival'
-import { englishListingSummary, listingSummary } from '../../../../../lib/plain-text'
+import {
+  hasUnverifiedKind,
+  listingArea,
+  listingSearch,
+  localizedListingSeo,
+} from '../../../../../lib/listing-search'
 import { ReviewForm } from '../../../../../components/ReviewForm'
 import type { PaymentsAccepted } from '../../../../../components/BookingPanel'
 import { Eyebrow, Stars } from '../../../../../components/ui'
 import { listingReviews, reviewHighlights, SCORE_MIN_REVIEWS } from '../../../../../lib/reviews'
+import { VisitNotes } from '../../../../../components/listing/VisitNotes'
 import { listingAnswerHours } from '../../../../../lib/answer-time'
 import { getPayload } from 'payload'
 import config from '../../../../../payload.config'
@@ -94,8 +124,8 @@ import { bookingExtrasOf } from '../../../../../lib/listing-public'
  * the page stays prerendered. `/g/[code]` puts it there; see lib/qr-destination.
  */
 
-// Cached for an hour and regenerated in the background. See magazine/page.tsx.
-export const revalidate = 3600
+// Cached for a day and regenerated in the background. See magazine/page.tsx.
+export const revalidate = 86400
 
 interface Params {
   params: Promise<{ locale: string; slug: string }>
@@ -143,19 +173,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!listing) return {}
 
   const editorial = emSherifProfile(listing, locale)
+  const preview = isPreviewBusiness(listing)
+  const search = listingSearch(listing, locale)
+  const seo = localizedListingSeo(listing.seo, locale)
+  const photo = editorial
+    ? emSherifPhoto(listing.heroImage as MediaField)
+    : (listing.heroImage as MediaField)
   return buildMetadata({
-    seo: isReviewListing(listing) ? { ...listing.seo, noIndex: true } : listing.seo,
-    title: editorial?.title ?? listing.name,
-    // The tagline when there is one, else the opening of the description: the
-    // October cleaning emptied every tagline (lib/plain-text).
-    description:
-      editorial?.description ??
-      (locale === 'en'
-        ? englishListingSummary(listing, categoryLabel(listing.category, locale))
-        : listingSummary(listing)),
-    fallbackImage: editorial
-      ? emSherifPhoto(listing.heroImage as MediaField)
-      : (listing.heroImage as MediaField),
+    seo: preview ? { ...seo, noIndex: true } : seo,
+    title: editorial?.title ?? (preview ? listing.name : search.title),
+    description: editorial?.description ?? (preview ? undefined : search.description),
+    fallbackImage: !isSeedTitleArt(photo) && resolvePhotograph(photo, 'og') ? photo : null,
     path: `/directory/${slug}`,
     locale,
   })
@@ -169,6 +197,7 @@ export default async function ListingPage({ params }: Params) {
   const listing = await findListingBySlug(slug, locale)
   if (!listing) notFound()
 
+  const copy = directoryCopy(slug, locale)
   const t = await getTranslations('directory')
   const tBrand = await getTranslations('brandPage')
   // A branch of a restaurant brand: "Part of <brand>", linking to the brand
@@ -216,16 +245,41 @@ export default async function ListingPage({ params }: Params) {
     listing.gallery as never,
     can(tierOf(listing.tier), 'galleryLimit'),
   )
-  const place = placeLabel(listing.governorate, listing.city, locale as Locale)
+  const place = websitePlaceLabel(listing, locale as Locale)
   // The area, the address and both map links follow the switch; see
   // lib/location-display. `place` is still computed for the related listings.
   // Blank counts as none: spaces alone must not draw an empty address row.
-  const linkToDining = editorial && !(await hiddenPages()).includes('eat-and-drink')
+  const hidden = await hiddenPages()
+  const nav = await getTranslations('nav')
+  const directory = hidden.includes('directory')
+    ? undefined
+    : { path: '/directory', name: nav('directory') }
+  const section = sectionForCategory(listing.category)
+  const parent =
+    section &&
+    !isComingSoonCategory(section.category) &&
+    !hidden.some((key) => key === section.path)
+      ? { path: `/${section.path}`, name: sectionName(section, locale) }
+      : undefined
+  // These guides are available only in English. Jbeil covers the wider district.
+  const guide =
+    locale !== 'en' || !SHOW_LOCATION || isPreviewBusiness(listing)
+      ? null
+      : listing.townSlug === 'jbeil'
+        ? { href: BYBLOS_GUIDE_PATH, name: 'Byblos (Jbeil) travel guide' }
+        : listing.region === 'beirut'
+          ? { href: BEIRUT_GUIDE_PATH, name: 'Beirut travel guide' }
+          : null
   const streetAddress = editorial?.streetAddress ?? listing.address
   const address = SHOW_LOCATION ? streetAddress?.trim() || null : null
   // For this branch link to the restaurant's own hours until the catalog is reconciled.
-  const publicHours = editorial ? null : listing.openingHours
-  const open = isOpenNow(publicHours as never)
+  const publicHours = editorial
+    ? null
+    : publicWeeklyHours(listing.openingHours, listing.subcategories)
+  // Whether to show the Open now / Closed now line at all: only with hours.
+  // Open or closed is decided in the browser (components/OpenNow), because
+  // this page is saved for up to a day.
+  const hasHours = Array.isArray(publicHours) && publicHours.length > 0
 
   const point =
     !editorial && Array.isArray(listing.location) ? (listing.location as [number, number]) : null
@@ -259,10 +313,13 @@ export default async function ListingPage({ params }: Params) {
   // since the request would be refused anyway (lib/booking-service).
   const bookable =
     resolveRules(listing.booking as BookingRules | null).enabled && canTakeBookings(subcategories)
-  // Activities and Guided Tours: listed, booking coming soon (25 November 2026).
-  const bookingSoon = hasBookingComingSoon(subcategories)
+  // Nightlife, guided tours, car rental, airport transfers: listed, booking coming soon (core BOOKING_COMING_SOON_KINDS). Activities are a listing only.
+  const bookingSoon = !copy && hasBookingComingSoon(subcategories)
   const tSoon = await getTranslations('comingSoon')
-  const amenities = Array.isArray(listing.amenities) ? (listing.amenities as string[]) : []
+  // Retired amenities (core RETIRED_AMENITY_SLUGS) are never shown.
+  const amenities = Array.isArray(listing.amenities)
+    ? (listing.amenities as string[]).filter((slug) => !RETIRED_AMENITY_SLUGS.includes(slug))
+    : []
   const hours = Array.isArray(publicHours) ? publicHours : []
 
   /** Whether the ruled fact table has any rows, and whether it exists at all. */
@@ -275,11 +332,7 @@ export default async function ListingPage({ params }: Params) {
    * When there are any, they replace the simple room labels and the stay form:
    * the guest picks dates and rooms in the list, and the sidebar points there.
    */
-  const realRooms =
-    bookable &&
-    canHaveRoomTypes((listing as { subcategories?: string[] | null }).subcategories ?? [])
-      ? await listingRoomTypes(listing.id, locale as Locale)
-      : []
+  const showRooms = bookable && canHaveRoomTypes(subcategories)
   const stayRules = (listing.booking ?? {}) as BookingRules & {
     checkInTime?: string | null
     checkOutTime?: string | null
@@ -298,41 +351,81 @@ export default async function ListingPage({ params }: Params) {
         ...gallery.filter((image) => image.src !== hero?.src).slice(0, 11),
       ]
 
-  const reviews = await listingReviews(listing.id)
+  const unverified = hasUnverifiedKind(listing)
+  // These reads depend only on the listing. A slow related-place lookup
+  // should not delay the start of the reviews or availability requests.
+  // What "More like this" scores on and "Near here" starts from (lib/similar).
+  const similarTo = {
+    id: listing.id,
+    category: unverified ? null : listing.category,
+    subcategories,
+    location: listing.location,
+    // Nearby compares the website's town and region (lib/nearby).
+    city: listing.townSlug,
+    governorate: listing.region,
+    amenities: Array.isArray(listing.amenities) ? (listing.amenities as string[]) : null,
+    priceRange: listing.priceRange ?? null,
+    tier: listing.tier ?? null,
+    brand:
+      typeof listing.brand === 'number'
+        ? listing.brand
+        : brandRef && typeof brandRef.id === 'number'
+          ? brandRef.id
+          : null,
+  }
+  const [realRooms, reviews, answerHours, closedDates, related, nearHere] = await Promise.all([
+    showRooms ? listingRoomTypes(listing.id, locale) : [],
+    listingReviews(listing.id),
+    bookable ? listingAnswerHours(listing.id) : null,
+    closuresForListing(
+      () => getPayload({ config }),
+      { id: listing.id, subcategories, bookable },
+      beirutDate(),
+    ),
+    copy?.held ? [] : findRelatedListings({ locale, listing: similarTo }),
+    // Only on a public listing with a real place: a preview or a held copy
+    // offers nothing around it.
+    copy?.held || unverified ? [] : findNearHere({ locale, listing: similarTo }),
+  ])
+  // A place already offered above is not offered twice.
+  const offered = new Set(related.map((entry) => entry.id))
+  const around = nearHere.filter((entry) => !offered.has(entry.id))
   const highlights = reviewHighlights(reviews.reviews)
-
-  // Only worth asking for a listing that takes requests and answers them by
-  // hand; an automatic confirmation has no wait to describe.
-  const answerHours = bookable ? await listingAnswerHours(listing.id) : null
-
-  // Closed dates beside the booking form: a restaurant, hotel or guest house
-  // with booking on (Task 12b).
-  const closedDates = await closuresForListing(
-    () => getPayload({ config }),
-    { id: listing.id, subcategories, bookable },
-    beirutDate(),
-  )
-
-  const related = await findRelatedListings({
-    locale,
-    listing: {
-      id: listing.id,
-      category: listing.category,
-      location: listing.location,
-      city: listing.city,
-      governorate: listing.governorate,
-    },
-  })
-  // "Nearby" only when it is true of at least one of them: a listing alone in
+  // "Nearby" only when it is true of every suggestion: a listing alone in
   // its region still gets three suggestions, but not the word.
-  const anyNear = related.some((entry) => entry.nearby.near)
+  const anyNear = !copy && related.length > 0 && related.every((entry) => entry.nearby.near)
 
+  const preview = isPreviewBusiness(listing)
+  const area =
+    !preview && !editorial && (locale === 'en' || locale === 'ar')
+      ? listingArea(listing, locale)
+      : undefined
+  const areaUrl = area && directory ? '/directory?' + area.query.toString() : undefined
+  const kindUrl =
+    !unverified &&
+    parent &&
+    subcategories.length === 1 &&
+    !preview &&
+    !editorial &&
+    (locale === 'en' || locale === 'ar')
+      ? parent.path + '?filter=' + encodeURIComponent(subcategories[0]!)
+      : undefined
+  const localKindUrl = kindUrl && area ? kindUrl + '&' + area.query.toString() : undefined
+  const tagline = listing.tagline
+  const answer = editorial || preview ? undefined : listingSearch(listing, locale).answer
   const schema = listingSchema(
     {
       ...listing,
-      address: streetAddress,
-      location: point,
-      openingHours: publicHours,
+      directoryAreaOnly: Boolean(copy),
+      relatedSlugs: related.map((doc) => doc.slug).filter((slug): slug is string => !!slug),
+      address,
+      region: SHOW_LOCATION ? listing.region : null,
+      town: SHOW_LOCATION ? listing.town : null,
+      townAr: SHOW_LOCATION ? listing.townAr : null,
+      location: SHOW_LOCATION ? point : null,
+      openingHours: realRooms.length ? null : publicHours,
+      publicAmenities: amenities.map((slug) => amenityLabel(slug, locale)),
+      acceptsRequests: bookable && !bookingSoon,
       heroImage: photo,
     },
     locale,
@@ -367,17 +460,30 @@ export default async function ListingPage({ params }: Params) {
         extras={bookingExtrasOf(listing)}
         restaurant={isRestaurantListing(subcategories)}
         subcategories={subcategories}
+        nightlife={nightlifePublicOf(listing)}
       />
       <ClosedDatesNotice periods={closedDates} locale={locale as Locale} />
     </>
   ) : null
 
+  const visitGroup = (listing as { visit?: { activityTypes?: unknown } | null }).visit
+  const activityTypesTicked = Array.isArray(visitGroup?.activityTypes)
+    ? (visitGroup.activityTypes as string[])
+    : []
   const topTags = [
     ...subcategories.map((sub) => ({
       label: subcategoryLabel(sub, locale as Locale),
       kind: 'type',
     })),
     ...(editorial ? [{ label: 'Lebanese', kind: 'cuisine' }] : []),
+    // The kinds of activity ticked (16 December 2026), only where the kind of
+    // place states them.
+    ...(visitFieldsFor(subcategories).includes('activityTypes')
+      ? ACTIVITY_TYPE_SLUGS.filter((slug) => activityTypesTicked.includes(slug)).map((slug) => ({
+          label: activityTypeLabel(slug, locale as Locale),
+          kind: 'activity',
+        }))
+      : []),
     ...amenities.map((amenity) => ({
       label: amenityLabel(amenity, locale as Locale),
       kind: amenity,
@@ -388,7 +494,7 @@ export default async function ListingPage({ params }: Params) {
     <main>
       <article className="vd-listing">
         {/* Invisible to readers, read by search engines. See lib/structured-data. */}
-        <JsonLd data={restaurantSchema} />
+        {!preview && !listing.seo?.noIndex && <JsonLd data={restaurantSchema} />}
 
         {/*
           One top for every listing (designer, 1 Dec 2026), after the travel
@@ -406,41 +512,33 @@ export default async function ListingPage({ params }: Params) {
             {/* Always a carousel frame (designer, 1 Dec 2026): until a place
                 has its own photographs it shows a placeholder, so every
                 listing page has the same shape. */}
-            <figure className="vd-listing-top-photo bg-surface-sunken relative overflow-hidden">
-              {topImages.length > 0 ? (
-                <ListingCarousel
-                  images={topImages}
-                  prevLabel={tRooms('prev')}
-                  nextLabel={tRooms('next')}
-                />
-              ) : (
-                <div
-                  aria-hidden
-                  className="vd-listing-photo-placeholder absolute inset-0 grid place-items-center"
-                >
-                  <ImageIcon className="text-ink-300 size-10" strokeWidth={1.25} />
-                </div>
-              )}
-            </figure>
+            {(!copy || topImages.length > 0) && (
+              <figure className="vd-listing-top-photo bg-surface-sunken relative overflow-hidden">
+                {topImages.length > 0 ? (
+                  <ListingCarousel
+                    images={topImages}
+                    prevLabel={tRooms('prev')}
+                    nextLabel={tRooms('next')}
+                  />
+                ) : (
+                  <div
+                    aria-hidden
+                    className="vd-listing-photo-placeholder absolute inset-0 grid place-items-center"
+                  >
+                    <ImageIcon className="text-ink-300 size-10" strokeWidth={1.25} />
+                  </div>
+                )}
+              </figure>
+            )}
 
-            <div className="vd-listing-top-copy flex min-w-0 flex-col">
-              {/*
-            Back to the directory, above the name.
-
-            A reader who arrived from a printed code has no history to go back
-            through - the scan is the first page in the tab - so the browser's
-            own back button does nothing for them. This is the only way off the
-            page other than the suggestions at the foot.
-          */}
-              <Link
-                href={linkToDining ? '/eat-and-drink' : '/directory'}
-                className="text-cedar-100/70 hover:text-surface-base mb-8 inline-flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-              >
-                <span aria-hidden className="rtl:-scale-x-100">
-                  &larr;
-                </span>
-                {linkToDining ? 'Eat & Drink' : t('title')}
-              </Link>
+            <div className="vd-listing-top-copy flex min-w-0 flex-col only:col-span-full">
+              <Breadcrumbs
+                locale={locale}
+                home={nav('homepage')}
+                directory={directory}
+                parent={parent}
+                current={{ path: `/directory/${slug}`, name: editorial?.name ?? listing.name }}
+              />
 
               {/*
             The one moment the paper and the site meet.
@@ -456,9 +554,14 @@ export default async function ListingPage({ params }: Params) {
               </Suspense>
 
               <Eyebrow>
-                {[categoryLabel(listing.category, locale as Locale), SHOW_LOCATION ? place : null]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {copy?.held
+                  ? copy.text.tagline
+                  : [
+                      categoryLabel(listing.category, locale as Locale),
+                      SHOW_LOCATION ? place : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
               </Eyebrow>
 
               {/* `dir="auto"` rather than a fixed direction, on every field that
@@ -475,6 +578,7 @@ export default async function ListingPage({ params }: Params) {
               <h1
                 dir="auto"
                 className="text-surface-base mt-4 text-[clamp(2.5rem,7vw,5rem)] leading-[1.02]"
+                style={{ textAlign: dirFor(locale) === 'rtl' ? 'right' : 'left' }}
               >
                 {editorial?.name ?? listing.name}
               </h1>
@@ -496,7 +600,7 @@ export default async function ListingPage({ params }: Params) {
                 </p>
               )}
 
-              <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div className="text-cedar-100/80 mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm empty:hidden">
                 {/*
               A dot and a word, per the design. `state.success` rather than a
               brand colour: "open" is a status, and it should stay green if the
@@ -505,16 +609,13 @@ export default async function ListingPage({ params }: Params) {
               The dot is aria-hidden because the word beside it already says
               it. Colour is never the only signal here.
             */}
-                {open !== null && realRooms.length === 0 ? (
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        open ? 'bg-state-success' : 'bg-cedar-100/50'
-                      }`}
-                    />
-                    {open ? t('openNow') : t('closedNow')}
-                  </span>
+                {hasHours && realRooms.length === 0 ? (
+                  <OpenNow
+                    hours={publicHours as OpeningHour[]}
+                    openLabel={t('openNow')}
+                    closedLabel={t('closedNow')}
+                    variant="page"
+                  />
                 ) : null}
 
                 {/*
@@ -552,7 +653,7 @@ export default async function ListingPage({ params }: Params) {
               </div>
               {/* Tags at the top (designer, 1 Dec 2026): the kind of place,
                   the cuisine and the amenities, in one row of chips. */}
-              <ListingTags tags={topTags} />
+              {!copy && <ListingTags tags={topTags} />}
               {bookable ? (
                 <BookingSlot at="top">
                   <div id="book" className="vd-listing-top-booking mt-8 scroll-mt-24">
@@ -580,7 +681,15 @@ export default async function ListingPage({ params }: Params) {
               href="#book"
               className="bg-cedar-900 text-surface-base hover:bg-cedar-700 inline-flex min-h-11 shrink-0 items-center rounded-md px-6 text-sm font-medium"
             >
-              {tBooking(isWholeProperty(listing) ? 'headingStay' : 'heading')}
+              {/* A hotel books a stay too (14 December 2026), not a table. */}
+              {tBooking(
+                isWholeProperty(listing) ||
+                  canHaveRoomTypes(
+                    (listing as { subcategories?: string[] | null }).subcategories ?? [],
+                  )
+                  ? 'headingStay'
+                  : 'heading',
+              )}
             </a>
           </div>
         ) : null}
@@ -599,9 +708,9 @@ export default async function ListingPage({ params }: Params) {
             it reads as a caption nobody stops for. It is also the only prose
             most listings have.
           */}
-            {listing.tagline ? (
+            {tagline && !copy?.held ? (
               <p dir="auto" className="font-display text-ink-700 text-2xl leading-snug lg:text-3xl">
-                {listing.tagline}
+                {tagline}
               </p>
             ) : null}
 
@@ -742,8 +851,8 @@ export default async function ListingPage({ params }: Params) {
                   </span>
                 </div>
               ) : hours.length > 0 ? (
-                <details className="border-ink-100 group border-b py-3">
-                  <summary className="grid cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 sm:grid-cols-[180px_1fr] sm:gap-4">
+                <details className="border-ink-100 group border-b">
+                  <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[96px_1fr] items-center gap-3 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
                     <span className="text-ink-500 text-xs">{t('openingHours')}</span>
                     <span className="text-ink-700 text-sm">
                       {t('showWeek')}
@@ -755,21 +864,83 @@ export default async function ListingPage({ params }: Params) {
                       </span>
                     </span>
                   </summary>
-                  <div className="mt-3 sm:ps-[180px]">
+                  <div className="pb-3 sm:ps-[180px]">
                     <OpeningHoursTable hours={hours as never} />
                   </div>
                 </details>
               ) : null}
             </div>
 
+            {/* The place on a map, only when the listing has a point. Free embed. */}
+            {SHOW_LOCATION && point ? (
+              <ListingMap coordinates={point} name={listing.name ?? ''} />
+            ) : null}
+
             {/* Contact links, hotel facilities, guest house stay and features, restaurant seating areas. */}
             <ListingExtras listing={listing} locale={locale as Locale} />
 
+            {!copy && answer && (
+              <p className="text-ink-900 mt-8 max-w-2xl leading-relaxed">
+                {answer}
+                {bookable && !bookingSoon && (
+                  <a href="#book" className="text-gold-700 ms-2 underline underline-offset-4">
+                    {t('requestVisit')}
+                  </a>
+                )}
+              </p>
+            )}
             {listing.description ? (
-              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl">
+              <div dir="auto" className="prose-vardenia mt-8 max-w-2xl [overflow-wrap:anywhere]">
                 <RichText data={listing.description as never} />
               </div>
             ) : null}
+
+            {copy?.text.note && <p className="mt-4 max-w-2xl">{copy.text.note}</p>}
+            {copy?.held && directory && (
+              <Link className="vd-text-link mt-6 inline-block" href="/directory">
+                {t('browse')}
+              </Link>
+            )}
+            {copy && copy.text.links.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-5">
+                {copy.text.links.map(([label, href]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="vd-text-link"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            )}
+            {copy?.text.suggestion && (
+              <div className="mt-5 max-w-2xl">
+                <p>{copy.text.suggestion}</p>
+                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                  {copy.also.map(([other, label]) => (
+                    <Link key={other} className="vd-text-link" href={'/directory/' + other}>
+                      <bdi>{label}</bdi>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            {area && (areaUrl || kindUrl) && (locale === 'en' || locale === 'ar') && (
+              <VisitNotes
+                locale={locale}
+                area={area.label}
+                areaUrl={areaUrl}
+                kind={!unverified && subcategories.length === 1 ? subcategories[0] : undefined}
+                kindUrl={kindUrl}
+                localKindUrl={localKindUrl}
+                bookable={copy ? undefined : bookable && !bookingSoon}
+                name={listing.name}
+                pastEvent={listing.slug === 'beirut-kelna-sawa'}
+              />
+            )}
 
             {/*
             Rooms, for a stay. The types the listing offers, with the venue's own
@@ -881,6 +1052,13 @@ export default async function ListingPage({ params }: Params) {
         back through. Three more places is the difference between a visit of one
         page and a visit of two.
       */}
+        {guide && (
+          <div className="mx-auto max-w-6xl px-6 pb-10">
+            <Link href={guide.href} className="vd-text-link">
+              {guide.name} <span aria-hidden>↗</span>
+            </Link>
+          </div>
+        )}
         {related.length > 0 ? (
           <section className="bg-surface-raised border-ink-100 border-t">
             <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
@@ -906,31 +1084,50 @@ export default async function ListingPage({ params }: Params) {
             </div>
           </section>
         ) : null}
+        {around.length > 0 ? (
+          <section className="bg-surface-base border-ink-100 border-t">
+            <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+              <Eyebrow>{t('nearby')}</Eyebrow>
+              <h2 className="text-ink-900 mt-3 text-3xl sm:text-4xl">{t('nearHere')}</h2>
+              <div className="mt-10">
+                <ListingGrid
+                  listings={around}
+                  locale={locale}
+                  kind="related"
+                  distances={new Map(around.map((entry) => [entry.id, entry.nearby.km]))}
+                  empty={t('resultCount', { count: 0 })}
+                />
+              </div>
+            </div>
+          </section>
+        ) : null}
 
         {/*
         The one line that explains Vardenia to somebody who arrived by scanning
         a code and has read nothing else. Navy, because it is the brand
         speaking rather than the listing.
       */}
-        <section className="bg-cedar-900">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
-            <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
-              {t('ctaBanner')}
-            </p>
-            {/*
+        {!hidden.includes('directory') && (
+          <section className="bg-cedar-900">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-8 px-6 py-12">
+              <p className="text-surface-base font-display max-w-xl text-xl leading-snug">
+                {t('ctaBanner')}
+              </p>
+              {/*
             Gold outline on navy. The kit's ButtonLink has no variant for this -
             its outline is an ink hairline meant for the ivory ground, and would
             all but vanish here. Worth a variant when a second one appears; not
             worth widening the kit for one button.
           */}
-            <Link
-              href="/directory"
-              className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
-            >
-              {t('browse')}
-            </Link>
-          </div>
-        </section>
+              <Link
+                href="/directory"
+                className="border-gold-300 text-gold-300 hover:bg-gold-300 hover:text-cedar-900 inline-flex h-12 items-center rounded-md border px-6 text-sm font-semibold transition-colors"
+              >
+                {t('browse')}
+              </Link>
+            </div>
+          </section>
+        )}
       </article>
     </main>
   )

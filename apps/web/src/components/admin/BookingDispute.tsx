@@ -9,6 +9,7 @@ import {
 } from '@vardenia/core/attendance'
 import { type BookingStatus } from '@vardenia/core/booking'
 import { billableAmount, type BaseSource } from '@vardenia/core/booking-fees'
+import type { ProblemReason } from '@vardenia/core/visit-confirmation'
 import { ReceiptPreview, useReceipt } from './ReceiptPreview'
 
 /**
@@ -52,11 +53,25 @@ const VERDICT_TEXT: Record<AttendanceVerdict, string> = {
     "The venue is right. The visit is billed on the venue's amount as it stands, and the stamp follows the venue.",
 }
 
+const VERDICT_TEXT_BY_REASON: Record<ProblemReason, Record<AttendanceVerdict, string>> = {
+  'did-not-come': {
+    guest: 'The guest is right: they did not come, so nothing is billed.',
+    venue: "The venue is right: the guest came, so the visit is billed on the venue's amount.",
+  },
+  'amount-differs': {
+    guest: 'The guest is right: the visit is billed on the amount the guest gave.',
+    venue: "The venue is right: the visit is billed on the venue's amount.",
+  },
+}
+
 const BILLED_FROM: Record<BaseSource, string> = {
   receipt: "the receipt's total",
   venue: "the venue's entry",
   guest: "the guest's estimate",
 }
+
+const verdictText = (verdict: AttendanceVerdict, reason: ProblemReason | null) =>
+  reason ? VERDICT_TEXT_BY_REASON[reason][verdict] : VERDICT_TEXT[verdict]
 
 const dollars = (value: number | null) =>
   value === null
@@ -79,6 +94,8 @@ export function BookingDispute() {
     end: String(fields.end?.value ?? ''),
     guestAnswer: (fields.guestAnswer?.value ?? null) as GuestAnswer | null,
     problemReportedAt: String(fields.problemReportedAt?.value ?? '') || null,
+    problemReason: (fields.problemReason?.value ?? null) as ProblemReason | null,
+    problemAmount: numberOrNull(fields.problemAmount?.value),
     amount: numberOrNull(fields.amount?.value),
     guestAmount: numberOrNull(fields.guestAmount?.value),
     receiptAmount: numberOrNull(fields.receiptAmount?.value),
@@ -113,7 +130,11 @@ export function BookingDispute() {
     amount: f.amount,
     guestAmount: f.guestAmount,
     verdict: chosen,
+    problemReason: f.problemReason,
+    problemAmount: f.problemAmount,
   })
+  // "I did not come", and the guest is right: there is nothing to bill.
+  const nothingBilled = chosen === 'guest' && f.problemReason === 'did-not-come'
 
   return (
     <section className={waiting ? 'vd-review vd-review--pending' : 'vd-review'}>
@@ -134,13 +155,19 @@ export function BookingDispute() {
         <div className="vd-dispute__side">
           <span className="vd-review__label">The guest says</span>
           <strong>
-            {f.guestAnswer === 'came'
-              ? 'I came'
-              : f.guestAnswer === 'did-not-come'
-                ? 'I did not come'
-                : 'Has not answered'}
+            {f.problemReason === 'did-not-come'
+              ? 'I did not come'
+              : f.problemReason === 'amount-differs'
+                ? 'The amount is different'
+                : f.guestAnswer === 'came'
+                  ? 'I came'
+                  : f.guestAnswer === 'did-not-come'
+                    ? 'I did not come'
+                    : 'Has not answered'}
           </strong>
-          <span>Spent: {dollars(f.guestAmount)}</span>
+          <span>
+            Spent: {dollars(f.problemReason === 'amount-differs' ? f.problemAmount : f.guestAmount)}
+          </span>
         </div>
         <div className="vd-dispute__side vd-dispute__side--receipt">
           <span className="vd-review__label">The receipt</span>
@@ -155,7 +182,9 @@ export function BookingDispute() {
       </div>
 
       <p className="vd-dispute__billed">
-        {billed ? (
+        {nothingBilled ? (
+          'Nothing is billed: the guest did not come.'
+        ) : billed ? (
           <>
             Billed on <strong>{dollars(billed.amount)}</strong>, {BILLED_FROM[billed.from]}
             {changed ? ' once you save' : ''}.
@@ -178,7 +207,7 @@ export function BookingDispute() {
             <>
               <span>
                 <strong>{chosen === 'guest' ? 'The guest is right' : 'The venue is right'}:</strong>{' '}
-                press Save to record it. {VERDICT_TEXT[chosen]}
+                press Save to record it. {verdictText(chosen, f.problemReason)}
               </span>
               <button type="button" className="vd-link" onClick={() => verdict.setValue(saved)}>
                 Undo
@@ -186,7 +215,7 @@ export function BookingDispute() {
             </>
           ) : chosen ? (
             <>
-              <span>{VERDICT_TEXT[chosen]}</span>
+              <span>{verdictText(chosen, f.problemReason)}</span>
               <button type="button" className="vd-link" onClick={() => verdict.setValue(null)}>
                 Change decision
               </button>

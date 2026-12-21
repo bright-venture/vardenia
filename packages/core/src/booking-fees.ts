@@ -27,6 +27,7 @@
 
 import type { BookingStatus } from './booking'
 import type { AttendanceVerdict, GuestAnswer } from './attendance'
+import type { ProblemReason } from './visit-confirmation'
 
 /**
  * A confirmed booking the venue has not marked this many days after it ended
@@ -76,6 +77,9 @@ export interface BillableBooking {
   verdict?: AttendanceVerdict | null
   /** When the guest reported a problem. Billing waits for a verdict. */
   problemReportedAt?: Date | null
+  /** Why they reported it, and the amount they gave when it was the bill. */
+  problemReason?: ProblemReason | null
+  problemAmount?: number | null
   /** The Beirut day the booking starts on, "YYYY-MM-DD". */
   day: string
 }
@@ -136,8 +140,17 @@ export function hasCommission(settings: CommissionSettings | null | undefined): 
  * when nobody gave one: the line cannot be billed until somebody does.
  */
 export function billableAmount(
-  booking: Pick<BillableBooking, 'amount' | 'guestAmount' | 'verdict'>,
+  booking: Pick<
+    BillableBooking,
+    'amount' | 'guestAmount' | 'verdict' | 'problemReason' | 'problemAmount'
+  >,
 ): { amount: number; from: BaseSource } | null {
+  // A guest who said "the amount differs" and typed one, and the team agreed:
+  // their figure is the bill. Any other decision leaves the venue's.
+  if (booking.verdict === 'guest' && booking.problemReason === 'amount-differs') {
+    const reported = positive(booking.problemAmount)
+    if (reported !== null) return { amount: reported, from: 'guest' }
+  }
   const venue = positive(booking.amount)
   if (venue !== null) return { amount: venue, from: 'venue' }
   const guest = positive(booking.guestAmount)
@@ -217,9 +230,12 @@ export function countsAsCompleted(
   booking: Pick<BillableBooking, 'status' | 'end'> & {
     guestAnswer?: GuestAnswer | null
     verdict?: AttendanceVerdict | null
+    problemReason?: ProblemReason | null
   },
   now: Date,
 ): boolean {
+  // "I did not come", and the team agreed: nothing to bill.
+  if (booking.verdict === 'guest' && booking.problemReason === 'did-not-come') return false
   if (booking.verdict === 'guest' && booking.guestAnswer) return booking.guestAnswer === 'came'
   if (booking.status === 'completed') return true
   if (booking.status !== 'confirmed') return false

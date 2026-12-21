@@ -1,9 +1,10 @@
-import { EnglishPageSchema } from '../EnglishPageSchema'
+import { Breadcrumbs } from '../Breadcrumbs'
+import { PublicPageSchema } from '../PublicPageSchema'
 import { getTranslations } from 'next-intl/server'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../../i18n/routing'
 import type { PublicBrand } from '../../lib/brands'
-import { placeLabel } from '../../lib/labels'
+import { websitePlaceLabel } from '../../lib/labels'
 import { SHOW_LOCATION } from '../../lib/location-display'
 import { ButtonLink, Eyebrow } from '../ui'
 import { ResilientPhoto } from '../ui/ResilientPhoto'
@@ -22,9 +23,17 @@ import { ResilientPhoto } from '../ui/ResilientPhoto'
  * branch that takes bookings opens straight on its own booking form, since
  * each branch keeps its own reservations and hours.
  */
-export async function BrandPageView({ brand, locale }: { brand: PublicBrand; locale: Locale }) {
+export async function BrandPageView({
+  brand,
+  locale,
+  directoryShown = true,
+}: {
+  brand: PublicBrand
+  locale: Locale
+  directoryShown?: boolean
+}) {
   const t = await getTranslations({ locale, namespace: 'brandPage' })
-  const tDirectory = await getTranslations({ locale, namespace: 'directory' })
+  const nav = await getTranslations({ locale, namespace: 'nav' })
   // Worded for the kind of place the brand holds (every service since 11
   // December 2026): a restaurant group books a table, a hotel group a stay.
   const eyebrow =
@@ -42,7 +51,7 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
 
   return (
     <main>
-      <EnglishPageSchema
+      <PublicPageSchema
         locale={locale}
         path={`/brands/${brand.slug}`}
         name={brand.name}
@@ -50,16 +59,12 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
         type="CollectionPage"
       />
       <article className="mx-auto max-w-3xl px-6 py-14 sm:py-20">
-        <Link
-          href="/directory"
-          className="text-ink-500 hover:text-ink-900 mb-8 inline-flex min-h-[44px] w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors"
-        >
-          <span aria-hidden className="rtl:-scale-x-100">
-            &larr;
-          </span>
-          {tDirectory('title')}
-        </Link>
-
+        <Breadcrumbs
+          locale={locale}
+          home={nav('homepage')}
+          parent={directoryShown ? { path: '/directory', name: nav('directory') } : undefined}
+          current={{ path: `/brands/${brand.slug}`, name: brand.name }}
+        />
         <Eyebrow>{eyebrow}</Eyebrow>
         <div className="mt-4 flex items-center gap-5">
           {brand.logo ? (
@@ -95,7 +100,7 @@ export async function BrandPageView({ brand, locale }: { brand: PublicBrand; loc
           ) : null}
           <ul className="border-ink-100 divide-ink-100 mt-4 divide-y border-y">
             {brand.branches.map((branch) => {
-              const place = SHOW_LOCATION ? placeLabel(branch.governorate, branch.city, locale) : ''
+              const place = SHOW_LOCATION ? websitePlaceLabel(branch, locale) : ''
               const address = SHOW_LOCATION ? branch.address : null
               return (
                 <li key={branch.id} className="py-5">

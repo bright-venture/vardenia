@@ -100,8 +100,8 @@ const partner: BranchPartner = {
 const input = (over: Partial<BranchRequest> = {}): BranchRequest => ({
   sourceListingId: 10,
   name: 'Cafe Nour Jounieh',
-  governorate: 'keserwan',
-  city: 'jounieh',
+  region: 'keserwan-jbeil',
+  town: 'Jounieh',
   address: 'Main road, Jounieh',
   mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
   openingHours: [{ day: 'tue', opens: '09:00', closes: '23:00', closed: false }],
@@ -168,6 +168,10 @@ function setup(
     },
     { now: NOW, slowWrites: seed.slowWrites },
   )
+  // Every branch is paid (16 December 2026): a branch price is set.
+  payload.db['$global:settings'] = [
+    { branchAddOns: { extraBranchPrice: 150 }, websiteListing: { paymentHours: 48 } },
+  ] as never
   const locks: string[] = []
   const emails: [string, number][] = []
   const run = (body: BranchRequest = input(), who: BranchPartner = partner) =>
@@ -205,9 +209,7 @@ describe('createBranch: the first branch', () => {
       ok: true,
       brandId: null,
       brandName: null,
-      paid: false,
-      freeUsed: 1,
-      free: 2,
+      paid: true,
     })
     if (!outcome.ok) return
 
@@ -222,8 +224,8 @@ describe('createBranch: the first branch', () => {
       name: 'Cafe Nour Jounieh',
       branchOf: 10,
       _status: 'draft',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
       address: 'Main road, Jounieh',
       mapUrl: 'https://www.google.com/maps/@33.98,35.61,17z',
       booking: { enabled: false },
@@ -242,7 +244,9 @@ describe('createBranch: the first branch', () => {
       },
       openingHours: [{ day: 'tue', opens: '09:00', closes: '23:00', closed: false }],
       submission: {
-        status: 'pending',
+        // Paid like a website listing (16 December 2026: no free branches).
+        status: 'awaiting_downpayment',
+        plan: 'website',
         ownerName: 'Rita',
         ownerEmail: 'owner@example.com',
         ownerPhone: '+96170000000',
@@ -330,7 +334,7 @@ describe('createBranch: the first branch', () => {
     expect(branch.qrCode).toBeUndefined()
     expect(branch.contractEndsAt).toBeUndefined()
     expect(branch.slug).not.toBe('cafe-nour')
-    expect((branch.submission as { status: string }).status).toBe('pending')
+    expect((branch.submission as { status: string }).status).toBe('awaiting_downpayment')
   })
 
   it('writes the listing like the public submission: no QR, no translation, overriding access', async () => {
@@ -376,6 +380,9 @@ describe('createBranch: the first branch', () => {
       tagline: 'Ahwe',
       description: richText('Arabic text'),
     })
+    // The required name rides along, or Payload refuses the save in that
+    // language ("The following field is invalid: Name", 15 December 2026).
+    expect((ar.args.data as { name?: unknown }).name).toBeTruthy()
     const areas = (ar.args.data as { seatingAreas: { label?: string }[] }).seatingAreas
     expect(areas[0]!.label).toBe('Salle')
   })
@@ -422,7 +429,7 @@ describe('createBranch: the first branch', () => {
   })
 })
 
-describe('createBranch: the brand and the free branches', () => {
+describe('createBranch: the brand and the payment', () => {
   it('joins the source brand when it has one', async () => {
     const { payload, run } = setup({
       businesses: [source({ brand: 7 })],
@@ -436,86 +443,52 @@ describe('createBranch: the brand and the free branches', () => {
     expect(payload.db.brands).toHaveLength(1)
   })
 
-  it('makes the first two branches free, then a paid extra like a website listing', async () => {
+  it('makes every branch a paid add-on like a website listing, the first one too', async () => {
     const { payload, run, emails } = setup()
-    payload.db['$global:settings'] = [
-      {
-        branchAddOns: { freeBranches: 2, extraBranchPrice: 150 },
-        websiteListing: { paymentHours: 48 },
-      },
-    ] as never
     const first = await run()
     const second = await run(
-      input({ name: 'Cafe Nour Batroun', governorate: 'north-lebanon', city: 'batroun' }),
+      input({ name: 'Cafe Nour Batroun', region: 'north-lebanon', town: 'Batroun' }),
     )
-    const third = await run(
-      input({ name: 'Cafe Nour Tyre', governorate: 'south-lebanon', city: 'tyre' }),
-    )
-    expect(first).toMatchObject({ ok: true, paid: false, freeUsed: 1 })
-    expect(second).toMatchObject({ ok: true, paid: false, freeUsed: 2 })
-    expect(third).toMatchObject({ ok: true, paid: true, freeUsed: 2 })
-    if (!third.ok || !second.ok) return
+    expect(first).toMatchObject({ ok: true, paid: true })
+    expect(second).toMatchObject({ ok: true, paid: true })
+    if (!first.ok || !second.ok) return
 
-    const free = payload.db.businesses!.find((r) => r.id === second.listingId)!
-    expect((free.submission as { status: string }).status).toBe('pending')
-    expect((free.submission as { plan?: string }).plan).toBeUndefined()
-
-    const paid = payload.db.businesses!.find((r) => r.id === third.listingId)!
-    expect(paid.submission).toMatchObject({
-      status: 'awaiting_downpayment',
-      plan: 'website',
-      ownerEmail: 'owner@example.com',
-      terms: { priceAtAcceptance: 150, termMonths: 12 },
-      payment: { stage: 'none', price: 150, downpaymentAmount: 150, stillToPay: 150, received: 0 },
-      // Paid by Whish with a reference, and told how at once (11 December 2026).
-      reference: `VD-${third.listingId}`,
-    })
-    expect(emails).toEqual([['E1', third.listingId]])
+    for (const outcome of [first, second]) {
+      const row = payload.db.businesses!.find((r) => r.id === outcome.listingId)!
+      expect(row.submission).toMatchObject({
+        status: 'awaiting_downpayment',
+        plan: 'website',
+        ownerEmail: 'owner@example.com',
+        terms: { priceAtAcceptance: 150, termMonths: 12 },
+        payment: {
+          stage: 'none',
+          price: 150,
+          downpaymentAmount: 150,
+          stillToPay: 150,
+          received: 0,
+        },
+        // Paid by Whish with a reference, and told how at once (11 December 2026).
+        reference: `VD-${outcome.listingId}`,
+      })
+    }
+    expect(emails).toEqual([
+      ['E1', first.listingId],
+      ['E1', second.listingId],
+    ])
     expect(payload.db['business-users']![0]!.businesses).toEqual([
       10,
       30,
-      first.ok ? first.listingId : 0,
+      first.listingId,
       second.listingId,
-      third.listingId,
     ])
   })
 
-  it('refuses a branch beyond the free ones while no extra price is set', async () => {
+  it('refuses every branch while no branch price is set', async () => {
     const { payload, run } = setup()
-    expect((await run()).ok).toBe(true)
-    expect(
-      (
-        await run(
-          input({ name: 'Cafe Nour Batroun', city: 'batroun', governorate: 'north-lebanon' }),
-        )
-      ).ok,
-    ).toBe(true)
+    payload.db['$global:settings'] = [] as never
     const before = newListings(payload).length
-    const third = await run(
-      input({ name: 'Cafe Nour Tyre', city: 'tyre', governorate: 'south-lebanon' }),
-    )
-    expect(third).toMatchObject({ ok: false, code: 'extra-closed', status: 409 })
+    expect(await run()).toMatchObject({ ok: false, code: 'extra-closed', status: 409 })
     expect(newListings(payload)).toHaveLength(before)
-  })
-
-  it('does not count a rejected branch against the free ones', async () => {
-    const { run } = setup({
-      businesses: [
-        source(),
-        {
-          id: 31,
-          name: 'Old try',
-          slug: 'old-try',
-          subcategories: ['restaurants'],
-          branchOf: 10,
-          _status: 'draft',
-          submission: { status: 'rejected', submittedAt: hoursAgo(500) },
-          createdAt: hoursAgo(500),
-        },
-      ],
-      partner: partnerRow([10, 31]),
-    })
-    expect(await run()).toMatchObject({ ok: true, paid: false, freeUsed: 1 })
   })
 })
 
@@ -546,7 +519,7 @@ describe('createBranch: refusals', () => {
   it('adds a branch of a hotel too (every service since 11 December 2026)', async () => {
     const { payload, run } = setup()
     const outcome = await run(input({ sourceListingId: 30, name: 'Hotel Sea Batroun' }))
-    expect(outcome).toMatchObject({ ok: true, paid: false })
+    expect(outcome).toMatchObject({ ok: true, paid: true })
     if (!outcome.ok) return
     const branch = payload.db.businesses!.find((r) => r.id === outcome.listingId)!
     expect(branch).toMatchObject({ branchOf: 30, subcategories: ['hotels'], _status: 'draft' })

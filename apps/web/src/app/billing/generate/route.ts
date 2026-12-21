@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   let message: string
   try {
-    const result = await drawUpStatements(payload, period)
+    const result = await drawUpStatements(payload, period, new Date(), { early: true })
     message = [
       `${result.created} draft bill${result.created === 1 ? '' : 's'} prepared.`,
       result.markedCompleted > 0

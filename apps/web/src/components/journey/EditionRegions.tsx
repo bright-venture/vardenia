@@ -1,4 +1,5 @@
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { readWebsiteRegion } from '@vardenia/core/website-location'
 import { Link } from '../../i18n/routing'
 import { LinkArrow } from '../LinkArrow'
 
@@ -18,7 +19,9 @@ export function EditionRegions({ title, arabic }: { title: string; arabic: boole
       <ul>
         {GOVERNORATES.map((region) => (
           <li key={region.slug}>
-            <Link href={`/directory?where=${region.slug}`}>
+            {/* The magazine's region, opening the directory on the website
+                region it lies in (Matn and Chouf: Mount Lebanon). */}
+            <Link href={`/directory?where=${readWebsiteRegion(region.slug) ?? region.slug}`}>
               {editionLabel(region, arabic)}{' '}
               <span aria-hidden>
                 <LinkArrow />

@@ -1,18 +1,69 @@
+import {
+  DIRECTORY_COPY_VERSION,
+  publicFields,
+  directoryWhere,
+  countExclusions,
+  categoryOverrides,
+} from './directory-public'
 import { cache } from 'react'
-import { isReviewListing } from './review-listing'
+import { hasUnverifiedKind } from './listing-search'
+import { isPreviewBusiness } from './review-listing'
 import { unstable_cache } from 'next/cache'
-import { getPayload, type Where } from 'payload'
+import { getPayload, type Payload, type Where } from 'payload'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import { hiddenBranchIds, withBrandCards, withoutIds } from './brand-collapse'
 import { HOME_PAGE_TIERS, tierLimits } from './tier-limits'
-import type { Business } from '../payload-types'
+import type { Business, Media } from '../payload-types'
 import { PUBLISHED_SQL } from '../access'
 import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
-import { isOpenNow, type OpeningHour } from './hours'
+import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
-import { rankNearby, type NearbyPick, type Placed } from './nearby'
+import { connectionDrop, retryDeadConnection } from './db-connection-errors'
+import type { NearbyPick } from './nearby'
+import { NEAR_HERE, rankNearHere, rankSimilar, type Similar } from './similar'
+
+/**
+ * What a listing card reads (14 December 2026), for every grid: directory,
+ * sections, search, related, featured, an issue's places and saved. A full
+ * listing at depth 1 also loaded its gallery, menu, logo, brand, QR code,
+ * issue, related listings and three hidden lists (room types, room dates,
+ * magazine places) for each of 24 cards; this is what the cards and their
+ * helpers use: ListingGrid/ListingCard, tripVerdicts (booking, opening hours,
+ * subcategories, stay, seating areas) and withBrandCards (brand). Only the
+ * hero image is an upload here, so depth 1 populates just that and the brand.
+ */
+export const CARD_SELECT = {
+  slug: true,
+  name: true,
+  tagline: true,
+  seo: { noIndex: true },
+  category: true,
+  subcategories: true,
+  // The website's location (core website-location): cards, filters and
+  // nearby read it. The magazine's governorate and city are not read here.
+  region: true,
+  town: true,
+  townAr: true,
+  townSlug: true,
+  // The magazine region, only for an issue's places page, which lists them by
+  // the magazine's own regions (magazine/issues/[slug]).
+  governorate: true,
+  location: true,
+  verified: true,
+  tier: true,
+  heroImage: true,
+  openingHours: true,
+  booking: true,
+  stay: true,
+  seatingAreas: true,
+  brand: true,
+  _status: true,
+} as const
+
+/** The card read options shared by every grid read. */
+const CARD_READ = { select: CARD_SELECT, joins: false } as const
 
 /**
  * Read side for the public directory.
@@ -46,13 +97,67 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
     collection: 'businesses',
     where: { slug: { equals: slug } },
     locale: dataLocale(locale),
-    // Deep enough to resolve hero image, gallery and logo in one round trip.
-    depth: 2,
+    // Hero image, gallery, logo, menu, SEO image and the brand's name and slug
+    // are all one level deep. Depth 2 (until 14 December 2026) also loaded the
+    // related listings in full (branch of, paid with), the issue, the QR code
+    // and each photo's uploader, one query each, on the busiest page.
+    depth: 1,
     limit: 1,
     overrideAccess: false,
+    // Nothing the page shows: staff-only and commercial fields, and the three
+    // lists read elsewhere (rooms by lib/room-display) or never here.
+    select: {
+      branchOf: false,
+      paidWith: false,
+      qrCode: false,
+      issue: false,
+      submission: false,
+      internalNotes: false,
+      salesOwner: false,
+      importBatch: false,
+      roomTypeList: false,
+      roomDateList: false,
+      magazinePlaces: false,
+      // Read below in one query. Left in, depth 1 loaded each gallery photo
+      // with its own query: five photos, five queries; forty, forty.
+      gallery: false,
+    },
+    joins: false,
   })
-  return result.docs[0] ?? null
+  const listing = result.docs[0]
+  if (!listing) return null
+  return {
+    ...publicFields(listing, locale),
+    gallery: await findGalleryPhotos(payload, listing.id, locale),
+  }
 })
+
+/**
+ * A listing's gallery photos in the owner's order, in two queries however many
+ * there are: the ids, then every photo at once. The same photos the depth 1
+ * read gave, read with the same rules (`overrideAccess: false`), so one the
+ * public may not see is left out as before. Depth 0: a photo's own links stay
+ * ids, as they did when it was populated one level down.
+ */
+async function findGalleryPhotos(payload: Payload, listingId: number, locale: Locale) {
+  const ids = (await payload.findByID({
+    collection: 'businesses',
+    id: listingId,
+    depth: 0,
+    select: { gallery: true },
+    overrideAccess: false,
+    disableErrors: true,
+  })) as { gallery?: (number | { id: number })[] | null } | null
+  const photoIds = (ids?.gallery ?? []).map((photo) =>
+    typeof photo === 'object' ? photo.id : photo,
+  )
+  return findByIdsInOrder<Media>(payload, photoIds, {
+    collection: 'media',
+    locale: dataLocale(locale),
+    depth: 0,
+    overrideAccess: false,
+  })
+}
 
 export interface ListingQuery {
   locale: Locale
@@ -63,8 +168,12 @@ export interface ListingQuery {
    * subcategories need no templates of their own.
    */
   subcategory?: string
+  /**
+   * The website region (one of the nine governorates, core website-location),
+   * read from `?where=`. Named `governorate` as the filter always was.
+   */
   governorate?: string
-  /** One of the selected governorate's own cities. */
+  /** A town's slug (`townSlug`, from `?city=`), in the chosen region. */
   city?: string
   /** Every one of these, not any. See the query below. */
   amenities?: string[]
@@ -115,7 +224,9 @@ export interface ListingQuery {
  * produce an identical page. That is the cost this removes; freshness was never
  * what the sixty seconds was buying.
  */
-const LISTINGS_TTL = 60 * 60
+// A day since 14 December 2026, with the pages (see magazine/page.tsx): edits
+// clear these by tag, so the window only bounds an unchanged page's rebuilds.
+const LISTINGS_TTL = 60 * 60 * 24
 
 /**
  * Cached across requests, and this is the one that mattered most.
@@ -184,7 +295,7 @@ export async function buildListingWhere(
   >,
 ): Promise<Where> {
   const where: Where = {}
-  if (category) where.category = { equals: category }
+
   /**
    * `subcategories`, plural, and `in` rather than `equals`.
    *
@@ -195,9 +306,10 @@ export async function buildListingWhere(
    * failure buried in the streamed body. Worth remembering: a 200 from a
    * streamed route says nothing about whether the query ran.
    */
-  if (subcategory) where.subcategories = { in: [subcategory] }
-  if (governorate) where.governorate = { equals: governorate }
-  if (city) where.city = { equals: city }
+
+  // The website's region and town (18 December 2026), never the magazine's.
+  if (governorate) where.region = { equals: governorate }
+  if (city) where.townSlug = { equals: city }
   // The same switch the Book panel reads; public, like the rest of the rules.
   if (bookable === 'book') where['booking.enabled'] = { equals: true }
   // Walk-in only is a Restaurants choice (booking off, or never set up, so a
@@ -236,7 +348,12 @@ export async function buildListingWhere(
     where.id = ids.length ? { in: ids } : { equals: -1 }
   }
 
-  return where
+  return directoryWhere(
+    where,
+    category,
+    subcategory,
+    Boolean(amenities?.length || where['booking.enabled']),
+  )
 }
 
 /**
@@ -327,7 +444,7 @@ async function idsWithEveryAmenityThroughPayload(
   return [...(intersection ?? [])].map((key) => byKey.get(key) as number | string)
 }
 
-type OpenNowCandidate = Pick<Business, 'id' | 'openingHours'>
+type OpenNowCandidate = Pick<Business, 'id' | 'openingHours' | 'subcategories'>
 type OpenNowFilters = { category?: string; subcategory?: string; governorate?: string }
 
 /**
@@ -356,9 +473,9 @@ async function readOpenNowCandidates(
     where,
     locale: dataLocale(locale),
     depth: 0,
-    sort: ['-tier', 'name'],
+    sort: LISTING_SORT,
     overrideAccess: false,
-    select: { openingHours: true },
+    select: { openingHours: true, subcategories: true, slug: true },
   })
 
   /**
@@ -374,7 +491,7 @@ async function readOpenNowCandidates(
     )
   }
 
-  return candidates.docs
+  return candidates.docs.map((doc) => publicFields(doc, locale))
 }
 
 /**
@@ -418,7 +535,7 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
       return readOpenNowCandidates(payload, where, locale, filters)
     },
     [
-      'open-now-candidates',
+      'open-now-candidates-v6',
       locale,
       filters.category ?? '',
       filters.subcategory ?? '',
@@ -432,7 +549,8 @@ const openNowCandidates = ({ locale, ...filters }: OpenNowFilters & { locale: Lo
  * above every website-only one. Tier ranking lives in packages/core; this is
  * the crude version until the list page grows real relevance sorting.
  */
-const LISTING_SORT = ['-tier', 'name']
+// Stable page boundaries even when two businesses have the same tier and name.
+const LISTING_SORT = ['-tier', 'name', 'id']
 
 export async function findListings({
   locale,
@@ -459,7 +577,26 @@ export async function findListings({
     })
     // One card per restaurant brand: its other matching branches are left out
     // of the query (lib/brand-collapse, brands and branches PRD step 3).
-    const hidden = await hiddenBranchIds(payload, filtered, LISTING_SORT)
+    // The same for every page of a filter, so it is worked out once per filter
+    // and language (14 December 2026), not once per page number: each page's
+    // own cache entry used to repeat it. Not cached past the bounded filters
+    // (amenity mixes are unbounded, see `cacheable` below).
+    const findHidden = () => hiddenBranchIds(payload, filtered, LISTING_SORT)
+    const hidden = amenities?.length
+      ? await findHidden()
+      : await unstable_cache(
+          findHidden,
+          [
+            'hidden-branches-v6',
+            locale,
+            category ?? '',
+            subcategory ?? '',
+            governorate ?? '',
+            city ?? '',
+            bookable ?? '',
+          ],
+          { revalidate: LISTINGS_TTL, tags: ['businesses'] },
+        )()
     const where = withoutIds(filtered, hidden)
 
     if (openNow) {
@@ -484,7 +621,10 @@ export async function findListings({
       const open = candidates.filter(
         (doc) =>
           !hiddenSet.has(String(doc.id)) &&
-          isOpenNow(doc.openingHours as OpeningHour[] | null | undefined) === true,
+          isOpenNow(
+            publicWeeklyHours(doc.openingHours, doc.subcategories) as
+              OpeningHour[] | null | undefined,
+          ) === true,
       )
       const totalDocs = open.length
       const totalPages = Math.max(1, Math.ceil(totalDocs / perPage))
@@ -499,11 +639,17 @@ export async function findListings({
           locale: dataLocale(locale),
           depth: 1,
           overrideAccess: false,
+          // A join field left out of `select` is not read.
+          select: CARD_SELECT,
         },
       )
 
       return {
-        docs: await withBrandCards(payload, docs, locale),
+        docs: await withBrandCards(
+          payload,
+          docs.map((doc) => publicFields(doc, locale)),
+          locale,
+        ),
         totalDocs,
         totalPages,
         page: current,
@@ -525,8 +671,16 @@ export async function findListings({
       limit: perPage,
       sort: LISTING_SORT,
       overrideAccess: false,
+      ...CARD_READ,
     })
-    return { ...result, docs: await withBrandCards(payload, result.docs, locale) }
+    return {
+      ...result,
+      docs: await withBrandCards(
+        payload,
+        result.docs.map((doc) => publicFields(doc, locale)),
+        locale,
+      ),
+    }
   }
 
   /**
@@ -555,6 +709,7 @@ export async function findListings({
     run,
     [
       'listings',
+      DIRECTORY_COPY_VERSION,
       locale,
       category ?? '',
       subcategory ?? '',
@@ -593,8 +748,43 @@ export async function findListings({
  * under this - a renamed column, a Payload upgrade that changed the adapter -
  * the error is reported and the caller gets `null`, which both ListingFilters
  * and SubcategoryTiles render as "not counted". Reported as an error rather
- * than a warning, because unlike a ceiling it means something is broken.
+ * than a warning, because unlike a ceiling it means something is broken;
+ * except a dropped database connection, which is a warning (and a dead one is
+ * tried once more), see lib/db-connection-errors.
+ *
+ * # A failure is never cached (21 December 2026)
+ *
+ * The callers keep the counts in unstable_cache for a day. A `null` returned
+ * inside the cache was stored like an answer, so one connection timeout on a
+ * cold start hid every count until the next listing edit (Sentry
+ * JAVASCRIPT-NEXTJS-N, 32 times on production). Now the cached function throws
+ * (CountFailed), so nothing is stored and the previous counts stay served, and
+ * `cachedCounts` turns that into `null` outside the cache.
  */
+class CountFailed extends Error {}
+
+/** A cached count, or null when it failed, without ever caching the failure. */
+async function cachedCounts(
+  read: () => Promise<Record<string, number>>,
+): Promise<Record<string, number> | null> {
+  try {
+    return await read()
+  } catch (error) {
+    // By message too: the cache may hand back a copy of the error object.
+    if (error instanceof CountFailed || (error instanceof Error && error.message === COUNT_FAILED))
+      return null
+    throw error
+  }
+}
+const COUNT_FAILED = 'count failed'
+
+/** For unstable_cache: the counts, or a throw so a failure is not stored. */
+async function countOrThrow(counted: Promise<Record<string, number> | null>) {
+  const counts = await counted
+  if (!counts) throw new CountFailed(COUNT_FAILED)
+  return counts
+}
+
 async function countPublished(
   source: string,
   build: (tables: { businesses: string; subcategories: string }) => {
@@ -609,7 +799,9 @@ async function countPublished(
       businesses: `"${db.schema}"."${db.table('businesses')}"`,
       subcategories: `"${db.schema}"."${db.table('businesses_subcategories')}"`,
     })
-    const { rows } = await db.pool.query(sql, values)
+    // A connection that died while idle is tried once more on a fresh one
+    // (lib/db-connection-errors); a connection timeout is not.
+    const { rows } = await retryDeadConnection(() => db.pool.query(sql, values))
 
     const counts: Record<string, number> = {}
     for (const row of rows) {
@@ -617,7 +809,10 @@ async function countPublished(
     }
     return counts
   } catch (error) {
-    await reportError(error, { source, extra })
+    // A dropped connection is the network's, not a broken query: a warning
+    // (Sentry JAVASCRIPT-NEXTJS-P, N, D and 7, 16 December 2026).
+    const level = connectionDrop(error) ? 'warning' : undefined
+    await reportError(error, { source, extra, ...(level ? { level } : {}) })
     return null
   }
 }
@@ -663,22 +858,46 @@ export async function countByGovernorate(filter: {
   category?: string
   subcategory?: string
 }): Promise<Record<string, number> | undefined> {
-  return countByPlace('governorate', filter)
+  return countByPlace('region', filter)
 }
 
+/** A town on the website that has published listings, and how many. */
+export interface TownCount {
+  slug: string
+  /** The website region it is in. */
+  region: string
+  en: string
+  /** Google's (or our) Arabic name; '' when none, and the English is shown. */
+  ar: string
+  n: number
+}
+
+/** The separator inside one counted row's key: chr(1), which no name holds. */
+const SEP = String.fromCharCode(1)
+
 /**
- * The same counts per city, so the Filters sheet can show every city
- * of a region with its number, 0 included.
+ * The towns with published listings, per region, with their counts, so the
+ * Filters sheet offers every town of the chosen region that has a place
+ * (18 December 2026). Towns are Google's, so the list comes from the
+ * listings rather than a fixed table: a town with none is simply not offered.
  */
-export async function countByCity(filter: {
+export async function countTowns(filter: {
   category?: string
   subcategory?: string
-}): Promise<Record<string, number> | undefined> {
-  return countByPlace('city', filter)
+}): Promise<TownCount[] | undefined> {
+  const counts = await countByPlace('town', filter)
+  if (!counts) return undefined
+  return Object.entries(counts)
+    .map(([key, n]) => {
+      const [region = '', slug = '', en = '', ar = ''] = key.split(SEP)
+      return { region, slug, en, ar, n }
+    })
+    .filter((town) => town.region && town.slug && town.en)
+    .sort((a, b) => a.en.localeCompare(b.en))
 }
 
 async function countByPlace(
-  column: 'governorate' | 'city',
+  column: 'region' | 'town',
   {
     category,
     subcategory,
@@ -691,24 +910,36 @@ async function countByPlace(
     countPublished(
       `listings.${column}-counts`,
       ({ businesses, subcategories }) => {
-        const values: unknown[] = []
-        const where = [PUBLISHED_SQL, `b.${column} is not null`]
+        const values: unknown[] =
+          category || subcategory ? [countExclusions, categoryOverrides] : [countExclusions]
+        const where = [
+          PUBLISHED_SQL,
+          'b.slug <> all($1::text[])',
+          'b.region is not null',
+          ...(column === 'town' ? ['b.town_slug is not null'] : []),
+        ]
 
         if (category) {
           values.push(category)
-          where.push(`b.category::text = $${values.length}`)
+          where.push(`coalesce($2::jsonb -> b.slug ->> 0,b.category::text) = $${values.length}`)
         }
         // A listing may carry several subcategories, so this is a membership
         // test rather than a join - a join would count it once per match.
         if (subcategory) {
           values.push(subcategory)
           where.push(
-            `exists (select 1 from ${subcategories} s where s.parent_id = b.id and s.value::text = $${values.length})`,
+            `exists (select 1 from ${subcategories} s where s.parent_id = b.id and coalesce($2::jsonb -> b.slug ->> 1,s.value::text) = $${values.length})`,
           )
         }
 
+        // A town is one row per region and slug, with its names in the key.
+        const select =
+          column === 'town'
+            ? `concat_ws(chr(1), b.region::text, b.town_slug, min(b.town), coalesce(min(b.town_ar), ''))`
+            : 'b.region::text'
+        const group = column === 'town' ? 'b.region, b.town_slug' : '1'
         return {
-          sql: `select b.${column}::text as key, count(*)::int as n from ${businesses} b where ${where.join(' and ')} group by 1`,
+          sql: `select ${select} as key, count(*)::int as n from ${businesses} b where ${where.join(' and ')} group by ${group}`,
           values,
         }
       },
@@ -722,14 +953,16 @@ async function countByPlace(
    * already uses - a count that disagrees with the grid below it is worse than
    * no count.
    */
-  const counts = await unstable_cache(
-    run,
-    [`${column}-counts`, category ?? '', subcategory ?? ''],
-    { revalidate: LISTINGS_TTL, tags: ['businesses'] },
-  )()
+  const counts = await cachedCounts(
+    unstable_cache(
+      () => countOrThrow(run()),
+      [`${column}-counts-v7`, category ?? '', subcategory ?? ''],
+      { revalidate: LISTINGS_TTL, tags: ['businesses'] },
+    ),
+  )
 
-  // `null` in the cache, because it serialises; `undefined` out, because that
-  // is what ListingFilters reads as "not counted" and renders as no number.
+  // `undefined` out, because that is what ListingFilters reads as "not
+  // counted" and renders as no number.
   return counts ?? undefined
 }
 
@@ -768,6 +1001,7 @@ export async function findFeaturedListings({
       where: { tier: { in: HOME_PAGE_TIERS } },
       locale: dataLocale(locale),
       depth: 1,
+      ...CARD_READ,
       limit,
       pagination: false,
       // Drafts are excluded by the collection's own access rule, not here.
@@ -778,10 +1012,10 @@ export async function findFeaturedListings({
 
     // `pagination: false` returns every match whatever the limit, so cut it
     // here: if the places were lowered, the band still shows only that many.
-    return (result.docs as ListingSummary[]).slice(0, limit)
+    return (result.docs as ListingSummary[]).slice(0, limit).map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['featured-listings', locale], {
+  return unstable_cache(run, ['featured-listings', DIRECTORY_COPY_VERSION, locale], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -821,16 +1055,18 @@ export async function countBySubcategory({
          * twice. The in-memory tally it replaced did count it twice. No row in
          * either database carries a duplicate, so no number changes today.
          */
-        sql: `select s.value::text as key, count(distinct b.id)::int as n from ${businesses} b join ${subcategories} s on s.parent_id = b.id where ${PUBLISHED_SQL} and b.category::text = $1 group by 1`,
-        values: [category],
+        sql: `select coalesce($3::jsonb -> b.slug ->> 1,s.value::text) as key, count(distinct b.id)::int as n from ${businesses} b join ${subcategories} s on s.parent_id = b.id where ${PUBLISHED_SQL} and b.slug <> all($2::text[]) and coalesce($3::jsonb -> b.slug ->> 0,b.category::text) = $1 group by 1`,
+        values: [category, countExclusions, categoryOverrides],
       }),
       { category },
     )
 
-  return unstable_cache(run, ['subcategory-counts', category], {
-    revalidate: LISTINGS_TTL,
-    tags: ['businesses'],
-  })()
+  return cachedCounts(
+    unstable_cache(() => countOrThrow(run()), ['subcategory-counts-v6', category], {
+      revalidate: LISTINGS_TTL,
+      tags: ['businesses'],
+    }),
+  )
 }
 
 /**
@@ -905,11 +1141,13 @@ export type RelatedListing = ListingSummary & { nearby: NearbyPick }
  * visit is one page: they read it, and they leave. This is the only place the
  * directory gets offered to somebody who did not go looking for it.
  *
- * # Same kind of place, nearest first
+ * # Same kind of place, scored
  *
  * Same category is the strong signal: somebody reading about a hotel is
- * choosing a hotel. Among those, the order is by distance from the listing's
- * coordinates, then its city, then its governorate. See lib/nearby.
+ * choosing a hotel. Among those, since 21 December 2026, each place is scored
+ * on distance (or the same town or region), shared amenities, price level, a
+ * photo and tier, with one place per brand and never the listing's own
+ * branches. See lib/similar.
  *
  * It used to prefer the governorate only among the category's 24 best-ranked
  * places across the whole country. Once the catalogue spread past two
@@ -927,20 +1165,47 @@ export async function findRelatedListings({
   listing,
 }: {
   locale: Locale
-  listing: Placed & { category?: string | null }
+  listing: Similar & { category?: string | null }
 }): Promise<RelatedListing[]> {
   if (!listing.category) return []
+  const picks = rankSimilar(listing, await categoryPlaces(listing.category), RELATED_COUNT)
+  return loadPicks(picks, [listing.category], locale)
+}
 
-  const picks = rankNearby(listing, await categoryPlaces(listing.category), RELATED_COUNT)
+/**
+ * Places of other kinds really near a listing (21 December 2026): somewhere to
+ * eat and something to see near a hotel, a hotel near a restaurant, and so
+ * on (lib/similar NEAR_HERE). Empty when nothing is near; never a filler.
+ */
+export async function findNearHere({
+  locale,
+  listing,
+}: {
+  locale: Locale
+  listing: Similar & { category?: string | null }
+}): Promise<RelatedListing[]> {
+  const categories = listing.category ? (NEAR_HERE[listing.category] ?? []) : []
+  if (categories.length === 0) return []
+  const places = (await Promise.all(categories.map((category) => categoryPlaces(category)))).flat()
+  const picks = rankNearHere(listing, places, RELATED_COUNT)
+  return loadPicks(picks, categories, locale)
+}
+
+/** The cards for chosen places, in the order chosen. */
+async function loadPicks(
+  picks: NearbyPick[],
+  categories: readonly string[],
+  locale: Locale,
+): Promise<RelatedListing[]> {
   if (picks.length === 0) return []
 
   /*
-   * The three documents. Most often they are among the category's best-ranked,
+   * The documents. Most often they are among the categories' best-ranked,
    * which are cached already, so a page usually costs no query here; a pick
    * outside that pool is read on its own.
    */
-  const pool = await categoryPool(listing.category, locale)
-  const pooled = new Map(pool.map((doc) => [doc.id, doc]))
+  const pools = await Promise.all(categories.map((category) => categoryPool(category, locale)))
+  const pooled = new Map(pools.flat().map((doc) => [doc.id, doc]))
   const missing = picks.filter((pick) => !pooled.has(pick.id)).map((pick) => pick.id)
 
   if (missing.length > 0) {
@@ -950,46 +1215,87 @@ export async function findRelatedListings({
       locale: dataLocale(locale),
       depth: 1,
       overrideAccess: false,
+      // A join field left out of `select` is not read.
+      select: CARD_SELECT,
     })
-    for (const doc of docs) pooled.set(doc.id, doc)
+    for (const doc of docs) pooled.set(doc.id, publicFields(doc, locale))
   }
 
   return picks.flatMap((pick) => {
     const doc = pooled.get(pick.id)
-    return doc ? [{ ...doc, nearby: pick }] : []
+    return doc && !doc.seo?.noIndex && !isPreviewBusiness(doc) ? [{ ...doc, nearby: pick }] : []
   })
 }
 
 /**
  * Where every published place in a category is, in directory order.
  *
- * Only the id, the point, the city and the governorate: about 80 bytes a
- * listing, so the largest category (Mount Lebanon's hospitality and food run
- * to a few hundred) is tens of kilobytes. One key per category, the same for
+ * Only place, kind and visibility fields. Skip QR-only demos and hidden pages. One key per category, the same for
  * every language, so a build fills seven entries however many listings it
  * renders. Tagged `businesses`, so a pasted map link reaches its neighbours'
  * suggestions on the next revalidation.
  */
-async function categoryPlaces(category: string): Promise<Placed[]> {
+async function categoryPlaces(category: string): Promise<Similar[]> {
   const run = async () => {
     const payload = await client()
-    const result = await findEvery<Placed>(payload, {
+    const result = await findEvery<
+      Pick<
+        Business,
+        | 'id'
+        | 'slug'
+        | 'name'
+        | 'seo'
+        | 'subcategories'
+        | 'location'
+        | 'townSlug'
+        | 'region'
+        | 'amenities'
+        | 'priceRange'
+        | 'heroImage'
+        | 'tier'
+        | 'brand'
+      >
+    >(payload, {
       collection: 'businesses',
-      where: { category: { equals: category } },
+      where: directoryWhere({}, category),
       depth: 0,
       sort: ['-tier', 'name'],
       overrideAccess: false,
-      select: { location: true, city: true, governorate: true },
+      select: {
+        slug: true,
+        name: true,
+        seo: { noIndex: true },
+        subcategories: true,
+        location: true,
+        townSlug: true,
+        region: true,
+        // What lib/similar scores on.
+        amenities: true,
+        priceRange: true,
+        heroImage: true,
+        tier: true,
+        brand: true,
+      },
     })
-    return result.docs.map((doc) => ({
-      id: doc.id,
-      location: doc.location ?? null,
-      city: doc.city ?? null,
-      governorate: doc.governorate ?? null,
-    }))
+    return result.docs
+      .map((doc) => publicFields(doc, 'en'))
+      .filter((doc) => !isPreviewBusiness(doc) && !doc.seo?.noIndex && !hasUnverifiedKind(doc))
+      .map((doc) => ({
+        id: doc.id,
+        subcategories: doc.subcategories,
+        location: doc.location ?? null,
+        // Nearby compares the website's town and region (lib/nearby).
+        city: doc.townSlug ?? null,
+        governorate: doc.region ?? null,
+        amenities: doc.amenities ?? null,
+        priceRange: doc.priceRange ?? null,
+        hasPhoto: doc.heroImage != null,
+        tier: doc.tier ?? null,
+        brand: idOf(doc.brand),
+      }))
   }
 
-  return unstable_cache(run, ['category-places', category], {
+  return unstable_cache(run, ['category-places', 'directory-kinds-v6', 'similar-v1', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1048,18 +1354,19 @@ async function categoryPool(category: string, locale: Locale): Promise<ListingSu
 
     const result = await payload.find({
       collection: 'businesses',
-      where: { category: { equals: category } },
+      where: directoryWhere({}, category),
       locale: dataLocale(locale),
       depth: 1,
+      ...CARD_READ,
       limit: POOL_SIZE,
       sort: ['-tier', 'name'],
       overrideAccess: false,
     })
 
-    return result.docs
+    return result.docs.map((doc) => publicFields(doc, locale))
   }
 
-  return unstable_cache(run, ['category-pool', locale, category], {
+  return unstable_cache(run, ['category-pool', DIRECTORY_COPY_VERSION, locale, category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1111,6 +1418,12 @@ export async function findAllListingSlugs({
     )
   }
 
-  const docs = indexableOnly ? result.docs.filter((doc) => !isReviewListing(doc)) : result.docs
+  const docs = indexableOnly ? result.docs.filter((doc) => !isPreviewBusiness(doc)) : result.docs
   return docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
+}
+
+/** A relation's id, whether it arrived as an id or a document. */
+function idOf(value: number | { id: number } | null | undefined): number | null {
+  if (value == null) return null
+  return typeof value === 'number' ? value : value.id
 }

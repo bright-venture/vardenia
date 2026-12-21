@@ -32,6 +32,23 @@ describe('normaliseLebanesePhone', () => {
     expect(normaliseLebanesePhone('04 555 666')).toBe('04555666')
   })
 
+  /** Copied from Whish, WhatsApp or contacts (18 December 2026). */
+  it('reads a number written or copied in other common ways', () => {
+    for (const text of [
+      '+961 03 123 456',
+      '961 03123456',
+      '00961 03 123 456',
+      '٠٣ ١٢٣ ٤٥٦',
+      '۰۳۱۲۳۴۵۶',
+      '03\u2013123\u2013456',
+      '\u202a+961 3 123 456\u202c',
+      '\u200e03 123 456',
+    ]) {
+      expect(normaliseLebanesePhone(text), text).toBe('03123456')
+    }
+    expect(normaliseLebanesePhone('+961 070 123 456')).toBe('070123456')
+  })
+
   it('refuses what is not a Lebanese number', () => {
     for (const text of [
       '',

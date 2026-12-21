@@ -13,8 +13,8 @@ vi.mock('./website-model', async (importOriginal) => {
     initialWebsiteState: () => ({
       ...model.initialWebsiteState(),
       name: 'Harbour Café',
-      governorate: 'beirut',
-      city: 'beirut',
+      region: 'beirut',
+      town: 'Beirut',
       address: 'Example Street',
       kind: 'cafes',
       payVardenia: 'whish',

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from '../../i18n/routing'
 import { CONTACT_FIELDS } from '@vardenia/core/contact'
-import { GOVERNORATES } from '@vardenia/core/regions'
 import {
   branchIssueKey,
   buildBranchBody,
@@ -14,6 +13,8 @@ import {
   type BranchDraft,
 } from '../../lib/partner-branch-form'
 import { Field } from './PartnerField'
+import { PlaceSearch } from '../PlaceSearch'
+import { WebsiteLocationFields } from '../WebsiteLocationFields'
 import { HINT, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../formStyles'
 
 /**
@@ -25,7 +26,7 @@ import { HINT, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON, SECONDARY_BUTTON } 
  */
 
 /** The paths this form has an input for. */
-const PLACED = /^(sourceListingId|name|governorate|city|address|mapUrl|location|contact\.\w+)$/
+const PLACED = /^(sourceListingId|name|region|town|address|mapUrl|location|contact\.\w+)$/
 
 export function BranchForm({
   sources,
@@ -34,35 +35,30 @@ export function BranchForm({
   extraOpen = true,
 }: {
   /**
-   * The partner's restaurants: a branch is added from one of them, with the
-   * free branches used of its brand (lib/owner-addons). No price, ever.
+   * The partner's restaurants: a branch is added from one of them. Every
+   * branch is a paid add-on (16 December 2026). No price, ever.
    */
-  sources: {
-    id: number
-    name: string
-    allowance?: { free: number; freeUsed: number; nextIsPaid: boolean }
-  }[]
+  sources: { id: number; name: string }[]
   locale: string
   limits: { brand: number; day: number }
-  /** Whether branches beyond the free ones can be requested (Settings). */
+  /** Whether branches can be requested: a branch price is set (Settings). */
   extraOpen?: boolean
 }) {
   const t = useTranslations('partnerBranches')
   const contactT = useTranslations('partnerDetails')
+  const locT = useTranslations('websiteLocation')
   const router = useRouter()
 
   const [draft, setDraft] = useState<BranchDraft>(() => emptyBranchDraft(sources[0]?.id ?? null))
+  const exampleName = (
+    sources.find((source) => String(source.id) === String(draft.sourceListingId)) ?? sources[0]
+  )?.name.trim()
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<false | 'free' | 'paid'>(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  const governorate = GOVERNORATES.find((g) => g.slug === draft.governorate)
-  const allowance = sources.find(
-    (source) => String(source.id) === String(draft.sourceListingId),
-  )?.allowance
-  const blocked = allowance?.nextIsPaid === true && !extraOpen
-  const named = (option: { en: string; ar: string }) => (locale === 'ar' ? option.ar : option.en)
+  const blocked = !extraOpen
   const update = (change: Partial<BranchDraft>) =>
     setDraft((current) => ({ ...current, ...change }))
 
@@ -167,21 +163,23 @@ export function BranchForm({
         </Field>
       ) : null}
 
-      {allowance ? (
-        <div
-          className="border-ink-100 text-ink-700 rounded-md border px-4 py-3 text-sm"
-          role="note"
-        >
-          <p>{t('freeUsed', { used: allowance.freeUsed, free: allowance.free })}</p>
-          {allowance.nextIsPaid ? (
-            <p className="text-ink-900 mt-1 font-semibold">
-              {extraOpen ? t('nextPaid') : t('extraClosed')}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      <div
+        className="border-ink-100 text-ink-900 rounded-md border px-4 py-3 text-sm font-semibold"
+        role="note"
+      >
+        <p>{extraOpen ? t('nextPaid') : t('extraClosed')}</p>
+      </div>
 
-      <Field fieldId="branch-name" title={t('name')} hint={t('nameHint')} error={fieldErrors.name}>
+      <Field
+        fieldId="branch-name"
+        title={t('name')}
+        hint={
+          // The partner's own brand as the example, never a cafe for a gym
+          // (15 December 2026).
+          exampleName ? t('nameHint', { name: exampleName }) : t('nameHintPlain')
+        }
+        error={fieldErrors.name}
+      >
         {(props) => (
           <input
             {...props}
@@ -194,46 +192,39 @@ export function BranchForm({
         )}
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field
-          fieldId="branch-governorate"
-          title={t('governorate')}
-          error={fieldErrors.governorate}
-        >
-          {(props) => (
-            <select
-              {...props}
-              required
-              value={draft.governorate}
-              onChange={(e) => update({ governorate: e.target.value, city: '' })}
-            >
-              <option value="">{t('chooseGovernorate')}</option>
-              {GOVERNORATES.map((g) => (
-                <option key={g.slug} value={g.slug}>
-                  {named(g)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field fieldId="branch-city" title={t('city')} error={fieldErrors.city}>
-          {(props) => (
-            <select
-              {...props}
-              disabled={!governorate}
-              value={draft.city}
-              onChange={(e) => update({ city: e.target.value })}
-            >
-              <option value="">{t('chooseCity')}</option>
-              {(governorate?.cities ?? []).map((d) => (
-                <option key={d.slug} value={d.slug}>
-                  {named(d)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      </div>
+      <PlaceSearch
+        language={locale}
+        onPick={(place) =>
+          update({
+            googlePlaceId: place.placeId,
+            mapUrl: place.mapUrl,
+            location: place.location,
+            address: place.address,
+            // The website's region and town follow the place; what Google
+            // could not name is chosen or typed below.
+            ...(place.region ? { region: place.region } : {}),
+            town: place.town ?? '',
+            townAr: place.townAr ?? '',
+          })
+        }
+      />
+      <p className={HINT}>{locT('searchHint')}</p>
+
+      <WebsiteLocationFields
+        idPrefix="branch"
+        regionRequired
+        locale={locale}
+        region={draft.region}
+        town={draft.town}
+        onChange={(change) =>
+          // A town typed by hand drops Google's Arabic name for the old one.
+          update({ ...change, ...(change.town !== undefined ? { townAr: '' } : {}) })
+        }
+        errors={{
+          region: fieldErrors.region,
+          town: fieldErrors.town,
+        }}
+      />
 
       <Field fieldId="branch-address" title={t('address')} error={fieldErrors.address}>
         {(props) => (
@@ -264,7 +255,8 @@ export function BranchForm({
             required
             maxLength={2000}
             value={draft.mapUrl}
-            onChange={(e) => update({ mapUrl: e.target.value })}
+            // A link typed by hand is no longer the picked place.
+            onChange={(e) => update({ mapUrl: e.target.value, googlePlaceId: '', location: null })}
           />
         )}
       </Field>

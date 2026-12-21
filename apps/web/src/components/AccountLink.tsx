@@ -1,9 +1,9 @@
 'use client'
 
+import { RegistrationInvite } from './RegistrationInvite'
 import { useSyncExternalStore } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { CircleUserRound } from 'lucide-react'
-import { useDesktopEdition } from './editorial/useDesktopEdition'
 import { LinkArrow } from './LinkArrow'
 import { Link } from '../i18n/routing'
 import { SESSION_HINT_CHANGE, sessionAudience } from '../lib/session-hint'
@@ -51,8 +51,6 @@ const subscribe = (onChange: () => void) => {
 export function AccountLink() {
   const t = useTranslations()
 
-  const englishDesktop = useDesktopEdition(useLocale())
-
   // Third argument is the server snapshot: nothing is known there, so the
   // signed-out links are what gets prerendered.
   const audience = useSyncExternalStore(subscribe, sessionAudience, () => null)
@@ -74,7 +72,10 @@ export function AccountLink() {
   if (audience === 'partner') {
     return (
       <Link href="/partner" className="text-ink-700 hover:text-ink-900 transition-colors">
-        {englishDesktop ? 'Partner dashboard' : t('account.bookings')}
+        {/* One label in every language and on phones too (15 December 2026): it
+            said "Your bookings" except in English on a computer, which is wrong
+            for a cafe or a gym that never takes bookings. */}
+        {t('account.partnerDashboard')}
       </Link>
     )
   }
@@ -96,7 +97,7 @@ export function AccountIconLink() {
     audience === 'customer'
       ? { href: '/account', label: t('account.title') }
       : audience === 'partner'
-        ? { href: '/partner', label: t('account.bookings') }
+        ? { href: '/partner', label: t('account.partnerDashboard') }
         : { href: '/account/login', label: t('account.signIn') }
   return (
     // Words, not a person icon (designer, 1 Dec 2026): "Sign in", underlined.
@@ -121,7 +122,7 @@ export function AccountSheetLinks() {
     const target =
       audience === 'customer'
         ? { href: '/account', label: t('account.title') }
-        : { href: '/partner', label: t('account.bookings') }
+        : { href: '/partner', label: t('account.partnerDashboard') }
     return (
       <Link href={target.href} className="vd-sheet-row">
         <CircleUserRound aria-hidden className="size-[18px] shrink-0" strokeWidth={1.5} />
@@ -136,9 +137,11 @@ export function AccountSheetLinks() {
       <Link href="/account/login" className="vd-sheet-button">
         {t('account.signIn')}
       </Link>
-      <Link href="/account/signup" className="vd-sheet-button vd-sheet-button-solid">
-        {t('account.signUp')}
-      </Link>
+      <RegistrationInvite silent>
+        <Link href="/account/signup" className="vd-sheet-button vd-sheet-button-solid">
+          {t('account.signUp')}
+        </Link>
+      </RegistrationInvite>
     </div>
   )
 }
@@ -152,12 +155,14 @@ function SignedOutLinks() {
       </Link>
       {/* The one deliberately solid control in the header. Opening an account is
           the only thing here we are asking a reader to do, rather than offering. */}
-      <Link
-        href="/account/signup"
-        className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
-      >
-        {t('account.signUp')}
-      </Link>
+      <RegistrationInvite silent>
+        <Link
+          href="/account/signup"
+          className="bg-cedar-900 text-surface-base rounded-md px-4 py-2 text-sm transition-opacity hover:opacity-90"
+        >
+          {t('account.signUp')}
+        </Link>
+      </RegistrationInvite>
     </span>
   )
 }

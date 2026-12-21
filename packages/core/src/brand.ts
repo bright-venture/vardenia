@@ -1,5 +1,5 @@
 import { z } from './zod'
-import { GOVERNORATES } from './regions'
+import { WEBSITE_REGIONS, type WebsiteRegionSlug } from './website-location'
 import { isValidPoint, mapsUrlProblem } from './maps-link'
 import { LOCALE_CODES } from './locales'
 import { contactInputSchema, openingHourShape } from './place-submission'
@@ -22,11 +22,23 @@ export const MAX_BRANCHES_PER_BRAND = 20
 export const MAX_NEW_BRANCHES_PER_DAY = 5
 
 /**
+ * Kinds of place that never have branches: a historic site is one place
+ * (15 December 2026). A listing filed under one of these and another kind
+ * still may.
+ */
+export const BRANCHLESS_KINDS: readonly string[] = ['historic-sites']
+
+/**
  * Any listing of a kind may belong to a brand (restaurants only until 11
- * December 2026). A listing with no kind yet may not.
+ * December 2026), except one that is only a branchless kind (historic sites,
+ * since 15 December 2026). A listing with no kind yet may not.
  */
 export function canHaveBrand(subcategories: readonly string[] | null | undefined): boolean {
-  return Array.isArray(subcategories) && subcategories.length > 0
+  return (
+    Array.isArray(subcategories) &&
+    subcategories.length > 0 &&
+    !subcategories.every((slug) => BRANCHLESS_KINDS.includes(slug))
+  )
 }
 
 /**
@@ -38,8 +50,6 @@ export function canHaveBrand(subcategories: readonly string[] | null | undefined
 export function brandKindOf(category: unknown): string | null {
   return typeof category === 'string' && category.trim() !== '' ? category : null
 }
-
-const GOVERNORATE_SLUGS = GOVERNORATES.map((g) => g.slug) as [string, ...string[]]
 
 const blankToUndefined = (value: unknown) =>
   value === null || (typeof value === 'string' && value.trim() === '') ? undefined : value
@@ -54,16 +64,24 @@ const blankToUndefined = (value: unknown) =>
  * so this is the first of two walls, not the only one.
  *
  * A map link or a point is required (both may be sent; the link wins when it
- * carries coordinates, as on the listing). The city must be one of the
- * governorate's, as in the public submission.
+ * carries coordinates, as on the listing). A branch is a website listing:
+ * its region and town are the website's (core website-location), from the
+ * Google place or typed when Google gives none (18 December 2026).
  */
+const WEBSITE_REGION_ENUM = WEBSITE_REGIONS.map((r) => r.slug) as [
+  WebsiteRegionSlug,
+  ...WebsiteRegionSlug[],
+]
+
 export const branchRequestSchema = z
   .strictObject({
     sourceListingId: z.number().int().positive(),
     /** The branch's full name, e.g. "Cafe Nour Jounieh". */
     name: z.string().trim().min(1, 'required').max(160, 'too long'),
-    governorate: z.enum(GOVERNORATE_SLUGS),
-    city: z.preprocess(blankToUndefined, z.string().trim().max(64).optional()),
+    region: z.enum(WEBSITE_REGION_ENUM),
+    // Required with the region (21 December 2026): picked on Google or typed.
+    town: z.string().trim().min(1, 'required').max(80, 'too long'),
+    townAr: z.preprocess(blankToUndefined, z.string().trim().max(80, 'too long').optional()),
     address: z.string().trim().min(1, 'required').max(300, 'too long'),
     mapUrl: z.preprocess(
       blankToUndefined,
@@ -80,28 +98,23 @@ export const branchRequestSchema = z
       .tuple([z.number(), z.number()])
       .refine(isValidPoint, 'must be a point in Lebanon: longitude then latitude')
       .optional(),
+    /** The Google place picked in the search box; the server reads it again. */
+    googlePlaceId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{10,300}$/, 'not a place id')
+      .optional(),
     openingHours: z.array(z.strictObject(openingHourShape)).max(7).optional(),
     contact: contactInputSchema.optional(),
     /** The language of the confirmation email to the partner. */
     locale: z.enum(LOCALE_CODES).optional(),
   })
   .superRefine((value, ctx) => {
-    if (!value.mapUrl && !value.location) {
+    if (!value.mapUrl && !value.location && !value.googlePlaceId) {
       ctx.addIssue({
         code: 'custom',
         path: ['mapUrl'],
         message: 'paste a Google Maps link or give the map point',
       })
-    }
-    if (value.city) {
-      const gov = GOVERNORATES.find((g) => g.slug === value.governorate)
-      if (!gov || !gov.cities.some((d) => d.slug === value.city)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['city'],
-          message: 'is not in the chosen governorate',
-        })
-      }
     }
   })
 

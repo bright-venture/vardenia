@@ -8,6 +8,7 @@ import {
   BOOKING_COMING_SOON_KINDS,
   hasBookingComingSoon,
   isComingSoonCategory,
+  NOT_PUBLIC_CATEGORIES,
   isWholePropertyStay,
   ROOM_TYPE_SUBCATEGORIES,
   SUBCATEGORY_PARENT,
@@ -68,39 +69,54 @@ describe('which kinds of place take bookings', () => {
 
   /**
    * The six other bookable kinds wait until their booking is built (25 November
-   * 2026): Activities and Guided Tours stay listed with a note, Weddings and
-   * Getting Around are hidden whole.
+   * 2026): nightlife and guided tours stay listed with a note, Getting Around
+   * is hidden whole. Activities are a listing only, with no note (15 December 2026).
    */
-  it('keeps tours, activities, planners and drivers coming soon', () => {
+  it('keeps tours, car rental and airport transfers coming soon (nightlife opened 17 December 2026)', () => {
     for (const slug of BOOKING_COMING_SOON_KINDS) {
       expect(isBookableSubcategory(slug), slug).toBe(false)
     }
     expect([...BOOKING_COMING_SOON_KINDS].sort()).toEqual([
-      'activities',
       'airport-transfers',
       'car-rental',
-      'event-planners',
       'guided-tours',
-      'private-drivers',
     ])
-    expect(hasBookingComingSoon(['activities'])).toBe(true)
-    expect(hasBookingComingSoon(['restaurants', 'activities'])).toBe(false)
+    expect(hasBookingComingSoon(['nightlife'])).toBe(false)
+    expect(isBookableSubcategory('nightlife')).toBe(true)
+    expect(hasBookingComingSoon(['guided-tours'])).toBe(true)
+    expect(hasBookingComingSoon(['restaurants', 'guided-tours'])).toBe(false)
+    expect(hasBookingComingSoon(['activities'])).toBe(false)
+  })
+
+  it('never books activities, planners, drivers or the advertised-only kinds (14 December 2026)', () => {
+    for (const slug of [
+      'activities',
+      'event-planners',
+      'private-drivers',
+      'cafes',
+      'pools',
+      'festivals',
+      'historic-sites',
+      'malls',
+      'gyms',
+      'services',
+    ]) {
+      expect(isBookableSubcategory(slug), slug).toBe(false)
+      expect(hasBookingComingSoon([slug]), slug).toBe(false)
+    }
+    for (const slug of ['hotels', 'getaways', 'restaurants']) {
+      expect(isBookableSubcategory(slug), slug).toBe(true)
+    }
     expect(hasBookingComingSoon(['cafes'])).toBe(false)
-    expect(isComingSoonCategory('weddings')).toBe(true)
+    // Weddings opened as a request form (14 December 2026); its listings stay hidden.
+    expect(isComingSoonCategory('weddings')).toBe(false)
+    expect(NOT_PUBLIC_CATEGORIES).toContain('weddings')
     expect(isComingSoonCategory('transportation')).toBe(true)
     expect(isComingSoonCategory('tourism')).toBe(false)
   })
 
-  it('only advertises pools, cafes, nightlife, festivals, historic sites, gyms and malls', () => {
-    for (const slug of [
-      'pools',
-      'cafes',
-      'nightlife',
-      'festivals',
-      'historic-sites',
-      'gyms',
-      'malls',
-    ]) {
+  it('only advertises pools, cafes, festivals, historic sites, gyms and malls', () => {
+    for (const slug of ['pools', 'cafes', 'festivals', 'historic-sites', 'gyms', 'malls']) {
       expect(isBookableSubcategory(slug), slug).toBe(false)
     }
   })
@@ -112,7 +128,8 @@ describe('which kinds of place take bookings', () => {
 
   it('lets a listing book when any of its kinds of place can', () => {
     expect(canTakeBookings(['pools', 'hotels'])).toBe(true)
-    expect(canTakeBookings(['pools', 'nightlife'])).toBe(false)
+    expect(canTakeBookings(['pools', 'cafes'])).toBe(false)
+    expect(canTakeBookings(['pools', 'nightlife'])).toBe(true)
     expect(canTakeBookings([])).toBe(false)
   })
 
@@ -130,8 +147,6 @@ describe('rooms or a whole property (Task 6, 20 November 2026)', () => {
     expect(canHaveRoomTypes(['hotels'])).toBe(true)
     expect(canHaveRoomTypes(['getaways'])).toBe(false)
     expect(canHaveRoomTypes(['restaurants', null])).toBe(false)
-    // A getaway is whole-property first, even filed as a hotel too.
-    expect(canHaveRoomTypes(['hotels', 'getaways'])).toBe(false)
   })
 
   it('sells a getaway as a whole property', () => {

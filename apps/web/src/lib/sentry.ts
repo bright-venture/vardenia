@@ -1,4 +1,4 @@
-import { redact } from './redact'
+import { maskPathTokens, redact, safePath } from './redact'
 
 /**
  * Sentry, the error monitor (25 November 2026), set up the same way for the
@@ -70,7 +70,7 @@ export function tracesSampleRate(
 interface ScrubbableEvent {
   message?: string
   exception?: { values?: { value?: string }[] }
-  breadcrumbs?: { message?: string; data?: Record<string, unknown> }[]
+  breadcrumbs?: { category?: string; message?: string; data?: Record<string, unknown> }[]
   request?: {
     url?: string
     query_string?: unknown
@@ -86,20 +86,8 @@ interface ScrubbableEvent {
   contexts?: { trace?: { data?: Record<string, unknown> } }
 }
 
-/**
- * The visit, report and confirm pages carry a signed token as a path segment
- * (/visit/<token>, /report/<token>, /confirm/<token>); the token is a credential
- * for that booking, so it never leaves this site.
- */
-function maskPathTokens(text: string): string {
-  return text.replace(/\/(visit|report|confirm)\/[^/?#\s]+/g, '/$1/[token]')
-}
-
-/** A URL without its query string (a reset or visit token) or path token. */
-function withoutQuery(url: string): string {
-  const cut = url.search(/[?#]/)
-  return maskPathTokens(redact(cut === -1 ? url : url.slice(0, cut)))
-}
+/** A URL without its query string (a reset or visit token) or path token (lib/redact). */
+const withoutQuery = safePath
 
 /**
  * The event as it may leave this site: cleaned text, no personal request data.
@@ -112,6 +100,10 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   }
   for (const crumb of event.breadcrumbs ?? []) {
     if (crumb.message) crumb.message = redact(crumb.message)
+    // A console breadcrumb keeps the raw arguments of the call in `data`,
+    // which nothing above cleans; the redacted message says the same (security
+    // audit, 16 December 2026).
+    if (crumb.category === 'console') delete crumb.data
     // Fetch and navigation breadcrumbs carry URLs; keep the path only.
     for (const key of ['url', 'from', 'to'] as const) {
       const value = crumb.data?.[key]
@@ -128,7 +120,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   delete event.user
   if (event.extra) {
     for (const [key, value] of Object.entries(event.extra)) {
-      if (typeof value === 'string') event.extra[key] = redact(value)
+      if (typeof value === 'string') event.extra[key] = maskPathTokens(redact(value))
     }
   }
   return event

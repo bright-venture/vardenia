@@ -26,9 +26,7 @@ for (const kind of ['directory', 'editorial'] as const) {
         expect(shapes.classList.contains('motion-reduce:animate-none')).toBe(true)
         const grid = root.querySelector(`[data-results-kind="${kind}"]`)!
         expect(grid.children).toHaveLength(6)
-        expect(
-          grid.classList.contains('sm:grid-cols-2'),
-        ).toBe(true)
+        expect(grid.classList.contains('sm:grid-cols-2')).toBe(true)
         expect(
           grid.querySelector(
             kind === 'directory' ? '[class*="aspect-[4/5]"]' : '[class*="aspect-[3/2]"]',

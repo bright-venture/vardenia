@@ -1,8 +1,8 @@
+import { checkPageRange, collectionPage } from '../../../../../lib/collection-page'
 import { publicPageCopy } from '../../../../../lib/public-page-copy'
-import { EnglishPageSchema } from '../../../../../components/EnglishPageSchema'
+import { PublicPageSchema } from '../../../../../components/PublicPageSchema'
 import { PageHero } from '../../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { hiddenPages, notFoundIfHidden } from '../../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -11,7 +11,6 @@ import { buildMetadata } from '../../../../../lib/seo'
 import { Link } from '../../../../../i18n/routing'
 import { findArticles } from '../../../../../lib/articles'
 import { ArticleCard } from '../../../../../components/ArticleCard'
-import { ResultsSkeleton } from '../../../../../components/ResultsSkeleton'
 import { Pagination } from '../../../../../components/Pagination'
 
 /**
@@ -31,9 +30,8 @@ import { Pagination } from '../../../../../components/Pagination'
  * the two loading.tsx files turned four such paths from 200 to 404 and changed
  * nothing else.
  *
- * A boundary declared inside the page covers the page and nothing below it, so
- * the index keeps its skeleton and the article route keeps its status. The
- * directory page had always been written this way; this one had not.
+ * Keep the article links in the initial HTML and reject nonexistent pages
+ * before streaming an HTTP 200.
  */
 
 /**
@@ -50,44 +48,57 @@ import { Pagination } from '../../../../../components/Pagination'
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ page?: string }>
+  params: Promise<{ pageNumber?: string; locale: string }>
+  searchParams: Promise<{ page?: string | string[] }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { locale, pageNumber } = await params
   const t = await getTranslations({ locale })
   return buildMetadata({
     seo: undefined,
     title: locale === 'en' ? publicPageCopy['/magazine/articles'].title : t('magazine.articles'),
-    description: locale === 'en' ? publicPageCopy['/magazine/articles'].description : t('magazine.articlesMetaDescription'),
-    path: '/magazine/articles',
+    description:
+      locale === 'en'
+        ? publicPageCopy['/magazine/articles'].description
+        : t('magazine.articlesMetaDescription'),
+    path: collectionPage('/magazine/articles', pageNumber, await searchParams).path,
     locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
   })
 }
 
 export default async function ArticlesPage({ params, searchParams }: Props) {
-  const { locale } = await params
+  const { locale, pageNumber } = await params
   if (!isLocale(locale)) notFound()
   await notFoundIfHidden('magazine-articles')
   setRequestLocale(locale)
 
   const t = await getTranslations()
 
+  const collection = collectionPage('/magazine/articles', pageNumber, await searchParams)
+
   return (
     <main className="vd-magazine-index vd-magazine-articles">
-      <EnglishPageSchema locale={locale} path={'/magazine/articles'} name={publicPageCopy['/magazine/articles'].title} description={publicPageCopy['/magazine/articles'].description} type="CollectionPage" />
+      <PublicPageSchema
+        locale={locale}
+        path={collection.path}
+        name={locale === 'en' ? publicPageCopy['/magazine/articles'].title : t('magazine.articles')}
+        description={
+          locale === 'en'
+            ? publicPageCopy['/magazine/articles'].description
+            : t('magazine.articlesMetaDescription')
+        }
+        type="CollectionPage"
+      />
       <PageHero
         title={t('magazine.articles')}
         intro={t('magazine.articlesMetaDescription')}
         place={1}
         locale={locale}
       >
-        {locale === 'en' && (
-          <a href="#archive" hidden className="vd-desktop-archive-link">
-            Browse articles
-          </a>
-        )}
+        <a href="#archive" hidden className="vd-desktop-archive-link">
+          {t('magazine.browseArticles')}
+        </a>
         {/* Back to the magazine, unless the admin has it hidden. */}
         {(await hiddenPages()).includes('magazine') ? null : (
           <Link href="/magazine" className="vd-text-link">
@@ -96,32 +107,29 @@ export default async function ArticlesPage({ params, searchParams }: Props) {
         )}
       </PageHero>
       <div id="archive" tabIndex={-1} className="vd-editorial-results">
-        {/* `searchParams` is handed over unawaited so this boundary is the only
-          thing that blocks on it, matching the directory page. */}
-        <Suspense fallback={<ResultsSkeleton kind="editorial" />}>
-          <ArticleResults locale={locale} searchParams={searchParams} />
-        </Suspense>
+        <ArticleResults locale={locale} page={collection.page} />
       </div>
     </main>
   )
 }
 
 /** The part that needs the query string, and therefore the database. */
-async function ArticleResults({
-  locale,
-  searchParams,
-}: {
-  locale: Locale
-  searchParams: Props['searchParams']
-}) {
+async function ArticleResults({ locale, page }: { locale: Locale; page: number }) {
   const t = await getTranslations()
-  const { page } = await searchParams
-  const result = await findArticles({ locale, page: Number(page) || 1 })
+  const result = await findArticles({ locale, page })
 
+  checkPageRange(page, result.totalPages)
   return (
     <>
       {result.docs.length === 0 ? (
-        <p className="vd-archive-empty text-ink-500 mt-16">{t('magazine.noArticles')}</p>
+        <div className="vd-archive-empty text-ink-500 mt-16">
+          <p>{t('magazine.noArticles')}</p>
+          {!(await hiddenPages()).includes('magazine') && (
+            <Link className="vd-text-link" href="/magazine#archive">
+              {t('magazine.issues')}
+            </Link>
+          )}
+        </div>
       ) : (
         <div className="vd-editorial-grid mt-10 grid gap-8 sm:grid-cols-2">
           {result.docs.map((article) => (
@@ -143,7 +151,7 @@ async function ArticleResults({
         className="mt-12"
         page={result.page ?? 1}
         totalPages={result.totalPages}
-        href={(n) => `/magazine/articles?page=${n}`}
+        base="/magazine/articles"
       />
     </>
   )

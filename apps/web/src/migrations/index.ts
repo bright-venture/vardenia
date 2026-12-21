@@ -107,8 +107,27 @@ import * as migration_20261210_130000_booking_area_id from './20261210_130000_bo
 import * as migration_20261211_120000_brands_and_branches from './20261211_120000_brands_and_branches'
 import * as migration_20261211_150000_magazine_places_branches from './20261211_150000_magazine_places_branches'
 import * as migration_20261211_160000_paid_with from './20261211_160000_paid_with'
+import * as migration_20261214_100000_event_staff_types from './20261214_100000_event_staff_types'
+import * as migration_20261214_120000_stay_weekend_nights from './20261214_120000_stay_weekend_nights'
+import * as migration_20261214_120000_google_place_id from './20261214_120000_google_place_id'
+import * as migration_20261214_125000_place_payment_receipts_storage from './20261214_125000_place_payment_receipts_storage'
+import * as migration_20261214_130000_wedding_requests from './20261214_130000_wedding_requests'
 import * as migration_20261211_140000_place_payment_receipts from './20261211_140000_place_payment_receipts'
 import * as migration_20261205_100000_restaurant_booking from './20261205_100000_restaurant_booking'
+
+import * as migration_20261214_120000_combined_staff_request from './20261214_120000_combined_staff_request'
+import * as migration_20261215_100000_function_search_path from './20261215_100000_function_search_path'
+import * as migration_20261215_110000_drop_old_room_labels from './20261215_110000_drop_old_room_labels'
+import * as migration_20261215_120000_drop_article_versions from './20261215_120000_drop_article_versions'
+import * as migration_20261215_100000_guest_prices_amenities from './20261215_100000_guest_prices_amenities'
+import * as migration_20261215_140000_festival_ticket_types from './20261215_140000_festival_ticket_types'
+import * as migration_20261216_100000_activity_types_offers from './20261216_100000_activity_types_offers'
+import * as migration_20261216_120000_media_from_form from './20261216_120000_media_from_form'
+import * as migration_20261216_130000_row_level_security_new_tables from './20261216_130000_row_level_security_new_tables'
+import * as migration_20261218_100000_nightlife_booking from './20261218_100000_nightlife_booking'
+import * as migration_20261218_120000_problem_reason from './20261218_120000_problem_reason'
+import * as migration_20261218_140000_website_location from './20261218_140000_website_location'
+import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
 
 export const migrations = [
   {
@@ -665,5 +684,109 @@ export const migrations = [
     up: migration_20261211_160000_paid_with.up,
     down: migration_20261211_160000_paid_with.down,
     name: '20261211_160000_paid_with',
+  },
+  {
+    up: migration_20261214_100000_event_staff_types.up,
+    down: migration_20261214_100000_event_staff_types.down,
+    name: '20261214_100000_event_staff_types',
+  },
+  {
+    up: migration_20261214_120000_stay_weekend_nights.up,
+    down: migration_20261214_120000_stay_weekend_nights.down,
+    name: '20261214_120000_stay_weekend_nights',
+  },
+  {
+    up: migration_20261214_120000_google_place_id.up,
+    down: migration_20261214_120000_google_place_id.down,
+    name: '20261214_120000_google_place_id',
+  },
+  {
+    up: migration_20261214_125000_place_payment_receipts_storage.up,
+    down: migration_20261214_125000_place_payment_receipts_storage.down,
+    name: '20261214_125000_place_payment_receipts_storage',
+  },
+  {
+    up: migration_20261214_130000_wedding_requests.up,
+    down: migration_20261214_130000_wedding_requests.down,
+    name: '20261214_130000_wedding_requests',
+  },
+  {
+    // Ali's "hostesses, waiters or both" (frontend, 14 December 2026). Last,
+    // because dev and staging receive it after the wedding migration.
+    up: migration_20261214_120000_combined_staff_request.up,
+    down: migration_20261214_120000_combined_staff_request.down,
+    name: '20261214_120000_combined_staff_request',
+  },
+  {
+    up: migration_20261215_100000_function_search_path.up,
+    down: migration_20261215_100000_function_search_path.down,
+    name: '20261215_100000_function_search_path',
+  },
+  {
+    up: migration_20261215_110000_drop_old_room_labels.up,
+    down: migration_20261215_110000_drop_old_room_labels.down,
+    name: '20261215_110000_drop_old_room_labels',
+  },
+  {
+    up: migration_20261215_120000_drop_article_versions.up,
+    down: migration_20261215_120000_drop_article_versions.down,
+    name: '20261215_120000_drop_article_versions',
+  },
+  {
+    // Guest prices, kind-specific amenities and visit details (15 December 2026).
+    up: migration_20261215_100000_guest_prices_amenities.up,
+    down: migration_20261215_100000_guest_prices_amenities.down,
+    name: '20261215_100000_guest_prices_amenities',
+  },
+  {
+    // Several kinds of ticket per festival edition (15 December 2026).
+    up: migration_20261215_140000_festival_ticket_types.up,
+    down: migration_20261215_140000_festival_ticket_types.down,
+    name: '20261215_140000_festival_ticket_types',
+  },
+  {
+    // Kinds of activity and a price list for activities (16 December 2026).
+    up: migration_20261216_100000_activity_types_offers.up,
+    down: migration_20261216_100000_activity_types_offers.down,
+    name: '20261216_100000_activity_types_offers',
+  },
+  {
+    // Business-form photos hidden until a published listing uses them
+    // (security audit, 16 December 2026).
+    up: migration_20261216_120000_media_from_form.up,
+    down: migration_20261216_120000_media_from_form.down,
+    name: '20261216_120000_media_from_form',
+  },
+  {
+    // Row level security on the 5 tables made without it (16 December 2026).
+    up: migration_20261216_130000_row_level_security_new_tables.up,
+    down: migration_20261216_130000_row_level_security_new_tables.down,
+    name: '20261216_130000_row_level_security_new_tables',
+  },
+  {
+    // Nightlife booking: table types, packages, extras, house rules, event
+    // night kinds (18 December 2026).
+    up: migration_20261218_100000_nightlife_booking.up,
+    down: migration_20261218_100000_nightlife_booking.down,
+    name: '20261218_100000_nightlife_booking',
+  },
+  {
+    // Why a guest reported a problem, and the amount they give (18 December 2026).
+    up: migration_20261218_120000_problem_reason.up,
+    down: migration_20261218_120000_problem_reason.down,
+    name: '20261218_120000_problem_reason',
+  },
+  {
+    // Packages offered on chosen table types (18 December 2026).
+    up: migration_20261218_130000_package_table_types.up,
+    down: migration_20261218_130000_package_table_types.down,
+    name: '20261218_130000_package_table_types',
+  },
+  {
+    // The website's own region (nine governorates) and Google town, apart from
+    // the magazine's region and city (18 December 2026).
+    up: migration_20261218_140000_website_location.up,
+    down: migration_20261218_140000_website_location.down,
+    name: '20261218_140000_website_location',
   },
 ]

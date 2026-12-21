@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../../i18n/routing'
-import { currentOwner, ownerListings } from '../../../../../../../lib/session'
-import { bookingTabs } from '../../../../../../../lib/partner-tabs'
+import { currentOwner } from '../../../../../../../lib/session'
 import { ownerStatement } from '../../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../../lib/statement-format'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
@@ -40,22 +39,20 @@ export default async function PartnerStatementPage({ params }: Props) {
 
   const owner = await currentOwner()
   if (!owner) notFound()
-  // Hidden with the Statements tab (lib/partner-tabs, 9 December 2026).
-  if (!bookingTabs(await ownerListings()).statements) notFound()
+  // Always opens for its owner, whatever the tabs show (15 December 2026): the
+  // statement email links here, and a statement still to pay must never answer
+  // "not found". ownerStatement below only returns the owner's own.
 
   const statement = await ownerStatement(Number(id))
   if (!statement || statement.state === 'draft') notFound()
 
   const t = await getTranslations('partner')
+  const paymentDue = statement.state === 'open' || statement.state === 'overdue'
   const canQuestion = statement.lines.some((line) => line.canDispute)
 
   return (
     <>
-      {locale === 'en' && (
-        <h2 hidden className="vd-desk-heading" data-desk="statement-detail">
-          {t('tabStatements')}
-        </h2>
-      )}
+      <h1>{t('tabStatements')}</h1>
       <p className="mt-8 text-sm">
         <Link href="/partner/statements" className={LINK}>
           {t('statementBack')}
@@ -76,7 +73,7 @@ export default async function PartnerStatementPage({ params }: Props) {
             className={`text-sm ${statement.state === 'overdue' ? 'text-state-danger' : 'text-ink-700'}`}
           >
             {t(STATE_KEY[statement.state])}
-            {(statement.state === 'open' || statement.state === 'overdue') && statement.dueAt
+            {paymentDue && statement.dueAt
               ? ` · ${t('statementDue')} ${dayLabel(statement.dueAt, locale)}`
               : ''}
           </p>
@@ -92,7 +89,7 @@ export default async function PartnerStatementPage({ params }: Props) {
       <h3 className="text-ink-500 mt-8 font-mono text-[11px] uppercase tracking-[0.14em]">
         {t('statementBookings')}
       </h3>
-      <table className="mt-3 w-full text-sm">
+      <table className="partner-ledger mt-3 w-full text-sm">
         <thead>
           <tr className="border-ink-100 text-ink-500 border-b text-xs uppercase tracking-wider">
             <th className="py-2 text-start font-medium">{t('statementDate')}</th>
@@ -106,8 +103,10 @@ export default async function PartnerStatementPage({ params }: Props) {
             const removed = line.disputeOutcome === 'upheld'
             return (
               <tr key={line.id} className="border-ink-100 border-b align-top">
-                <td className="py-3">{beirutCalendarDayLabel(line.day, locale)}</td>
-                <td className="py-3">
+                <td data-label={t('statementDate')} className="py-3">
+                  {beirutCalendarDayLabel(line.day, locale)}
+                </td>
+                <td data-label={t('statementBooking')} className="py-3">
                   <span className="font-mono text-xs">{line.reference}</span>
                   {line.guest ? (
                     <span className="text-ink-700 block text-xs">{line.guest}</span>
@@ -133,7 +132,7 @@ export default async function PartnerStatementPage({ params }: Props) {
                     <DisputeLineForm statement={statement.id} line={line.id} />
                   ) : null}
                 </td>
-                <td className="py-3 text-end">
+                <td data-label={t('statementSpent')} className="py-3 text-end">
                   {money(line.base, locale)}
                   {/* Only when the figure is not the venue's own, which is the
                       case that would otherwise read as a mistake. */}
@@ -148,7 +147,10 @@ export default async function PartnerStatementPage({ params }: Props) {
                     {t('statementRate', { rate: line.rate })}
                   </span>
                 </td>
-                <td className={`py-3 text-end ${removed ? 'text-ink-500 line-through' : ''}`}>
+                <td
+                  data-label={t('statementCommission')}
+                  className={`py-3 text-end ${removed ? 'text-ink-500 line-through' : ''}`}
+                >
                   {money(line.amount, locale)}
                 </td>
               </tr>
@@ -183,9 +185,11 @@ export default async function PartnerStatementPage({ params }: Props) {
         </tfoot>
       </table>
 
-      <p className="text-ink-700 mt-8 max-w-prose text-sm leading-relaxed">
-        {t('statementHowToPay')}
-      </p>
+      {paymentDue ? (
+        <p className="text-ink-700 mt-8 max-w-prose text-sm leading-relaxed">
+          {t('statementHowToPay')}
+        </p>
+      ) : null}
       <p className="mt-3 text-sm">
         {/* A plain link rather than the locale-aware one: /invoice is not a page. */}
         <a href={`/invoice/${statement.id}`} className={LINK}>

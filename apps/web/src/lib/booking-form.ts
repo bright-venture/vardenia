@@ -34,11 +34,6 @@ import {
 
 export type BookingMode = 'nights' | 'sitting'
 
-/** One room type a stay can request: the label stored on the booking. */
-export interface RoomTypeOption {
-  label: string
-}
-
 export interface BookingFormModel {
   mode: BookingMode
   /** Earliest date the customer may pick, "YYYY-MM-DD" in Beirut. */
@@ -52,12 +47,6 @@ export interface BookingFormModel {
   durationOptions: number[]
   /** Selectable stay lengths in nights. Nights mode. */
   nightOptions: number[]
-  /**
-   * Room or unit types a stay may request. Nights mode only, and empty when the
-   * listing configured none - the form then asks for no room type at all rather
-   * than showing a dropdown of one. The label is what is stored on the booking.
-   */
-  roomTypes: RoomTypeOption[]
   /** Minimum notice in minutes, for wording rather than for validation. */
   leadTimeMinutes: number
   /**
@@ -177,12 +166,6 @@ export function bookingFormModel(
   const rawNotice = (rules as { cancellationNoticeHours?: unknown } | null | undefined)
     ?.cancellationNoticeHours
   const tableNotice = restaurant && mode === 'sitting'
-  // Known gap, left as it was (Task 12b review): a listing filed as a
-  // restaurant whose rules book nights (e.g. a hotel also filed as a
-  // restaurant, with no room types) shows no notice line here, although the
-  // guard (core cancelNoticeFor) does limit its bookings. Such a listing books
-  // through the restaurant path anyway (lib/booking-service), so neither the
-  // table nor the stay wording would be reliably right; it is a misconfiguration.
   const notice = tableNotice
     ? noticeOf(rawNotice)
     : restaurant
@@ -203,10 +186,6 @@ export function bookingFormModel(
       : [],
     nightOptions:
       mode === 'nights' ? nightChoices(config.minDurationMinutes, config.maxDurationMinutes) : [],
-    // The old simple room labels are no longer offered (18 November 2026):
-    // hotels sell real room types now, booked from the room
-    // list on their page. The labels stay in the database, unused.
-    roomTypes: [],
     leadTimeMinutes: config.leadTimeMinutes,
     restaurant: restaurant && mode === 'sitting',
     ...(restaurant && mode === 'sitting'

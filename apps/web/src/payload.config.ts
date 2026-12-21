@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { config as loadEnv } from 'dotenv'
 import { buildConfig, type Config } from 'payload'
+import { staffOnlyLocks } from './lib/staff-only-locks'
 import sharp from 'sharp'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -145,7 +146,7 @@ const s3Client = {
 /** The private bucket for receipts; see the second storage plugin below. */
 const receiptsBucket = process.env.S3_RECEIPTS_BUCKET?.trim() || ''
 
-export default buildConfig({
+const built = buildConfig({
   cookiePrefix: PAYLOAD_COOKIE_PREFIX,
   serverURL: process.env.NEXT_PUBLIC_SITE_URL,
   admin: {
@@ -349,7 +350,8 @@ export default buildConfig({
      */
     // Staging and local dev: Mailtrap's test inbox over SMTP (SMTP_HOST set),
     // with its own allowance, so testing never spends production's Resend limit.
-    // The same send cap and real-inbox filter wrap it; inside them, a short wait
+    // The same send cap wraps it, but not the real-inbox filter (nothing is delivered, and
+    // testers need mail to made-up addresses such as @vardenia.local); inside them, a short wait
     // and resend when Mailtrap refuses a second email sent right after the first. skipVerify: no login to
     // the server on every cold start; a wrong login shows on the first send.
     if (settings.smtp) {
@@ -360,7 +362,7 @@ export default buildConfig({
         skipVerify: true,
         transportOptions: { host, port, secure: port === 465, auth: { user, pass } },
         ...(settings.overrideTo ? { overrideRecipientAddress: settings.overrideTo } : {}),
-      }).then((adapter) => withSendCap(withSmtpRetry(adapter)))
+      }).then((adapter) => withSendCap(withSmtpRetry(adapter), { keepUndeliverable: true }))
     }
 
     return withSendCap(
@@ -661,3 +663,6 @@ export default buildConfig({
   cors: allowedOrigins(),
   csrf: allowedOrigins(),
 })
+
+// Payload's built-in edit locks, staff only (lib/staff-only-locks).
+export default built.then(staffOnlyLocks)

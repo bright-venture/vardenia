@@ -212,6 +212,8 @@ export const POST = withRateLimit(
         // A table shows the venue no end (PRD §7, final review).
         restaurant: outcome.durationMode !== undefined,
         ...(outcome.answerWithinHours ? { answerWithinHours: outcome.answerWithinHours } : {}),
+        // A nightlife request lists what the guest chose (18 December 2026).
+        ...(outcome.venueDetails ? { details: outcome.venueDetails } : {}),
       })
     }
 

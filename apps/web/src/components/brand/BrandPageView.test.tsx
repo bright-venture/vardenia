@@ -13,7 +13,7 @@ vi.mock('next-intl/server', () => ({
     namespace,
   }: {
     locale: Locale
-    namespace: 'brandPage' | 'directory'
+    namespace: 'brandPage' | 'nav'
   }) => createTranslator({ locale, messages: getMessages(locale), namespace }),
 }))
 
@@ -29,8 +29,9 @@ const brand: PublicBrand = {
       name: 'Café Nour Hamra',
       slug: 'cafe-nour-hamra',
       address: 'Hamra Street',
-      governorate: 'beirut',
-      city: null,
+      region: 'beirut',
+      town: 'Beirut',
+      townAr: null,
       mapUrl: null,
       location: null,
       openingHours: [],
@@ -41,8 +42,9 @@ const brand: PublicBrand = {
       name: 'Café Nour Jounieh',
       slug: 'cafe-nour-jounieh',
       address: null,
-      governorate: null,
-      city: null,
+      region: null,
+      town: null,
+      townAr: null,
       mapUrl: null,
       location: null,
       openingHours: [],
@@ -68,6 +70,19 @@ describe('BrandPageView', () => {
       const root = await render(locale)
       expect(root.querySelectorAll('h1')).toHaveLength(1)
       expect(root.querySelector('h1')?.textContent).toBe('Café Nour')
+      const data = Array.from(
+        root.querySelectorAll('script[type="application/ld+json"]'),
+        (script) => JSON.parse(script.textContent!),
+      )
+      expect(data.find((item) => item['@type'] === 'CollectionPage')).toMatchObject({
+        inLanguage: locale,
+      })
+      const trail = data.find((item) => item['@type'] === 'BreadcrumbList')
+      expect(trail.itemListElement.map((item: { name: string }) => item.name)).toEqual(
+        Array.from(root.querySelectorAll('nav li'), (li) =>
+          li.textContent!.replace('/', '').trim(),
+        ),
+      )
       const hrefs = [...root.querySelectorAll('ul a')].map((a) => a.getAttribute('href'))
       // Each branch name, plus "Book a table" for the one that takes bookings,
       // opening on that branch's own form (11 December 2026).

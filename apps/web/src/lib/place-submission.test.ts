@@ -443,6 +443,7 @@ describe('startPlaceSubmission', () => {
       business: 555,
       issue: 7,
       governorate: 'beirut',
+      city: 'beirut',
       listingNumber: 12,
       pageLayout: 'full-page',
       page: 'Page 11',
@@ -597,9 +598,12 @@ describe('startPlaceSubmission', () => {
     // Category comes from the one kind; payments hold only Whish.
     expect(listing.data.category).toBe('food-and-beverage')
     expect(listing.data.subcategories).toEqual(['cafes'])
-    // An All Lebanon issue (the default): the governorate only, no city.
+    // An All Lebanon issue (the default): the governorate and its city (18
+    // December 2026), and no website location copied from them.
     expect(listing.data.governorate).toBe('beirut')
-    expect(listing.data.city).toBeUndefined()
+    expect(listing.data.city).toBe('beirut')
+    expect(listing.data).not.toHaveProperty('region')
+    expect(listing.data).not.toHaveProperty('town')
     expect(listing.data.payments).toEqual({ cash: false, card: false, whish: false, omt: false })
     expect(listing.data.contact).toEqual({
       phone: '+9611',
@@ -1070,17 +1074,25 @@ describe('an issue for one governorate', () => {
 })
 
 describe('an All Lebanon issue at start', () => {
-  it('stores no city, whatever was sent', async () => {
+  /** The city names the location (18 December 2026); the numbers stay the governorate's. */
+  it('stores the city, and holds numbers by governorate only', async () => {
     const s = stub({ issue: { coverage: 'all-lebanon' } })
     const out = await startPlaceSubmission({ payload: s, input: input({ city: 'beirut' }) })
     expect(out).toMatchObject({ ok: true })
     const [listing] = created(s, 'businesses')
     expect(listing.data.governorate).toBe('beirut')
-    expect(listing.data.city).toBeUndefined()
+    expect(listing.data.city).toBe('beirut')
     const held = JSON.stringify(
       s.find.mock.calls.map((c) => c[0]).find((a) => a.collection === 'businesses')?.where,
     )
     expect(held).not.toContain('"city"')
+  })
+
+  it('refuses a place with no city, writing nothing', async () => {
+    const s = stub({ issue: { coverage: 'all-lebanon' } })
+    const out = await startPlaceSubmission({ payload: s, input: input({ city: undefined }) })
+    expect(out).toMatchObject({ ok: false, code: 'no-range', place: 0 })
+    expect(s.create).not.toHaveBeenCalled()
   })
 
   it('refuses a missing issue as no-range, writing nothing', async () => {
@@ -1226,6 +1238,7 @@ describe('startPlaceSubmission: more places', () => {
   const second = {
     issue: 7,
     governorate: 'beirut' as const,
+    city: 'beirut',
     layout: 'half-page' as const,
     listingNumber: 10,
     description: 'Printed with the second place',
@@ -1344,8 +1357,9 @@ describe('the website-only form (7 December 2026)', () => {
       tagline: 'Good coffee',
       description: 'First line.',
       kind: 'cafes',
-      governorate: 'keserwan',
-      city: 'jounieh',
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+      googlePlaceId: 'ChIJabcdefghij',
       address: 'Main road',
       payVardenia: 'whish',
       publicPhone: '+9611',
@@ -1383,8 +1397,14 @@ describe('the website-only form (7 December 2026)', () => {
     expect(out).toMatchObject({ ok: true, price: 120, downpaymentAmount: 120 })
     const data = created(s, 'businesses')[0].data
     expect(data.tier).toBe('bronze')
-    expect(data.governorate).toBe('keserwan')
-    expect(data.city).toBe('jounieh')
+    // The website's location and the Google place; no magazine region or city.
+    expect(data).toMatchObject({
+      region: 'keserwan-jbeil',
+      town: 'Jounieh',
+      googlePlaceId: 'ChIJabcdefghij',
+    })
+    expect(data).not.toHaveProperty('governorate')
+    expect(data).not.toHaveProperty('city')
     expect(data.submission).toMatchObject({
       status: 'incomplete',
       plan: 'website',

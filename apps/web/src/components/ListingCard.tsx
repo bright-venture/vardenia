@@ -1,10 +1,12 @@
+import review from '../lib/directory-review.json'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
 import type { MediaField } from '../lib/media'
-import { categoryLabel, placeLabel } from '../lib/labels'
+import { categoryLabel, websitePlaceLabel } from '../lib/labels'
 import { SHOW_LOCATION } from '../lib/location-display'
-import { isOpenNow } from '../lib/hours'
+import type { OpeningHour } from '../lib/hours'
+import { OpenNow } from './OpenNow'
 import { tripDayLabel, tripQuery, TRIP_DEFAULT_TIME, type Trip } from '../lib/trip'
 import type { TripVerdict } from '../lib/trip-availability'
 import { Plate, Tier } from './ui'
@@ -26,8 +28,10 @@ interface Props {
   name: string
   tagline?: string | null
   category?: string | null
-  governorate?: string | null
-  city?: string | null
+  /** The website's region and town (core website-location), never the magazine's. */
+  region?: string | null
+  town?: string | null
+  townAr?: string | null
   verified?: boolean | null
   /** Top commercial tier. Separate from `verified` on purpose - see ui/Tier. */
   signature?: boolean | null
@@ -99,8 +103,9 @@ export function ListingCard({
   name,
   tagline,
   category,
-  governorate,
-  city,
+  region,
+  town,
+  townAr,
   signature,
   heroImage,
   reference,
@@ -117,15 +122,14 @@ export function ListingCard({
 }: Props) {
   const t = useTranslations('directory')
   const tBrand = useTranslations('brandPage')
+  const underReview = !category && review.includes(slug)
   const booking = useTranslations('booking')
   // Hidden for now; see lib/location-display.
-  const place = SHOW_LOCATION ? placeLabel(governorate, city, locale) : null
-  // Only ever shown when confidently open. `null` (no hours) and `false`
-  // (closed) both render nothing: a grid of "Closed" badges is noise, and a card
-  // is a reason to visit, not a warning off. Computed at render, so it carries
-  // the same up-to-an-hour staleness the listing page's badge does on a cached
-  // page - the accepted trade there, and the same one here.
-  const open = isOpenNow(openingHours as never) === true
+  const place = SHOW_LOCATION ? websitePlaceLabel({ region, town, townAr }, locale) : null
+  // "Open now" is only ever shown when confidently open. `null` (no hours) and
+  // closed both render nothing: a grid of "Closed" badges is noise, and a card
+  // is a reason to visit, not a warning off. Decided in the browser (OpenNow),
+  // because the pages holding these cards are saved for up to a day.
 
   return (
     // `relative` is the containing block for the stretched link below: the anchor
@@ -162,7 +166,7 @@ export function ListingCard({
         */}
         <div className="vd-card-labels pointer-events-none absolute inset-x-3 top-3 flex items-start gap-2">
           <span className="vd-card-category bg-surface-base/95 text-ink-900 min-w-0 truncate px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em]">
-            {categoryLabel(category, locale)}
+            {underReview ? tagline : categoryLabel(category, locale)}
           </span>
 
           {signature ? (
@@ -244,12 +248,11 @@ export function ListingCard({
         <div className="text-ink-500 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {/* A status, so it takes the semantic green rather than a brand
               colour - the same call the listing page makes. */}
-          {open ? (
-            <span className="text-state-success inline-flex items-center gap-1.5 font-medium">
-              <span aria-hidden className="bg-state-success size-1.5 rounded-full" />
-              {t('openNow')}
-            </span>
-          ) : null}
+          <OpenNow
+            hours={openingHours as OpeningHour[] | null | undefined}
+            openLabel={t('openNow')}
+            variant="card"
+          />
         </div>
 
         {/*
@@ -298,7 +301,7 @@ export function ListingCard({
           choose more than the tighter grid does. Clamped to two lines so it
           cannot unbalance a row. Worth putting back to the designer.
         */}
-        {tagline ? (
+        {tagline && !underReview ? (
           <p
             dir="auto"
             className="vd-card-body text-ink-500 mt-2 line-clamp-2 text-sm leading-relaxed"

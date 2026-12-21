@@ -228,13 +228,19 @@
   .workspace [data-listing-progress] > p {
     display: none;
   }
+}
 
-  .workspace [data-listing-progress] li[data-state] [data-step-title] {
+@media (max-width: 700px) {
+  .workspace [data-listing-progress] > p {
     display: block;
-    position: static;
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+  }
+
+  .workspace [data-listing-progress] button {
+    justify-content: center;
+  }
+
+  .workspace [data-listing-progress] li + li::before {
+    top: 22px;
   }
 }
 

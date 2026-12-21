@@ -35,7 +35,7 @@ export function PinnedScenicPhoto({
                 ? `${assets + photo.image.replace('.webp', '-m.webp')} 640w, ${assets + photo.image} 1600w`
                 : undefined
             }
-            sizes="(max-width:700px) calc(100vw - 48px), 60vw"
+            sizes="auto, (max-width:700px) calc(100vw - 48px), 60vw"
             alt={photo.alt}
             width="1600"
             height="1200"
@@ -77,7 +77,7 @@ export function PinnedScenicPhoto({
       <figcaption className="sr-only">{label}</figcaption>
       <img
         className="vd-photo-pin"
-        src="/journey/brass-photo-pin.png"
+        src="/journey/brass-photo-pin.webp"
         width="32"
         height="48"
         alt=""

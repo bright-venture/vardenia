@@ -138,11 +138,11 @@ describe('profile catalog integration', () => {
     expect(container.querySelector('#profile-new-password-hint')?.textContent).toBe(
       messages.account.rule_length,
     )
-    expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
-      messages.common.save,
-      messages.common.save,
-      messages.common.save,
-    ])
+    expect(
+      [...container.querySelectorAll('button:not([type=button])')].map(
+        (button) => button.textContent,
+      ),
+    ).toEqual([messages.common.save, messages.common.save, messages.common.save])
     expect(
       [...container.querySelectorAll('summary')].map((summary) => summary.textContent),
     ).toEqual([
@@ -187,5 +187,27 @@ describe('mixed-script profile summaries', () => {
       expect(value.querySelector('bdi')?.getAttribute('dir')).toBe('auto')
       expect(value.querySelector('bdi')?.textContent).toBe(index === 0 ? name : email)
     }
+  })
+})
+
+describe('profile password visibility', () => {
+  it.each(['en', 'ar'] as const)('reveals only the requested password in %s', async (locale) => {
+    await mount(<ChangePassword />, locale)
+    const input = container.querySelector<HTMLInputElement>('#profile-new-password')!
+    const current = container.querySelector<HTMLInputElement>('#profile-current-password')!
+    const button = container.querySelector<HTMLButtonElement>(
+      'button[aria-controls="profile-new-password"]',
+    )!
+    const labels = getMessages(locale).account
+    expect(button.type).toBe('button')
+    expect(button.getAttribute('aria-label')).toBe(labels.showPassword)
+    expect(input.type).toBe('password')
+    await act(async () => button.click())
+    expect(input.type).toBe('text')
+    expect(current.type).toBe('password')
+    expect(button.getAttribute('aria-label')).toBe(labels.hidePassword)
+    await act(async () => button.click())
+    expect(input.type).toBe('password')
+    expect(input.autocomplete).toBe('new-password')
   })
 })

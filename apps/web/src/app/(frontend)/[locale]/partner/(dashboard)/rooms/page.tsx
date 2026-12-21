@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { placeListings } from '../../../../../../lib/partner-place'
+import { redirect } from '../../../../../../i18n/routing'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -45,6 +46,9 @@ export default async function PartnerRoomsPage({ params }: Props) {
   if (!owner) notFound()
 
   const hotels = (await placeListings()).filter((listing) => listing.hasRooms)
+  // The tab shows only for a place with rooms; typed by address for a cafe or a
+  // gym it led to an empty "Add each kind of room you sell" (15 December 2026).
+  if (hotels.length === 0) redirect({ href: '/partner/listing', locale })
   const payload = await getPayload({ config })
   const result =
     hotels.length === 0

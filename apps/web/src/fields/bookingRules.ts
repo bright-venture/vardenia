@@ -80,10 +80,10 @@ export const bookingRulesField: Field = {
       access: staffOnly,
       admin: {
         description:
-          'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',
+          'Off means the listing shows contact details only. Nothing else here applies until this is on. Only hotels, getaways, restaurants, nightlife, guided tours, activities, event planners, car rental, airport transfers and private drivers can take bookings.',
       },
       /*
-       * Pools, cafes, nightlife, festivals, historic sites, gyms and malls are
+       * Pools, cafes, festivals, historic sites, gyms and malls are
        * listed and advertised, never booked. Refused here rather than hidden, so
        * a listing that moves from Restaurants to Cafes is told why its booking
        * switch no longer saves instead of silently losing it. See core/taxonomy.
@@ -218,50 +218,6 @@ export const bookingRulesField: Field = {
             condition: (_, siblings) => siblings?.enabled === true,
             description: 'Longest single booking. A hotel needs this in the thousands.',
           },
-        },
-      ],
-    },
-
-    /**
-     * Room or unit types, for a stay.
-     *
-     * Shown only when the minimum duration marks this as a stay rather than a
-     * sitting (>= one day) - the same threshold booking-form uses to decide the
-     * form's shape, so a restaurant never sees a room-types field. Presentation
-     * only: the guest picks one and it is recorded on the booking for the venue
-     * to see, but it does not have its own inventory - capacity stays the single
-     * number above, enforced by the database trigger. Leave empty for a place
-     * with one kind of room.
-     */
-    {
-      name: 'roomTypes',
-      label: 'Simple room labels (old)',
-      type: 'array',
-      access: staffOnly,
-      // Hidden and unused since 18 November 2026: room types replace them
-      // (the Rooms tab). Kept so no saved data is lost.
-      hidden: true,
-      labels: { singular: 'Room label', plural: 'Room labels' },
-      admin: {
-        condition: (_, siblings) =>
-          siblings?.enabled === true && Number(siblings?.minDurationMinutes ?? 0) >= 1440,
-        description:
-          'Old: names only, with no photos, rooms or availability. Use the Rooms tab instead. These show on the page only while the listing has no room types.',
-      },
-      fields: [
-        { name: 'label', type: 'text', required: true },
-        {
-          name: 'price',
-          type: 'number',
-          min: 0,
-          admin: {
-            description: 'Nightly price "from", in USD. Optional; shown as "from $X".',
-          },
-        },
-        {
-          name: 'note',
-          type: 'text',
-          admin: { description: 'Optional, e.g. "Sleeps 2, sea view".' },
         },
       ],
     },

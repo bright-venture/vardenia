@@ -9,11 +9,10 @@
  * form plan (the public forms always set `submission.plan`, and older magazine
  * forms an issue).
  *
- * Within the free allowance (core FREE_BRANCHES_PER_BRAND per owner per brand)
- * a branch is free: it skips the paid-form rules and has no contract end. An
- * extra branch is paid like a website-only listing (`submission.plan:
- * 'website'`, the Settings extra branch price), so the payment panel and its
- * rules handle it unchanged.
+ * Since 16 December 2026 every new branch is paid like a website-only listing
+ * (`submission.plan: 'website'`, the Settings branch price), so the payment
+ * panel and its rules handle it unchanged. Branches added free before then
+ * stay free: they skip the paid-form rules and have no contract end.
  */
 
 export interface BranchLike {

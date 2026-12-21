@@ -7,16 +7,23 @@
  * a data problem visible on the page instead of silently blank.
  */
 
-import { AMENITIES } from '@vardenia/core/attributes'
+import {
+  ACTIVITY_GROUPS,
+  ACTIVITY_LEVELS,
+  ACTIVITY_TYPES,
+  AMENITIES,
+} from '@vardenia/core/attributes'
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { websiteRegionName, websiteTownName } from '@vardenia/core/website-location'
+import areas from './directory-translations/areas.json'
 import { type SiteSection } from '@vardenia/core/sections'
 import { TAXONOMY } from '@vardenia/core/taxonomy'
 import { sectionDescription, sectionLabel, taxonomyLabel, type Locale } from '@vardenia/i18n'
 
 /**
- * Regions keep English and Arabic only: a governorate or city is a proper
- * noun, so every other language falls back to the English label (Beirut stays
- * Beirut). Categories, subcategories and amenities go through
+ * The core region records supply English and Arabic. Listing addresses also
+ * have local display names, without changing stored names or location keys.
+ * Categories, subcategories and amenities go through
  * `localize`, which additionally consults the taxonomy translations in
  * @vardenia/i18n for the other eight UI languages, falling back to core's
  * English when there is no override.
@@ -61,21 +68,74 @@ export function cityLabel(slug: string | null | undefined, locale: Locale): stri
   return slug
 }
 
-/** "Mount Lebanon" or "Keserwan, Mount Lebanon" when a city is set. */
+// Translate the displayed location on listing pages and cards. Keep the
+// canonical CMS names used for partner imports and branch matching.
+function listingAreaLabel(slug: string | null | undefined, locale: Locale) {
+  if (!slug || locale === 'en' || locale === 'ar' || !Object.hasOwn(areas, slug)) return
+  return areas[slug as keyof typeof areas][locale]
+}
+
 export function placeLabel(
   governorate: string | null | undefined,
   city: string | null | undefined,
   locale: Locale,
 ): string {
-  const g = governorateLabel(governorate, locale)
-  const d = cityLabel(city, locale)
-  if (d && g && d !== g) return `${d}, ${g}`
-  return d || g
+  const g = listingAreaLabel(governorate, locale) ?? governorateLabel(governorate, locale)
+  const d = listingAreaLabel(city, locale) ?? cityLabel(city, locale)
+  const separator = locale === 'ur' ? '، ' : locale === 'zh' ? '，' : ', '
+  return d && g && d !== g ? [d, g].join(separator) : d || g
+}
+
+/**
+ * The website's region name (one of the nine governorates, core
+ * website-location), in English or Arabic like the magazine's regions. An old
+ * magazine region slug still names itself, so nothing reads blank.
+ */
+export function websiteRegionLabel(slug: string | null | undefined, locale: Locale): string {
+  if (!slug) return ''
+  return websiteRegionName(slug, locale) || governorateLabel(slug, locale)
+}
+
+/** A listing's town on the website, in Arabic when there is one, else Google's English. */
+export function townLabel(
+  listing: { town?: string | null; townAr?: string | null },
+  locale: Locale,
+): string {
+  return websiteTownName(listing, locale)
+}
+
+/** "Jounieh, Keserwan-Jbeil", or the region alone: where a listing is on the website. */
+export function websitePlaceLabel(
+  listing: { region?: string | null; town?: string | null; townAr?: string | null },
+  locale: Locale,
+): string {
+  const r = websiteRegionLabel(listing.region, locale)
+  const town = townLabel(listing, locale)
+  if (town && r && town !== r) return `${town}, ${r}`
+  return town || r
 }
 
 export function amenityLabel(slug: string, locale: Locale): string {
   const found = AMENITIES.find((a) => a.slug === slug)
   return found ? localize(found, locale) : slug
+}
+
+/** A kind of activity (skydiving, scuba diving...), 16 December 2026. */
+export function activityTypeLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_TYPES.find((a) => a.slug === slug)
+  return found ? localize(found, locale) : slug
+}
+
+/** The heading a kind of activity is grouped under (In the air, On land...). */
+export function activityGroupLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_GROUPS.find((a) => a.slug === slug)
+  return found ? pick(found, locale) : slug
+}
+
+/** Beginners welcome, or Experience needed. */
+export function activityLevelLabel(slug: string, locale: Locale): string {
+  const found = ACTIVITY_LEVELS.find((a) => a.slug === slug)
+  return found ? pick(found, locale) : slug
 }
 
 /** What sectionName and sectionSummary read; Event Staff has no category. */

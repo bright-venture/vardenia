@@ -1,18 +1,17 @@
+import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { getPathname } from '../i18n/routing'
+import { InstantSearch } from './InstantSearch'
 
 /**
  * The search box.
  *
- * A plain form with a GET, and no JavaScript at all. Submitting navigates to
- * `/search?q=...`, which is a real URL a reader can bookmark, share or reload -
- * the same reasoning as the directory filters, and it works before hydration and
- * without it.
- *
- * That also means this is a server component, so it costs nothing on a page that
- * is otherwise static. A client component here would pull the whole header into
- * the browser bundle to save one navigation.
+ * Still a plain form with a GET at heart: without JavaScript, or before
+ * hydration, submitting navigates to `/search?q=...`, a real URL a reader can
+ * bookmark, share or reload. With JavaScript, InstantSearch shows results as
+ * the reader types, searched in the browser (21 December 2026), and submitting
+ * opens the results page without a full page reload.
  *
  * `action` has to be built with `getPathname` rather than written as "/search":
  * with `localePrefix: 'as-needed'` the Arabic page lives at /ar/search, and a
@@ -22,10 +21,12 @@ export function SearchForm({
   locale,
   initial = '',
   autoFocus = false,
+  compact = false,
 }: {
   locale: Locale
   initial?: string
   autoFocus?: boolean
+  compact?: boolean
 }) {
   const t = useTranslations()
   const label = t('search.title')
@@ -47,24 +48,26 @@ export function SearchForm({
         thing that looks like the control. A ring around the input alone would
         draw a rectangle inside a rectangle.
       */}
-      <div className="border-ink-300 bg-surface-raised focus-within:border-gold-700 focus-within:ring-gold-300 flex items-stretch overflow-hidden rounded-md border transition-colors focus-within:ring-2">
+      <div className="vd-field-group border-ink-300 bg-surface-raised flex items-stretch overflow-hidden rounded-md border transition-colors">
         <input
           id="site-search"
           type="search"
+          dir="auto"
           name="q"
           defaultValue={initial}
           autoFocus={autoFocus}
+          minLength={compact ? 2 : undefined}
+          required={compact}
           maxLength={80}
-          placeholder={t('search.placeholder')}
-          // The site-wide focus outline would be clipped by this box into a
-          // stray gold bar; the box's own ring shows focus instead (9 Dec 2026).
-          className="text-ink-900 placeholder:text-ink-500 w-full bg-transparent px-5 py-4 outline-none focus-visible:!outline-none"
+          placeholder={compact ? t('search.compact') : t('search.placeholder')}
+          className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-5 py-4"
         />
         <button
           type="submit"
-          className="bg-cedar-900 text-surface-base hover:bg-gold-700 px-6 text-sm font-semibold transition-colors"
+          aria-label={label}
+          className="bg-cedar-900 text-surface-base hover:bg-gold-700 shrink-0 px-6 text-sm font-semibold transition-colors"
         >
-          {label}
+          {compact ? <Search aria-hidden className="size-5" /> : label}
         </button>
       </div>
     </form>

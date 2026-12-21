@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import type { PageLayout } from '@vardenia/core/page-layouts'
+import { PRINT_DESCRIPTION_MAX, NAME_MAX } from '@vardenia/core/placement-copy'
+import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
 import type { MagazinePage } from '@vardenia/core/magazine-view'
 import { MagazinePageView } from './MagazinePageView'
 import type { MagazineLabels } from './magazine-labels'
@@ -147,7 +148,7 @@ describe('MagazinePageView layouts', () => {
     expect(el.querySelector('img')?.getAttribute('src')).toBe('/media/x.webp')
   })
 
-  it('clamps a long name and a long description', () => {
+  it('bounds oversized legacy input', () => {
     const el = draw(listings('full-page', [1]), [
       business(1, { name: 'N'.repeat(200), description: 'word '.repeat(2000) }),
     ])
@@ -155,9 +156,26 @@ describe('MagazinePageView layouts', () => {
     expect((el.querySelector('[data-description]')?.textContent ?? '').length).toBeLessThanOrEqual(
       600,
     )
-    expect(el.querySelector('[data-description]')?.getAttribute('style')).toContain('line-clamp')
-    expect(el.querySelector('h3')?.getAttribute('style')).toContain('line-clamp')
   })
+
+  for (const printed of [true, false]) {
+    it.each(PAGE_LAYOUTS)(
+      `keeps the full title and description in the ${printed ? 'printed' : 'fallback'} %s box`,
+      (layout) => {
+        const name = 'W'.repeat(NAME_MAX)
+        const description = '界'.repeat(PRINT_DESCRIPTION_MAX[layout])
+        const el = draw(
+          listings(layout, [1], layout === 'full-spread' ? 2 : 1),
+          [business(1, { name, description })],
+          printed ? { imageFor: () => '/magazine/page.webp' } : {},
+        )
+        const frame = el.querySelector('[data-copy-frame]')
+        expect(frame?.querySelector('h3')?.textContent).toBe(name)
+        expect(frame?.querySelector('[data-description]')?.textContent).toBe(description)
+        expect(frame?.innerHTML).not.toContain('line-clamp')
+      },
+    )
+  }
 
   it('highlights only the given number and says "You"', () => {
     const el = draw(listings('half-page', [3, 4]), [business(3), business(4)], { highlight: 4 })

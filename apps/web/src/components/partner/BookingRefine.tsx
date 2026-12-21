@@ -16,12 +16,11 @@ import {
  * Each control applies as soon as it changes, like the chips above it, so
  * there is no "Show" button to forget. The view still lives in the address
  * (lib/booking-filters), so it can be bookmarked and the back button undoes
- * it. Status is a menu from tablet width up; on a phone the scrolling chip
- * rail above does that job.
+ * it. Status is a menu at every width.
  */
 
 const CONTROL =
-  'border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 focus-visible:ring-gold-300 h-11 w-full rounded-md border px-3 text-sm outline-none transition-colors focus-visible:ring-2'
+  'border-ink-100 bg-surface-raised text-ink-900 hover:border-ink-300 h-11 w-full rounded-md border px-3 text-sm transition-colors'
 const LABEL = 'text-ink-500 mb-1.5 block text-xs font-medium'
 
 export interface BookingRefineLabels {
@@ -47,7 +46,7 @@ export function BookingRefine({
 
   return (
     <div className="vd-booking-refine grid grid-cols-2 gap-3 md:grid-cols-3">
-      <label className="hidden md:block">
+      <label className="col-span-2 block md:col-span-1">
         <span className={LABEL}>{labels.status}</span>
         <select
           className={CONTROL}
