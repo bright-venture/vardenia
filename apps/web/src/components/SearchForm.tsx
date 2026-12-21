@@ -54,6 +54,7 @@ export function SearchForm({
         <input
           id="site-search"
           type="search"
+          dir="auto"
           name="q"
           defaultValue={initial}
           autoFocus={autoFocus}
