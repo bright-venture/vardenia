@@ -1,3 +1,4 @@
+import { hiddenPages } from '../../../../lib/hidden-pages'
 import { PageHero } from '../../../../components/editorial/PageHero'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -88,16 +89,14 @@ export default async function SearchPage({ params, searchParams }: Props) {
       {results.query === null ? (
         <PageHero title={t('search.title')} intro={t('search.prompt')} place={2} locale={locale}>
           <SearchForm locale={locale} />
-          {locale === 'en' && (
-            <nav className="vd-search-examples" aria-label="Example searches">
-              <span>Try</span>
-              {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
-                <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
-                  {place}
-                </Link>
-              ))}
-            </nav>
-          )}
+          <nav className="vd-search-examples" aria-label={t('search.examples')}>
+            <span>{t('search.try')}</span>
+            {['Beirut', 'Byblos', 'Baalbek'].map((place) => (
+              <Link key={place} href={`/search?q=${encodeURIComponent(place)}`}>
+                {place}
+              </Link>
+            ))}
+          </nav>
         </PageHero>
       ) : (
         <header className="vd-search-query">
@@ -109,7 +108,10 @@ export default async function SearchPage({ params, searchParams }: Props) {
         {results.query === null ? (
           <Prompt />
         ) : total === 0 ? (
-          <NoResults query={results.query} />
+          <NoResults
+            query={results.query}
+            directoryShown={!(await hiddenPages()).includes('directory')}
+          />
         ) : (
           <>
             <p dir="auto" className="text-ink-500 pt-5 text-sm [overflow-wrap:anywhere]">
@@ -199,7 +201,8 @@ function Prompt() {
  * young, "nothing matched" is usually a fact about us rather than about the
  * search, and browsing is the thing that actually helps.
  */
-function NoResults({ query }: { query: string }) {
+function NoResults({ query, directoryShown }: { query: string; directoryShown: boolean }) {
+  const nav = useTranslations('nav')
   const t = useTranslations('search')
   return (
     <div className="mt-14">
@@ -213,10 +216,10 @@ function NoResults({ query }: { query: string }) {
       </p>
       <p className="text-ink-500 mt-3 text-sm">{t('noResultsHint')}</p>
       <Link
-        href="/directory"
-        className="text-gold-700 hover:text-ink-900 mt-6 inline-block underline underline-offset-4"
+        href={directoryShown ? '/directory' : '/'}
+        className="text-gold-700 hover:text-ink-900 mt-6 inline-flex min-h-11 items-center underline underline-offset-4"
       >
-        {t('browse')}
+        {directoryShown ? t('browse') : nav('homepage')}
       </Link>
     </div>
   )

@@ -87,9 +87,7 @@ export default async function EventStaffPage({ params, searchParams }: Props) {
         photo="event-staff"
         locale={locale as Locale}
       >
-        {EVENT_STAFF_COMING_SOON && locale === 'en' && (
-          <DesktopOpeningNotice body="eventStaffBody" />
-        )}
+        {EVENT_STAFF_COMING_SOON && <DesktopOpeningNotice body="eventStaffBody" />}
       </PageHero>
       {/* Coming soon (25 November 2026): no request forms until it opens. */}
       {EVENT_STAFF_COMING_SOON ? (

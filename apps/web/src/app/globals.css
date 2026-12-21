@@ -29,7 +29,7 @@
      Amiri is a naskh serif rather than the geometric sans that used to sit
      here, so an Arabic headline now reads as the same masthead as the English
      one instead of as a different brand. See app/fonts.ts. */
-  :root:lang(ar) {
+  :root:is(:lang(ar), :lang(ur)) {
     --font-display: var(--font-amiri), 'Noto Naskh Arabic', serif;
     --font-body: var(--font-noto-arabic), 'Noto Sans Arabic', sans-serif;
   }
@@ -92,9 +92,9 @@
      The other two are properties Latin type needs and Arabic does not: negative
      tracking closes up naskh joins, and 1.12 is too tight for glyphs that carry
      ascenders and descenders on nearly every letter. */
-  :lang(ar) h1,
-  :lang(ar) h2,
-  :lang(ar) h3 {
+  :is(:lang(ar), :lang(ur)) h1,
+  :is(:lang(ar), :lang(ur)) h2,
+  :is(:lang(ar), :lang(ur)) h3 {
     font-weight: 400;
     letter-spacing: 0;
     line-height: 1.18;

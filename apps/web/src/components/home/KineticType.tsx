@@ -116,7 +116,7 @@ export function KineticType({
                 </span>
               )
             }
-            const showOpening = locale === 'en' && desktop && segment.index < 2
+            const showOpening = desktop && segment.index < 2
             const p = disabled || showOpening ? 1 : wordProgress(segment.index)
             const isAccent = segment.index === accentIndex
             const settle = p > 0.7 && p < 1 ? (p - 0.85) * 30 : 0

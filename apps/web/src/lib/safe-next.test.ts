@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { safeNextPath } from './safe-next'
+import { loginReturn, safeNextPath } from './safe-next'
 
 /**
  * An open redirect on a sign-in page is worth more to an attacker than one
@@ -108,4 +108,15 @@ describe('safeNextPath allows', () => {
   it('a deep path', () => {
     expect(safeNextPath('/a/b/c/d', FALLBACK)).toBe('/a/b/c/d')
   })
+})
+
+describe('login return through the localized router', () => {
+  it.each([
+    ['/ar/directory/sama-palace?x=2#book', '/directory/sama-palace?x=2#book'],
+    ['/ar?x=2', '/?x=2'],
+    ['/ar', '/'],
+    ['/articles', '/articles'],
+    ['/ar//example.com', '/account'],
+    ['/event-staff?role=both&guests=7#request', '/event-staff?role=both&guests=7#request'],
+  ])('keeps the local part of %s', (next, want) => expect(loginReturn(next, 'ar')).toBe(want))
 })

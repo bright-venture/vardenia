@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LAYOUT_SHAPE, type PageLayout } from '@vardenia/core/page-layouts'
 import { TEMPLATE_SLOTS, placeIn, templateSlot, type Box } from './template-boxes'
-import { descriptionLines } from './PrintedListing'
+import { PRINT_DESCRIPTION_MAX } from '@vardenia/core/placement-copy'
 
 /** The designers' slot boxes (4 December 2026), measured from the page images. */
 
@@ -54,10 +54,13 @@ describe('TEMPLATE_SLOTS', () => {
     })
   })
 
-  it('fits more description lines where the design leaves more room', () => {
-    const lines = (layout: PageLayout) => descriptionLines(TEMPLATE_SLOTS[layout][0]!.text)
-    expect(lines('quarter-page')).toBeGreaterThanOrEqual(3)
-    expect(lines('full-spread')).toBeGreaterThan(lines('half-page'))
-    expect(lines('half-page')).toBeGreaterThan(lines('three-third'))
+  it('reserves larger budgets for larger text boxes', () => {
+    const area = (layout: PageLayout) => {
+      const { x0, x1, y0, y1 } = TEMPLATE_SLOTS[layout][0]!.text
+      return (x1 - x0) * (y1 - y0)
+    }
+    expect([...layouts].sort((a, b) => area(a) - area(b))).toEqual(
+      [...layouts].sort((a, b) => PRINT_DESCRIPTION_MAX[a] - PRINT_DESCRIPTION_MAX[b]),
+    )
   })
 })

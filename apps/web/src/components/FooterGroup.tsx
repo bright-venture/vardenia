@@ -22,7 +22,7 @@ export function FooterGroup({
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((value) => !value)}
         >
           {title}
           <span aria-hidden="true" />

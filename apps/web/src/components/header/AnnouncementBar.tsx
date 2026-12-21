@@ -1,5 +1,6 @@
 'use client'
 
+import { useJourneyMotion } from '../motion-preference'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, usePathname } from '../../i18n/routing'
@@ -39,7 +40,9 @@ export function AnnouncementBar({
 }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [still, setStill] = useState(false)
+  const [motion] = useJourneyMotion()
+  const [focused, setFocused] = useState(false)
+  const still = !motion || focused
   // Only announce changes the reader asked for, never the automatic ones.
   const [asked, setAsked] = useState(false)
   const pathname = usePathname()
@@ -48,14 +51,6 @@ export function AnnouncementBar({
   // the message the whole width.
   const touchX = useRef<number | null>(null)
   const count = items.length
-
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setStill(query.matches)
-    update()
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
 
   useEffect(() => {
     if (count < 2 || paused || still) return
@@ -84,9 +79,9 @@ export function AnnouncementBar({
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onFocus={() => setFocused(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false)
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
       }}
       onTouchStart={(event) => {
         touchX.current = event.touches[0]?.clientX ?? null

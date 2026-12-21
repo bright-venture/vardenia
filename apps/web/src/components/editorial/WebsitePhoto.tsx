@@ -38,8 +38,7 @@ export async function WebsitePhoto({
   const label = t(photo)
   const asset = websitePhotos[photo]
   const area = 'where' in asset ? { where: asset.where } : {}
-  const directoryShown =
-    locale === 'en' && 'where' in asset && !(await hiddenPages()).includes('directory')
+  const directoryShown = 'where' in asset && !(await hiddenPages()).includes('directory')
   return (
     <InteriorScenicPhoto
       locale={locale}

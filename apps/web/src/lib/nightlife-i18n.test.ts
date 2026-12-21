@@ -23,7 +23,7 @@ describe('nightlife messages', () => {
   it.each(LOCALES)('%s has the same keys as English, all filled', (locale) => {
     expect(paths(tree(locale)).sort()).toEqual(english)
     const flat = paths(tree(locale)).map((p) =>
-      p.split('.').reduce<any>((o, k) => o[k], tree(locale)),
+      p.split('.').reduce<unknown>((o, k) => (o as Tree)[k], tree(locale)),
     )
     for (const value of flat) expect(value).not.toBe('')
   })

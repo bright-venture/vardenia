@@ -19,8 +19,12 @@ export function SavedPlace({
   const removed = signedIn === true && !!slug && !isSaved(slug)
   const item = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(false)
+  const lastControl = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
-    if (restoreFocus.current) {
+    if (
+      document.activeElement === document.body &&
+      (restoreFocus.current || (lastControl.current && !lastControl.current.isConnected))
+    ) {
       item.current?.querySelector('button')?.focus({ preventScroll: true })
       restoreFocus.current = false
     }
@@ -28,6 +32,9 @@ export function SavedPlace({
   return (
     <div
       ref={item}
+      onFocusCapture={(event) => {
+        lastControl.current = event.target instanceof HTMLButtonElement ? event.target : null
+      }}
       onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest('button'))
           restoreFocus.current = true

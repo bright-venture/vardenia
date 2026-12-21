@@ -107,7 +107,7 @@ export default async function IssuePage({ params }: Params) {
   const t = await getTranslations()
   const cover = issueCover(issue, locale)
   const borrowedCover = cover !== issue.cover
-  const allLebanon = locale === 'en' && isAllLebanon(slug)
+  const allLebanon = isAllLebanon(slug)
   const [articles, issueListings, hidden] = await Promise.all([
     findArticlesInIssue(issue.id, locale),
     findListingsInIssue(issue.id, locale),
@@ -152,7 +152,11 @@ export default async function IssuePage({ params }: Params) {
           locale,
           cover,
           publishedAt: borrowedCover ? undefined : issue.publishedAt,
-          description: allLebanon ? ALL_LEBANON_DESCRIPTION : undefined,
+          description: allLebanon
+            ? locale === 'en'
+              ? ALL_LEBANON_DESCRIPTION
+              : t('magazine.fullIntro')
+            : undefined,
         })}
       />
       <Breadcrumbs
@@ -192,13 +196,9 @@ export default async function IssuePage({ params }: Params) {
 
           {useStaticReader && (
             <div className="mt-5 max-w-xl space-y-4 leading-relaxed">
-              <p>
-                All Lebanon is Vardenia’s travel magazine for exploring the country by region. Start
-                in Beirut, then turn to Matn, Keserwan, the North, Chouf, the Bekaa and the South
-                for places to stay, eat and visit.
-              </p>
+              <p>{t('magazine.fullIntro')}</p>
               <a className="vd-text-link" data-sample-primary href="#all-lebanon-edition">
-                Read the full edition
+                {t('magazine.fullRead')}
               </a>
             </div>
           )}

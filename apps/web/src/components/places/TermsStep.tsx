@@ -253,13 +253,18 @@ export function TermsStep({
           <button
             type="button"
             className={PRIMARY_BUTTON}
+            aria-describedby={terms && !accepted ? 'place-accept-hint' : undefined}
             disabled={!terms || !accepted || busy || !canSubmit}
             onClick={onSubmit}
           >
             {busy ? t('form.sending') : t('flow.submit')}
           </button>
         </div>
-        {terms && !accepted ? <p className={HINT}>{t('flow.termsNotAccepted')}</p> : null}
+        {terms && !accepted ? (
+          <p id="place-accept-hint" className={HINT}>
+            {t('flow.termsNotAccepted')}
+          </p>
+        ) : null}
       </div>
     </section>
   )

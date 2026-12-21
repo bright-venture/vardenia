@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { RegistrationInvite } from './RegistrationInvite'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
-import type { StaffSelection } from '../lib/staff-selection'
+import { validStaffCount, type StaffSelection } from '../lib/staff-selection'
 import { Link } from '../i18n/routing'
 import {
   HINT,
@@ -40,9 +41,10 @@ export function StaffRequestForm({
   const tb = useTranslations('booking')
   const [role, setRole] = useState(initialRole)
   const [guests, setGuests] = useState(initialGuests)
+  const guestError = role && guests !== '' && !validStaffCount(Number(guests))
   const staffQuery = new URLSearchParams()
   if (role) staffQuery.set('role', role)
-  if (role && guests) staffQuery.set('guests', guests)
+  if (role && guests && !guestError) staffQuery.set('guests', guests)
   const next = `/event-staff${staffQuery.size ? '?' + staffQuery : ''}#request`
   const [phone, setPhone] = useState(account?.phone ?? '')
   const [eventType, setEventType] = useState<(typeof EVENT_TYPES)[number]>('wedding')
@@ -51,13 +53,15 @@ export function StaffRequestForm({
   const [venue, setVenue] = useState('')
   const [notes, setNotes] = useState('')
   const [signedOut, setSignedOut] = useState(false)
+  const sending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ reference: string; email: string } | null>(null)
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!account?.verified || !role || busy) return
+    if (!account?.verified || !role || guestError || sending.current) return
+    sending.current = true
     setBusy(true)
     setError(null)
     try {
@@ -103,6 +107,7 @@ export function StaffRequestForm({
     } catch {
       setError(t('error'))
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -151,8 +156,15 @@ export function StaffRequestForm({
             min={1}
             max={5000}
             value={guests}
+            aria-invalid={!!guestError}
+            aria-describedby={guestError ? 'guest-count-error' : undefined}
             onChange={(e) => setGuests(e.target.value)}
           />
+          {guestError ? (
+            <span id="guest-count-error" className="text-state-danger text-sm" role="alert">
+              {t('guestRange')}
+            </span>
+          ) : null}
         </label>
       )}
       {!account ? (
@@ -163,12 +175,14 @@ export function StaffRequestForm({
             <Link href={{ pathname: '/account/login', query: { next } }} className={PRIMARY_BUTTON}>
               {tb('accountSignIn')}
             </Link>
-            <Link
-              href={{ pathname: '/account/signup', query: { next } }}
-              className={SECONDARY_BUTTON}
-            >
-              {tb('accountCreate')}
-            </Link>
+            <RegistrationInvite>
+              <Link
+                href={{ pathname: '/account/signup', query: { next } }}
+                className={SECONDARY_BUTTON}
+              >
+                {tb('accountCreate')}
+              </Link>
+            </RegistrationInvite>
           </div>
         </div>
       ) : !account.verified ? (

@@ -82,42 +82,42 @@
 }
 
 @media (max-width: 700px) {
-  html:lang(en) {
+  html[lang] {
     --vd-stone: theme('colors.surface.sunken');
   }
 
   /* Paper grain behind the inside pages, as on desktop. */
-  html:lang(en) .vd-public #vd-content:not(:has(.vd-main-home)) {
+  html[lang] .vd-public #vd-content:not(:has(.vd-main-home)) {
     background: var(--vd-paper) var(--vd-paper-texture) center top / 1000px auto
       repeat-y;
     background-blend-mode: soft-light;
   }
 
   /* Photographs */
-  html:lang(en) .vd-page-intro > figure img,
-  html:lang(en) .vd-story-photograph img,
-  html:lang(en) .vd-credit-thumb img,
-  html:lang(en) .vd-auth-image > img,
-  html:lang(en) .vd-standing-about .vd-inner-hero-media img {
+  html[lang] .vd-page-intro > figure img,
+  html[lang] .vd-story-photograph img,
+  html[lang] .vd-credit-thumb img,
+  html[lang] .vd-auth-image > img,
+  html[lang] .vd-standing-about .vd-inner-hero-media img {
     border-radius: var(--vd-radius-photo);
   }
-  html:lang(en) .vd-page-intro > figure {
+  html[lang] .vd-page-intro > figure {
     overflow: hidden;
     border-radius: var(--vd-radius-photo);
   }
-  html:lang(en) .vd-story-photograph {
+  html[lang] .vd-story-photograph {
     padding: var(--vd-print-border);
     border: 1px solid theme('colors.ink.100');
     border-radius: var(--vd-radius-print);
     background: var(--vd-paper);
   }
-  html:lang(en) .vd-auth-image {
+  html[lang] .vd-auth-image {
     overflow: hidden;
     border-radius: var(--vd-radius-photo);
   }
 
   /* Fields, tabs and buttons: the 6px corner everywhere. */
-  html:lang(en)
+  html[lang]
     :is(
       .vd-partner-tabs > a,
       .vd-auth-card :is(input:not([type='checkbox']), select),
@@ -131,22 +131,22 @@
     ) {
     border-radius: var(--vd-radius-control);
   }
-  html:lang(en) .vd-search-page form[role='search'] > div {
+  html[lang] .vd-search-page form[role='search'] > div {
     overflow: hidden;
     border-radius: var(--vd-radius-control);
   }
-  html:lang(en) .vd-enquiry :is(input, textarea) {
+  html[lang] .vd-enquiry :is(input, textarea) {
     background: theme('colors.surface.raised');
   }
 
   /* Paper panels with the gold top rule. */
-  html:lang(en) .vd-listing .vd-booking-panel {
+  html[lang] .vd-listing .vd-booking-panel {
     background: var(--vd-paper);
     border: 1px solid theme('colors.ink.100');
     border-top: 3px solid var(--vd-gold);
     border-radius: var(--vd-radius-control);
   }
-  html:lang(en) .vd-enquiry {
+  html[lang] .vd-enquiry {
     scroll-margin-top: 80px;
     padding: 24px 20px;
     border: 1px solid theme('colors.ink.100');
@@ -154,119 +154,129 @@
     border-radius: var(--vd-radius-control);
     background: var(--vd-paper);
   }
-  html:lang(en) .vd-task-page {
+  html[lang] .vd-task-page {
     background: var(--vd-paper);
     border: 1px solid color-mix(in srgb, var(--vd-ink) 18%, transparent);
     border-top: 3px solid var(--vd-gold);
   }
-  html:lang(en) .vd-auth-card {
+  html[lang] .vd-auth-card {
     border-block-start: 2px solid var(--vd-gold);
   }
-  html:lang(en) .vd-partner-page .vd-statement-summary {
+  html[lang] .vd-partner-page .vd-statement-summary {
     padding: 20px;
     background: var(--vd-paper);
     border: 1px solid theme('colors.ink.100');
     border-top: 3px solid var(--vd-gold);
   }
-  html:lang(en) .vd-partner-page [data-empty='scans'] {
+  html[lang] .vd-partner-page [data-empty='scans'] {
     background: var(--vd-paper);
     border-block-start: 3px solid var(--vd-gold);
   }
-  html:lang(en) .vd-saved-page [data-empty] {
+  html[lang] .vd-saved-page [data-empty] {
     padding: 24px;
     background: var(--vd-paper);
     border-inline-start: 5px solid var(--vd-gold);
   }
-  html:lang(en) .vd-receipts-page > ul {
+  html[lang] .vd-receipts-page > ul {
     border-block-start: 3px solid var(--vd-gold);
   }
-  html:lang(en) .vd-receipts-page [data-empty] {
+  html[lang] .vd-receipts-page [data-empty] {
     border-top: 3px solid var(--vd-gold);
   }
   /* A saved place without a photo is still a complete card. */
-  html:lang(en) .vd-saved-page .vd-listing-card:has(.vd-plate):not(:has(.vd-plate img)) {
+  html[lang] .vd-saved-page .vd-listing-card:has(.vd-plate):not(:has(.vd-plate img)) {
     padding: 16px 18px 20px;
     background: var(--vd-paper);
     border: 1px solid theme('colors.ink.100');
     border-top: 2px solid var(--vd-gold);
     border-radius: var(--vd-radius-photo);
   }
-  html:lang(en) .vd-saved-page .vd-plate:not(:has(img)) {
+  html[lang] .vd-saved-page .vd-plate:not(:has(img)) {
     display: none;
   }
-  html:lang(en) .vd-saved-page .vd-listing-card > div:has(> .vd-plate):not(:has(img)) > .absolute {
+  html[lang] .vd-saved-page .vd-listing-card > div:has(> .vd-plate):not(:has(img)) > .absolute {
     position: relative;
     inset: auto;
   }
 
   /* Hairline dividers between sections. */
-  html:lang(en) .vd-directory .vd-directory-count {
+  html[lang] .vd-directory .vd-directory-count {
     padding-top: 16px;
     border-top: 1px solid theme('colors.ink.100');
   }
-  html:lang(en) .vd-search-results,
-  html:lang(en) :is(.vd-editorial-grid, .vd-issue-grid) {
+  html[lang] .vd-search-results,
+  html[lang] :is(.vd-editorial-grid, .vd-issue-grid) {
     border-top: 1px solid theme('colors.ink.100');
     padding-top: 20px;
   }
-  html:lang(en) .vd-legal-page > section {
+  html[lang] .vd-legal-page > section {
     padding-top: 20px;
     border-top: 1px solid theme('colors.ink.100');
   }
-  html:lang(en) .vd-question {
+  html[lang] .vd-question {
     margin: 0;
     border-top: 1px solid theme('colors.ink.100');
     background: transparent;
   }
-  html:lang(en) .vd-question[open] {
+  html[lang] .vd-question[open] {
     background: theme('colors.surface.sunken');
   }
-  html:lang(en) :is(.vd-account-page > header, .vd-personal-header, .vd-partner-page > header) {
+  html[lang] :is(.vd-account-page > header, .vd-personal-header, .vd-partner-page > header) {
     color: var(--vd-ink);
     background: transparent;
     border-block: 1px solid theme('colors.ink.100');
   }
 
   /* Type details that are not desktop sizes. */
-  html:lang(en) .vd-listing-details :is(dt, summary > span:first-child) {
+  html[lang] .vd-listing-details :is(dt, summary > span:first-child) {
     font: 500 0.86rem/1.45 var(--font-body);
     text-transform: none;
     letter-spacing: normal;
   }
-  html:lang(en) :is(.vd-current-issue h2, .vd-latest-articles h2) {
+  html[lang] :is(.vd-current-issue h2, .vd-latest-articles h2) {
     color: var(--vd-ink);
     font: 400 34px/1.12 var(--font-display);
     letter-spacing: -0.03em;
     text-transform: none;
   }
-  html:lang(en) .vd-passport-page > h2 {
+  html[lang] .vd-passport-page > h2 {
     color: var(--vd-ink);
     font: 400 26px/1.25 var(--font-display);
     letter-spacing: -0.02em;
     text-transform: none;
   }
-  html:lang(en) .vd-search-examples a,
-  html:lang(en) .vd-legal-contents a {
+  html[lang] .vd-search-examples a,
+  html[lang] .vd-legal-contents a {
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
 
   /* Partner desk tabs: the underlined tab row, as on desktop. */
-  html:lang(en) .vd-partner-tabs > a[aria-current='page'] {
+  html[lang] .vd-partner-tabs > a[aria-current='page'] {
     font-weight: 600;
     border-block-end: 2px solid var(--vd-gold);
   }
-  html:lang(en) .vd-scan-totals {
+  html[lang] .vd-scan-totals {
     background: var(--vd-ink);
     color: var(--vd-paper);
   }
-  html:lang(en) .vd-scan-totals p {
+  html[lang] .vd-scan-totals p {
     color: inherit;
   }
 }
 
 /* The compact directory row marks the current category with an underline. */
 @media (max-width: 1050px) {
+  /* Keep the inset keyboard outline clear of both ends of each word. */
+  html body .vd-directory .vd-directory-categories {
+    column-gap: 6px;
+  }
+  html body .vd-directory-categories > a.vd-filter-chip {
+    padding-inline: 6px;
+    min-inline-size: 44px;
+    align-items: center;
+    justify-content: center;
+  }
   .vd-directory-categories > .vd-filter-chip[aria-current] {
     background: transparent;
   }
@@ -289,7 +299,7 @@
     display: inline-flex;
     align-items: baseline;
     gap: 4px;
-    min-height: 40px;
+    min-height: 44px;
     height: auto;
     padding: 8px 0;
     border: 0;
@@ -312,8 +322,8 @@
     font-size: 15px;
   }
   html body .vd-subcategories li span + span {
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 0.875rem;
+    opacity: 1;
   }
   html body .vd-directory-categories {
     margin-top: 24px;
@@ -595,8 +605,8 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
 /* Round 29 (designer, 2 Dec 2026), iPad pass. Checked at 768px. */
 @media (min-width: 701px) and (max-width: 1050px) {
   /* Directory categories: one row that scrolls, never an orphan second row. */
-  html:lang(en) html body .vd-directory .vd-directory-categories,
-  html:lang(en) .vd-directory.vd-directory .vd-directory-categories {
+  html[lang] html body .vd-directory .vd-directory-categories,
+  html[lang] .vd-directory.vd-directory .vd-directory-categories {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
@@ -623,46 +633,46 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
 @media (min-width: 701px) and (max-width: 1050px) {
   /* The Discover menu fits one screen: two compact columns, every title and
      line of text shown in full (checked live at 768px). */
-  html:lang(en) body .vd-header .vd-discovery-panel {
+  html[lang] body .vd-header .vd-discovery-panel {
     padding: 16px 20px 14px;
     max-height: calc(100dvh - 140px);
     overflow-y: auto;
   }
-  html:lang(en) body .vd-header .vd-discovery-heading {
+  html[lang] body .vd-header .vd-discovery-heading {
     margin-bottom: 10px;
     gap: 2px;
   }
-  html:lang(en) body .vd-header .vd-discovery-heading h2 {
+  html[lang] body .vd-header .vd-discovery-heading h2 {
     font-size: 24px;
   }
-  html:lang(en) body .vd-header .vd-discovery-heading p {
+  html[lang] body .vd-header .vd-discovery-heading p {
     display: none;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu[data-layout='links'] ul {
+  html[lang] body .vd-header .vd-discovery-menu[data-layout='links'] ul {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 2px 28px;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu ul > li {
+  html[lang] body .vd-header .vd-discovery-menu ul > li {
     grid-column: auto !important;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a {
+  html[lang] body .vd-header .vd-discovery-menu li > a {
     align-items: flex-start;
     padding-block: 8px;
     min-height: 44px;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a > span:first-child {
+  html[lang] body .vd-header .vd-discovery-menu li > a > span:first-child {
     display: block;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a strong {
+  html[lang] body .vd-header .vd-discovery-menu li > a strong {
     font-size: 19px;
     line-height: 1.2;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu li > a > span:first-child > span {
+  html[lang] body .vd-header .vd-discovery-menu li > a > span:first-child > span {
     display: block;
     font-size: 13px;
     line-height: 1.35;
   }
-  html:lang(en) body .vd-header .vd-discovery-menu .vd-soon-badge {
+  html[lang] body .vd-header .vd-discovery-menu .vd-soon-badge {
     font-size: 9px !important;
     letter-spacing: 0.08em;
     padding: 2px 6px !important;
@@ -671,7 +681,7 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     vertical-align: middle;
     white-space: nowrap;
   }
-  html:lang(en) body .vd-header .vd-discovery-all {
+  html[lang] body .vd-header .vd-discovery-all {
     margin-top: 10px;
   }
 
@@ -737,7 +747,7 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     line-height: 1.55;
   }
   /* Titles on every other page: the same tight leading. */
-  html:lang(en) main :is(h1, h2, h3) {
+  html[lang] main :is(h1, h2, h3) {
     line-height: 1.12;
   }
 
@@ -813,7 +823,7 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
    smaller; same ratio and spacing as the website". Checked live at 768px. */
 @media (min-width: 701px) {
   /* Subtitles and intro lines: tight leading, as on phones. */
-  html:lang(en)
+  html[lang]
     body
     :is(
       .vd-inner-hero-copy p,
@@ -829,18 +839,18 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     line-height: 1.42 !important;
   }
   /* Longer reading text is a little tighter too. */
-  html:lang(en) main :is(p.text-ink-700, p.text-ink-500):not(.prose-vardenia p) {
+  html[lang] main :is(p.text-ink-700, p.text-ink-500):not(.prose-vardenia p) {
     line-height: 1.55;
   }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
   /* Page titles keep the website's contrast over the text. */
-  html:lang(en) :is(.vd-inner-hero h1, .vd-page-intro h1, .vd-directory h1) {
+  html[lang] :is(.vd-inner-hero h1, .vd-page-intro h1, .vd-directory h1) {
     font-size: clamp(58px, 8.6vw, 68px) !important;
     line-height: 1.04 !important;
     letter-spacing: -0.02em;
   }
-  html:lang(en) .vd-inner-hero-copy p:not(.vd-inner-hero-body) {
+  html[lang] .vd-inner-hero-copy p:not(.vd-inner-hero-body) {
     font-size: 17px;
   }
 }
@@ -879,44 +889,44 @@ body:has(main > :last-child > .bg-cedar-900:last-child, main > .bg-cedar-900:las
     border-radius: 6px !important;
   }
 }
-html:lang(en) body :is(.vd-coordinate-place, .vd-card-category, .vd-card-place) {
+html[lang] body :is(.vd-coordinate-place, .vd-card-category, .vd-card-place) {
   font-size: 14px;
 }
-html:lang(en) .vd-header-tools :is([href$='/login'], select) {
+html[lang] .vd-header-tools :is([href$='/login'], select) {
   font-size: 14px;
 }
-html:lang(en) .vd-button {
+html[lang] .vd-button {
   font-size: 16px;
 }
 @media (min-width: 701px) and (max-width: 1050px) {
-  html:lang(en) .vd-atlas .vd-destination-name,
-  html:lang(en) .vd-atlas h3 {
+  html[lang] .vd-atlas .vd-destination-name,
+  html[lang] .vd-atlas h3 {
     font-size: 48px !important;
   }
-  html:lang(en) .vd-home section :is(h1, h2) + p {
+  html[lang] .vd-home section :is(h1, h2) + p {
     font-size: 18px;
   }
 }
 
 /* Round 42: listing cards, tighter caption block (distance/place, name, tagline). */
-html:lang(en) body .vd-card-caption {
+html[lang] body .vd-card-caption {
   margin-block-start: 12px;
 }
-html:lang(en) body .vd-card-caption .vd-card-place {
+html[lang] body .vd-card-caption .vd-card-place {
   line-height: 1.2 !important;
 }
-html:lang(en) body .vd-card-caption h3 {
+html[lang] body .vd-card-caption h3 {
   line-height: 1.1 !important;
   margin-block-start: 4px;
 }
-html:lang(en) body .vd-card-caption h3 + div:empty {
+html[lang] body .vd-card-caption h3 + div:empty {
   display: none;
 }
-html:lang(en) body .vd-card-caption :is(h3 ~ p, h3 ~ div) {
+html[lang] body .vd-card-caption :is(h3 ~ p, h3 ~ div) {
   line-height: 1.3 !important;
   margin-block-start: 6px;
 }
-html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body {
+html[lang] body main .vd-listing-card .vd-card-caption p.vd-card-body {
   line-height: 1.3 !important;
   margin-block-start: 6px;
 }
@@ -960,8 +970,8 @@ html:lang(en) body main .vd-listing-card .vd-card-caption p.vd-card-body {
     font-size: 15px;
   }
   html body .vd-subcategories li span + span {
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 0.875rem;
+    opacity: 1;
   }
   html body .vd-directory-categories {
     margin-top: 24px;
@@ -1065,10 +1075,10 @@ main form :is(.grid, [data-vd-trip-form]) > * {
    Use the actual text column as the measure, including the tablet split. */
 @supports (font-size: 1cqw) {
   @media (max-width: 1050px) {
-    html:lang(en) .vd-magazine-index .vd-page-intro > div {
+    html[lang] .vd-magazine-index .vd-page-intro > div {
       container-type: inline-size;
     }
-    html:lang(en) .vd-magazine-index .vd-page-intro h1 {
+    html[lang] .vd-magazine-index .vd-page-intro h1 {
       max-width: none;
       font-size: min(12.25cqw, 74px) !important;
     }

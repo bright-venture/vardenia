@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale } from '@vardenia/i18n'
 import { Link } from '../../../../../../i18n/routing'
-import { currentOwner } from '../../../../../../lib/session'
+import { currentOwner, ownerListings } from '../../../../../../lib/session'
 import { LINK, NOTICE_INFO } from '../../../../../../components/formStyles'
 import { QrCodePanel } from '../../../../../../components/QrCodePanel'
 
@@ -55,7 +55,11 @@ export default async function PartnerListingPage({ params }: Props) {
     )
   }
 
-  const [listings, photos] = await Promise.all([placeListings(), ownerListingPhotos()])
+  const [listings, photos, places] = await Promise.all([
+    placeListings(),
+    ownerListingPhotos(),
+    ownerListings(),
+  ])
   const place = listings[0]
   const hero = photos.find((photo) => photo.id === place?.id)?.hero
 
@@ -113,13 +117,15 @@ export default async function PartnerListingPage({ params }: Props) {
           </Link>
         ) : null}
       </section>
-      <QrCodePanel
-        listings={listings.map((listing) => ({
-          id: listing.id,
-          name: listing.name,
-          code: listing.code,
-        }))}
-      />
+      {place?.published && place.slug ? (
+        <QrCodePanel
+          listing={place}
+          locale={locale}
+          alternatives={places.filter(
+            (other) => other.id !== place.id && other.published && other.slug && other.code,
+          )}
+        />
+      ) : null}
     </>
   )
 }

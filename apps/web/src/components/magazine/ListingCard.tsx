@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- a same-origin media path, sized by the page */
 import type { PageLayout } from '@vardenia/core/page-layouts'
-import { DESCRIPTION_MAX, NAME_MAX, clampStyle, clampText } from '../places/preview-model'
+import { DESCRIPTION_MAX, NAME_MAX, clampText } from '../places/preview-model'
+import { FittedCopy } from './FittedCopy'
 import type { MagazineBusiness } from './types'
 import type { MagazineLabels } from './magazine-labels'
 import { CARD_GAP, CARD_PADDING, CARD_STYLE } from './card-budget'
 
-const u = (n: number) => `calc(var(--u) * ${n})`
+const u = (n: number) => `calc(var(--u) * ${n} * var(--copy-scale, 1))`
 
 export function ListingCard({
   number,
@@ -74,29 +75,28 @@ export function ListingCard({
       >
         {photo}
       </div>
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
-        style={{ gap: u(CARD_GAP), padding: u(CARD_PADDING), fontSize: u(style.body) }}
-      >
-        {business.category ? (
-          <p
-            className="text-ink-500 uppercase tracking-widest"
-            style={{ fontSize: u(style.body * 0.8) }}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={{ padding: u(CARD_PADDING) }}>
+        <FittedCopy style={{ gap: u(CARD_GAP), fontSize: u(style.body) }}>
+          {business.category ? (
+            <p
+              className="text-ink-500 uppercase tracking-widest"
+              style={{ fontSize: u(style.body * 0.8) }}
+            >
+              {labels.category(business.category)}
+            </p>
+          ) : null}
+          <h3
+            className="font-display leading-tight [overflow-wrap:anywhere]"
+            style={{ fontSize: u(style.name) }}
           >
-            {labels.category(business.category)}
-          </p>
-        ) : null}
-        <h3
-          className="font-display leading-tight [overflow-wrap:anywhere]"
-          style={{ fontSize: u(style.name), ...clampStyle(2) }}
-        >
-          {clampText(business.name, NAME_MAX)}
-        </h3>
-        {description ? (
-          <p className="[overflow-wrap:anywhere]" style={clampStyle(style.lines)} data-description>
-            {description}
-          </p>
-        ) : null}
+            {clampText(business.name, NAME_MAX)}
+          </h3>
+          {description ? (
+            <p className="[overflow-wrap:anywhere]" data-description>
+              {description}
+            </p>
+          ) : null}
+        </FittedCopy>
       </div>
       {highlighted ? <YouBadge labels={labels} /> : null}
     </article>

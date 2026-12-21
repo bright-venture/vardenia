@@ -164,7 +164,11 @@ export const Settings: GlobalConfig = {
     afterChange: [
       async ({ doc, previousDoc }) => {
         await clearListingsCache()
-        if (hiddenPagesChanged(previousDoc?.hiddenPages, doc?.hiddenPages)) await showHiddenPages()
+        if (
+          hiddenPagesChanged(previousDoc?.hiddenPages, doc?.hiddenPages) ||
+          !!previousDoc?.signupsPaused !== !!doc?.signupsPaused
+        )
+          await showHiddenPages()
         return doc
       },
     ],

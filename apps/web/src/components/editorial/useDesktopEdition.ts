@@ -21,12 +21,6 @@ export function useDesktopViewport() {
   return useSyncExternalStore(desktopStore.subscribe, desktopStore.read, getServerSnapshot)
 }
 
-export function useDesktopEdition(locale: string) {
-  const wide = useDesktopViewport()
-  return wide && locale === 'en'
-}
-
-export function useEnglishHomeEdition(locale: string) {
-  const supported = useSyncExternalStore(homeStore.subscribe, homeStore.read, getServerSnapshot)
-  return supported && locale === 'en'
+export function useHomeEdition() {
+  return useSyncExternalStore(homeStore.subscribe, homeStore.read, getServerSnapshot)
 }

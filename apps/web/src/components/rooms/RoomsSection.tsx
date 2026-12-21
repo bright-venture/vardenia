@@ -1,12 +1,14 @@
 'use client'
 
+import { RegistrationInvite } from '../RegistrationInvite'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { roomLabel, type RoomsTranslator } from '../../lib/room-labels'
 import { OptionPrice, RoomsTotal } from './RoomPrices'
 import type { Locale } from '@vardenia/i18n'
-import { Link, usePathname } from '../../i18n/routing'
+import { useBookingReturn } from '../useBookingReturn'
+import { Link } from '../../i18n/routing'
 import { trackEvent } from '../../lib/analytics'
 import { newAttemptId } from '../../lib/booking-form'
 import { StayCalendar } from '../booking/StayCalendar'
@@ -67,7 +69,7 @@ export function RoomsSection({
   const t = useTranslations('rooms')
   const tb = useTranslations('booking')
   const common = useTranslations('common')
-  const pathname = usePathname()
+  const pathname = useBookingReturn('rooms')
   const dateFieldId = useId()
 
   /**
@@ -133,15 +135,17 @@ export function RoomsSection({
   const attempt = useRef<{ key: string; id: string } | null>(null)
 
   // Rooms left for the chosen dates, kept with the question they answer.
-  const question = date
-    ? new URLSearchParams({
-        business: String(businessId),
-        date,
-        nights: String(nights),
-        guests: String(guests),
-        locale,
-      }).toString()
-    : ''
+  const outsideRange = !!date && (date < earliestDate || date > latestDate)
+  const question =
+    date && !outsideRange
+      ? new URLSearchParams({
+          business: String(businessId),
+          date,
+          nights: String(nights),
+          guests: String(guests),
+          locale,
+        }).toString()
+      : ''
   const [answer, setAnswer] = useState<{
     question: string
     left: Map<number, number>
@@ -217,7 +221,11 @@ export function RoomsSection({
   }
 
   async function submit() {
-    if (totalRooms === 0) return
+    if (busy || totalRooms === 0) return
+    if (outsideRange) {
+      document.getElementById(dateFieldId)?.focus()
+      return
+    }
     if (!date) {
       // Rooms can be picked before dates; the dates are asked for here.
       setError(t('pickDates'))
@@ -326,6 +334,8 @@ export function RoomsSection({
           <span className={LABEL}>{t('checkIn')}</span>
           <input
             id={dateFieldId}
+            aria-invalid={outsideRange}
+            aria-describedby={outsideRange ? dateFieldId + '-range' : dateFieldId + '-status'}
             type="date"
             className={`${INPUT} mt-1`}
             value={date}
@@ -333,6 +343,13 @@ export function RoomsSection({
             max={latestDate}
             onChange={(event) => setDate(event.target.value)}
           />
+          {outsideRange ? (
+            <span id={dateFieldId + '-range'} role="alert" className="text-state-danger text-sm">
+              <bdi dir="ltr">
+                {earliestDate} – {latestDate}
+              </bdi>
+            </span>
+          ) : null}
         </label>
         <label className="block">
           <span className={LABEL}>{tb('nights')}</span>
@@ -447,7 +464,7 @@ export function RoomsSection({
         </button>
       </div>
 
-      <p className="text-ink-500 mt-4 text-sm" aria-live="polite">
+      <p id={dateFieldId + '-status'} className="text-ink-500 mt-4 text-sm" aria-live="polite">
         {!date ? t('pickDates') : checking ? t('checking') : (dateProblem ?? '')}
       </p>
 
@@ -637,12 +654,14 @@ export function RoomsSection({
           <p>{signIn === 'unverified' ? tb('verifyFirst') : tb('accountRequired')}</p>
           <div className="mt-3 flex flex-wrap gap-4">
             {signIn === 'signed-out' ? (
-              <Link
-                href={{ pathname: '/account/signup', query: { next: pathname } }}
-                className={LINK}
-              >
-                {tb('accountCreate')}
-              </Link>
+              <RegistrationInvite>
+                <Link
+                  href={{ pathname: '/account/signup', query: { next: pathname } }}
+                  className={LINK}
+                >
+                  {tb('accountCreate')}
+                </Link>
+              </RegistrationInvite>
             ) : null}
             <Link href={{ pathname: '/account/login', query: { next: pathname } }} className={LINK}>
               {tb('accountSignIn')}

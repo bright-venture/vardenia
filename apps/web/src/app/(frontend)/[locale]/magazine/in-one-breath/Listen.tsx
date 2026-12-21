@@ -1,42 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { dirFor, type Locale } from '@vardenia/i18n'
+import type { Messages } from '@vardenia/i18n/messages'
 import styles from './game.module.css'
-
-const messages = {
-  en: {
-    model: 'German pronunciation',
-    take: 'Your recording',
-    record: 'Record my voice',
-    retry: 'Record again',
-    stop: 'Stop recording',
-    discard: 'Delete take',
-    private: 'Your take stays in this tab.',
-    waiting: 'Waiting for microphone access…',
-    recording: 'Recording…',
-    saving: 'Preparing playback…',
-    unsupported: 'Recording needs a microphone and a compatible browser on HTTPS or localhost.',
-    denied: 'Allow microphone access in your browser, then try again.',
-    missing: 'Connect a microphone and try again.',
-    failed: 'This take could not be recorded. Please try again.',
-  },
-  ar: {
-    model: 'اللفظ بالألماني',
-    take: 'تسجيلك',
-    record: 'سجّل صوتي',
-    retry: 'سجّل من جديد',
-    stop: 'وقّف التسجيل',
-    discard: 'احذف التسجيل',
-    private: 'تسجيلك بيضلّ بهالتبويب.',
-    waiting: 'بانتظار إذن الميكروفون…',
-    recording: 'عم نسجّل…',
-    saving: 'عم نحضّر التسجيل لتسمعه…',
-    unsupported: 'للتسجيل، افتح الصفحة باتصال آمن وبمتصفّح بيدعم الميكروفون.',
-    denied: 'اسمح للمتصفّح يستخدم الميكروفون وجرّب من جديد.',
-    missing: 'وصّل ميكروفون وجرّب من جديد.',
-    failed: 'ما زبط التسجيل. جرّب مرّة تانية.',
-  },
-}
 
 type Phase = 'idle' | 'waiting' | 'recording' | 'saving'
 type TakeError = 'denied' | 'missing' | 'failed'
@@ -45,8 +12,13 @@ function release(stream: MediaStream | undefined) {
   stream?.getTracks().forEach((track) => track.stop())
 }
 
-export function Listen({ arabic }: { arabic: boolean }) {
-  const words = arabic ? messages.ar : messages.en
+export function Listen({
+  locale,
+  words,
+}: {
+  locale: Locale
+  words: Messages['magazine']['pronunciation']
+}) {
   const [supported, setSupported] = useState<boolean | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<TakeError>()
@@ -151,7 +123,7 @@ export function Listen({ arabic }: { arabic: boolean }) {
   }
 
   return (
-    <div className={styles.compare} lang={arabic ? 'ar' : 'en'} dir={arabic ? 'rtl' : 'ltr'}>
+    <div className={styles.compare} lang={locale} dir={dirFor(locale)}>
       <section aria-labelledby="german-audio">
         <h2 id="german-audio">{words.model}</h2>
         <audio

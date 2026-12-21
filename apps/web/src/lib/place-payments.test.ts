@@ -1598,6 +1598,21 @@ describe('change places', () => {
     )
   })
 
+  it('rejects long copy before moving or adding a smaller placement', async () => {
+    const description = 'x'.repeat(201)
+    setup(awaiting(), [place(1, { description }), place(2)])
+    const before = structuredClone(rowsNow())
+    expect(await change([{ move: 1, to: at('half-page', 77) }, { keep: 2 }])).toMatchObject({
+      ok: false,
+      code: 'bad-input',
+    })
+    expect(await change([...KEEP_BOTH, { add: at('half-page', 77), description }])).toMatchObject({
+      ok: false,
+      code: 'bad-input',
+    })
+    expect(rowsNow()).toEqual(before)
+  })
+
   it('a moved place carries its printed text and photo to its new spot', async () => {
     setup(awaiting(), [place(1, { description: 'Best coffee', photo: 55 }), place(2)])
     const r = await change([{ move: 1, to: at('half-page', 77) }, { keep: 2 }])

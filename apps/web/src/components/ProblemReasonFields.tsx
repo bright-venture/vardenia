@@ -66,6 +66,7 @@ export function ProblemReasonFields({
           <input
             id={`${id}-amount`}
             name="amount"
+            dir="ltr"
             type="text"
             inputMode="decimal"
             required

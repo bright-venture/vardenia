@@ -6,6 +6,7 @@ import { ArrowUpRight } from 'lucide-react'
 export function LinkArrow() {
   return (
     <ArrowUpRight
+      data-vd-arrow=""
       aria-hidden="true"
       focusable="false"
       width="1em"

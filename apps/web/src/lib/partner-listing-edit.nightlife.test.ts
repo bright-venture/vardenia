@@ -98,7 +98,7 @@ describe('buildListingPatch for nightlife', () => {
 
   it('keeps the row id so a saved row stays the same row', () => {
     const { body } = patch(draft(), draft({ packages: [pack({ id: 'abc' })] }))
-    expect((body.nightlife as any).packages[0].id).toBe('abc')
+    expect(body.nightlife).toHaveProperty('packages.0.id', 'abc')
   })
 
   it('maps table types, extras and house rules', () => {
@@ -157,7 +157,7 @@ describe('buildListingPatch for nightlife', () => {
 
   it("drops a package night that is not one of the listing's event nights", () => {
     const { body } = patch(draft(), draft({ packages: [pack({ nights: ['n1', 'gone'] })] }))
-    expect((body.nightlife as any).packages[0].nights).toEqual(['n1'])
+    expect(body.nightlife).toHaveProperty('packages.0.nights', ['n1'])
   })
 
   it('sends the table types a package is offered on, and drops one that no longer exists', () => {
@@ -176,7 +176,7 @@ describe('buildListingPatch for nightlife', () => {
 
   it('keeps a package tied to a removed night tied, instead of putting it on sale every night', () => {
     const { body } = patch(draft(), draft({ packages: [pack({ nights: ['gone'] })] }))
-    expect((body.nightlife as any).packages[0].nights).toEqual(['gone'])
+    expect(body.nightlife).toHaveProperty('packages.0.nights', ['gone'])
   })
 
   it('does not build nightlife for a kind that is not nightlife', () => {
@@ -247,7 +247,7 @@ describe('event nights carry kind, start time and closed', () => {
     after.visit.eventNights = [night({ type: 'one-man-show', startTime: '21:30', closed: true })]
     const { body, problems } = patch(before, after)
     expect(problems).toEqual({})
-    expect((body.visit as any).eventNights[0]).toMatchObject({
+    expect((body.visit as { eventNights: unknown[] }).eventNights[0]).toMatchObject({
       type: 'one-man-show',
       startTime: '21:30',
       closed: true,
@@ -266,7 +266,7 @@ describe('event nights carry kind, start time and closed', () => {
     const after = draft()
     after.visit.eventNights = [night({ type: '', startTime: '' })]
     const { body } = patch(draft(), after)
-    const row = (body.visit as any).eventNights[0]
+    const row = (body.visit as { eventNights: unknown[] }).eventNights[0]
     expect(row).not.toHaveProperty('type')
     expect(row).not.toHaveProperty('startTime')
   })

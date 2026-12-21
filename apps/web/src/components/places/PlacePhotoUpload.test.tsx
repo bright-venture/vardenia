@@ -145,6 +145,19 @@ describe('PlacePhotoUpload', () => {
     expect(container.querySelector('[data-slot-state="received"]')).toBeTruthy()
   })
 
+  it('retries only the interrupted photo without resending the logo', async () => {
+    await mount('#t=tok')
+    await pick(input('logo'), png())
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }))
+    await pick(input('hero'), png())
+    expect(container.querySelectorAll('[data-slot-state="received"]')).toHaveLength(1)
+    fetchMock.mockResolvedValueOnce(ok(true, true))
+    await act(async () => container.querySelector('button')!.click())
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(container.querySelectorAll('[data-slot-state="received"]')).toHaveLength(2)
+    expect(container.querySelector('button')).toBeNull()
+  })
+
   it('says the link is dead when there is no token', async () => {
     await mount('')
     expect(container.querySelector('[data-upload-dead]')).toBeTruthy()

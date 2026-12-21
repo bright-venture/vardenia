@@ -1,8 +1,11 @@
 import {
+  can,
   canHaveRoomTypes,
+  DEFAULT_PLACEMENT,
   isRestaurantListing,
   isTerminalStatus,
   isWholePropertyStay,
+  tierOf,
   type BookingStatus,
 } from '@vardenia/core'
 import { cache } from 'react'
@@ -21,7 +24,7 @@ import { findEvery } from './find-every'
 import { kindBookingSoon, kindCanBook } from './partner-tabs'
 import { brandSummaries, groupListingsByBrand, type BrandGroup } from './brands'
 import { DEFAULT_LOCALE, type Locale } from '@vardenia/i18n'
-import type { Booking } from '../payload-types'
+import type { Booking, QrCode } from '../payload-types'
 
 /**
  * Who is signed in, as far as the public site is concerned.
@@ -109,7 +112,7 @@ export const currentCustomer = cache(async (): Promise<CustomerSession | null> =
  * everybody's bookings - the constraint has to be the collection's, not this
  * file's.
  */
-export async function customerBookings(limit = 50) {
+export async function customerBookings(limit: number | 'history' = 50) {
   const payload = await getPayload({ config })
 
   const auth = await payload
@@ -118,6 +121,43 @@ export async function customerBookings(limit = 50) {
 
   const user = auth.user
   if (!user || user.collection !== CUSTOMER_COLLECTION) return []
+
+  // A date filter must also find visits older than the latest 50. Keep the
+  // account-close check bounded and only populate the fields the cards use.
+  if (limit === 'history') {
+    const history = await findEvery<Booking>(payload, {
+      collection: 'bookings',
+      depth: 1,
+      overrideAccess: false,
+      user,
+      sort: ['-start', '-id'],
+      select: {
+        business: true,
+        start: true,
+        end: true,
+        status: true,
+        partySize: true,
+        reference: true,
+        guestAnswer: true,
+        roomType: true,
+        rooms: true,
+        availabilityToday: true,
+        declineReason: true,
+      },
+      populate: {
+        businesses: {
+          name: true,
+          slug: true,
+          _status: true,
+          subcategories: true,
+          contact: { phone: true },
+          booking: { enabled: true, cancellationNoticeHours: true },
+        },
+      },
+    })
+    if (!history.complete) throw new Error('Incomplete customer booking history')
+    return history.docs
+  }
 
   const result = await payload.find({
     collection: 'bookings',
@@ -300,15 +340,10 @@ export interface OwnerListing {
   slug: string
   /** Whether `/directory/[slug]` exists for the public. */
   published: boolean
-  /**
-   * The printed code for this listing, if one has been minted.
-   *
-   * Read here so the dashboard can offer it as a download. It is taken from the
-   * owner's own listing rather than from anything in the request, which is what
-   * keeps `/qr/[code]` safe to leave open: the route only checks that a code
-   * exists, and the only codes a partner is ever handed are their own.
-   */
+  /** An active print code that targets this listing, including one kept after a downgrade. */
   code: string
+  /** Whether this listing's current plan includes a new code. */
+  includesQrCode: boolean
   /** A hotel: it can have room types (17 November 2026; hotels only since Task 6). */
   hasRooms: boolean
   /** The brand this listing belongs to, if any (Task 9; every place on publish since 11 Dec 2026). */
@@ -346,6 +381,7 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
       slug: true,
       _status: true,
       qrCode: true,
+      tier: true,
       subcategories: true,
       brand: true,
       branchOf: true,
@@ -353,52 +389,44 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
     },
   })
 
-  /**
-   * The codes, in one query rather than by populating the relationship.
-   *
-   * `depth: 1` here would be three or four extra documents for an account with
-   * one listing and a needless round trip per listing for anyone else. Same
-   * reason `ownerBookings` fetches guests separately.
-   */
-  const codeIds = result.docs
-    .map((doc) => {
-      const value = (doc as { qrCode?: unknown }).qrCode
-      if (typeof value === 'number' || typeof value === 'string') return value
-      return (value as { id?: number | string } | null)?.id ?? null
-    })
-    .filter((id): id is number | string => id !== null)
+  if (!result.docs.length) return []
 
-  const codes = new Map<string, string>()
-  if (codeIds.length > 0) {
-    const found = await payload.find({
-      collection: 'qr-codes',
-      where: { id: { in: codeIds } },
-      limit: codeIds.length,
-      depth: 0,
-      overrideAccess: true,
-      select: { code: true },
-    })
-    for (const doc of found.docs) {
-      codes.set(String(doc.id), String((doc as { code?: unknown }).code ?? ''))
-    }
+  // The QR target determines which place a scan opens. A missing or stale
+  // listing link must never hide a working code or display another place's.
+  const preferred = new Map(result.docs.map((doc) => [Number(doc.id), relationId(doc.qrCode)]))
+  const found = await findEvery<Pick<QrCode, 'id' | 'business' | 'code'>>(payload, {
+    collection: 'qr-codes',
+    where: {
+      business: { in: [...preferred.keys()] },
+      targetType: { equals: 'business' },
+      placement: { equals: DEFAULT_PLACEMENT },
+      active: { equals: true },
+    },
+    sort: ['createdAt', 'id'],
+    depth: 0,
+    overrideAccess: true,
+    select: { business: true, code: true },
+  })
+
+  // Prefer the assigned code. Otherwise use the oldest, as ensureQrCode does.
+  const codes = new Map<number, string>()
+  for (const qr of found.docs) {
+    const id = relationId(qr.business)
+    if (id === null || !preferred.has(id) || !qr.code) continue
+    if (!codes.has(id) || preferred.get(id) === Number(qr.id)) codes.set(id, qr.code)
   }
 
   return result.docs.map((doc) => {
-    const value = (doc as { qrCode?: unknown }).qrCode
-    const codeId =
-      typeof value === 'number' || typeof value === 'string'
-        ? value
-        : ((value as { id?: number | string } | null)?.id ?? null)
-
     return {
       id: Number(doc.id),
       name: String(doc.name ?? ''),
       slug: String(doc.slug ?? ''),
       published: (doc as { _status?: unknown })._status !== 'draft',
-      code: codeId === null ? '' : (codes.get(String(codeId)) ?? ''),
+      code: codes.get(Number(doc.id)) ?? '',
+      includesQrCode: can(tierOf(doc.tier), 'qrCode'),
       hasRooms: canHaveRoomTypes((doc as { subcategories?: string[] | null }).subcategories ?? []),
-      brandId: brandIdOf((doc as { brand?: unknown }).brand),
-      branchOf: brandIdOf((doc as { branchOf?: unknown }).branchOf),
+      brandId: relationId((doc as { brand?: unknown }).brand),
+      branchOf: relationId((doc as { branchOf?: unknown }).branchOf),
       restaurant: isRestaurantListing(
         (doc as { subcategories?: string[] | null }).subcategories ?? [],
       ),
@@ -414,7 +442,7 @@ export const ownerListings = cache(async (): Promise<OwnerListing[]> => {
   })
 })
 
-const brandIdOf = (value: unknown): number | null => {
+const relationId = (value: unknown): number | null => {
   const id =
     typeof value === 'number' || typeof value === 'string'
       ? value

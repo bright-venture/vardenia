@@ -1,3 +1,5 @@
+import { dirFor, isLocale, type Locale } from '@vardenia/i18n'
+import { getMessages } from '@vardenia/i18n/messages'
 import { recoveryEditionScript } from '../../lib/recovery-edition'
 import { colors } from '@vardenia/tokens'
 
@@ -70,13 +72,16 @@ const COPY = {
   },
 } as const
 
-function page(): string {
+function page(locale: Locale): string {
+  const messages = locale === 'en' ? undefined : getMessages(locale)
+  const title = messages?.missingPage.title ?? COPY.en.title
+  const home = messages ? '/' + locale : '/'
   return `<!doctype html>
-<html lang="en">
+<html lang="${locale}" dir="${dirFor(locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(COPY.en.title)} - Vardenia</title>
+<title>${escape(title)} - Vardenia</title>
 <meta name="robots" content="noindex">
 <style>
   body {
@@ -85,10 +90,11 @@ function page(): string {
     font-family: ui-sans-serif, system-ui, sans-serif; text-align: center;
     background: ${colors.surface.raised}; color: ${colors.ink[900]};
   }
-  h1 { font-size: 1.5rem; margin: 0; font-weight: 600; }
+  h1 { overflow-wrap: anywhere; font-size: 1.5rem; margin: 0; font-weight: 600; }
   p { margin: 0; opacity: 0.75; }
-  a { color: inherit; }
+  a { color: inherit; display:inline-flex; min-height:44px; align-items:center; box-sizing:border-box; }
   .ar { direction: rtl; }
+  html:is(:lang(ar), :lang(ur), :lang(bn), :lang(hi)) body[data-english-recovery] > h1 { letter-spacing: normal; line-height: 1.4; }
   hr { width: 3rem; border: 0; border-top: 1px solid currentColor; opacity: 0.2; margin: 1rem 0; }
   @media (min-width: 1051px) {
     body[data-english-recovery] { display: grid; align-content: center; justify-content: stretch; grid-template-columns: minmax(0, 1fr) minmax(240px,.65fr); gap: 18px 8vw; margin: auto; max-width: 1140px; text-align: start; box-sizing: border-box; padding: 64px 5vw; background: #faf8f3; color: #111d2d; }
@@ -102,23 +108,35 @@ function page(): string {
   }
 </style>
 </head>
-<body>
-  <script>${recoveryEditionScript}</script>
-  <h1>${escape(COPY.en.title)}</h1>
-  <p>${escape(COPY.en.body)}</p>
-  <p><a href="/">${escape(COPY.en.home)}</a><a hidden class="vd-recovery-directory" href="/en/directory">Browse the directory</a></p>
+<body${messages ? ' data-english-recovery data-english-path' : ''}>
+  ${messages ? '' : `<script>${recoveryEditionScript}</script>`}
+  <h1>${escape(title)}</h1>
+  <p>${escape(messages?.missingPage.body ?? COPY.en.body)}</p>
+  <p><a href="${home}">${escape(messages?.common.homepage ?? COPY.en.home)}</a><a hidden class="vd-recovery-directory" href="/${locale}/directory">${escape(messages?.directory.browse ?? 'Browse the directory')}</a></p>
+  ${
+    messages
+      ? ''
+      : `
   <hr>
   <div class="ar" lang="ar">
     <h1>${escape(COPY.ar.title)}</h1>
     <p>${escape(COPY.ar.body)}</p>
-    <p><a href="/">${escape(COPY.ar.home)}</a></p>
-  </div>
+    <p><a href="/ar">${escape(COPY.ar.home)}</a></p>
+  </div>`
+  }
 </body>
 </html>`
 }
 
-export function GET(): Response {
-  return new Response(page(), {
+export function GET(request?: Request): Response {
+  // Next may pass the original URL here, even after a middleware rewrite.
+  const url = request && new URL(request.url)
+  const lang =
+    request?.headers.get('x-vardenia-recovery-locale') ??
+    (url?.pathname === '/not-found-404'
+      ? url.searchParams.get('locale')
+      : url?.pathname.split('/')[1])
+  return new Response(page(lang && isLocale(lang) ? lang : 'en'), {
     status: 404,
     headers: {
       'content-type': 'text/html; charset=utf-8',

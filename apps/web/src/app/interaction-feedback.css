@@ -63,3 +63,211 @@
     animation: vd-sheet-enter 200ms ease-out;
   }
 }
+
+/* The rail scrolls independently. Inset focus stays visible at either edge. */
+.vd-public :is(.vd-directory-categories, .vd-subcategories, .vd-feelings) :focus-visible {
+  outline-offset: -3px;
+}
+
+.vd-public :is(#continue-exploring, .vd-credits-page) a,
+.vd-public .vd-registration-note a,
+.vd-public a.vd-text-link[href$='/directory'] {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.vd-public .vd-registration-note {
+  flex-basis: 100%;
+  line-height: 1.6;
+  color: theme('colors.ink.700');
+}
+
+.vd-public [data-place-form] {
+  scroll-margin-block-start: 6rem;
+}
+.vd-public [data-place-form] legend[tabindex='-1']:focus-visible {
+  outline-offset: 3px;
+}
+.vd-sheet-account:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+
+/* The film disclosure and jump link must stay on opposite sides in RTL. */
+.vd-home .vd-film-controls :is(summary, button),
+.vd-home .vd-film-sound {
+  min-block-size: 44px;
+}
+.vd-home .vd-film-controls summary {
+  display: inline-flex;
+  align-items: center;
+}
+.vd-home .vd-hero-next {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  /* The Arabic headline sits in the upper half of the film on phones. */
+  .vd-home .vd-hero-shade:dir(rtl) {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--vd-ink) 32%, transparent),
+      color-mix(in srgb, var(--vd-ink) 64%, transparent) 22% 90%,
+      color-mix(in srgb, var(--vd-ink) 44%, transparent)
+    );
+  }
+  .vd-home .vd-hero-next:dir(rtl) {
+    inset-inline: auto var(--vd-gutter);
+    bottom: 90px;
+    display: grid;
+    place-items: center;
+  }
+  .vd-home .vd-film-controls:dir(rtl) {
+    max-inline-size: calc(100% - 2 * var(--vd-gutter) - 56px);
+  }
+  .vd-home .vd-film-controls > div {
+    flex-wrap: wrap;
+  }
+}
+
+/* Transparent edges of closely spaced buttons must not steal another pin's tap.
+   The map handles the space between visible dots using geographic proximity. */
+.vd-home .vd-map-pins > button {
+  pointer-events: none;
+}
+.vd-home .vd-map-pins > button > span:first-child {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* A single marker follows measured offsets even on a wrapped or RTL rail. */
+.vd-home .vd-feelings {
+  position: relative;
+}
+.vd-home .vd-feelings::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: 20px;
+  height: 2px;
+  top: 0;
+  left: 0;
+  background: theme('colors.gold.700');
+  transform: translate(var(--interest-x, 0), var(--interest-y, 0));
+  opacity: 0;
+}
+.vd-home .vd-feelings:has([aria-pressed='true'])::after {
+  opacity: 1;
+}
+
+@keyframes vd-settle-line {
+  from {
+    opacity: 0.82;
+    translate: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vd-public:has(.vd-footer-motion[aria-pressed='true']) {
+    .vd-feelings::after {
+      transition:
+        transform 250ms ease-out,
+        opacity 150ms ease-out;
+    }
+    .vd-place-stepper :is(button, .vd-place-stepper-mark),
+    .vd-place-stepper li + li::before {
+      transition:
+        background-color 150ms ease-out,
+        border-color 150ms ease-out,
+        color 150ms ease-out;
+    }
+    [data-vd-arrow],
+    .vd-film-sound svg {
+      transition:
+        translate 150ms ease-out,
+        scale 150ms ease-out;
+    }
+    a:is(:hover, :focus-visible) [data-vd-arrow] {
+      translate: 2px -2px;
+    }
+    a:dir(rtl):is(:hover, :focus-visible) [data-vd-arrow] {
+      translate: -2px -2px;
+    }
+    .vd-film-sound:active svg {
+      scale: 0.92;
+    }
+    .vd-home .vd-hero-copy p {
+      animation: vd-settle-line 400ms 120ms ease-out backwards;
+    }
+    .reader-removed,
+    [data-slot-state='received'] > svg,
+    .vd-editorial-grid {
+      animation: vd-settle-line 250ms ease-out;
+    }
+    #site-search::-webkit-search-cancel-button {
+      transition: opacity 150ms ease-out;
+    }
+    #site-search:placeholder-shown::-webkit-search-cancel-button {
+      opacity: 0;
+    }
+  }
+}
+
+/* Site preference covers navigation, dialogs and controls outside PageMotion.
+   Keep completion events for components that listen for them. */
+html:has(.vd-footer-motion[aria-pressed='false']),
+.vd-public:has(.vd-footer-motion[aria-pressed='false']) * {
+  scroll-behavior: auto !important;
+}
+.vd-public:has(.vd-footer-motion[aria-pressed='false']) *,
+.vd-public:has(.vd-footer-motion[aria-pressed='false']) *::before,
+.vd-public:has(.vd-footer-motion[aria-pressed='false']) *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Keep the Arabic heading and wrapped interests in flow above the place name. */
+@media (min-width: 1051px) {
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    grid-template-areas: 'filters filters' 'details map' 'navigation map';
+    align-items: center;
+    gap: 36px 32px;
+    height: auto;
+    min-height: max(870px, 100svh);
+    padding: 56px var(--vd-gutter) 48px;
+  }
+  .vd-home
+    .vd-atlas:is(:lang(ar), :lang(ur))
+    .vd-destination-stage
+    > :is(
+      .vd-destination-toolbar,
+      .vd-atlas-details,
+      .vd-destination-map,
+      .vd-destination-navigation
+    ) {
+    position: relative;
+    inset: auto;
+    min-width: 0;
+  }
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-toolbar {
+    grid-area: filters;
+  }
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-atlas-details {
+    grid-area: details;
+  }
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-map {
+    grid-area: map;
+    justify-self: end;
+  }
+  .vd-home .vd-atlas:is(:lang(ar), :lang(ur)) .vd-destination-navigation {
+    grid-area: navigation;
+  }
+}
