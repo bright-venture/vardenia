@@ -168,6 +168,63 @@ describe('websiteFromGoogle', () => {
     ).toBe('nabatieh')
   })
 
+  /** Burger King Jal El Dib, as Google gave it on 21 December 2026. */
+  it('reads a region Google writes out from the Arabic ("Jabal Lubnan")', () => {
+    const english = [
+      part('Free Standing', ''),
+      part('Jal El Dib', 'locality'),
+      part('Highway', 'administrative_area_level_2'),
+      part('Jabal Lubnan', 'administrative_area_level_1'),
+      part('Lebanon', 'country'),
+    ]
+    expect(websiteFromGoogle(english)).toMatchObject({
+      region: 'mount-lebanon',
+      town: 'Jal El Dib',
+    })
+  })
+
+  /** Brummana High School: Google's English reading is in Arabic (21 December 2026). */
+  it('never stores an Arabic town as the English one', () => {
+    const parts = [
+      part('برومانا', ''),
+      part('رومية', 'locality'),
+      part('المتن', 'administrative_area_level_2'),
+      part('محافظة جبل لبنان', 'administrative_area_level_1'),
+      part('Lebanon', 'country'),
+    ]
+    expect(websiteFromGoogle(parts, parts)).toEqual({
+      region: 'mount-lebanon',
+      town: null,
+      townAr: 'رومية',
+      townSlug: null,
+    })
+  })
+
+  it('reads one of our cities from its Arabic name when Google gives only Arabic', () => {
+    const parts = [part('برمانا', 'locality'), part('المتن', 'administrative_area_level_2')]
+    expect(websiteFromGoogle(parts, parts)).toMatchObject({
+      region: 'mount-lebanon',
+      town: 'Broummana',
+      townSlug: 'broummana',
+    })
+  })
+
+  it('falls back to the Arabic region name when the English one is unknown', () => {
+    const english = [
+      part('Somewhere', 'locality'),
+      part('Highway', 'administrative_area_level_2'),
+      part('Unheard-of', 'administrative_area_level_1'),
+    ]
+    const arabic = [
+      part('مكان', 'locality'),
+      part('Highway', 'administrative_area_level_2'),
+      part('محافظة جبل لبنان', 'administrative_area_level_1'),
+    ]
+    expect(websiteFromGoogle(english, arabic).region).toBe('mount-lebanon')
+    arabic[2] = part('محافظة بعلبك - الهرمل', 'administrative_area_level_1')
+    expect(websiteFromGoogle(english, arabic).region).toBe('baalbek-hermel')
+  })
+
   it('uses the town level 3 when there is no locality (Dbayeh)', () => {
     expect(
       websiteFromGoogle([

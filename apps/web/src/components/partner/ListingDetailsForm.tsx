@@ -600,18 +600,6 @@ export function ListingDetailsForm({
         <fieldset id={id('section-location')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('location')}</legend>
           <div className="mt-4 space-y-5">
-            <Field fieldId={id('address')} error={fieldErrors['address']} title={t('address')}>
-              {(props) => (
-                <textarea
-                  {...props}
-                  dir="auto"
-                  rows={2}
-                  maxLength={300}
-                  value={draft.address}
-                  onChange={(e) => update({ address: e.target.value })}
-                />
-              )}
-            </Field>
             <div className="sm:col-span-2">
               <PlaceSearch
                 language={locale}
@@ -630,6 +618,18 @@ export function ListingDetailsForm({
               />
               <p className={HINT}>{locT('searchHint')}</p>
             </div>
+            <Field fieldId={id('address')} error={fieldErrors['address']} title={t('address')}>
+              {(props) => (
+                <textarea
+                  {...props}
+                  dir="auto"
+                  rows={2}
+                  maxLength={300}
+                  value={draft.address}
+                  onChange={(e) => update({ address: e.target.value })}
+                />
+              )}
+            </Field>
             <WebsiteLocationFields
               idPrefix={id('place')}
               locale={locale}
@@ -641,7 +641,14 @@ export function ListingDetailsForm({
                 update({ ...change, ...(change.town !== undefined ? { townAr: '' } : {}) })
               }}
               errors={{ region: fieldErrors['region'], town: fieldErrors['town'] }}
-              note={note ? locT('magazineNote', note) : null}
+              note={
+                note
+                  ? locT(note.noTown ? 'magazineNoteNoTown' : 'magazineNote', {
+                      magazine: note.magazine,
+                      pin: note.pin,
+                    })
+                  : null
+              }
             />
             <Field
               fieldId={id('mapUrl')}

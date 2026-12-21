@@ -72,6 +72,28 @@ describe('magazineNote', () => {
     ).toEqual({ magazine: 'Matn', pin: 'Kfar Him' })
   })
 
+  it('asks for the town when Google gave none in the same region (21 December 2026)', () => {
+    const broummana = { governorate: 'matn', city: 'broummana' }
+    expect(
+      magazineNote({
+        magazine: broummana,
+        region: 'mount-lebanon',
+        town: '',
+        locale: 'en',
+        pin: { governorate: 'matn', city: null },
+      }),
+    ).toEqual({ magazine: 'Broummana', pin: '', noTown: true })
+    expect(
+      magazineNote({
+        magazine: broummana,
+        region: 'beqaa',
+        town: '',
+        locale: 'en',
+        pin: { governorate: 'beqaa', city: null },
+      }),
+    ).toEqual({ magazine: 'Broummana', pin: 'Bekaa' })
+  })
+
   it('speaks Arabic', () => {
     expect(
       magazineNote({

@@ -27,6 +27,7 @@ vi.mock('../lib/partner-listing-details', () => ({ ownsRestaurant: async () => f
 vi.mock('payload', () => ({ getPayload: async () => ({}) }))
 vi.mock('../payload.config', () => ({ default: {} }))
 vi.mock('../lib/partner-photos', () => ({ listingsNeedingPhotos: async () => [] }))
+vi.mock('../lib/partner-pin', () => ({ listingsNeedingPin: async () => [] }))
 vi.mock('../i18n/routing', () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>

@@ -20,6 +20,8 @@ import {
   withPlace,
   type FormState,
   branchData,
+  branchChosen,
+  branchStarts,
 } from './form-model'
 import type { OpenIssue } from './use-place-issues'
 
@@ -415,19 +417,47 @@ describe('more than one place', () => {
   })
 })
 
-describe('branchData (11 December 2026)', () => {
+describe('branchStarts and branchData (21 December 2026)', () => {
   const issue = { issueId: 7 } as never
-  const places = [1, 2, 3].map((number) => ({ issue, number })) as never[]
-  it('sends nothing for the first place or an unchosen one', () => {
-    expect(branchData({}, places, 0)).toEqual({})
-    expect(branchData({}, places, 1)).toEqual({})
+  const at = (number: number, city: string, governorate = 'beqaa') =>
+    ({ issue, number, governorate, city }) as never
+  const zahle = at(1, 'zahle')
+  const baabda = at(2, 'baabda', 'matn')
+  const zahle2 = at(3, 'zahle')
+
+  it('makes a page in another city another branch, without asking', () => {
+    expect(branchStarts({}, [zahle, baabda])).toEqual([0, 1])
+    expect(branchData({}, [zahle, baabda], 1)).toEqual({ newBranch: true })
   })
-  it('sends another branch with its address', () => {
-    const state = { branchOf: { '7-2': 'new' }, placeAddress: { '7-2': ' Jdeideh ' } }
-    expect(branchData(state, places, 1)).toEqual({ newBranch: true, address: 'Jdeideh' })
+
+  it('makes a page in the same city the same branch until the owner says otherwise', () => {
+    expect(branchStarts({}, [zahle, zahle2])).toEqual([0, 0])
+    expect(branchData({}, [zahle, zahle2], 1)).toEqual({})
+    const two = { branchOf: { '7-3': 'new' } }
+    expect(branchStarts(two, [zahle, zahle2])).toEqual([0, 1])
+    expect(branchData(two, [zahle, zahle2], 1)).toEqual({ newBranch: true })
   })
-  it('sends the same place as an earlier place by position, never a later one', () => {
-    expect(branchData({ branchOf: { '7-3': '7-2' } }, places, 2)).toEqual({ samePlaceAs: 2 })
-    expect(branchData({ branchOf: { '7-2': '7-3' } }, places, 1)).toEqual({})
+
+  it('joins a later page to the branch in its city', () => {
+    const places = [zahle, baabda, at(4, 'baabda', 'matn')]
+    expect(branchStarts({}, places)).toEqual([0, 1, 1])
+    expect(branchData({}, places, 2)).toEqual({ samePlaceAs: 2 })
+  })
+
+  it("follows the owner's choice over the city", () => {
+    const state = { branchOf: { '7-2': '7-1' } }
+    expect(branchStarts(state, [zahle, baabda])).toEqual([0, 0])
+    expect(branchData(state, [zahle, baabda], 1)).toEqual({})
+    expect(branchChosen(state, '7-2')).toBe(true)
+    expect(branchChosen({}, '7-2')).toBe(false)
+  })
+
+  it('ignores a choice pointing at a later page or one no longer on the list', () => {
+    expect(branchStarts({ branchOf: { '7-2': '7-9' } }, [zahle, baabda])).toEqual([0, 1])
+    expect(branchStarts({ branchOf: { '7-1': '7-2' } }, [zahle, baabda])).toEqual([0, 1])
+  })
+
+  it('sends nothing for the first page', () => {
+    expect(branchData({}, [zahle, baabda], 0)).toEqual({})
   })
 })

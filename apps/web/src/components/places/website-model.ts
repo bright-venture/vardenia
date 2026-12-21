@@ -92,7 +92,7 @@ export function checkWebsiteSubmission(
   const parsed = websiteSubmissionSchema.safeParse(data)
   if (parsed.success) return { ok: true, data }
   const errors = normaliseErrors(fieldErrors(parsed.error))
-  for (const key of ['kind', 'region', 'payVardenia'] as const) {
+  for (const key of ['kind', 'region', 'town', 'payVardenia'] as const) {
     if (errors[key] && !state[key]) errors[key] = 'required'
   }
   return { ok: false, errors }

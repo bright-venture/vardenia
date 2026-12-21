@@ -7,7 +7,7 @@ import type { Locale } from '@vardenia/i18n'
 import { useRouter } from '../i18n/routing'
 import { amenityLabel, websiteRegionLabel } from '../lib/labels'
 import type { TownCount } from '../lib/listings'
-import { displayAmenities, filterHref, type FilterState } from './ListingFilters'
+import { filterHref, type FilterState } from './ListingFilters'
 
 /**
  * The rest of the filters, in a sheet.
@@ -112,6 +112,7 @@ export function FilterSheet({
   locale,
   counts,
   towns,
+  amenities,
 }: {
   base: string
   state: FilterState
@@ -120,6 +121,8 @@ export function FilterSheet({
   counts?: Record<string, number>
   /** The towns with listings, per region, for the town chips. */
   towns?: TownCount[]
+  /** The features this section offers, in order (ListingFilters sheetAmenities). */
+  amenities: readonly string[]
 }) {
   const t = useTranslations('filters')
   const router = useRouter()
@@ -374,13 +377,13 @@ export function FilterSheet({
             ) : null}
 
             <Group title={t('features')}>
-              {displayAmenities.map((a) => (
+              {amenities.map((slug) => (
                 <Toggle
-                  key={a.slug}
-                  active={draft.amenities.includes(a.slug)}
-                  onClick={() => toggleAmenity(a.slug)}
+                  key={slug}
+                  active={draft.amenities.includes(slug)}
+                  onClick={() => toggleAmenity(slug)}
                 >
-                  {amenityLabel(a.slug, locale)}
+                  {amenityLabel(slug, locale)}
                 </Toggle>
               ))}
             </Group>

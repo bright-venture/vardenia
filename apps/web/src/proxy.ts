@@ -280,7 +280,7 @@ export default function proxy(request: NextRequest): NextResponse {
  */
 export const config = {
   matcher: [
-    '/((?!(?:api|admin|auth|booking|billing|invoice|reviews|save|read|g|qr|reports|not-found-404|place-submissions|place-uploads|place-lookup|brand-data|partner-data|_next|_vercel|media)(?:/|$)|(?!(?:visit|confirm|report)/).*\\.).*)',
+    '/((?!(?:api|admin|auth|booking|billing|invoice|reviews|save|read|g|qr|reports|not-found-404|place-submissions|place-uploads|place-lookup|brand-data|partner-data|search-index|_next|_vercel|media)(?:/|$)|(?!(?:visit|confirm|report)/).*\\.).*)',
     '/admin/:path*',
     '/admin',
   ],

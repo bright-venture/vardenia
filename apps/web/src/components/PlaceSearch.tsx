@@ -13,6 +13,7 @@ import { INPUT } from './formStyles'
  */
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ?? ''
+const ARABIC = /[\u0600-\u06FF]/
 
 export function PlaceSearch({
   onPick,
@@ -37,10 +38,12 @@ export function PlaceSearch({
   const [note, setNote] = useState<string | null>(null)
   const token = useRef(crypto.randomUUID())
   const latest = useRef(0)
+  // The label of the place just picked: putting it in the box must not search
+  // again and reopen the list over the fields below (21 December 2026).
+  const picked = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!KEY || text.trim().length < MIN_QUERY) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- a too-short query clears the list at once
+    if (!KEY || text.trim().length < MIN_QUERY || text === picked.current) {
       setOptions([])
       return
     }
@@ -53,6 +56,8 @@ export function PlaceSearch({
   }, [text, language])
 
   async function pick(option: Suggestion) {
+    latest.current++ // a search still on its way is dropped
+    picked.current = option.label
     setOptions([])
     setText(option.label)
     setNote(null)
@@ -62,7 +67,11 @@ export function PlaceSearch({
       )
       const body = (await response.json()) as { ok?: boolean; error?: string; place?: PlaceResult }
       if (body.ok && body.place) {
-        onPick(body.place)
+        // Some places have only an Arabic address, even read in English: outside
+        // Arabic, the suggestion picked (Google's own words for it) reads better.
+        const arabicOnly =
+          language !== 'ar' && ARABIC.test(body.place.address) && !ARABIC.test(option.label)
+        onPick(arabicOnly ? { ...body.place, address: option.label } : body.place)
         token.current = crypto.randomUUID() // a session ends with the pick
         return
       }
@@ -75,7 +84,13 @@ export function PlaceSearch({
   if (!KEY) return <p className="text-ink-500 text-xs">{unavailableText}</p>
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      // Clicking or tabbing away closes the list; a click on an option stays inside.
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOptions([])
+      }}
+    >
       <input
         type="text"
         role="combobox"
@@ -86,6 +101,9 @@ export function PlaceSearch({
         value={text}
         placeholder={placeholder}
         onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOptions([])
+        }}
       />
       {options.length > 0 ? (
         <ul

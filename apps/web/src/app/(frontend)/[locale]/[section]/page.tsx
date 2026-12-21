@@ -334,7 +334,14 @@ async function SectionResults({
           <TripBar base={base} state={state} locale={locale} section={section.path} />
         ) : null}
 
-        <ListingFilters base={base} state={state} locale={locale} counts={counts} towns={towns} />
+        <ListingFilters
+          base={base}
+          state={state}
+          locale={locale}
+          counts={counts}
+          towns={towns}
+          kinds={children.map((kind) => kind.slug)}
+        />
 
         {/* Order (designer, 29 Nov 2026): dates, then districts and Filters,
             then the kinds of place as a compact sort bar, then the grid. */}

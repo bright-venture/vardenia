@@ -20,6 +20,8 @@ vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('../i18n/routing', () => ({
   Link: 'a',
   getPathname: ({ locale, href }: { locale: string; href: string }) => '/' + locale + href,
+  // The search box's instant results (components/InstantSearch).
+  useRouter: () => ({ push: () => undefined }),
 }))
 vi.mock('../components/editorial/PageHero', () => ({ PageHero: () => null }))
 vi.mock('../components/ListingGrid', () => ({ ListingGrid: () => null }))

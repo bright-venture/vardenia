@@ -24,6 +24,7 @@ import { DEFAULT_LOCALE, dataLocale, dirFor, isLocale, type Locale } from '@vard
 import {
   findListingBySlug,
   findAllListingSlugs,
+  findNearHere,
   findRelatedListings,
 } from '../../../../../lib/listings'
 import {
@@ -353,7 +354,26 @@ export default async function ListingPage({ params }: Params) {
   const unverified = hasUnverifiedKind(listing)
   // These reads depend only on the listing. A slow related-place lookup
   // should not delay the start of the reviews or availability requests.
-  const [realRooms, reviews, answerHours, closedDates, related] = await Promise.all([
+  // What "More like this" scores on and "Near here" starts from (lib/similar).
+  const similarTo = {
+    id: listing.id,
+    category: unverified ? null : listing.category,
+    subcategories,
+    location: listing.location,
+    // Nearby compares the website's town and region (lib/nearby).
+    city: listing.townSlug,
+    governorate: listing.region,
+    amenities: Array.isArray(listing.amenities) ? (listing.amenities as string[]) : null,
+    priceRange: listing.priceRange ?? null,
+    tier: listing.tier ?? null,
+    brand:
+      typeof listing.brand === 'number'
+        ? listing.brand
+        : brandRef && typeof brandRef.id === 'number'
+          ? brandRef.id
+          : null,
+  }
+  const [realRooms, reviews, answerHours, closedDates, related, nearHere] = await Promise.all([
     showRooms ? listingRoomTypes(listing.id, locale) : [],
     listingReviews(listing.id),
     bookable ? listingAnswerHours(listing.id) : null,
@@ -362,21 +382,14 @@ export default async function ListingPage({ params }: Params) {
       { id: listing.id, subcategories, bookable },
       beirutDate(),
     ),
-    copy?.held
-      ? []
-      : findRelatedListings({
-          locale,
-          listing: {
-            id: listing.id,
-            category: unverified ? null : listing.category,
-            subcategories,
-            location: listing.location,
-            // Nearby compares the website's town and region (lib/nearby).
-            city: listing.townSlug,
-            governorate: listing.region,
-          },
-        }),
+    copy?.held ? [] : findRelatedListings({ locale, listing: similarTo }),
+    // Only on a public listing with a real place: a preview or a held copy
+    // offers nothing around it.
+    copy?.held || unverified ? [] : findNearHere({ locale, listing: similarTo }),
   ])
+  // A place already offered above is not offered twice.
+  const offered = new Set(related.map((entry) => entry.id))
+  const around = nearHere.filter((entry) => !offered.has(entry.id))
   const highlights = reviewHighlights(reviews.reviews)
   // "Nearby" only when it is true of every suggestion: a listing alone in
   // its region still gets three suggestions, but not the word.
@@ -1065,6 +1078,23 @@ export default async function ListingPage({ params }: Params) {
                   locale={locale}
                   kind="related"
                   distances={new Map(related.map((entry) => [entry.id, entry.nearby.km]))}
+                  empty={t('resultCount', { count: 0 })}
+                />
+              </div>
+            </div>
+          </section>
+        ) : null}
+        {around.length > 0 ? (
+          <section className="bg-surface-base border-ink-100 border-t">
+            <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+              <Eyebrow>{t('nearby')}</Eyebrow>
+              <h2 className="text-ink-900 mt-3 text-3xl sm:text-4xl">{t('nearHere')}</h2>
+              <div className="mt-10">
+                <ListingGrid
+                  listings={around}
+                  locale={locale}
+                  kind="related"
+                  distances={new Map(around.map((entry) => [entry.id, entry.nearby.km]))}
                   empty={t('resultCount', { count: 0 })}
                 />
               </div>

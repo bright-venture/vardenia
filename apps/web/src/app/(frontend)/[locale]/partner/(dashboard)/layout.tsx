@@ -12,6 +12,8 @@ import { placeIds, placeListings, selectedPlaceId } from '../../../../../lib/par
 import { ownsRestaurant } from '../../../../../lib/partner-listing-details'
 import { listingsNeedingPhotos } from '../../../../../lib/partner-photos'
 import { PhotosStep } from '../../../../../components/partner/PhotosStep'
+import { PinReminder } from '../../../../../components/partner/PinReminder'
+import { listingsNeedingPin } from '../../../../../lib/partner-pin'
 import { getPayload } from 'payload'
 import config from '../../../../../payload.config'
 import { bookingTabs } from '../../../../../lib/partner-tabs'
@@ -38,8 +40,8 @@ export default async function DashboardLayout({
    */
   if (!owner) return children
 
-  const [allListings, listings, selected, restaurant, photoGaps, hasStatements] = await Promise.all(
-    [
+  const [allListings, listings, selected, restaurant, photoGaps, hasStatements, pinGaps] =
+    await Promise.all([
       ownerListings(),
       // The chosen place (lib/partner-place): the tabs below show only it.
       placeListings(),
@@ -55,8 +57,12 @@ export default async function DashboardLayout({
       placeIds()
         .then(ownerHasStatements)
         .catch(() => false),
-    ],
-  )
+      // Listings with no place on Google Maps yet (21 December 2026): the
+      // reminder above the page. Never stops the dashboard if it fails.
+      getPayload({ config })
+        .then(async (payload) => listingsNeedingPin(payload, await placeIds()))
+        .catch(() => []),
+    ])
 
   const shown = bookingTabs(listings, { hasStatements })
 
@@ -102,6 +108,16 @@ export default async function DashboardLayout({
             {t('noListings')}
           </p>
         ) : null}
+        <PinReminder
+          listings={pinGaps}
+          title={t('pinReminderTitle')}
+          text={
+            pinGaps.length > 1
+              ? t('pinReminderMany', { names: pinGaps.map((gap) => gap.name).join(', ') })
+              : t('pinReminderOne', { name: pinGaps[0]?.name ?? '' })
+          }
+          action={t('pinReminderAction')}
+        />
         {children}
       </div>
       <PhotosStep listings={photoGaps} locale={locale} />

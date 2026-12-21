@@ -95,6 +95,7 @@
     "gallery": "Galeria",
     "nearby": "Por perto",
     "moreLikeThis": "Mais como este",
+    "nearHere": "Também perto daqui",
     "browse": "Explorar o diretório",
     "closed": "Fechado",
     "governorate": "Governorado",
@@ -363,6 +364,10 @@
     "freshVerification": "Entre para pedir outro e-mail de verificação."
   },
   "partner": {
+    "pinReminderTitle": "Marque o seu local no Google Maps",
+    "pinReminderOne": "Os visitantes ainda não encontram {name} no mapa nem por localidade. Procure-o uma vez no Google Maps e guarde.",
+    "pinReminderMany": "Os visitantes ainda não encontram {names} no mapa nem por localidade. Procure cada um uma vez no Google Maps e guarde.",
+    "pinReminderAction": "Escolher no Google Maps",
     "eyebrow": "Para parceiros",
     "title": "Suas reservas",
     "signIn": "Entrar",
@@ -662,6 +667,7 @@
     }
   },
   "search": {
+    "seeAll": "Ver todos os resultados para «{query}»",
     "title": "Buscar",
     "places": "Lugares",
     "reading": "Leituras",
@@ -1533,21 +1539,22 @@
     },
     "branches": {
       "yourBusiness": "o seu negócio",
-      "question": "Reservou {count} páginas na revista. São todas para o mesmo local de {name} ou para locais diferentes?",
-      "explain": "Se {name} tiver mais de um local (por exemplo um em Beirute e outro em Matn), cada local tem a sua própria página no site da Vardenia e o seu próprio código QR, impresso nas suas páginas da revista. Se todas as páginas forem para um local, partilham uma página no site e um código QR.",
       "page": "Página {n}",
-      "firstPage": "Esta página é para o seu primeiro local.",
-      "which": "Para que local é esta página?",
-      "sameAs": "O mesmo local da página {n}: {name}",
-      "newLocation": "Outro local de {name}",
-      "newLocationHint": "Tem a sua própria página no site da Vardenia e o seu próprio código QR.",
-      "nameOnSite": "Nome no site:",
-      "address": "Morada deste local (opcional)",
-      "addressHint": "Pode adicionar ou alterar moradas mais tarde no seu painel.",
-      "summaryOne": "Todas as páginas são para um local: {name}. Terá uma página no site e um código QR.",
-      "summaryMany": "Terá {count} locais, cada um com a sua página no site e o seu código QR:",
+      "intro": "Reservou {count} páginas. Cada filial de {name} tem a sua própria página no site da Vardenia e o seu próprio código QR.",
+      "firstPage": "Primeira filial:",
+      "autoNew": "Outra cidade, por isso outra filial:",
+      "sameLink": "É a mesma filial de uma página anterior",
+      "sameCity": "Esta página também fica em {city}. É o mesmo {name}?",
+      "which": "Para que filial é esta página?",
+      "sameAs": "A mesma filial da página {n}: {name}",
+      "newBranch": "Outra filial de {name}",
+      "newBranchHint": "Tem a sua própria página no site da Vardenia e o seu próprio código QR.",
+      "previewTitle": "No site da Vardenia",
+      "previewOne": "uma página no site e um código QR",
+      "previewOwn": "a sua própria página no site e o seu código QR",
       "pages": "páginas {pages}",
-      "onePage": "página {n}"
+      "onePage": "página {n}",
+      "addressHint": "Quando a sua página estiver publicada, escolha cada local no Google Maps a partir do seu painel."
     }
   },
   "partnerDetails": {
@@ -2212,6 +2219,7 @@
     "errRegion": "Escolha a região.",
     "errTown": "Escreva a localidade.",
     "searchHint": "Pesquise o local no Google Maps: preenche a região, a localidade, a morada e o mapa.",
-    "magazineNote": "O seu lugar na revista fica em {magazine}, mas este ponto fica em {pin}. O ponto aparece no site; a sua página da revista continua a indicar {magazine}."
+    "magazineNote": "O seu lugar na revista fica em {magazine}, mas este ponto fica em {pin}. O ponto aparece no site; a sua página da revista continua a indicar {magazine}.",
+    "magazineNoteNoTown": "O Google não indicou a localidade deste ponto: escreva-a em Localidade. A sua página da revista continua a dizer {magazine}."
   }
 }

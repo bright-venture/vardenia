@@ -273,7 +273,62 @@ const REGION_BY_GOVERNORATE: Readonly<Record<string, WebsiteRegionSlug>> = {
   'south lebanon': 'south-lebanon',
   nabatieh: 'nabatieh',
   nabatiyeh: 'nabatieh',
+  // Google sometimes writes the Arabic name out in Latin letters (Jal El Dib,
+  // 21 December 2026: "Jabal Lubnan"), or in French.
+  bayrut: 'beirut',
+  beyrouth: 'beirut',
+  'jabal lubnan': 'mount-lebanon',
+  'jabal loubnan': 'mount-lebanon',
+  'jabal lebnan': 'mount-lebanon',
+  'jbal lubnan': 'mount-lebanon',
+  'mont liban': 'mount-lebanon',
+  'kesrouan jbeil': 'keserwan-jbeil',
+  'kasrawan jubayl': 'keserwan-jbeil',
+  shamal: 'north-lebanon',
+  'ash shamal': 'north-lebanon',
+  'liban nord': 'north-lebanon',
+  aakkar: 'akkar',
+  biqa: 'beqaa',
+  'biqa a': 'beqaa',
+  'baalbek el hermel': 'baalbek-hermel',
+  'baalbak al hirmil': 'baalbek-hermel',
+  janub: 'south-lebanon',
+  janoub: 'south-lebanon',
+  'liban sud': 'south-lebanon',
+  nabatiyah: 'nabatieh',
+  'an nabatiyah': 'nabatieh',
 }
+
+/**
+ * Google's region and district names in Arabic (its languageCode=ar reading),
+ * without spaces, dashes or the words محافظة and قضاء. The fallback when the
+ * English names are ones we do not know: the Arabic ones are steadier.
+ */
+const REGION_BY_ARABIC: Readonly<Record<string, WebsiteRegionSlug>> = {
+  بيروت: 'beirut',
+  جبللبنان: 'mount-lebanon',
+  المتن: 'mount-lebanon',
+  بعبدا: 'mount-lebanon',
+  عاليه: 'mount-lebanon',
+  الشوف: 'mount-lebanon',
+  كسروانجبيل: 'keserwan-jbeil',
+  كسروان: 'keserwan-jbeil',
+  جبيل: 'keserwan-jbeil',
+  الشمال: 'north-lebanon',
+  لبنانالشمالي: 'north-lebanon',
+  عكار: 'akkar',
+  البقاع: 'beqaa',
+  بعلبكالهرمل: 'baalbek-hermel',
+  الجنوب: 'south-lebanon',
+  لبنانالجنوبي: 'south-lebanon',
+  النبطية: 'nabatieh',
+}
+
+const arabicKey = (name: string) =>
+  name
+    .replace(/^(محافظة|قضاء)\s+/, '')
+    .replace(/[\s\-–ـ]+/g, '')
+    .trim()
 
 const plainName = (name: string) =>
   placeKey(name)
@@ -302,6 +357,40 @@ function townPart(parts: AddressPart[]): number {
   return -1
 }
 
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/
+
+/** True when a name is written in Arabic script. */
+export function hasArabic(name: string | null | undefined): boolean {
+  return !!name && ARABIC_SCRIPT.test(name)
+}
+
+/** Arabic letters folded so spellings of one name compare equal. */
+const arabicFold = (name: string) =>
+  name
+    .replace(/^(بلدية|قضاء|محافظة)\s+/, '')
+    .replace(/[\s\u064B-\u0652\u0640-]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+
+/**
+ * A town Google gave in Arabic even when asked for English (21 December 2026:
+ * some places, such as Brummana High School, only have Arabic address parts).
+ * One of our cities when the Arabic is its Arabic name; else no English town,
+ * so the owner types it (the town is required), and the Arabic is kept.
+ */
+function arabicTown(name: string): Pick<WebsiteLocation, 'town' | 'townAr' | 'townSlug'> {
+  const key = arabicFold(cleanTownName(name))
+  for (const g of GOVERNORATES) {
+    for (const city of g.cities) {
+      if (city.ar && arabicFold(city.ar) === key) {
+        return { town: city.en, townAr: city.ar, townSlug: city.slug }
+      }
+    }
+  }
+  return { town: null, townAr: cleanTownName(name) || null, townSlug: null }
+}
+
 /**
  * The website region and town of a Google place's address. `arabicParts` is the
  * same place read in Arabic: Google keeps the order of the parts, so the town
@@ -311,11 +400,15 @@ export function websiteFromGoogle(
   parts: AddressPart[],
   arabicParts: AddressPart[] = [],
 ): WebsiteLocation {
-  const district = parts.find((p) => p.types.includes('administrative_area_level_2'))
-  const governorate = parts.find((p) => p.types.includes('administrative_area_level_1'))
+  const level = (list: AddressPart[], type: string) =>
+    list.find((p) => p.types.includes(type))?.longText ?? ''
+  const district = level(parts, 'administrative_area_level_2')
+  const governorate = level(parts, 'administrative_area_level_1')
   let region: WebsiteRegionSlug | null =
-    (district ? REGION_BY_DISTRICT[plainName(district.longText)] : undefined) ??
-    (governorate ? REGION_BY_GOVERNORATE[plainName(governorate.longText)] : undefined) ??
+    REGION_BY_DISTRICT[plainName(district)] ??
+    REGION_BY_GOVERNORATE[plainName(governorate)] ??
+    REGION_BY_ARABIC[arabicKey(level(arabicParts, 'administrative_area_level_2'))] ??
+    REGION_BY_ARABIC[arabicKey(level(arabicParts, 'administrative_area_level_1'))] ??
     null
 
   const found = parts[townPart(parts)]
@@ -325,7 +418,7 @@ export function websiteFromGoogle(
     const type = TOWN_TYPES.find((t) => found.types.includes(t))
     arabic = arabicParts.find((p) => type && p.types.includes(type))?.longText ?? null
   }
-  const town = websiteTown(english, arabic)
+  const town = hasArabic(english) ? arabicTown(english!) : websiteTown(english, arabic)
 
   // Google gave no region: one of our cities still says where it is.
   if (!region && town.townSlug) {

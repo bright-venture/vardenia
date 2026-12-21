@@ -21,7 +21,8 @@ import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
 import { connectionDrop, retryDeadConnection } from './db-connection-errors'
-import { rankNearby, type NearbyPick, type Placed } from './nearby'
+import type { NearbyPick } from './nearby'
+import { NEAR_HERE, rankNearHere, rankSimilar, type Similar } from './similar'
 
 /**
  * What a listing card reads (14 December 2026), for every grid: directory,
@@ -750,7 +751,40 @@ export async function findListings({
  * than a warning, because unlike a ceiling it means something is broken;
  * except a dropped database connection, which is a warning (and a dead one is
  * tried once more), see lib/db-connection-errors.
+ *
+ * # A failure is never cached (21 December 2026)
+ *
+ * The callers keep the counts in unstable_cache for a day. A `null` returned
+ * inside the cache was stored like an answer, so one connection timeout on a
+ * cold start hid every count until the next listing edit (Sentry
+ * JAVASCRIPT-NEXTJS-N, 32 times on production). Now the cached function throws
+ * (CountFailed), so nothing is stored and the previous counts stay served, and
+ * `cachedCounts` turns that into `null` outside the cache.
  */
+class CountFailed extends Error {}
+
+/** A cached count, or null when it failed, without ever caching the failure. */
+async function cachedCounts(
+  read: () => Promise<Record<string, number>>,
+): Promise<Record<string, number> | null> {
+  try {
+    return await read()
+  } catch (error) {
+    // By message too: the cache may hand back a copy of the error object.
+    if (error instanceof CountFailed || (error instanceof Error && error.message === COUNT_FAILED))
+      return null
+    throw error
+  }
+}
+const COUNT_FAILED = 'count failed'
+
+/** For unstable_cache: the counts, or a throw so a failure is not stored. */
+async function countOrThrow(counted: Promise<Record<string, number> | null>) {
+  const counts = await counted
+  if (!counts) throw new CountFailed(COUNT_FAILED)
+  return counts
+}
+
 async function countPublished(
   source: string,
   build: (tables: { businesses: string; subcategories: string }) => {
@@ -919,14 +953,16 @@ async function countByPlace(
    * already uses - a count that disagrees with the grid below it is worse than
    * no count.
    */
-  const counts = await unstable_cache(
-    run,
-    [`${column}-counts-v6`, category ?? '', subcategory ?? ''],
-    { revalidate: LISTINGS_TTL, tags: ['businesses'] },
-  )()
+  const counts = await cachedCounts(
+    unstable_cache(
+      () => countOrThrow(run()),
+      [`${column}-counts-v7`, category ?? '', subcategory ?? ''],
+      { revalidate: LISTINGS_TTL, tags: ['businesses'] },
+    ),
+  )
 
-  // `null` in the cache, because it serialises; `undefined` out, because that
-  // is what ListingFilters reads as "not counted" and renders as no number.
+  // `undefined` out, because that is what ListingFilters reads as "not
+  // counted" and renders as no number.
   return counts ?? undefined
 }
 
@@ -1025,10 +1061,12 @@ export async function countBySubcategory({
       { category },
     )
 
-  return unstable_cache(run, ['subcategory-counts-v5', category], {
-    revalidate: LISTINGS_TTL,
-    tags: ['businesses'],
-  })()
+  return cachedCounts(
+    unstable_cache(() => countOrThrow(run()), ['subcategory-counts-v6', category], {
+      revalidate: LISTINGS_TTL,
+      tags: ['businesses'],
+    }),
+  )
 }
 
 /**
@@ -1103,11 +1141,13 @@ export type RelatedListing = ListingSummary & { nearby: NearbyPick }
  * visit is one page: they read it, and they leave. This is the only place the
  * directory gets offered to somebody who did not go looking for it.
  *
- * # Same kind of place, nearest first
+ * # Same kind of place, scored
  *
  * Same category is the strong signal: somebody reading about a hotel is
- * choosing a hotel. Among those, the order is by distance from the listing's
- * coordinates, then its city, then its governorate. See lib/nearby.
+ * choosing a hotel. Among those, since 21 December 2026, each place is scored
+ * on distance (or the same town or region), shared amenities, price level, a
+ * photo and tier, with one place per brand and never the listing's own
+ * branches. See lib/similar.
  *
  * It used to prefer the governorate only among the category's 24 best-ranked
  * places across the whole country. Once the catalogue spread past two
@@ -1125,20 +1165,47 @@ export async function findRelatedListings({
   listing,
 }: {
   locale: Locale
-  listing: Placed & { category?: string | null }
+  listing: Similar & { category?: string | null }
 }): Promise<RelatedListing[]> {
   if (!listing.category) return []
+  const picks = rankSimilar(listing, await categoryPlaces(listing.category), RELATED_COUNT)
+  return loadPicks(picks, [listing.category], locale)
+}
 
-  const picks = rankNearby(listing, await categoryPlaces(listing.category), RELATED_COUNT)
+/**
+ * Places of other kinds really near a listing (21 December 2026): somewhere to
+ * eat and something to see near a hotel, a hotel near a restaurant, and so
+ * on (lib/similar NEAR_HERE). Empty when nothing is near; never a filler.
+ */
+export async function findNearHere({
+  locale,
+  listing,
+}: {
+  locale: Locale
+  listing: Similar & { category?: string | null }
+}): Promise<RelatedListing[]> {
+  const categories = listing.category ? (NEAR_HERE[listing.category] ?? []) : []
+  if (categories.length === 0) return []
+  const places = (await Promise.all(categories.map((category) => categoryPlaces(category)))).flat()
+  const picks = rankNearHere(listing, places, RELATED_COUNT)
+  return loadPicks(picks, categories, locale)
+}
+
+/** The cards for chosen places, in the order chosen. */
+async function loadPicks(
+  picks: NearbyPick[],
+  categories: readonly string[],
+  locale: Locale,
+): Promise<RelatedListing[]> {
   if (picks.length === 0) return []
 
   /*
-   * The three documents. Most often they are among the category's best-ranked,
+   * The documents. Most often they are among the categories' best-ranked,
    * which are cached already, so a page usually costs no query here; a pick
    * outside that pool is read on its own.
    */
-  const pool = await categoryPool(listing.category, locale)
-  const pooled = new Map(pool.map((doc) => [doc.id, doc]))
+  const pools = await Promise.all(categories.map((category) => categoryPool(category, locale)))
+  const pooled = new Map(pools.flat().map((doc) => [doc.id, doc]))
   const missing = picks.filter((pick) => !pooled.has(pick.id)).map((pick) => pick.id)
 
   if (missing.length > 0) {
@@ -1168,11 +1235,26 @@ export async function findRelatedListings({
  * renders. Tagged `businesses`, so a pasted map link reaches its neighbours'
  * suggestions on the next revalidation.
  */
-async function categoryPlaces(category: string): Promise<Placed[]> {
+async function categoryPlaces(category: string): Promise<Similar[]> {
   const run = async () => {
     const payload = await client()
     const result = await findEvery<
-      Placed & Pick<Business, 'slug' | 'name' | 'seo' | 'townSlug' | 'region'>
+      Pick<
+        Business,
+        | 'id'
+        | 'slug'
+        | 'name'
+        | 'seo'
+        | 'subcategories'
+        | 'location'
+        | 'townSlug'
+        | 'region'
+        | 'amenities'
+        | 'priceRange'
+        | 'heroImage'
+        | 'tier'
+        | 'brand'
+      >
     >(payload, {
       collection: 'businesses',
       where: directoryWhere({}, category),
@@ -1187,6 +1269,12 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
         location: true,
         townSlug: true,
         region: true,
+        // What lib/similar scores on.
+        amenities: true,
+        priceRange: true,
+        heroImage: true,
+        tier: true,
+        brand: true,
       },
     })
     return result.docs
@@ -1199,10 +1287,15 @@ async function categoryPlaces(category: string): Promise<Placed[]> {
         // Nearby compares the website's town and region (lib/nearby).
         city: doc.townSlug ?? null,
         governorate: doc.region ?? null,
+        amenities: doc.amenities ?? null,
+        priceRange: doc.priceRange ?? null,
+        hasPhoto: doc.heroImage != null,
+        tier: doc.tier ?? null,
+        brand: idOf(doc.brand),
       }))
   }
 
-  return unstable_cache(run, ['category-places', 'directory-kinds-v6', category], {
+  return unstable_cache(run, ['category-places', 'directory-kinds-v6', 'similar-v1', category], {
     revalidate: LISTINGS_TTL,
     tags: ['businesses'],
   })()
@@ -1327,4 +1420,10 @@ export async function findAllListingSlugs({
 
   const docs = indexableOnly ? result.docs.filter((doc) => !isPreviewBusiness(doc)) : result.docs
   return docs.map((doc) => doc.slug).filter((slug): slug is string => Boolean(slug))
+}
+
+/** A relation's id, whether it arrived as an id or a document. */
+function idOf(value: number | { id: number } | null | undefined): number | null {
+  if (value == null) return null
+  return typeof value === 'number' ? value : value.id
 }

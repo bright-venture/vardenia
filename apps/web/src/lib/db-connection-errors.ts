@@ -27,6 +27,9 @@ export function connectionDrop(error: unknown): ConnectionDrop | null {
   if (text.includes('write epipe') || text.includes('read econnreset')) return 'dead'
   if (text.includes('timeout exceeded when trying to connect')) return 'timeout'
   if (text.includes('connection terminated due to connection timeout')) return 'timeout'
+  // Supabase's pooler giving up on its own login to Postgres (Sentry
+  // JAVASCRIPT-NEXTJS-V, 21 December 2026): busy, not a broken query.
+  if (text.includes('eauthtimeout')) return 'timeout'
   if (typeof code === 'string' && code === 'ETIMEDOUT') return 'timeout'
   return null
 }

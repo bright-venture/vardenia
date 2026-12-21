@@ -95,6 +95,7 @@
     "gallery": "Gallery",
     "nearby": "Nearby",
     "moreLikeThis": "More like this",
+    "nearHere": "Also near here",
     "browse": "Browse the directory",
     "closed": "Closed",
     "governorate": "Governorate",
@@ -363,6 +364,10 @@
     "freshVerification": "Sign in to request a fresh verification email."
   },
   "partner": {
+    "pinReminderTitle": "Pick your place on Google Maps",
+    "pinReminderOne": "Guests can't find {name} on the map or by town yet. Search it on Google Maps once and save.",
+    "pinReminderMany": "Guests can't find {names} on the map or by town yet. Search each on Google Maps once and save.",
+    "pinReminderAction": "Pick on Google Maps",
     "eyebrow": "For partners",
     "title": "Your bookings",
     "signIn": "Sign in",
@@ -662,6 +667,7 @@
     }
   },
   "search": {
+    "seeAll": "See all results for \"{query}\"",
     "title": "Search",
     "places": "Places",
     "reading": "Reading",
@@ -1533,21 +1539,22 @@
     },
     "branches": {
       "yourBusiness": "your business",
-      "question": "You reserved {count} magazine pages. Are they all for the same location of {name}, or for different locations?",
-      "explain": "If {name} has more than one location (for example one in Beirut and one in Matn), each location gets its own page on the Vardenia website and its own QR code, printed on its magazine pages. If all your pages are for one location, they share one website page and one QR code.",
       "page": "Page {n}",
-      "firstPage": "This page is for your first location.",
-      "which": "Which location is this page for?",
-      "sameAs": "The same location as page {n}: {name}",
-      "newLocation": "A different location of {name}",
-      "newLocationHint": "It gets its own page on the Vardenia website and its own QR code.",
-      "nameOnSite": "Name on the website:",
-      "address": "Address of this location (optional)",
-      "addressHint": "You can add or change addresses later from your dashboard.",
-      "summaryOne": "All your pages are for one location: {name}. It gets one website page and one QR code.",
-      "summaryMany": "You will have {count} locations, each with its own website page and QR code:",
+      "intro": "You reserved {count} pages. Each branch of {name} gets its own page on the Vardenia website and its own QR code.",
+      "firstPage": "First branch:",
+      "autoNew": "Another city, so another branch:",
+      "sameLink": "It's the same branch as an earlier page",
+      "sameCity": "This page is also in {city}. Is it the same {name}?",
+      "which": "Which branch is this page for?",
+      "sameAs": "The same branch as page {n}: {name}",
+      "newBranch": "Another branch of {name}",
+      "newBranchHint": "It gets its own page on the Vardenia website and its own QR code.",
+      "previewTitle": "On the Vardenia website",
+      "previewOne": "one website page and one QR code",
+      "previewOwn": "its own website page and QR code",
       "pages": "pages {pages}",
-      "onePage": "page {n}"
+      "onePage": "page {n}",
+      "addressHint": "Once your listing is live, pick each location on Google Maps from your dashboard."
     }
   },
   "partnerDetails": {
@@ -2212,6 +2219,7 @@
     "errRegion": "Choose the region.",
     "errTown": "Type the town.",
     "searchHint": "Search the place on Google Maps: it fills the region, town, address and map.",
-    "magazineNote": "Your magazine place is in {magazine}, but this pin is in {pin}. The pin is shown on the website; your magazine page still says {magazine}."
+    "magazineNote": "Your magazine place is in {magazine}, but this pin is in {pin}. The pin is shown on the website; your magazine page still says {magazine}.",
+    "magazineNoteNoTown": "Google did not give the town of this pin: type it in Town. Your magazine page still says {magazine}."
   }
 }

@@ -88,7 +88,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
     <main className="vd-search-page" data-has-query={results.query !== null}>
       {results.query === null ? (
         <PageHero title={t('search.title')} intro={t('search.prompt')} place={2} locale={locale}>
-          <SearchForm locale={locale} />
+          <SearchForm locale={locale} autoFocus />
           <nav className="vd-search-examples" aria-label={t('search.examples')}>
             <span>{t('search.try')}</span>
             {['Beirut', 'Byblos', 'Baalbek'].map((place) => (

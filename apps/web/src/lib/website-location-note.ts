@@ -34,7 +34,7 @@ export function magazineNote(args: {
   townAr?: string
   locale: Locale | string
   pin?: MagazineLocation | null
-}): { magazine: string; pin: string } | null {
+}): { magazine: string; pin: string; noTown?: true } | null {
   const { magazine, region, town, locale } = args
   if (!magazine?.governorate) return null
 
@@ -60,6 +60,13 @@ export function magazineNote(args: {
     (magazine.city ? cityLabel(magazine.city, lang) : '') ||
     governorateLabel(magazine.governorate, lang)
   const townName = (locale === 'ar' && args.townAr?.trim()) || town.trim()
+  // No town from Google (21 December 2026): naming only the region read as if
+  // the pin were elsewhere ("Broummana, but this pin is in Mount Lebanon").
+  // In the magazine place's own region, ask for the town instead.
+  const home = websiteFromMagazine(magazine.governorate, magazine.city).region
+  if (!townName && (!region || region === home)) {
+    return { magazine: magazineName, pin: '', noTown: true }
+  }
   const pinName = townName || websiteRegionName(region, locale)
   if (!pinName) return null
   return { magazine: magazineName, pin: pinName }
