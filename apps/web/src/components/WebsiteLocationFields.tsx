@@ -32,7 +32,10 @@ export function WebsiteLocationFields({
   onChange: (change: { region?: string; town?: string }) => void
   errors?: { region?: string; town?: string }
   note?: string | null
-  /** The branch form needs a region; the listing's own details do not. */
+  /**
+   * The branch form needs a region and a town (21 December 2026); the
+   * listing's own details need neither.
+   */
   regionRequired?: boolean
 }) {
   const t = useTranslations('websiteLocation')
@@ -80,6 +83,7 @@ export function WebsiteLocationFields({
             className={`${INPUT} mt-1 ${errors.town ? INPUT_ERROR : ''}`}
             dir="auto"
             maxLength={80}
+            required={regionRequired}
             value={town}
             aria-invalid={errors.town ? true : undefined}
             aria-describedby={described('town', true)}

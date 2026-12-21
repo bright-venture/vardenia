@@ -256,11 +256,8 @@ export const websiteSubmissionSchema = z.object({
   description: optionalText(2000),
   kind: z.custom<SubmittableKindSlug>(isSubmittableKind, UNAVAILABLE_KIND_MESSAGE),
   region: z.enum(WEBSITE_REGION_ENUM, 'required'),
-  // Optional (18 December 2026): only the region is needed to publish.
-  town: z.preprocess(
-    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-    z.string().trim().max(80, 'too long').optional(),
-  ),
+  // Required with the region (21 December 2026): picked on Google or typed.
+  town: z.string().trim().min(1, 'required').max(80, 'too long'),
   townAr: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().trim().max(80, 'too long').optional(),

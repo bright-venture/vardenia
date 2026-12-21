@@ -47,8 +47,8 @@ describe('the website-only form model', () => {
         region: 'required',
         payVardenia: 'required',
       })
-      // The town is optional (18 December 2026).
-      expect(checked.errors.town).toBeUndefined()
+      // The town is required again (21 December 2026).
+      expect(checked.errors.town).toBe('required')
     }
   })
 

@@ -627,6 +627,7 @@ export function WebsiteListingForm({
               </label>
               <input
                 {...control('town', true)}
+                required
                 type="text"
                 maxLength={80}
                 dir="auto"

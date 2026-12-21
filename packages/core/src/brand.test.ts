@@ -93,11 +93,11 @@ describe('branchRequestSchema', () => {
     expect(parse({ mapUrl: 'https://www.google.com/maps/@48.85,2.35,15z' }).success).toBe(false)
   })
 
-  it('takes any town Google or the partner names, and none (18 December 2026)', () => {
+  it('needs a town, any town Google or the partner names (21 December 2026)', () => {
     expect(parse({ town: 'Jal El Dib', townAr: 'جل الديب' }).success).toBe(true)
     const blank = parse({ town: '  ' })
-    expect(blank.success).toBe(true)
-    if (blank.success) expect(blank.data.town).toBeUndefined()
+    expect(blank.success).toBe(false)
+    if (!blank.success) expect(blank.error.issues[0]!.path).toEqual(['town'])
     expect(parse({ town: 'x'.repeat(81) }).success).toBe(false)
   })
 
