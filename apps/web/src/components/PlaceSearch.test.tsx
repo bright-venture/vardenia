@@ -110,4 +110,24 @@ describe('PlaceSearch', () => {
     })
     expect(list()).toBeNull()
   })
+
+  it('keeps the English suggestion as the address when Google gives it only in Arabic', async () => {
+    const place = { region: 'mount-lebanon', address: 'برومانا, رومية، Lebanon' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ ok: true, place }))),
+    )
+    const PlaceSearch = await load()
+    const pick = async (language: string) => {
+      const onPick = vi.fn()
+      act(() => root.render(<PlaceSearch key={language} language={language} onPick={onPick} />))
+      await type('Burger King Jal')
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('[role="option"] button')!.click()
+      })
+      return onPick.mock.calls[0]![0] as { address: string }
+    }
+    expect((await pick('en')).address).toBe('Burger King, Jal El Dib, Lebanon')
+    expect((await pick('ar')).address).toBe('برومانا, رومية، Lebanon')
+  })
 })

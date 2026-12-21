@@ -357,6 +357,40 @@ function townPart(parts: AddressPart[]): number {
   return -1
 }
 
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/
+
+/** True when a name is written in Arabic script. */
+export function hasArabic(name: string | null | undefined): boolean {
+  return !!name && ARABIC_SCRIPT.test(name)
+}
+
+/** Arabic letters folded so spellings of one name compare equal. */
+const arabicFold = (name: string) =>
+  name
+    .replace(/^(بلدية|قضاء|محافظة)\s+/, '')
+    .replace(/[\s\u064B-\u0652\u0640-]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+
+/**
+ * A town Google gave in Arabic even when asked for English (21 December 2026:
+ * some places, such as Brummana High School, only have Arabic address parts).
+ * One of our cities when the Arabic is its Arabic name; else no English town,
+ * so the owner types it (the town is required), and the Arabic is kept.
+ */
+function arabicTown(name: string): Pick<WebsiteLocation, 'town' | 'townAr' | 'townSlug'> {
+  const key = arabicFold(cleanTownName(name))
+  for (const g of GOVERNORATES) {
+    for (const city of g.cities) {
+      if (city.ar && arabicFold(city.ar) === key) {
+        return { town: city.en, townAr: city.ar, townSlug: city.slug }
+      }
+    }
+  }
+  return { town: null, townAr: cleanTownName(name) || null, townSlug: null }
+}
+
 /**
  * The website region and town of a Google place's address. `arabicParts` is the
  * same place read in Arabic: Google keeps the order of the parts, so the town
@@ -384,7 +418,7 @@ export function websiteFromGoogle(
     const type = TOWN_TYPES.find((t) => found.types.includes(t))
     arabic = arabicParts.find((p) => type && p.types.includes(type))?.longText ?? null
   }
-  const town = websiteTown(english, arabic)
+  const town = hasArabic(english) ? arabicTown(english!) : websiteTown(english, arabic)
 
   // Google gave no region: one of our cities still says where it is.
   if (!region && town.townSlug) {

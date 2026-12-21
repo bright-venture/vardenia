@@ -2213,6 +2213,7 @@
     "errRegion": "Choisissez la région.",
     "errTown": "Saisissez la ville.",
     "searchHint": "Cherchez le lieu sur Google Maps : il remplit la région, la ville, l'adresse et la carte.",
-    "magazineNote": "Votre emplacement dans le magazine est à {magazine}, mais ce repère est à {pin}. Le repère apparaît sur le site ; votre page du magazine indique toujours {magazine}."
+    "magazineNote": "Votre emplacement dans le magazine est à {magazine}, mais ce repère est à {pin}. Le repère apparaît sur le site ; votre page du magazine indique toujours {magazine}.",
+    "magazineNoteNoTown": "Google n'a pas donné la localité de ce repère : saisissez-la dans Ville. Votre page du magazine indique toujours {magazine}."
   }
 }

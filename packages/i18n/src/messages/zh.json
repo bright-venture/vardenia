@@ -2213,6 +2213,7 @@
     "errRegion": "请选择地区。",
     "errTown": "请输入城镇。",
     "searchHint": "在 Google 地图上搜索该地点：将自动填写地区、城镇、地址和地图。",
-    "magazineNote": "您在杂志中的位置在 {magazine}，但此标记位于 {pin}。网站显示此标记；您的杂志页面仍为 {magazine}。"
+    "magazineNote": "您在杂志中的位置在 {magazine}，但此标记位于 {pin}。网站显示此标记；您的杂志页面仍为 {magazine}。",
+    "magazineNoteNoTown": "Google 没有给出此定位的城镇：请在“城镇”中填写。您的杂志页面仍写着 {magazine}。"
   }
 }

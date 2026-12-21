@@ -2213,6 +2213,7 @@
     "errRegion": "Escolha a região.",
     "errTown": "Escreva a localidade.",
     "searchHint": "Pesquise o local no Google Maps: preenche a região, a localidade, a morada e o mapa.",
-    "magazineNote": "O seu lugar na revista fica em {magazine}, mas este ponto fica em {pin}. O ponto aparece no site; a sua página da revista continua a indicar {magazine}."
+    "magazineNote": "O seu lugar na revista fica em {magazine}, mas este ponto fica em {pin}. O ponto aparece no site; a sua página da revista continua a indicar {magazine}.",
+    "magazineNoteNoTown": "O Google não indicou a localidade deste ponto: escreva-a em Localidade. A sua página da revista continua a dizer {magazine}."
   }
 }

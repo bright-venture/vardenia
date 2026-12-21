@@ -183,6 +183,32 @@ describe('websiteFromGoogle', () => {
     })
   })
 
+  /** Brummana High School: Google's English reading is in Arabic (21 December 2026). */
+  it('never stores an Arabic town as the English one', () => {
+    const parts = [
+      part('برومانا', ''),
+      part('رومية', 'locality'),
+      part('المتن', 'administrative_area_level_2'),
+      part('محافظة جبل لبنان', 'administrative_area_level_1'),
+      part('Lebanon', 'country'),
+    ]
+    expect(websiteFromGoogle(parts, parts)).toEqual({
+      region: 'mount-lebanon',
+      town: null,
+      townAr: 'رومية',
+      townSlug: null,
+    })
+  })
+
+  it('reads one of our cities from its Arabic name when Google gives only Arabic', () => {
+    const parts = [part('برمانا', 'locality'), part('المتن', 'administrative_area_level_2')]
+    expect(websiteFromGoogle(parts, parts)).toMatchObject({
+      region: 'mount-lebanon',
+      town: 'Broummana',
+      townSlug: 'broummana',
+    })
+  })
+
   it('falls back to the Arabic region name when the English one is unknown', () => {
     const english = [
       part('Somewhere', 'locality'),

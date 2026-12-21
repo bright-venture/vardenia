@@ -13,6 +13,7 @@ import { INPUT } from './formStyles'
  */
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY ?? ''
+const ARABIC = /[\u0600-\u06FF]/
 
 export function PlaceSearch({
   onPick,
@@ -66,7 +67,11 @@ export function PlaceSearch({
       )
       const body = (await response.json()) as { ok?: boolean; error?: string; place?: PlaceResult }
       if (body.ok && body.place) {
-        onPick(body.place)
+        // Some places have only an Arabic address, even read in English: outside
+        // Arabic, the suggestion picked (Google's own words for it) reads better.
+        const arabicOnly =
+          language !== 'ar' && ARABIC.test(body.place.address) && !ARABIC.test(option.label)
+        onPick(arabicOnly ? { ...body.place, address: option.label } : body.place)
         token.current = crypto.randomUUID() // a session ends with the pick
         return
       }

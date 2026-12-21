@@ -2213,6 +2213,7 @@
     "errRegion": "Choose the region.",
     "errTown": "Type the town.",
     "searchHint": "Search the place on Google Maps: it fills the region, town, address and map.",
-    "magazineNote": "Your magazine place is in {magazine}, but this pin is in {pin}. The pin is shown on the website; your magazine page still says {magazine}."
+    "magazineNote": "Your magazine place is in {magazine}, but this pin is in {pin}. The pin is shown on the website; your magazine page still says {magazine}.",
+    "magazineNoteNoTown": "Google did not give the town of this pin: type it in Town. Your magazine page still says {magazine}."
   }
 }
