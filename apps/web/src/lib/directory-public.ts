@@ -8,7 +8,7 @@ import type { Where } from 'payload'
 
 // Cached card lists contain rendered text. Bump this key when the bundled
 // copy changes, since those edits do not trigger a CMS publish event.
-export const DIRECTORY_COPY_VERSION = 'directory-v7'
+export const DIRECTORY_COPY_VERSION = 'directory-v8'
 
 type Copy = {
   title: string
@@ -22,6 +22,7 @@ type Copy = {
 type Entry = {
   name: string
   held: boolean
+  search?: { names: string[]; area?: [string, string] }
   phone: string
   photoId?: number
   credit?: unknown

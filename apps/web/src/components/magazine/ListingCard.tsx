@@ -86,13 +86,15 @@ export function ListingCard({
             </p>
           ) : null}
           <h3
+            data-print-title
+            dir="auto"
             className="font-display leading-tight [overflow-wrap:anywhere]"
-            style={{ fontSize: u(style.name) }}
+            style={{ fontSize: `calc(${u(style.name)} * var(--title-scale, 1))` }}
           >
             {clampText(business.name, NAME_MAX)}
           </h3>
           {description ? (
-            <p className="[overflow-wrap:anywhere]" data-description>
+            <p className="[overflow-wrap:anywhere]" dir="auto" data-description>
               {description}
             </p>
           ) : null}

@@ -56,6 +56,26 @@ const filled = (): FormState => ({
 
 const pick = { issue: 1, number: 47 }
 
+it('submits a separate magazine title without replacing the listing name', () => {
+  const state = {
+    ...filled(),
+    name: 'The Mediterranean Garden Restaurant and Terrace, Jounieh Bay',
+    printTitle: 'Mediterranean Garden',
+  }
+  expect(checkSubmission(state, pick, 'en', 20)).toMatchObject({
+    ok: true,
+    data: { name: state.name, printTitle: state.printTitle },
+  })
+  expect(checkSubmission({ ...state, printTitle: 'W'.repeat(21) }, pick, 'en', 20)).toMatchObject({
+    ok: false,
+    errors: { printTitle: 'too long' },
+  })
+  expect(checkSubmission({ ...state, printTitle: '' }, pick, 'en', 20)).toMatchObject({
+    ok: false,
+    errors: { printTitle: 'required' },
+  })
+})
+
 /** A complete form on an issue for Keserwan: its city chosen. */
 const filledByCity = (): FormState => ({
   ...filled(),
