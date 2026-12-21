@@ -108,7 +108,16 @@ export default async function DashboardLayout({
             {t('noListings')}
           </p>
         ) : null}
-        <PinReminder listings={pinGaps} />
+        <PinReminder
+          listings={pinGaps}
+          title={t('pinReminderTitle')}
+          text={
+            pinGaps.length > 1
+              ? t('pinReminderMany', { names: pinGaps.map((gap) => gap.name).join(', ') })
+              : t('pinReminderOne', { name: pinGaps[0]?.name ?? '' })
+          }
+          action={t('pinReminderAction')}
+        />
         {children}
       </div>
       <PhotosStep listings={photoGaps} locale={locale} />

@@ -113,6 +113,8 @@ export const UNMATCHED_PREFIXES = [
   // /brands/<slug> and /partner/* stay pages. Excluded from the matcher.
   'brand-data',
   'partner-data',
+  // The instant search index (JSON, 21 December 2026). Excluded from the matcher.
+  'search-index',
 ] as const
 
 export const KNOWN_SEGMENTS: ReadonlySet<string> = new Set<string>([

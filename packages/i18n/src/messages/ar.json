@@ -666,6 +666,7 @@
     }
   },
   "search": {
+    "seeAll": "كل النتائج لـ «{query}»",
     "title": "بحث",
     "places": "أماكن",
     "reading": "مقالات",
