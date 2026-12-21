@@ -959,6 +959,63 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await click(addButton())
     }
 
+    /** Two pages in two cities, or in one (21 December 2026). */
+    async function addInCities(second: string) {
+      await fillAndPick()
+      await setValue(q('textarea[name="description"]'), 'Our harbour terrace')
+      await click(addButton())
+      await setValue(q('select[name="city"]'), second)
+      await click(layoutRadio('quarter-page'))
+      await click(numberButton(7))
+      await setValue(q('textarea[name="description"]'), 'Our rooftop')
+      await click(addButton())
+    }
+    const page = (n: number) => q(`[data-branch-page="${n}"]`)
+    const preview = () => q('[data-locations-summary]').textContent ?? ''
+
+    it('makes a page in another city another branch without asking', async () => {
+      await addInCities('jounieh')
+      expect(page(1).textContent).toContain('Jbeil')
+      expect(page(2).textContent).toContain('Jounieh')
+      expect(page(2).querySelector('input[type="radio"]')).toBeNull()
+      expect(page(2).textContent).toContain(m.branches.autoNew)
+      expect(preview()).toContain('Le Petit Jardin Jbeil')
+      expect(preview()).toContain('Le Petit Jardin Jounieh')
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).toMatchObject({ newBranch: true })
+    })
+
+    it('lets the owner say a page in another city is the same branch', async () => {
+      await addInCities('jounieh')
+      const link = [...page(2).querySelectorAll('button')].find(
+        (b) => b.textContent === m.branches.sameLink,
+      )!
+      await click(link)
+      const radios = page(2).querySelectorAll<HTMLInputElement>('input[type="radio"]')
+      expect(radios).toHaveLength(2)
+      expect(radios[0]!.checked).toBe(true)
+      expect(preview()).not.toContain('Jounieh')
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).not.toHaveProperty('newBranch')
+    })
+
+    it('asks only when two pages are in the same city, the same branch by default', async () => {
+      await addInCities('jbeil')
+      const legend = page(2).querySelector('legend')!.textContent
+      expect(legend).toContain('Jbeil')
+      expect(legend).toContain('Le Petit Jardin')
+      const [same, other] = page(2).querySelectorAll<HTMLInputElement>('input[type="radio"]')
+      expect(same!.checked).toBe(true)
+      expect(preview()).toContain(m.branches.previewOne)
+      await click(other!)
+      expect(preview()).toContain(m.branches.previewOwn)
+      await pressNext()
+      const { data } = bodyOf(calls('/place-submissions')[0]!)
+      expect(data.morePlaces[0]).toMatchObject({ newBranch: true })
+    })
+
     it('preserves text on downsizing, blocks the next step and recovers on correction', async () => {
       await chooseKeserwan()
       await click(nextButton())

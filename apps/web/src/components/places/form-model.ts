@@ -59,13 +59,12 @@ export interface FormState {
    */
   places: AddedPlace[]
   /**
-   * Which listing each place after the first prints (11 December 2026), by
-   * place key (placeKey): 'new' for another branch of the brand, or the key
-   * of an earlier place it is the same place as. Missing: the business itself.
+   * Which branch each place after the first prints (11 December 2026), by
+   * place key (placeKey), as the owner chose it: 'new' for another branch, or
+   * the key of an earlier place it is the same branch as. Missing: decided by
+   * the city (branchStarts, 21 December 2026).
    */
   branchOf?: Record<string, string>
-  /** A new branch's address, by place key (optional). */
-  placeAddress?: Record<string, string>
   name: string
   tagline: string
   description: string
@@ -244,27 +243,59 @@ export function placesTotal(
 export const placeKey = (place: Pick<AddedPlace, 'issue' | 'number'>) =>
   `${place.issue.issueId}-${place.number}`
 
+/** Where a place is: its magazine region and city. */
+const whereOf = (place: Pick<AddedPlace, 'governorate' | 'city'>) =>
+  `${place.governorate}/${place.city}`
+
 /**
- * What a place after the first prints, as the route reads it: another branch
- * (with its address), the same place as an earlier one (its position, 1 for
- * the first), or nothing (the business itself). A choice pointing at a place
- * no longer on the list, or a later one, counts as the business.
+ * Which branch each place prints (21 December 2026): for each place, the
+ * index of the place that starts its branch (0 is the first branch; a place
+ * that starts a branch points at itself).
+ *
+ * The owner's choice wins. Without one, the city decides: a place in the city
+ * of an earlier branch is that branch, and a place in another city is another
+ * branch (a Burger King in Zahle and one in Baabda are two branches). A choice
+ * pointing at a place no longer on the list, or a later one, is ignored.
+ */
+export function branchStarts(
+  state: Pick<FormState, 'branchOf'>,
+  places: readonly Pick<AddedPlace, 'issue' | 'number' | 'governorate' | 'city'>[],
+): number[] {
+  const keys = places.map(placeKey)
+  const home: number[] = []
+  places.forEach((place, i) => {
+    if (i === 0) return home.push(0)
+    const choice = state.branchOf?.[keys[i]!]
+    if (choice === 'new') return home.push(i)
+    const at = choice ? keys.indexOf(choice) : -1
+    if (at >= 0 && at < i) return home.push(home[at]!)
+    const sameCity = home.findIndex(
+      (start, j) => start === j && whereOf(places[j]!) === whereOf(place),
+    )
+    home.push(sameCity >= 0 ? sameCity : i)
+  })
+  return home
+}
+
+/** Whether the owner chose the branch of this place (else the city decided). */
+export function branchChosen(state: Pick<FormState, 'branchOf'>, key: string): boolean {
+  return Boolean(state.branchOf?.[key])
+}
+
+/**
+ * What a place after the first prints, as the route reads it: another branch,
+ * the same branch as an earlier place (the position of the place that starts
+ * it, 1 for the first), or nothing (the first branch).
  */
 export function branchData(
-  state: Pick<FormState, 'branchOf' | 'placeAddress'>,
-  places: readonly AddedPlace[],
+  state: Pick<FormState, 'branchOf'>,
+  places: readonly Pick<AddedPlace, 'issue' | 'number' | 'governorate' | 'city'>[],
   index: number,
 ): Record<string, unknown> {
   if (index === 0) return {}
-  const key = placeKey(places[index]!)
-  const choice = state.branchOf?.[key]
-  if (choice === 'new') {
-    const address = state.placeAddress?.[key]?.trim()
-    return { newBranch: true, ...(address ? { address } : {}) }
-  }
-  if (!choice) return {}
-  const at = places.findIndex((p) => placeKey(p) === choice)
-  return at > 0 && at < index ? { samePlaceAs: at + 1 } : {}
+  const start = branchStarts(state, places)[index]!
+  if (start === index) return { newBranch: true }
+  return start > 0 ? { samePlaceAs: start + 1 } : {}
 }
 
 /** One place as the route reads it in morePlaces. */
