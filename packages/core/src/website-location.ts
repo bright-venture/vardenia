@@ -273,7 +273,62 @@ const REGION_BY_GOVERNORATE: Readonly<Record<string, WebsiteRegionSlug>> = {
   'south lebanon': 'south-lebanon',
   nabatieh: 'nabatieh',
   nabatiyeh: 'nabatieh',
+  // Google sometimes writes the Arabic name out in Latin letters (Jal El Dib,
+  // 21 December 2026: "Jabal Lubnan"), or in French.
+  bayrut: 'beirut',
+  beyrouth: 'beirut',
+  'jabal lubnan': 'mount-lebanon',
+  'jabal loubnan': 'mount-lebanon',
+  'jabal lebnan': 'mount-lebanon',
+  'jbal lubnan': 'mount-lebanon',
+  'mont liban': 'mount-lebanon',
+  'kesrouan jbeil': 'keserwan-jbeil',
+  'kasrawan jubayl': 'keserwan-jbeil',
+  shamal: 'north-lebanon',
+  'ash shamal': 'north-lebanon',
+  'liban nord': 'north-lebanon',
+  aakkar: 'akkar',
+  biqa: 'beqaa',
+  'biqa a': 'beqaa',
+  'baalbek el hermel': 'baalbek-hermel',
+  'baalbak al hirmil': 'baalbek-hermel',
+  janub: 'south-lebanon',
+  janoub: 'south-lebanon',
+  'liban sud': 'south-lebanon',
+  nabatiyah: 'nabatieh',
+  'an nabatiyah': 'nabatieh',
 }
+
+/**
+ * Google's region and district names in Arabic (its languageCode=ar reading),
+ * without spaces, dashes or the words محافظة and قضاء. The fallback when the
+ * English names are ones we do not know: the Arabic ones are steadier.
+ */
+const REGION_BY_ARABIC: Readonly<Record<string, WebsiteRegionSlug>> = {
+  بيروت: 'beirut',
+  جبللبنان: 'mount-lebanon',
+  المتن: 'mount-lebanon',
+  بعبدا: 'mount-lebanon',
+  عاليه: 'mount-lebanon',
+  الشوف: 'mount-lebanon',
+  كسروانجبيل: 'keserwan-jbeil',
+  كسروان: 'keserwan-jbeil',
+  جبيل: 'keserwan-jbeil',
+  الشمال: 'north-lebanon',
+  لبنانالشمالي: 'north-lebanon',
+  عكار: 'akkar',
+  البقاع: 'beqaa',
+  بعلبكالهرمل: 'baalbek-hermel',
+  الجنوب: 'south-lebanon',
+  لبنانالجنوبي: 'south-lebanon',
+  النبطية: 'nabatieh',
+}
+
+const arabicKey = (name: string) =>
+  name
+    .replace(/^(محافظة|قضاء)\s+/, '')
+    .replace(/[\s\-–ـ]+/g, '')
+    .trim()
 
 const plainName = (name: string) =>
   placeKey(name)
@@ -311,11 +366,15 @@ export function websiteFromGoogle(
   parts: AddressPart[],
   arabicParts: AddressPart[] = [],
 ): WebsiteLocation {
-  const district = parts.find((p) => p.types.includes('administrative_area_level_2'))
-  const governorate = parts.find((p) => p.types.includes('administrative_area_level_1'))
+  const level = (list: AddressPart[], type: string) =>
+    list.find((p) => p.types.includes(type))?.longText ?? ''
+  const district = level(parts, 'administrative_area_level_2')
+  const governorate = level(parts, 'administrative_area_level_1')
   let region: WebsiteRegionSlug | null =
-    (district ? REGION_BY_DISTRICT[plainName(district.longText)] : undefined) ??
-    (governorate ? REGION_BY_GOVERNORATE[plainName(governorate.longText)] : undefined) ??
+    REGION_BY_DISTRICT[plainName(district)] ??
+    REGION_BY_GOVERNORATE[plainName(governorate)] ??
+    REGION_BY_ARABIC[arabicKey(level(arabicParts, 'administrative_area_level_2'))] ??
+    REGION_BY_ARABIC[arabicKey(level(arabicParts, 'administrative_area_level_1'))] ??
     null
 
   const found = parts[townPart(parts)]
