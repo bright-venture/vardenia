@@ -379,7 +379,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
     await setValue(q('input[name="name"]'), 'Le Petit Jardin')
     await setValue(q('select[name="kind"]'), 'restaurants')
     await click(nextButton())
-    await setValue(q('input[name="address"]'), 'Old Port, Byblos')
     await click(nextButton())
     await click(q('input[name="payVardenia"][value="whish"]'))
     await click(nextButton())
@@ -420,7 +419,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
       await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 2 of 4')
       await setValue(q('select[name="kind"]'), 'restaurants')
-      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
       await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 3 of 4')
       await setValue(q('textarea[name="description"]'), 'Seasonal Lebanese cooking.')
@@ -723,7 +721,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
         await setValue(q('select[name="kind"]'), 'restaurants')
         await setValue(q('select[name="issue"]'), '2')
         await click(placeRadio('city', 'jbeil'))
-        await setValue(q('input[name="address"]'), 'Old Port, Byblos')
         await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
         await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
         await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')
@@ -764,11 +761,29 @@ describe('PlaceSubmissionForm, the four steps', () => {
 
     it('puts a server field error on the right input', async () => {
       await fillAndPick()
-      routes['/place-submissions'] = () => json({ ok: false, errors: { address: 'required' } }, 400)
+      routes['/place-submissions'] = () => json({ ok: false, errors: { name: 'required' } }, 400)
       await pressNext()
-      expect(q('input[name="address"]').getAttribute('aria-invalid')).toBe('true')
+      expect(q('input[name="name"]').getAttribute('aria-invalid')).toBe('true')
       expect(container.textContent).toContain(m.errors.check)
+      expect(q('[data-step]').textContent).toBe('Step 4 of 7')
+    })
+
+    /** Each location is picked on Google Maps from the dashboard (21 December 2026). */
+    it('asks no street address in Where it is, and says where to pick the place', async () => {
+      await chooseKeserwan()
+      await click(nextButton())
+      await click(layoutRadio('full-page'))
+      await click(nextButton())
+      await click(numberButton(4))
+      await click(nextButton())
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin')
+      await setValue(q('select[name="kind"]'), 'restaurants')
+      await click(nextButton())
       expect(q('[data-step]').textContent).toBe('Step 5 of 7')
+      expect(container.querySelector('input[name="address"]')).toBeNull()
+      expect(container.querySelector('input[autocomplete="street-address"]')).toBeNull()
+      expect(container.textContent).toContain(m.branches.addressHint)
+      expect(q('[data-locations-summary]').textContent).toContain('Le Petit Jardin')
     })
 
     it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {
@@ -840,7 +855,6 @@ describe('PlaceSubmissionForm, the four steps', () => {
         json({ ok: true, places: [{ governorate: 'keserwan', city: 'jounieh', free: 2 }] })
       await setValue(q('input[name="name"]'), 'Le Petit Jardin')
       await setValue(q('select[name="kind"]'), 'restaurants')
-      await setValue(q('input[name="address"]'), 'Old Port, Byblos')
       await setValue(q('input[name="ownerName"]'), 'Rita Haddad')
       await setValue(q('input[name="ownerEmail"]'), 'rita@example.com')
       await setValue(q('input[name="ownerPhone"]'), '+961 3 000 000')

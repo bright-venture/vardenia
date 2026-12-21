@@ -658,7 +658,7 @@ export function PlaceSubmissionForm({
     if (salesView && part === stages[3] && to > part) {
       const checked = checkSubmission(state, pick, locale)
       if (!checked.ok) {
-        const listingFields = ['name', 'description', 'kind', 'address']
+        const listingFields = ['name', 'description', 'kind']
         const errors = Object.fromEntries(
           Object.entries(checked.errors).filter(([key]) => listingFields.includes(key)),
         )
@@ -1453,40 +1453,23 @@ export function PlaceSubmissionForm({
                 sees "brand" or "branch": each page they reserved is for one
                 location of their business; a different location gets its own
                 website page and QR code (hooks/splitFormBranches). Page 1 is
-                the first location. The address is optional. */}
+                the first location. No address is asked (21 December 2026):
+                the owner picks each location on Google Maps from the
+                dashboard, which fills its address, region, town and map. */}
             {(() => {
               const sent = placesToSend(state, pick)
               const business = state.name.trim() || t('branches.yourBusiness')
-              const addressInput = (key: string | null, value: string) => (
-                <div>
-                  <label className={LABEL} htmlFor={fid(key ? `address-${key}` : 'address')}>
-                    {t('branches.address')}
-                  </label>
-                  <input
-                    {...(key
-                      ? { id: fid(`address-${key}`), className: INPUT }
-                      : control('address'))}
-                    type="text"
-                    maxLength={300}
-                    autoComplete="street-address"
-                    dir="auto"
-                    value={value}
-                    onChange={(e) =>
-                      key
-                        ? setState((current) => ({
-                            ...current,
-                            placeAddress: { ...current.placeAddress, [key]: e.target.value },
-                          }))
-                        : set({ address: e.target.value })
-                    }
-                  />
-                  {key ? null : errorLine('address')}
-                </div>
-              )
               if (sent.length <= 1) {
                 return (
                   <>
-                    {addressInput(null, state.address)}
+                    <div
+                      className="border-ink-100 bg-surface-raised rounded-md border p-4 text-sm"
+                      data-locations-summary
+                    >
+                      <p className="text-ink-900 font-semibold">
+                        {t('branches.summaryOne', { name: business })}
+                      </p>
+                    </div>
                     <p className={HINT}>{t('branches.addressHint')}</p>
                   </>
                 )
@@ -1600,10 +1583,6 @@ export function PlaceSubmissionForm({
                                   </strong>
                                 </p>
                               ) : null}
-                              {addressInput(
-                                index === 0 ? null : key,
-                                index === 0 ? state.address : (state.placeAddress?.[key] ?? ''),
-                              )}
                             </>
                           ) : null}
                         </li>
