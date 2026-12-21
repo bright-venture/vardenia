@@ -63,12 +63,17 @@ describe('fillLocationFromPlace', () => {
   })
 
   it('empties the town when Google names none, so it must be typed', async () => {
-    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', town: 'Old' }, undefined, {
-      ...place,
-      town: null,
-      townAr: null,
-      townSlug: null,
-    })
+    // The previous place's town, sent back unchanged (the admin picker).
+    const { out } = await run(
+      { googlePlaceId: 'ChIJabcdefghij', town: 'Old' },
+      { town: 'Old' },
+      {
+        ...place,
+        town: null,
+        townAr: null,
+        townSlug: null,
+      },
+    )
     expect(out).toMatchObject({
       town: null,
       townAr: null,
@@ -89,5 +94,50 @@ describe('fillLocationFromPlace', () => {
       error: 'unavailable',
     })
     expect(out).toEqual({ googlePlaceId: 'ChIJabcdefghij', town: 'Beirut' })
+  })
+
+  /** Brummana High School: Google has only Arabic for it (21 December 2026). */
+  it('keeps the English address and the typed town when Google only has Arabic', async () => {
+    const arabicOnly = {
+      ...place,
+      address: 'برومانا, رومية، Lebanon',
+      region: 'mount-lebanon',
+      town: null,
+      townAr: 'رومية',
+      townSlug: null,
+    }
+    const { out } = await run(
+      {
+        googlePlaceId: 'ChIJabcdefghij',
+        address: 'Brummana High School, Roumieh, Lebanon',
+        region: 'mount-lebanon',
+        town: 'Broummana',
+        townAr: '',
+      },
+      undefined,
+      arabicOnly,
+    )
+    expect(out).toMatchObject({
+      address: 'Brummana High School, Roumieh, Lebanon',
+      region: 'mount-lebanon',
+      town: 'Broummana',
+    })
+    // Nothing typed: Google's Arabic address and an empty town, to be filled.
+    const bare = await run({ googlePlaceId: 'ChIJabcdefghij' }, undefined, arabicOnly)
+    expect(bare.out).toMatchObject({ address: 'برومانا, رومية، Lebanon', town: null })
+  })
+
+  it("never keeps the previous place's address and town, sent back unchanged", async () => {
+    const { out } = await run(
+      { googlePlaceId: 'ChIJabcdefghij', address: 'Old street, Jounieh', town: 'Jounieh' },
+      { googlePlaceId: 'ChIJold', address: 'Old street, Jounieh', town: 'Jounieh' },
+      { ...place, address: 'برومانا, رومية، Lebanon', town: null, townAr: 'رومية', townSlug: null },
+    )
+    expect(out).toMatchObject({ address: 'برومانا, رومية، Lebanon', town: null })
+  })
+
+  it("keeps Google's address when it is not Arabic, whatever was sent", async () => {
+    const { out } = await run({ googlePlaceId: 'ChIJabcdefghij', address: 'Old address' })
+    expect(out.address).toBe('Jounieh, Lebanon')
   })
 })
