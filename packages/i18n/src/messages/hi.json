@@ -363,6 +363,10 @@
     "freshVerification": "नया सत्यापन ईमेल माँगने के लिए साइन इन करें।"
   },
   "partner": {
+    "pinReminderTitle": "Google Maps पर अपनी जगह चुनें",
+    "pinReminderOne": "मेहमान अभी {name} को नक्शे पर या कस्बे से नहीं ढूँढ पाते। इसे एक बार Google Maps पर खोजें और सेव करें।",
+    "pinReminderMany": "मेहमान अभी {names} को नक्शे पर या कस्बे से नहीं ढूँढ पाते। हर एक को एक बार Google Maps पर खोजें और सेव करें।",
+    "pinReminderAction": "Google Maps पर चुनें",
     "eyebrow": "साझेदारों के लिए",
     "title": "आपकी बुकिंग",
     "signIn": "साइन इन करें",

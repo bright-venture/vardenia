@@ -363,6 +363,10 @@
     "freshVerification": "登录以重新申请验证邮件。"
   },
   "partner": {
+    "pinReminderTitle": "在 Google 地图上标出您的地点",
+    "pinReminderOne": "客人还无法在地图上或按城镇找到 {name}。请在 Google 地图上搜索一次并保存。",
+    "pinReminderMany": "客人还无法在地图上或按城镇找到 {names}。请在 Google 地图上分别搜索一次并保存。",
+    "pinReminderAction": "在 Google 地图上选择",
     "eyebrow": "面向合作伙伴",
     "title": "您的预订",
     "signIn": "登录",

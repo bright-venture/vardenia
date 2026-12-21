@@ -363,6 +363,10 @@
     "freshVerification": "Sign in to request a fresh verification email."
   },
   "partner": {
+    "pinReminderTitle": "Pick your place on Google Maps",
+    "pinReminderOne": "Guests can't find {name} on the map or by town yet. Search it on Google Maps once and save.",
+    "pinReminderMany": "Guests can't find {names} on the map or by town yet. Search each on Google Maps once and save.",
+    "pinReminderAction": "Pick on Google Maps",
     "eyebrow": "For partners",
     "title": "Your bookings",
     "signIn": "Sign in",

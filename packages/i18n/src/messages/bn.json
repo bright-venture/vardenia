@@ -363,6 +363,10 @@
     "freshVerification": "নতুন যাচাইকরণ ইমেলের জন্য সাইন ইন করুন।"
   },
   "partner": {
+    "pinReminderTitle": "Google Maps-এ আপনার জায়গা বেছে নিন",
+    "pinReminderOne": "অতিথিরা এখনও {name} মানচিত্রে বা শহর দিয়ে খুঁজে পান না। একবার Google Maps-এ খুঁজে সেভ করুন।",
+    "pinReminderMany": "অতিথিরা এখনও {names} মানচিত্রে বা শহর দিয়ে খুঁজে পান না। প্রতিটি একবার Google Maps-এ খুঁজে সেভ করুন।",
+    "pinReminderAction": "Google Maps-এ বেছে নিন",
     "eyebrow": "অংশীদারদের জন্য",
     "title": "আপনার বুকিং",
     "signIn": "সাইন ইন করুন",

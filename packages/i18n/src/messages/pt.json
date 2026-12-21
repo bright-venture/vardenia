@@ -363,6 +363,10 @@
     "freshVerification": "Entre para pedir outro e-mail de verificação."
   },
   "partner": {
+    "pinReminderTitle": "Marque o seu local no Google Maps",
+    "pinReminderOne": "Os visitantes ainda não encontram {name} no mapa nem por localidade. Procure-o uma vez no Google Maps e guarde.",
+    "pinReminderMany": "Os visitantes ainda não encontram {names} no mapa nem por localidade. Procure cada um uma vez no Google Maps e guarde.",
+    "pinReminderAction": "Escolher no Google Maps",
     "eyebrow": "Para parceiros",
     "title": "Suas reservas",
     "signIn": "Entrar",

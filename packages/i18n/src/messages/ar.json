@@ -363,6 +363,10 @@
     "freshVerification": "سجّل الدخول لطلب رسالة تحقق جديدة."
   },
   "partner": {
+    "pinReminderTitle": "حدّد مكانك على خرائط Google",
+    "pinReminderOne": "لا يستطيع الضيوف بعد إيجاد {name} على الخريطة أو حسب البلدة. ابحث عنه مرة واحدة على خرائط Google واحفظ.",
+    "pinReminderMany": "لا يستطيع الضيوف بعد إيجاد {names} على الخريطة أو حسب البلدة. ابحث عن كلٍّ منها مرة واحدة على خرائط Google واحفظ.",
+    "pinReminderAction": "التحديد على خرائط Google",
     "eyebrow": "للشركاء",
     "title": "حجوزاتك",
     "signIn": "تسجيل الدخول",

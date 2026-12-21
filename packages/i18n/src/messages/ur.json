@@ -363,6 +363,10 @@
     "freshVerification": "نئی تصدیقی ای میل کے لیے سائن ان کریں۔"
   },
   "partner": {
+    "pinReminderTitle": "Google Maps پر اپنی جگہ منتخب کریں",
+    "pinReminderOne": "مہمان ابھی {name} کو نقشے پر یا قصبے سے نہیں ڈھونڈ سکتے۔ اسے ایک بار Google Maps پر تلاش کر کے محفوظ کریں۔",
+    "pinReminderMany": "مہمان ابھی {names} کو نقشے پر یا قصبے سے نہیں ڈھونڈ سکتے۔ ہر ایک کو ایک بار Google Maps پر تلاش کر کے محفوظ کریں۔",
+    "pinReminderAction": "Google Maps پر منتخب کریں",
     "eyebrow": "شراکت داروں کے لیے",
     "title": "آپ کی بکنگ",
     "signIn": "سائن اِن کریں",
