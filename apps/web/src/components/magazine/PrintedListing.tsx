@@ -141,13 +141,15 @@ export function PrintedListing({
             />
           )}
           <h3
+            data-print-title
+            dir="auto"
             className="[overflow-wrap:anywhere]"
             style={{
               // The site styles headings in its display serif: the design's own sans, set here.
               fontFamily: TYPE.family,
               fontWeight: 700,
               letterSpacing: 'normal',
-              fontSize: u(TYPE.name),
+              fontSize: `calc(${u(TYPE.name)} * var(--title-scale, 1))`,
               lineHeight: TYPE.nameLeading,
               color: NAVY,
             }}
@@ -164,6 +166,7 @@ export function PrintedListing({
                 marginTop: `calc(var(--u) * var(--copy-gap, ${TYPE.beforeDescription}) * var(--copy-scale, 1))`,
                 color: BODY_INK,
               }}
+              dir="auto"
               data-description
             >
               {description}

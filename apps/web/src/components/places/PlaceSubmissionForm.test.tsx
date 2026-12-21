@@ -55,9 +55,9 @@ vi.mock('qrcode', () => ({
 import QRCode from 'qrcode'
 import { PlaceSubmissionForm } from './PlaceSubmissionForm'
 
-const wrap = (locale: Locale, salesView = false) => (
+const wrap = (locale: Locale, salesView = false, printTitleMax = 0) => (
   <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
-    <PlaceSubmissionForm locale={locale} salesView={salesView} />
+    <PlaceSubmissionForm locale={locale} salesView={salesView} printTitleMax={printTitleMax} />
   </NextIntlClientProvider>
 )
 
@@ -407,6 +407,31 @@ describe('PlaceSubmissionForm, the four steps', () => {
   }
 
   describe('step 1: details', () => {
+    it('omits the title field until the server supports saving it', () => {
+      expect(
+        doc(renderToStaticMarkup(wrap('en', true))).querySelector('[name="printTitle"]'),
+      ).toBeNull()
+    })
+    it('keeps the full name and asks for a print title when it cannot carry over', async () => {
+      await act(async () => root.render(wrap('en', true, 20)))
+      await chooseKeserwan()
+      await click(layoutRadio('full-page'))
+      await click(numberButton(4))
+      await click(nextButton())
+      const fullName = 'The Mediterranean Garden Restaurant'
+      const name = q<HTMLInputElement>('input[name="name"]')
+      const title = q<HTMLInputElement>('input[name="printTitle"]')
+      await setValue(name, fullName)
+      await click(nextButton())
+      expect(title.getAttribute('aria-invalid')).toBe('true')
+      await setValue(title, 'بيت البحر')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('بيت البحر')
+      expect(name.value).toBe(fullName)
+      await setValue(name, 'Bay House')
+      expect(title.value).toBe('بيت البحر')
+      await setValue(title, '')
+      expect(q('[data-live-preview] [data-page="3"]').textContent).toContain('Bay House')
+    })
     it('groups tablet sales entry into three steps and previews the selected slot as the name changes', async () => {
       await act(async () => root.render(wrap('en', true)))
       expect(container.querySelector('[name="tagline"]')).toBeNull()

@@ -142,10 +142,13 @@ const NUMBER_PART = 2
 export function PlaceSubmissionForm({
   locale,
   salesView = false,
+  printTitleMax = 0,
   lockedEmail,
 }: {
   locale: Locale
   salesView?: boolean
+  /** Supplied by the page only when the server can store a separate title. */
+  printTitleMax?: number
   /**
    * A signed-in partner adding another place: the owner's email is theirs, so the
    * place lands under their account. Shown, not editable; the server uses the
@@ -443,7 +446,18 @@ export function PlaceSubmissionForm({
     })
   }
 
+  const name = state.name.trim()
+  const titleRequired = printTitleMax > 0 && name.length > printTitleMax
+  const titleTooLong = printTitleMax > 0 && state.printTitle.trim().length > printTitleMax
+  const fallbackTitle = titleRequired ? '' : name
+  const printTitle = titleTooLong ? '' : state.printTitle.trim() || fallbackTitle
+
   function message(key: string): string | null {
+    if (key === 'printTitle') {
+      if (titleTooLong) return t('places.shortenTitle', { max: printTitleMax })
+      if (errors.printTitle && titleRequired && !printTitle) return t('places.titleRequired')
+      if (printTitle) return null
+    }
     if (key === 'description' && descriptionError) return descriptionError
     const raw = errors[key]
     return raw ? t(`errors.${errorKind(raw)}`) : null
@@ -498,7 +512,7 @@ export function PlaceSubmissionForm({
     }
     setProblem(null)
 
-    const checked = checkSubmission(state, pick, locale)
+    const checked = checkSubmission(state, pick, locale, printTitleMax)
     if (!checked.ok) {
       showFieldErrors(checked.errors)
       return
@@ -613,7 +627,7 @@ export function PlaceSubmissionForm({
   async function finish() {
     if (submitting.current || !session) return
     setFinishProblem(null)
-    const checked = checkSubmission(state, pick, locale)
+    const checked = checkSubmission(state, pick, locale, printTitleMax)
     if (!checked.ok) {
       // Cannot happen after step 3, but never send a form the server would refuse.
       setStep(1)
@@ -670,10 +684,15 @@ export function PlaceSubmissionForm({
 
   /** Moves between the sections of step 1, back to the top of the form. */
   function goToPart(to: number) {
+    if (part === stages[3] && to > part && (titleTooLong || (titleRequired && !printTitle))) {
+      setErrors((current) => ({ ...current, printTitle: 'required' }))
+      formRef.current?.querySelector<HTMLInputElement>('[name="printTitle"]')?.focus()
+      return
+    }
     if (salesView && part === stages[3] && to > part) {
-      const checked = checkSubmission(state, pick, locale)
+      const checked = checkSubmission(state, pick, locale, printTitleMax)
       if (!checked.ok) {
-        const listingFields = ['name', 'description', 'kind', 'address']
+        const listingFields = ['name', 'printTitle', 'description', 'kind', 'address']
         const errors = Object.fromEntries(
           Object.entries(checked.errors).filter(([key]) => listingFields.includes(key)),
         )
@@ -1449,6 +1468,30 @@ export function PlaceSubmissionForm({
               {errorLine('name')}
             </div>
 
+            {printTitleMax > 0 && (
+              <div>
+                <label className={LABEL} htmlFor={fid('printTitle')}>
+                  {t('places.printTitle')}
+                </label>
+                <input
+                  {...control('printTitle', true)}
+                  type="text"
+                  dir="auto"
+                  autoComplete="off"
+                  required={titleRequired}
+                  maxLength={printTitleMax}
+                  placeholder={fallbackTitle}
+                  value={state.printTitle}
+                  onPaste={(event) => preserveLongPaste(event, (printTitle) => set({ printTitle }))}
+                  onChange={(event) => set({ printTitle: event.target.value })}
+                />
+                <p id={`${fid('printTitle')}-hint`} className={HINT}>
+                  {t(titleRequired ? 'places.titleLongName' : 'places.titleHint')}{' '}
+                  {counter(state.printTitle || printTitle, printTitleMax)}
+                </p>
+                {errorLine('printTitle')}
+              </div>
+            )}
             {!salesView && (
               <div>
                 <label className={LABEL} htmlFor={fid('tagline')}>
@@ -1949,7 +1992,7 @@ export function PlaceSubmissionForm({
               locale={locale}
               draft={{
                 number: previewPlace.number,
-                name: state.name.trim(),
+                name: printTitle,
                 tagline: '',
                 // The section the chosen kind belongs to, as the listing will print it
                 // (the server saves the same: categoryOfKind; 4 December 2026).

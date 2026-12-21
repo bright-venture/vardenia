@@ -67,6 +67,7 @@ export interface FormState {
   /** A new branch's address, by place key (optional). */
   placeAddress?: Record<string, string>
   name: string
+  printTitle: string
   tagline: string
   description: string
   requestDescription: boolean
@@ -96,6 +97,7 @@ export function initialFormState(): FormState {
     issue: null,
     places: [],
     name: '',
+    printTitle: '',
     tagline: '',
     description: '',
     requestDescription: false,
@@ -298,6 +300,7 @@ export function buildSubmission(
   const cityOf = (issue: OpenIssue | null, city: string) => (issue && city ? { city } : {})
   const data: Record<string, unknown> = {
     name: state.name,
+    ...(state.printTitle.trim() ? { printTitle: state.printTitle.trim() } : {}),
     tagline: state.tagline,
     ...((first ?? state).requestDescription
       ? { requestDescription: true }
@@ -384,10 +387,16 @@ export function checkSubmission(
   state: FormState,
   pick: NumberPick | null,
   locale: Locale,
+  printTitleMax = 0,
 ): { ok: true; data: unknown } | { ok: false; errors: Record<string, string> } {
   const { data } = buildSubmission(state, pick, locale)
   const parsed = placeSubmissionSchema.safeParse(data)
   const errors = parsed.success ? {} : normaliseErrors(fieldErrors(parsed.error))
+  if (printTitleMax > 0) {
+    const title = state.printTitle.trim()
+    if (title.length > printTitleMax) errors.printTitle = 'too long'
+    else if (!title && state.name.trim().length > printTitleMax) errors.printTitle = 'required'
+  }
   // An unchosen select fails as "not available" or an enum error; to the
   // owner it is simply not filled in yet.
   for (const key of ['kind', 'governorate', 'city', 'layout'] as const) {

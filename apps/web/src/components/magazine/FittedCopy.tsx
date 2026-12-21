@@ -22,6 +22,19 @@ export function FittedCopy({ children, style }: { children: ReactNode; style?: C
         )
       }
       text.style.removeProperty('--copy-gap')
+      // Fit the name independently before touching the body. Very wide or
+      // legacy titles can still wrap instead of shrinking to an unreadable size.
+      const title = text.querySelector<HTMLElement>('[data-print-title]')
+      if (title) {
+        text.style.setProperty('--copy-scale', '1')
+        title.style.removeProperty('--title-scale')
+        title.style.whiteSpace = 'nowrap'
+        if (title.clientWidth && title.scrollWidth > title.clientWidth) {
+          const ratio = (title.clientWidth - 1) / title.scrollWidth
+          title.style.setProperty('--title-scale', String(Math.max(10 / 16, ratio)))
+        }
+        title.style.removeProperty('white-space')
+      }
       if (fits(1)) return
       text.style.setProperty('--copy-gap', '1')
       if (fits(1)) return
