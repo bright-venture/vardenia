@@ -7,6 +7,9 @@ const withCode = (message: string, code?: string) =>
 describe('connectionDrop', () => {
   it('reads the four errors Sentry saw on the listing counts', () => {
     expect(connectionDrop(new Error('timeout exceeded when trying to connect'))).toBe('timeout')
+    expect(connectionDrop(new Error('(EAUTHTIMEOUT) timeout while waiting for message'))).toBe(
+      'timeout',
+    )
     expect(connectionDrop(new Error('Connection terminated due to connection timeout'))).toBe(
       'timeout',
     )

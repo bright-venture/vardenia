@@ -90,7 +90,8 @@ function page(locale: Locale): string {
     font-family: ui-sans-serif, system-ui, sans-serif; text-align: center;
     background: ${colors.surface.raised}; color: ${colors.ink[900]};
   }
-  h1 { overflow-wrap: anywhere; font-size: 1.5rem; margin: 0; font-weight: 600; }
+  /* One h1 per page: the Arabic title below is an h2 that looks the same. */
+  h1, .ar h2 { overflow-wrap: anywhere; font-size: 1.5rem; margin: 0; font-weight: 600; }
   p { margin: 0; opacity: 0.75; }
   a { color: inherit; display:inline-flex; min-height:44px; align-items:center; box-sizing:border-box; }
   .ar { direction: rtl; }
@@ -119,7 +120,7 @@ function page(locale: Locale): string {
       : `
   <hr>
   <div class="ar" lang="ar">
-    <h1>${escape(COPY.ar.title)}</h1>
+    <h2>${escape(COPY.ar.title)}</h2>
     <p>${escape(COPY.ar.body)}</p>
     <p><a href="/ar">${escape(COPY.ar.home)}</a></p>
   </div>`

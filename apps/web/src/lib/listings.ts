@@ -751,7 +751,40 @@ export async function findListings({
  * than a warning, because unlike a ceiling it means something is broken;
  * except a dropped database connection, which is a warning (and a dead one is
  * tried once more), see lib/db-connection-errors.
+ *
+ * # A failure is never cached (21 December 2026)
+ *
+ * The callers keep the counts in unstable_cache for a day. A `null` returned
+ * inside the cache was stored like an answer, so one connection timeout on a
+ * cold start hid every count until the next listing edit (Sentry
+ * JAVASCRIPT-NEXTJS-N, 32 times on production). Now the cached function throws
+ * (CountFailed), so nothing is stored and the previous counts stay served, and
+ * `cachedCounts` turns that into `null` outside the cache.
  */
+class CountFailed extends Error {}
+
+/** A cached count, or null when it failed, without ever caching the failure. */
+async function cachedCounts(
+  read: () => Promise<Record<string, number>>,
+): Promise<Record<string, number> | null> {
+  try {
+    return await read()
+  } catch (error) {
+    // By message too: the cache may hand back a copy of the error object.
+    if (error instanceof CountFailed || (error instanceof Error && error.message === COUNT_FAILED))
+      return null
+    throw error
+  }
+}
+const COUNT_FAILED = 'count failed'
+
+/** For unstable_cache: the counts, or a throw so a failure is not stored. */
+async function countOrThrow(counted: Promise<Record<string, number> | null>) {
+  const counts = await counted
+  if (!counts) throw new CountFailed(COUNT_FAILED)
+  return counts
+}
+
 async function countPublished(
   source: string,
   build: (tables: { businesses: string; subcategories: string }) => {
@@ -920,14 +953,16 @@ async function countByPlace(
    * already uses - a count that disagrees with the grid below it is worse than
    * no count.
    */
-  const counts = await unstable_cache(
-    run,
-    [`${column}-counts-v6`, category ?? '', subcategory ?? ''],
-    { revalidate: LISTINGS_TTL, tags: ['businesses'] },
-  )()
+  const counts = await cachedCounts(
+    unstable_cache(
+      () => countOrThrow(run()),
+      [`${column}-counts-v7`, category ?? '', subcategory ?? ''],
+      { revalidate: LISTINGS_TTL, tags: ['businesses'] },
+    ),
+  )
 
-  // `null` in the cache, because it serialises; `undefined` out, because that
-  // is what ListingFilters reads as "not counted" and renders as no number.
+  // `undefined` out, because that is what ListingFilters reads as "not
+  // counted" and renders as no number.
   return counts ?? undefined
 }
 
@@ -1026,10 +1061,12 @@ export async function countBySubcategory({
       { category },
     )
 
-  return unstable_cache(run, ['subcategory-counts-v5', category], {
-    revalidate: LISTINGS_TTL,
-    tags: ['businesses'],
-  })()
+  return cachedCounts(
+    unstable_cache(() => countOrThrow(run()), ['subcategory-counts-v6', category], {
+      revalidate: LISTINGS_TTL,
+      tags: ['businesses'],
+    }),
+  )
 }
 
 /**
