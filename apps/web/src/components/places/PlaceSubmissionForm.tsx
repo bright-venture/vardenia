@@ -6,9 +6,11 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
+import { canHaveBrand } from '@vardenia/core/brand'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
 import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { brandNameFor } from '../../lib/branch-kind'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
 import {
@@ -1576,12 +1578,22 @@ export function PlaceSubmissionForm({
               const several = starts.length > 1
               const cityOf = (place: AddedPlace) =>
                 cityLabel(place.city, locale) || governorateLabel(place.governorate, locale)
-              // The name the website will show: the business name, plus the
-              // town when there are several branches (as the server names them).
-              const nameOf = (start: number) =>
-                several
-                  ? `${business} ${cityLabel(sent[start]!.city, 'en') || governorateLabel(sent[start]!.governorate, 'en')}`.trim()
-                  : business
+              // Every place is a branch of its brand, named by its city (22
+              // December 2026). True whether the brand is new or on Vardenia
+              // already, which only the team decides, so no listing name is
+              // promised here. A kind with no brand (historic sites) shows the
+              // business name.
+              const branded = canHaveBrand(state.kind ? [state.kind] : [])
+              // The brand drops a town the owner typed ("Burger King Saida" is
+              // the Burger King brand), as the publish does (ownBrandName).
+              const brandName = sent[0]
+                ? brandNameFor(business, [
+                    cityLabel(sent[0].city, 'en'),
+                    governorateLabel(sent[0].governorate, 'en'),
+                    cityLabel(sent[0].city, locale),
+                  ])
+                : business
+              const nameOf = (start: number) => (branded ? cityOf(sent[start]!) : business)
               const pagesOf = (start: number) => {
                 const list = home.flatMap((h, i) => (h === start ? [i + 1] : []))
                 return list.length > 1
@@ -1602,11 +1614,14 @@ export function PlaceSubmissionForm({
                   <p className="text-ink-500 text-xs font-semibold uppercase tracking-wide">
                     {t('branches.previewTitle')}
                   </p>
+                  {branded ? (
+                    <p className="text-ink-900">{t('branches.underBrand', { name: brandName })}</p>
+                  ) : null}
                   <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {starts.map((start) => (
                       <li key={start} className="flex flex-col">
                         <strong className="text-ink-900" dir="auto">
-                          {nameOf(start)}
+                          {branded ? t('branches.branchIn', { city: nameOf(start) }) : business}
                         </strong>
                         <span className="text-ink-700">
                           {sent.length > 1 ? `${pagesOf(start)} · ` : ''}
@@ -1618,8 +1633,26 @@ export function PlaceSubmissionForm({
                 </div>
               )
               if (sent.length <= 1) {
+                // One page: its magazine place beside its website page, so the
+                // owner sees both (22 December 2026). Several pages are listed
+                // one by one below, each with its place.
+                const place = sent[0]
                 return (
                   <>
+                    {place ? (
+                      <div
+                        className="border-ink-100 bg-surface-raised flex flex-col gap-2 rounded-md border p-4 text-sm"
+                        data-magazine-summary
+                      >
+                        <p className="text-ink-500 text-xs font-semibold uppercase tracking-wide">
+                          {t('branches.magazineTitle')}
+                        </p>
+                        <p className="flex flex-col [overflow-wrap:anywhere]">
+                          <strong className="text-ink-900">{cityOf(place)}</strong>
+                          <span className="text-ink-700">{placeText(place, true)}</span>
+                        </p>
+                      </div>
+                    ) : null}
                     {preview}
                     <p className={HINT}>{t('branches.addressHint')}</p>
                   </>

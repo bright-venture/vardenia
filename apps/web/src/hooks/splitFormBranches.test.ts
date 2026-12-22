@@ -57,14 +57,20 @@ describe('nameFormMainPlace', () => {
     { position: 1, governorate: 'beirut', city: null, newBranch: false },
     { position: 2, governorate: 'matn', city: null, newBranch: true },
   ]
-  const req = (rows: unknown[], brand = 'Burger King') =>
+  const req = (rows: unknown[], others: number, brand = 'Burger King') =>
     ({
       payload: {
         find: async () => ({ docs: rows }),
         findByID: async () => ({ name: brand }),
+        count: async () => ({ totalDocs: others }),
       },
     }) as never
-  const run = (name: string, rows: unknown[] = places) =>
+  const run = (
+    name: string,
+    rows: unknown[] = places,
+    others = 0,
+    doc: Record<string, unknown> = {},
+  ) =>
     nameFormMainPlace({
       data: { _status: 'published', brand: 9 },
       originalDoc: {
@@ -72,8 +78,9 @@ describe('nameFormMainPlace', () => {
         _status: 'draft',
         name,
         submission: { plan: 'magazine', ownerEmail: 'o@example.com' },
+        ...doc,
       },
-      req: req(rows),
+      req: req(rows, others),
     } as never) as Promise<Record<string, unknown>>
 
   it('names the business brand plus town when the form made other branches', async () => {
@@ -82,6 +89,17 @@ describe('nameFormMainPlace', () => {
   it('keeps a name the owner chose, and a form with no other branch', async () => {
     expect((await run('Burger King Hamra')).name).toBeUndefined()
     expect((await run('Burger King', [places[0]])).name).toBeUndefined()
+  })
+  it('adds the town to a one-place form that joins a brand with other listings', async () => {
+    const one = [{ position: 1, governorate: 'chouf', city: 'deir-el-qamar', newBranch: false }]
+    expect((await run('Burger King', one, 2)).name).toMatch(/^Burger King Deir [Ee]l Qamar$/)
+    expect((await run('Burger King Chouf', one, 2)).name).toBeUndefined()
+  })
+  it('uses the town of a website-only listing, and leaves a published one alone', async () => {
+    const website = { submission: { plan: 'website' }, town: 'Batroun' }
+    expect((await run('Burger King', [], 1, website)).name).toBe('Burger King Batroun')
+    const live = { ...website, _status: 'published' }
+    expect((await run('Burger King', [], 1, live)).name).toBeUndefined()
   })
 })
 
