@@ -9,7 +9,12 @@ import { RegistrationInvite } from '../RegistrationInvite'
 import { useBookingReturn } from '../useBookingReturn'
 import { Link } from '../../i18n/routing'
 import { StayCalendar } from './StayCalendar'
-import { bookingRequestTimes, newAttemptId, type BookingFormModel } from '../../lib/booking-form'
+import {
+  bookingRequestTimes,
+  newAttemptId,
+  tableTimeNote,
+  type BookingFormModel,
+} from '../../lib/booking-form'
 import type { NightlifePublic } from '../../lib/nightlife-config'
 import { isAfterMidnight, nearestTime, nightTimesFor } from '../../lib/night-times'
 import { trackEvent } from '../../lib/analytics'
@@ -138,6 +143,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
     hours: nightlife.openingHours,
     night: date,
     leadTimeMinutes: model.leadTimeMinutes,
+    lastBookingMinutes: model.lastBookingMinutes,
     now,
   })
   const time = offeredTimes ? nearestTime(offeredTimes, wantedTime) : wantedTime
@@ -145,6 +151,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   const smallHours = (offeredTimes ?? []).filter(isAfterMidnight)
   const noTimes = date !== '' && offeredTimes?.length === 0
   const calendarDate = isAfterMidnight(time) ? nextDay(date) : date
+  const heldUntil = tableTimeNote(model, calendarDate, time)
   const times = bookingRequestTimes(model, {
     date: calendarDate,
     time,
@@ -526,7 +533,9 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
           ) : null}
           {model.durationTag ? (
             <p className="text-ink-500 text-sm">
-              {b(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+              {heldUntil?.kind === 'until-close'
+                ? b('heldUntilClose', { time: `\u2066${heldUntil.time}\u2069` })
+                : b(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
             </p>
           ) : null}
         </>

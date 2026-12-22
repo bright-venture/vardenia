@@ -1,5 +1,6 @@
 import { APIError, type CollectionBeforeOperationHook, type PayloadRequest } from 'payload'
 import {
+  LAST_BOOKING_CHOICES,
   PARTNER_EDITABLE_BOOKING_KEYS,
   PARTNER_EDITABLE_FIELDS,
   RESTAURANT_ONLY_BOOKING_KEYS,
@@ -156,6 +157,18 @@ export const guardPartnerListingWrite: CollectionBeforeOperationHook = async ({
           true,
         )
       }
+    }
+    // The last booking before closing (22 December 2026): one of the choices.
+    if (
+      Object.hasOwn(booking, 'lastBookingMinutes') &&
+      !LAST_BOOKING_CHOICES.some((choice) => String(choice) === booking.lastBookingMinutes)
+    ) {
+      throw new APIError(
+        `"booking.lastBookingMinutes" must be one of ${LAST_BOOKING_CHOICES.join(', ')}.`,
+        400,
+        null,
+        true,
+      )
     }
     if (Object.hasOwn(booking, 'leadTimeMinutes')) {
       const minutes = booking.leadTimeMinutes

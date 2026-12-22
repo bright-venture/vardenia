@@ -16,6 +16,7 @@ import {
   durationLabel,
   newAttemptId,
   RESTAURANT_PREVIEW_MINUTES,
+  tableTimeNote,
   toInterval,
   type BookingFormModel,
 } from '../lib/booking-form'
@@ -199,6 +200,9 @@ function BookingFormFields({
     ? (day: string) => packageAllowsArrival(chosenPackage, day, stayNights)
     : undefined
 
+  // The picked time against the closing time (22 December 2026).
+  const tableNote = tableTimeNote(model, date, time)
+
   /** A package picked: its nights, and the first arrival day it allows when the date does not fit. */
   function pickExtra(next: BookingExtrasValue) {
     setExtra(next)
@@ -271,6 +275,12 @@ function BookingFormFields({
      */
     if (!interval) {
       setErrors({ date: t('invalidDate') })
+      return
+    }
+
+    // Too close to closing: the line under the time says the last one, and so does the refusal.
+    if (tableNote?.kind === 'too-late') {
+      setRefusal(t('lastBookingAt', { time: `\u2066${tableNote.time}\u2069` }))
       return
     }
 
@@ -595,9 +605,17 @@ function BookingFormFields({
       {/* How long the table is held (PRD B3): the listing's own rule, said
           where the guest picks the time and the party. Restaurants only. */}
       {model.durationTag ? (
-        <p className="text-ink-500 -mt-2 text-sm">
-          {t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
-        </p>
+        tableNote?.kind === 'too-late' ? (
+          <p className={`${ERROR_TEXT} -mt-2`} role="alert">
+            {t('lastBookingAt', { time: `\u2066${tableNote.time}\u2069` })}
+          </p>
+        ) : (
+          <p className="text-ink-500 -mt-2 text-sm">
+            {tableNote
+              ? t('heldUntilClose', { time: `\u2066${tableNote.time}\u2069` })
+              : t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+          </p>
+        )
       ) : null}
 
       {extras ? (

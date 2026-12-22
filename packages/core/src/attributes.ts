@@ -342,6 +342,7 @@ export const amenityOptions = AMENITIES.map((a) => ({ label: a.en, value: a.slug
  *   and prices) and the season;
  * - pools and historic sites: the season (open June to September);
  * - nightlife: event nights, weekly or on a date;
+ * - restaurants and nightlife: when the kitchen and the bar close;
  * - services (counters such as Whish and OMT): what they do, in a few words.
  *
  * A festival edition may carry its own line-up and ticket price; the
@@ -363,6 +364,8 @@ export type VisitField =
   | 'areaServed'
   | 'activityTypes'
   | 'activityOffers'
+  | 'kitchenClosesAt'
+  | 'barClosesAt'
 
 const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   festivals: ['festivalDates', 'lineup', 'ticketUrl'],
@@ -380,11 +383,18 @@ const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   activities: ['activityTypes', 'activityOffers', 'season'],
   pools: ['season'],
   'historic-sites': ['season'],
-  nightlife: ['eventNights'],
+  // When the kitchen and the bar stop serving (22 December 2026): information
+  // for guests beside the opening hours. They never decide what can be booked.
+  restaurants: ['kitchenClosesAt', 'barClosesAt'],
+  nightlife: ['eventNights', 'kitchenClosesAt', 'barClosesAt'],
   // Counters such as Whish and OMT: what they do, in a few words. Regions
   // served and languages left them on 15 December 2026.
   services: ['serviceType'],
 }
+
+/** The visit details shown with the opening hours, not under Visit details. */
+export const SERVICE_TIME_FIELDS = ['kitchenClosesAt', 'barClosesAt'] as const
+export type ServiceTimeField = (typeof SERVICE_TIME_FIELDS)[number]
 
 /** At most this many event nights on a listing. */
 export const MAX_EVENT_NIGHTS = 20

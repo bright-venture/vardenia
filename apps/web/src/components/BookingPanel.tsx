@@ -6,6 +6,7 @@ import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
 import { NightlifeBooking } from './booking/NightlifeBooking'
 import type { NightlifePublic } from '../lib/nightlife-config'
+import type { OpeningHour } from '../lib/hours'
 import type { BookingExtrasConfig } from '../lib/listing-public'
 
 /**
@@ -41,6 +42,7 @@ export async function BookingPanel({
   restaurant = false,
   subcategories = [],
   nightlife = null,
+  hours = null,
 }: {
   businessId: number
   rules: BookingRules | null | undefined
@@ -69,6 +71,8 @@ export async function BookingPanel({
    * nightlife form replaces the plain one. Absent for every other kind.
    */
   nightlife?: NightlifePublic | null
+  /** The opening hours, for the last booking and the hold (restaurants, nightlife). */
+  hours?: OpeningHour[] | null
 }) {
   /**
    * `enabled` is read through `resolveRules` rather than off the raw group,
@@ -128,6 +132,7 @@ export async function BookingPanel({
   const model = bookingFormModel(rules, undefined, {
     restaurant: restaurant || nightlife !== null,
     subcategories,
+    hours,
   })
 
   /*

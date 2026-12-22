@@ -13,6 +13,7 @@ import {
   canTakeBookings,
   isWholePropertyStay,
   isNightlifeListing,
+  lastBookingOf,
   weekendNightsOf,
   type StayPackageUnit,
 } from '@vardenia/core'
@@ -342,6 +343,7 @@ export function toEditable(
             ? booking.cancellationNoticeHours
             : null,
         durationMode: booking.durationMode === 'open' ? 'open' : '2h',
+        lastBookingMinutes: lastBookingOf(booking.lastBookingMinutes),
         // Unset reads as the engine does: no lead time (lib/availability).
         leadTimeMinutes:
           typeof booking.leadTimeMinutes === 'number' && Number.isFinite(booking.leadTimeMinutes)
@@ -414,6 +416,8 @@ export function toEditable(
           startTime: str(row.startTime),
           closed: row.closed === true,
         })),
+        kitchenClosesAt: str(visit.kitchenClosesAt),
+        barClosesAt: str(visit.barClosesAt),
         serviceType: str(visit.serviceType),
         areaServed: list(visit.areaServed),
         activityTypes: list(visit.activityTypes),

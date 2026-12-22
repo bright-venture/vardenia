@@ -361,3 +361,37 @@ describe('errors shown beside the inputs', () => {
     expect(unplaced).toEqual([])
   })
 })
+
+/** The kitchen's and the bar's closing times (22 December 2026): guests' information only. */
+describe('kitchen and bar closing times', () => {
+  const doc = {
+    subcategories: ['restaurants'],
+    visit: { kitchenClosesAt: '22:30', barClosesAt: '01:30' },
+  }
+
+  it('reads them, sends a changed one and clears an emptied one', () => {
+    const { kinds, initial } = toEditable(doc as never)
+    expect(kinds.visit).toEqual(['kitchenClosesAt', 'barClosesAt'])
+    expect(initial.visit).toMatchObject({ kitchenClosesAt: '22:30', barClosesAt: '01:30' })
+    const next = {
+      ...initial,
+      visit: { ...initial.visit, kitchenClosesAt: '23:00', barClosesAt: '' },
+    }
+    const { body, problems } = buildListingPatch(initial, next, kinds, {
+      descriptionEditable: false,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({})
+    expect(body).toEqual({ visit: { kitchenClosesAt: '23:00', barClosesAt: null } })
+  })
+
+  it('refuses a time that is not 24-hour HH:MM, beside its box', () => {
+    const { kinds, initial } = toEditable(doc as never)
+    const next = { ...initial, visit: { ...initial.visit, barClosesAt: '1 am' } }
+    const { problems } = buildListingPatch(initial, next, kinds, {
+      descriptionEditable: false,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({ 'visit.barClosesAt': 'time' })
+  })
+})

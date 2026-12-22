@@ -48,6 +48,7 @@ import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
 import { dateLocale } from '../../lib/beirut'
 import { weekendNightsWords } from '../../lib/weekend-nights'
+import { SERVICE_TIME_FIELDS } from '@vardenia/core/attributes'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
 import { NightlifeSetupFields } from './NightlifeSetupFields'
@@ -423,6 +424,11 @@ export function ListingDetailsForm({
     fieldErrors.openingHours ??
     Object.entries(fieldErrors).find(([path]) => path.startsWith('openingHours.'))?.[1]
 
+  // The kitchen's and the bar's closing times sit with the opening hours.
+  const serviceTimeFields = SERVICE_TIME_FIELDS.filter((field) => kinds.visit?.includes(field))
+  const visitFields = (kinds.visit ?? []).filter(
+    (field) => !(SERVICE_TIME_FIELDS as readonly string[]).includes(field),
+  )
   const popularFull = draft.popularFacilities.length >= MAX_POPULAR_FACILITIES
   const highlightsFull = draft.propertyHighlights.length >= MAX_PROPERTY_HIGHLIGHTS
 
@@ -462,7 +468,7 @@ export function ListingDetailsForm({
             <option value={id('section-about')}>{t('about')}</option>
             <option value={id('section-contact')}>{t('contact')}</option>
             <option value={id('section-location')}>{t('location')}</option>
-            {(kinds.visit?.length ?? 0) > 0 && (
+            {visitFields.length > 0 && (
               <option value={id('section-visitTitle')}>{t('visitTitle')}</option>
             )}
             {((kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry) && (
@@ -674,12 +680,12 @@ export function ListingDetailsForm({
         {/* Visit details (15 December 2026): festival dates, line-up and tickets;
             tour and activity details; seasons. Only what core visitFieldsFor
             names for the kind of place. */}
-        {(kinds.visit?.length ?? 0) > 0 ? (
+        {visitFields.length > 0 ? (
           <fieldset id={id('section-visitTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
             <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
             <VisitDetailsFields
-              fields={kinds.visit ?? []}
+              fields={visitFields}
               value={draft.visit}
               onChange={(visit) => update({ visit })}
               fieldErrors={fieldErrors}
@@ -1530,6 +1536,7 @@ export function ListingDetailsForm({
               enabled={draft.booking.enabled}
               noticeHours={draft.booking.cancellationNoticeHours}
               durationMode={draft.booking.durationMode}
+              lastBookingMinutes={draft.booking.lastBookingMinutes}
               leadTimeMinutes={draft.booking.leadTimeMinutes}
               onChange={(next) =>
                 update({
@@ -1574,6 +1581,39 @@ export function ListingDetailsForm({
               dir={dir}
               {...(hoursError ? { error: hoursError } : {})}
             />
+            {/* When the kitchen and the bar stop serving (22 December 2026):
+                information for guests, no part in booking. */}
+            {serviceTimeFields.length > 0 ? (
+              <div className="border-ink-100 mt-6 border-t pt-6">
+                <p className={HINT}>{t('serviceTimesHint')}</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {serviceTimeFields.map((field) => (
+                    <Field
+                      key={field}
+                      fieldId={id(`visit-${field}`)}
+                      title={t(field)}
+                      error={fieldErrors[`visit.${field}`]}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          maxLength={5}
+                          placeholder={field === 'kitchenClosesAt' ? '22:30' : '01:30'}
+                          value={draft.visit[field]}
+                          onChange={(e) =>
+                            update({ visit: { ...draft.visit, [field]: e.target.value } })
+                          }
+                        />
+                      )}
+                    </Field>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </fieldset>
         ) : null}
         {kinds.seating || kinds.nightlife ? (
@@ -1585,6 +1625,7 @@ export function ListingDetailsForm({
                 enabled={draft.booking.enabled}
                 noticeHours={draft.booking.cancellationNoticeHours}
                 durationMode={draft.booking.durationMode}
+                lastBookingMinutes={draft.booking.lastBookingMinutes}
                 leadTimeMinutes={draft.booking.leadTimeMinutes}
                 onChange={(next) =>
                   update({
@@ -1593,6 +1634,7 @@ export function ListingDetailsForm({
                       enabled: next.enabled,
                       cancellationNoticeHours: next.cancellationNoticeHours,
                       durationMode: next.durationMode,
+                      lastBookingMinutes: next.lastBookingMinutes,
                       leadTimeMinutes: next.leadTimeMinutes,
                     },
                   })

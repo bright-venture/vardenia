@@ -159,6 +159,7 @@ describe('ListingDetailsForm: restaurant booking controls', () => {
     expect(Object.keys(body.booking as object).sort()).toEqual([
       'cancellationNoticeHours',
       'durationMode',
+      'lastBookingMinutes',
       'leadTimeMinutes',
       'maxAdvanceDays',
       'maxPartySize',

@@ -338,7 +338,7 @@ describe('arrival times', () => {
     expect(time().tagName).toBe('SELECT')
     expect(time().value).toBe('22:00')
     expect(time().querySelector('optgroup')?.label).toBe('After midnight')
-    expect([...time().options].at(-1)?.value).toBe('02:30')
+    expect([...time().options].at(-1)?.value).toBe('02:00')
   })
 
   it('does not continue on a night with no times', async () => {

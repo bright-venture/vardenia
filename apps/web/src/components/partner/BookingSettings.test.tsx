@@ -29,7 +29,12 @@ async function mount(props: {
     root = createRoot(container)
     root.render(
       <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
-        <BookingSettings leadTimeMinutes={60} {...props} onChange={onChange} />
+        <BookingSettings
+          leadTimeMinutes={60}
+          lastBookingMinutes={60}
+          {...props}
+          onChange={onChange}
+        />
       </NextIntlClientProvider>,
     )
   })
@@ -57,6 +62,23 @@ describe('BookingSettings', () => {
     expect(status.textContent).toContain('contact the Vardenia team')
   })
 
+  it('last booking: four choices, an hour to start with', async () => {
+    const onChange = await mount({ enabled: true, noticeHours: 4, durationMode: '2h' })
+    const select = container.querySelector('select')!
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      '30 minutes',
+      '1 hour',
+      '1 hour 30 minutes',
+      '2 hours',
+    ])
+    expect(select.value).toBe('60')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, '90')
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ lastBookingMinutes: 90 }))
+  })
+
   it('lead time: shown in hours, sent in minutes', async () => {
     const onChange = await mount({ enabled: true, noticeHours: null, durationMode: '2h' })
     const input = container.querySelector<HTMLInputElement>('input[max="24"]')!
@@ -77,6 +99,7 @@ describe('BookingSettings', () => {
       enabled: true,
       cancellationNoticeHours: null,
       durationMode: '2h',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     })
     await setValue(input, '24')

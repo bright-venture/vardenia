@@ -824,7 +824,7 @@ async function createNightlifeBooking({
     return {
       ok: false,
       code: NIGHTLIFE_INVALID.has(verdict.reason) ? 'invalid' : 'unavailable',
-      message: unavailableMessage(verdict.reason, locale),
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
     }
   }
   const { interval, quote, event } = verdict
@@ -968,7 +968,11 @@ async function createRestaurantBooking({
     mode: mode ?? null,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
   const { interval } = verdict
   const seated = resolveSeatingArea(areas, request.area)
@@ -1090,7 +1094,11 @@ async function createRoomBooking({
     now,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
 
   const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
@@ -1219,7 +1227,11 @@ async function createStayBooking({
     now,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
 
   /*

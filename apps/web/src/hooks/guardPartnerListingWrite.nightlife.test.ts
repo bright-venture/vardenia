@@ -39,6 +39,7 @@ describe('a nightlife owner changing booking settings', () => {
           maxPartySize: 12,
           maxAdvanceDays: 30,
           durationMode: 'open',
+          lastBookingMinutes: '30',
         },
       },
       nightlife,
@@ -50,6 +51,13 @@ describe('a nightlife owner changing booking settings', () => {
     for (const key of ['enabled', 'capacity', 'autoConfirm']) {
       const bad = run({ booking: { [key]: true } }, nightlife)
       await expect(bad.promise, key).rejects.toThrow()
+    }
+  })
+
+  it('takes only one of the four last booking choices', async () => {
+    for (const value of ['45', 60, null, '']) {
+      const bad = run({ booking: { lastBookingMinutes: value } }, nightlife)
+      await expect(bad.promise, String(value)).rejects.toThrow(/lastBookingMinutes/)
     }
   })
 

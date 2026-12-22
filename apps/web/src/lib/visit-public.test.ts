@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { visitView } from './visit-public'
+import { serviceTimesOf, visitView } from './visit-public'
 
 const TODAY = '2027-07-10'
 
@@ -229,5 +229,26 @@ describe('visitView for activities (16 December 2026)', () => {
 
   it('says nothing for an activity with no kinds, lines or season', () => {
     expect(visitView({ subcategories: ['activities'], visit: {} }, TODAY)).toBeNull()
+  })
+})
+
+describe('serviceTimesOf', () => {
+  const visit = { kitchenClosesAt: '22:30', barClosesAt: 'late' }
+
+  it('gives a restaurant and a nightlife venue their usable times', () => {
+    for (const kind of ['restaurants', 'nightlife'])
+      expect(serviceTimesOf({ subcategories: [kind], visit })).toEqual({
+        kitchen: '22:30',
+        bar: null,
+      })
+  })
+
+  it('says nothing for other kinds, and adds no Visit details section', () => {
+    expect(serviceTimesOf({ subcategories: ['cafes'], visit })).toEqual({
+      kitchen: null,
+      bar: null,
+    })
+    expect(serviceTimesOf({ subcategories: ['restaurants'] })).toEqual({ kitchen: null, bar: null })
+    expect(visitView({ subcategories: ['restaurants'], visit }, TODAY)).toBeNull()
   })
 })

@@ -457,6 +457,15 @@ describe('the duration tag of a restaurant table', () => {
     }
   })
 
+  it('says until when for a table that closing time cuts short', () => {
+    const end = new Date(BASE.start.getTime() + 60 * 60_000)
+    const mail = bookingOutcomeContent({ ...BASE, end, outcome: 'confirmed', heldFor: '2h' })
+    expect(mail.text).toMatch(
+      /Your table is held until \u2066\d{2}:\d{2}\u2069, when the place closes/,
+    )
+    expect(mail.text).not.toContain('2 hours')
+  })
+
   it('waits for acceptance: not on a request still pending', () => {
     const pending = bookingConfirmationContent({ ...BASE, status: 'pending', heldFor: '2h' })!
     expect(pending.text).not.toContain('held for')

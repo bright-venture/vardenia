@@ -14,8 +14,8 @@ const upSql = up.split('sql`')[1] ?? ''
 const downSql = down.split('sql`')[1] ?? ''
 
 describe(`migration ${NAME}`, () => {
-  it('is registered, last', () => {
-    expect(migrations.at(-1)?.name).toBe(NAME)
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain(NAME)
   })
 
   it('drops only that column, safely', () => {

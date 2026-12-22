@@ -31,9 +31,62 @@ export type DurationMode = '2h' | 'open'
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
 
 /**
+ * How long before closing the last booking may start, in minutes (22 December
+ * 2026). The owner picks one; an unset value means an hour.
+ */
+export const LAST_BOOKING_CHOICES = Object.freeze([30, 60, 90, 120] as const)
+export type LastBookingMinutes = (typeof LAST_BOOKING_CHOICES)[number]
+export const DEFAULT_LAST_BOOKING_MINUTES: LastBookingMinutes = 60
+
+/** The stored choice (text in the database) as minutes; anything else is the default. */
+export function lastBookingOf(value: unknown): LastBookingMinutes {
+  const minutes = typeof value === 'string' && value !== '' ? Number(value) : value
+  return LAST_BOOKING_CHOICES.find((choice) => choice === minutes) ?? DEFAULT_LAST_BOOKING_MINUTES
+}
+
+type Session = { opens: Date; closes: Date }
+
+/** The session `start` falls in (opens <= start < closes), or undefined. */
+const sessionAt = (sessions: readonly Session[], t: number) =>
+  sessions.find((s) => s.opens.getTime() <= t && t < s.closes.getTime())
+
+/**
+ * When the place really closes after `session`: the next session may carry
+ * straight on (open around the clock, or two rows that touch). A gap of a
+ * minute or less, as in 00:00-23:59, is no closing.
+ */
+function realClose(sessions: readonly Session[], session: Session): number {
+  let close = session.closes.getTime()
+  for (;;) {
+    const next = sessions.find(
+      (s) => s.opens.getTime() <= close + 60_000 && s.closes.getTime() > close,
+    )
+    if (!next) return close
+    close = next.closes.getTime()
+  }
+}
+
+/**
+ * The latest start taken in the session `start` falls in: closing time minus
+ * `lastBookingMinutes`, never before the session opens. Null outside every
+ * session.
+ */
+export function lastBookingStart(args: {
+  start: Date
+  sessions: readonly Session[]
+  lastBookingMinutes: number
+}): Date | null {
+  const session = sessionAt(args.sessions, args.start.getTime())
+  if (!session) return null
+  const last = realClose(args.sessions, session) - args.lastBookingMinutes * 60_000
+  return new Date(Math.max(last, session.opens.getTime()))
+}
+
+/**
  * The time a restaurant booking holds. `sessions` are the opening sessions as
  * real instants (a session crossing midnight arrives with `closes` on the next
- * day). Null when `start` is not inside one (opens <= start < closes).
+ * day). Null when `start` is not inside one (opens <= start < closes). Two
+ * hours stop at closing time: a table is never held in a closed place.
  * Pure: no clock.
  */
 export function restaurantInterval(args: {
@@ -43,9 +96,12 @@ export function restaurantInterval(args: {
 }): { start: Date; end: Date } | null {
   const { start, sessions, mode } = args
   const t = start.getTime()
-  const session = sessions.find((s) => s.opens.getTime() <= t && t < s.closes.getTime())
+  const session = sessionAt(sessions, t)
   if (!session) return null
-  const end = mode === 'open' ? new Date(session.closes.getTime()) : new Date(t + TWO_HOURS_MS)
+  const end =
+    mode === 'open'
+      ? new Date(session.closes.getTime())
+      : new Date(Math.min(t + TWO_HOURS_MS, realClose(sessions, session)))
   return { start: new Date(t), end }
 }
 

@@ -199,6 +199,22 @@ const HELD_FOR: Record<DurationMode, Record<Locale, string>> = {
   },
 }
 
+/** A table booked less than two hours before closing (22 December 2026): held until then. */
+const HELD_UNTIL: Record<Locale, string> = {
+  en: 'Your table is held until {time}, when the place closes.',
+  ar: 'تُحجز طاولتك حتى {time}، موعد إغلاق المكان.',
+  fr: "Votre table vous est réservée jusqu'à {time}, heure de fermeture.",
+  es: 'Tu mesa queda reservada hasta las {time}, hora de cierre.',
+  pt: 'A sua mesa fica reservada até às {time}, hora de fecho.',
+  ru: 'Столик закреплён за вами до {time}, до закрытия.',
+  zh: '您的餐桌保留至 {time} 打烊时。',
+  hi: 'आपकी टेबल {time} बजे, बंद होने के समय तक रखी जाती है।',
+  bn: 'আপনার টেবিল {time} পর্যন্ত, বন্ধ হওয়ার সময় অবধি রাখা হয়।',
+  ur: 'آپ کی میز {time} بجے، بند ہونے کے وقت تک رکھی جاتی ہے۔',
+}
+
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000
+
 const BEIRUT = 'Asia/Beirut'
 
 /** The Beirut calendar date, YYYY-MM-DD. */
@@ -763,7 +779,14 @@ function renderBookingEmail({
             formatWhen(cancelUntil, locale),
           )
       : null
-  const held = heldFor ? (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null) : null
+  const held = !heldFor
+    ? null
+    : heldFor === '2h' && end.getTime() - start.getTime() < TWO_HOURS_MS
+      ? (HELD_UNTIL[locale] ?? HELD_UNTIL.en).replace(
+          '{time}',
+          `\u2066${formatTime(end, locale)}\u2069`,
+        )
+      : (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null)
   const answer = answerWithinHours
     ? (ANSWER_WITHIN[locale] ?? ANSWER_WITHIN.en).replace('{hours}', String(answerWithinHours))
     : null

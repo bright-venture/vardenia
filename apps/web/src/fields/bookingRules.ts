@@ -343,11 +343,33 @@ export const bookingRulesField: Field = {
           access: staffOrOwner,
           admin: {
             width: '50%',
-            description: 'How long a table is kept for one booking. Restaurants and nightlife.',
+            description:
+              'How long a table is kept for one booking, never past closing time. Restaurants and nightlife.',
             condition: (data) => onRestaurant(data),
           },
         },
       ],
+    },
+
+    {
+      // How close to closing time a table may still be asked for (22 December
+      // 2026, core lastBookingOf). Read from the opening hours; a listing
+      // without hours has no last booking.
+      name: 'lastBookingMinutes',
+      label: 'Last booking',
+      type: 'select',
+      defaultValue: '60',
+      options: [
+        { label: '30 minutes before closing', value: '30' },
+        { label: '1 hour before closing', value: '60' },
+        { label: '1 hour 30 minutes before closing', value: '90' },
+        { label: '2 hours before closing', value: '120' },
+      ],
+      access: staffOrOwner,
+      admin: {
+        description: 'Guests cannot book a table later than this. Restaurants and nightlife.',
+        condition: (data) => onRestaurant(data),
+      },
     },
   ],
 }

@@ -389,6 +389,14 @@ export interface Business {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    kitchenClosesAt?: string | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    barClosesAt?: string | null;
     serviceType?: string | null;
     areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
     activityTypes?:
@@ -672,9 +680,13 @@ export interface Business {
      */
     cancellationNoticeHours?: number | null;
     /**
-     * How long a table is kept for one booking. Restaurants and nightlife.
+     * How long a table is kept for one booking, never past closing time. Restaurants and nightlife.
      */
     durationMode?: ('2h' | 'open') | null;
+    /**
+     * Guests cannot book a table later than this. Restaurants and nightlife.
+     */
+    lastBookingMinutes?: ('30' | '60' | '90' | '120') | null;
   };
   facilities?:
     | (
@@ -2795,6 +2807,8 @@ export interface BusinessesSelect<T extends boolean = true> {
               details?: T;
               id?: T;
             };
+        kitchenClosesAt?: T;
+        barClosesAt?: T;
         serviceType?: T;
         areaServed?: T;
         activityTypes?: T;
@@ -2860,6 +2874,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         checkOutTime?: T;
         cancellationNoticeHours?: T;
         durationMode?: T;
+        lastBookingMinutes?: T;
       };
   facilities?: T;
   popularFacilities?: T;
