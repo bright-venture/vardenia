@@ -80,7 +80,7 @@ export default async function AccountPage({
       <main data-ui data-gate="overview" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={1} locale={locale}>
           <Link href="/account/login" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
           <RegistrationInvite>
             <Link href="/account/signup" className="vd-text-link">

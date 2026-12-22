@@ -81,6 +81,8 @@
     transform: none;
     border-radius: var(--vd-radius-photo);
   }
+  /* The torn edge belongs to the full-bleed phone photo, clear of the framed print. */
+  html[lang] .vd-standing-about .vd-inner-hero-immersive::after,
   html[lang] .vd-standing-about .vd-inner-hero-media::after {
     display: none;
   }
@@ -137,7 +139,7 @@
     border-bottom: 1px solid theme('colors.ink.100');
     text-decoration: none;
   }
-  html[lang] .vd-business-chapters a::after {
+  html[lang] .vd-business-chapters a:where([href^='#'])::after {
     content: '↓' / '';
     color: theme('colors.gold.700');
   }

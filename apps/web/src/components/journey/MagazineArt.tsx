@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '../../i18n/routing'
-import { LinkArrow } from '../LinkArrow'
 import { MagazineSpread } from './MagazineSpread'
 
 export async function MagazineArt({ magazineShown }: { magazineShown: boolean }) {
@@ -16,7 +15,7 @@ export async function MagazineArt({ magazineShown }: { magazineShown: boolean })
         <p data-vd-reveal>{t('magazineBody')}</p>
         {magazineShown ? (
           <Link className="vd-button vd-button-light" href="/magazine">
-            {t('readMagazine')} <LinkArrow />
+            {t('readMagazine')}
           </Link>
         ) : null}
       </div>

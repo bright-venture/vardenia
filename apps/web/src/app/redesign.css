@@ -859,7 +859,7 @@
   text-underline-offset: 5px;
   transition: text-decoration-color 250ms ease;
 }
-.vd-announce-item a:hover > span:nth-child(2) {
+.vd-announce-item a:is(:hover, :focus-visible) > span:nth-child(2) {
   text-decoration-color: var(--vd-gold);
 }
 .vd-announce-mark {
@@ -872,10 +872,6 @@
 .vd-announce-arrow {
   flex: none;
   color: var(--vd-gold);
-  transition: transform 250ms var(--vd-ease);
-}
-.vd-announce-item a:hover .vd-announce-arrow {
-  transform: translateX(3px);
 }
 .vd-announce-step {
   flex: none;
@@ -912,8 +908,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vd-announce-item,
-  .vd-announce-arrow {
+  .vd-announce-item {
     transition: none;
     transform: none;
   }

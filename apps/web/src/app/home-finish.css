@@ -122,9 +122,7 @@
 }
 .vd-discovery-composition li a {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 18px;
   padding: 11px 16px;
 }
 .vd-discovery-composition strong {
@@ -140,10 +138,6 @@
   margin-top: 4px;
   font-size: 16px;
   line-height: 1.35;
-}
-.vd-discovery-arrow {
-  flex-shrink: 0;
-  font-size: 22px;
 }
 .vd-discovery-photo {
   position: relative;
@@ -532,7 +526,6 @@
     white-space: normal;
     text-align: end;
   }
-  .vd-mobile-link > svg,
   .vd-mobile-link > span:last-child:not(:first-child) {
     flex-shrink: 0;
   }

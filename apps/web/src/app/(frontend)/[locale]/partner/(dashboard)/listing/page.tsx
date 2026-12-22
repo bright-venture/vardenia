@@ -48,7 +48,7 @@ export default async function PartnerListingPage({ params }: Props) {
       <main data-gate="listings" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={5} locale={locale}>
           <Link href="/partner/login" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
         </PageHero>
       </main>

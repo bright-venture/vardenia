@@ -49,7 +49,7 @@ export default async function SavedPage({ params }: { params: Promise<{ locale: 
       <main data-ui data-gate="saved" className="vd-account-gate">
         <PageHero title={t('savedTitle')} intro={t('signInToSaved')} place={1} locale={locale}>
           <Link href="/account/login?next=/account/saved" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
           <RegistrationInvite>
             <Link href="/account/signup" className="vd-text-link">

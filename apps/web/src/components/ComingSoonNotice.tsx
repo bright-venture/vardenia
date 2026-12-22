@@ -2,7 +2,6 @@ import { getTranslations } from 'next-intl/server'
 import { hiddenPages } from '../lib/hidden-pages'
 import { Link } from '../i18n/routing'
 import { EmptyState } from './ui/EmptyState'
-import { LinkArrow } from './LinkArrow'
 
 /**
  * What a section that is not open yet shows instead of its listings or its form
@@ -29,7 +28,6 @@ export async function ComingSoonNotice({ body }: { body: 'sectionBody' | 'eventS
         action={
           <Link href={directory ? '/directory' : '/'} className="vd-button">
             {directory ? t('explore') : common('homepage')}
-            <LinkArrow />
           </Link>
         }
       />
@@ -46,7 +44,7 @@ export async function DesktopOpeningNotice({ body }: { body: 'sectionBody' | 'ev
       <strong>{t('label')}</strong>
       <p>{t(body)}</p>
       <Link href={directory ? '/directory' : '/'} className="vd-button">
-        {directory ? t('explore') : common('homepage')} <LinkArrow />
+        {directory ? t('explore') : common('homepage')}
       </Link>
     </div>
   )

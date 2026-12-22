@@ -106,7 +106,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
       <main data-gate="bookings" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={5} locale={locale}>
           <Link href="/partner/login" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
         </PageHero>
       </main>

@@ -1,4 +1,3 @@
-import { LinkArrow } from '../LinkArrow'
 import { getTranslations } from 'next-intl/server'
 import type { Locale } from '@vardenia/i18n'
 import type { ListingSummary } from '../../lib/listings'
@@ -36,10 +35,7 @@ export async function HomePlaces({
         </div>
         {directoryShown ? (
           <Link className="vd-text-link" href="/directory">
-            {h('seeAllListings')}{' '}
-            <span aria-hidden>
-              <LinkArrow />
-            </span>
+            {h('seeAllListings')}
           </Link>
         ) : null}
       </header>
@@ -74,7 +70,7 @@ export async function HomePlaces({
           <p>{t('emptyPlaces')}</p>
           {magazineShown ? (
             <Link href="/magazine" className="vd-text-link">
-              {h('read')} <LinkArrow />
+              {h('read')}
             </Link>
           ) : null}
         </div>

@@ -21,11 +21,11 @@ export default async function LocalizedNotFound() {
             page when both are. */}
         {hidden.includes('directory') ? (
           <Link href="/" className="vd-button">
-            {t('common.homepage')} <span aria-hidden>↗</span>
+            {t('common.homepage')}
           </Link>
         ) : (
           <Link href="/directory" className="vd-button">
-            {t('nav.directory')} <span aria-hidden>↗</span>
+            {t('nav.directory')}
           </Link>
         )}
         {hidden.includes('magazine') ? null : (

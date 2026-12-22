@@ -6,7 +6,6 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import { PlaceSubmissionForm } from '../../../../components/places/PlaceSubmissionForm'
 import { hiddenPages } from '../../../../lib/hidden-pages'
-import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
 import { currentOwner } from '../../../../lib/session'
 
@@ -50,7 +49,7 @@ export default async function MagazinePlacesPage({ params }: Props) {
   // read like a step of the form).
   const moreInfo = (await hiddenPages()).includes('add-your-business') ? null : (
     <Link href={BUSINESS_GUIDE_HREF} className="vd-text-link" data-how-it-works>
-      {businessGuide[locale].title} <LinkArrow />
+      {businessGuide[locale].title}
     </Link>
   )
 
@@ -70,7 +69,7 @@ export default async function MagazinePlacesPage({ params }: Props) {
         <p data-website-link>
           {t('website.linkLead')}{' '}
           <Link href="/website-listing" className="vd-text-link">
-            {t('website.link')} <LinkArrow />
+            {t('website.link')}
           </Link>
         </p>
       </header>
