@@ -553,7 +553,7 @@
     "statusLabel": "Status",
     "tabAddOns": "Add-ons",
     "places": "Your places",
-    "billFixedHint": "This booking has a fixed price from its package. The guest scans the code to confirm it."
+    "billFixedHint": "Booked with a package. The guest scans the code to confirm the bill."
   },
   "bookingStatus": {
     "pending": "Awaiting confirmation",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "After midnight",
     "noTimes": "No times left for this night. Choose another date.",
     "partyInvalid": "Enter how many guests, within what the venue takes."
+  },
+  "billChange": {
+    "bookedAt": "Booked at {amount}",
+    "asBooked": "As booked: {amount}",
+    "different": "The bill was different",
+    "reasonLabel": "Why was it different?",
+    "choose": "Choose a reason",
+    "reason": {
+      "no-package": "Package not taken",
+      "guest-count": "Different number of guests",
+      "package-changed": "Package or extras changed",
+      "ordered-more": "Ordered more",
+      "other": "Other"
+    },
+    "noteLabel": "What changed?",
+    "guestSees": "The guest and the Vardenia team see this.",
+    "reasonRequired": "Choose why the bill is different.",
+    "noteRequired": "Write a short note saying what changed."
   },
   "problemReason": {
     "reasonLabel": "What is the problem?",

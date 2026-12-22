@@ -9,6 +9,7 @@ import {
 } from '@vardenia/core/attendance'
 import { type BookingStatus } from '@vardenia/core/booking'
 import { billableAmount, type BaseSource } from '@vardenia/core/booking-fees'
+import { billChangeOf, guestsOwnAmount, type BillChangeReason } from '@vardenia/core/nightlife'
 import type { ProblemReason } from '@vardenia/core/visit-confirmation'
 import { ReceiptPreview, useReceipt } from './ReceiptPreview'
 
@@ -64,6 +65,14 @@ const VERDICT_TEXT_BY_REASON: Record<ProblemReason, Record<AttendanceVerdict, st
   },
 }
 
+const CHANGE_TEXT: Record<BillChangeReason, string> = {
+  'no-package': 'package not taken',
+  'guest-count': 'different number of guests',
+  'package-changed': 'package or extras changed',
+  'ordered-more': 'ordered more',
+  other: 'other',
+}
+
 const BILLED_FROM: Record<BaseSource, string> = {
   receipt: "the receipt's total",
   venue: "the venue's entry",
@@ -100,11 +109,18 @@ export function BookingDispute() {
     guestAmount: numberOrNull(fields.guestAmount?.value),
     receiptAmount: numberOrNull(fields.receiptAmount?.value),
     receipt: idOf(fields.receipt?.value),
+    packageId: String(fields['nightlife.packageId']?.value ?? '') || null,
+    booked: numberOrNull(fields['price.total']?.value),
+    billChangeReason: String(fields.billChangeReason?.value ?? '') || null,
+    billChangeNote: String(fields.billChangeNote?.value ?? '') || null,
   }))
   const verdict = useField<AttendanceVerdict | null>({ path: 'attendanceVerdict' })
   const receipt = useReceipt(f.receipt)
 
   if (!f.reference || !f.status) return null
+
+  const priced = { ...f, nightlife: { packageId: f.packageId }, price: { total: f.booked } }
+  const change = billChangeOf(priced)
 
   // What the disagreement is, whatever the team has chosen so far: a decision
   // settles a dispute, it does not make the two accounts agree.
@@ -114,7 +130,7 @@ export function BookingDispute() {
     guestAnswer: f.guestAnswer,
     verdict: null,
     amount: f.amount,
-    guestAmount: f.guestAmount,
+    guestAmount: guestsOwnAmount(priced),
     receiptAmount: f.receiptAmount,
     problemReportedAt: f.problemReportedAt ? new Date(f.problemReportedAt) : null,
   })
@@ -151,6 +167,12 @@ export function BookingDispute() {
           <span className="vd-review__label">The venue says</span>
           <strong>{VENUE_SAYS[f.status]}</strong>
           <span>Spent: {dollars(f.amount)}</span>
+          {change ? (
+            <span>
+              Booked at {dollars(change.booked)}
+              {change.reason ? `: ${change.note ?? CHANGE_TEXT[change.reason]}` : ''}
+            </span>
+          ) : null}
         </div>
         <div className="vd-dispute__side">
           <span className="vd-review__label">The guest says</span>

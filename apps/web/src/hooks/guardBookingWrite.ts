@@ -2,12 +2,12 @@ import type { CollectionBeforeValidateHook, PayloadRequest } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
 import { APIError } from 'payload'
 import {
+  billChangeOf,
   canActorTransition,
   canHaveRoomTypes,
   canTakeBookings,
   canTransition,
   customerMayCancel,
-  fixedBillFor,
   isNightlifeListing,
   isRestaurantListing,
   isRetrospective,
@@ -376,16 +376,39 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
           throw new APIError('Enter an amount greater than 0 and at most 1,000,000.', 400)
         }
-        // A nightlife package was priced when it was booked, so that is the bill.
-        const fixed = fixedBillFor(originalDoc as Parameters<typeof fixedBillFor>[0])
-        if (fixed !== null && amount !== fixed) {
-          throw new APIError(
-            `This booking has a fixed price of ${fixed}, so the bill is ${fixed}. Ask the team if it is wrong.`,
-            400,
-          )
-        }
       }
     }
+
+    /**
+     * A nightlife package was priced when it was booked. The venue may bill
+     * another figure (22 December 2026), but says why: the guest is shown the
+     * reason and the team can list those bills. Checked on what the save leaves,
+     * so the reason cannot be cleared later either. A bill at the booked price
+     * keeps no reason, and only "other" keeps a note.
+     */
+    const pick = (key: string) =>
+      data[key] !== undefined ? data[key] : (originalDoc as Record<string, unknown>)[key]
+    const change = billChangeOf({
+      ...originalDoc,
+      amount: pick('amount'),
+      billChangeReason: pick('billChangeReason'),
+      billChangeNote: pick('billChangeNote'),
+    } as Parameters<typeof billChangeOf>[0])
+    const sentBody = asked && typeof asked === 'object' ? asked : data
+    const touchesBill = ['amount', 'billChangeReason', 'billChangeNote'].some((k) => k in sentBody)
+    if (actor === 'owner' && change && touchesBill) {
+      if (!change.reason) {
+        throw new APIError(
+          `This was booked at ${change.booked}. Say why the bill is different.`,
+          400,
+        )
+      }
+      if (change.reason === 'other' && !change.note) {
+        throw new APIError('Write a short note saying what changed.', 400)
+      }
+    }
+    if (!change?.reason && pick('billChangeReason')) data.billChangeReason = null
+    if (change?.reason !== 'other' && pick('billChangeNote')) data.billChangeNote = null
 
     /**
      * A bill means the guest came. Once the stored amount is above zero an owner

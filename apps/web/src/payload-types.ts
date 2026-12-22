@@ -2096,6 +2096,14 @@ export interface Booking {
    * The bill or the stay, entered by the venue when it marks the visit as done. The commission is taken of this.
    */
   amount?: number | null;
+  /**
+   * Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.
+   */
+  billChangeReason?: ('no-package' | 'guest-count' | 'package-changed' | 'ordered-more' | 'other') | null;
+  /**
+   * Only for "Other". The guest sees it.
+   */
+  billChangeNote?: string | null;
   amountEnteredAt?: string | null;
   /**
    * The receipt the guest sent, if any. Private to the guest and the team.
@@ -3262,6 +3270,8 @@ export interface BookingsSelect<T extends boolean = true> {
   attendanceDisputed?: T;
   attendanceVerdict?: T;
   amount?: T;
+  billChangeReason?: T;
+  billChangeNote?: T;
   amountEnteredAt?: T;
   receipt?: T;
   receiptAmount?: T;

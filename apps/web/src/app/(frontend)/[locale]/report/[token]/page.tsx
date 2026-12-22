@@ -7,6 +7,7 @@ import config from '../../../../../payload.config'
 import { Link } from '../../../../../i18n/routing'
 import { formatWhen } from '../../../../../lib/booking-email'
 import { afterVisitBillingEnabled } from '../../../../../lib/feature-flags'
+import { BillChangeLine } from '../../../../../components/BillChangeLine'
 import { ProblemReasonFields } from '../../../../../components/ProblemReasonFields'
 import { reportSummary } from '../../../../../lib/visit-confirmation'
 
@@ -74,16 +75,16 @@ export default async function ReportPage({
   }
 
   const when = formatWhen(summary.start, locale)
-  const money =
-    summary.amount !== null
-      ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(summary.amount)
-      : null
+  const dollars = (value: number) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
+  const money = summary.amount !== null ? dollars(summary.amount) : null
   const details = (
     <>
       <p className="text-ink-500 mt-5">
         {summary.place} · {when}
       </p>
       {money ? <p className="text-ink-700 mt-2">{t('amount', { amount: money })}</p> : null}
+      <BillChangeLine change={summary.billChange} money={dollars} className="mt-1" />
     </>
   )
 

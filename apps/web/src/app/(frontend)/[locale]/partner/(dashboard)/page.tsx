@@ -8,6 +8,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import {
   BOOKING_STATUSES,
+  billChangeOf,
   fixedBillFor,
   isRestaurantListing,
   visitStage,
@@ -793,6 +794,7 @@ async function BookingList({
                       qr={visit.get(row.id)?.qr ?? null}
                       amountEnteredAt={row.amountEnteredAt ?? null}
                       fixedBill={fixedBillFor(row as Parameters<typeof fixedBillFor>[0])}
+                      billChange={billChangeOf(row as Parameters<typeof billChangeOf>[0])}
                       visitConfirmedAt={row.visitConfirmedAt ?? null}
                       visitConfirmedBy={row.visitConfirmedBy ?? null}
                       restaurant={

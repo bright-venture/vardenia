@@ -2,12 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import type { BillChange } from '@vardenia/core/nightlife'
+import { BillChangeLine } from './BillChangeLine'
 import { NOTICE_ERROR } from './formStyles'
 import { ProblemReasonFields, type ProblemChoice } from './ProblemReasonFields'
 
 type Result =
   | { state: 'working' }
-  | { state: 'done'; amount: number; businessName: string; already: boolean; fixedBill: boolean }
+  | {
+      state: 'done'
+      amount: number
+      businessName: string
+      already: boolean
+      fixedBill: boolean
+      billChange: BillChange | null
+    }
   | { state: 'refused'; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
@@ -45,6 +54,7 @@ export function VisitConfirmer({ token }: { token: string }) {
           businessName?: string
           already?: boolean
           fixedBill?: boolean
+          billChange?: BillChange | null
         }
         if (body.ok && typeof body.amount === 'number') {
           setResult({
@@ -53,6 +63,7 @@ export function VisitConfirmer({ token }: { token: string }) {
             businessName: body.businessName ?? '',
             already: body.already === true,
             fixedBill: body.fixedBill === true,
+            billChange: body.billChange ?? null,
           })
         } else {
           const code = CODES.find((c) => c === body.code)
@@ -126,13 +137,15 @@ export function VisitConfirmer({ token }: { token: string }) {
     )
   }
 
-  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(
-    result.amount,
-  )
+  const dollars = (value: number) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
   return (
     <div role="status" className="mt-5">
       <h2 className="font-display text-ink-900 text-3xl leading-tight">{t('recorded')}</h2>
-      <p className="text-ink-700 mt-4 text-lg">{t('amountPaid', { amount: money })}</p>
+      <p className="text-ink-700 mt-4 text-lg">
+        {t('amountPaid', { amount: dollars(result.amount) })}
+      </p>
+      <BillChangeLine change={result.billChange} money={dollars} className="mt-1" />
       <p className="text-ink-500 mt-1">{t('placeLine', { place: result.businessName })}</p>
       {result.already ? <p className="text-ink-500 mt-4 text-sm">{t('already')}</p> : null}
       {!result.already ? (

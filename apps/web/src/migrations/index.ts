@@ -137,6 +137,7 @@ import * as migration_20261222_160000_last_booking_and_closing_times from './202
 import * as migration_20261222_170000_nightlife_smoking_section from './20261222_170000_nightlife_smoking_section'
 import * as migration_20261222_160000_brand_kind from './20261222_160000_brand_kind'
 import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
+import * as migration_20261222_180000_bill_change_reason from './20261222_180000_bill_change_reason'
 
 export const migrations = [
   {
@@ -851,5 +852,11 @@ export const migrations = [
     up: migration_20261222_160000_brand_kind.up,
     down: migration_20261222_160000_brand_kind.down,
     name: '20261222_160000_brand_kind',
+  },
+  {
+    // Why a package's bill is not its booked price (22 December 2026).
+    up: migration_20261222_180000_bill_change_reason.up,
+    down: migration_20261222_180000_bill_change_reason.down,
+    name: '20261222_180000_bill_change_reason',
   },
 ]

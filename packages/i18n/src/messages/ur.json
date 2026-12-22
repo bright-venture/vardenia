@@ -553,7 +553,7 @@
     "statusLabel": "حیثیت",
     "tabAddOns": "اضافی سہولیات",
     "places": "آپ کی جگہیں",
-    "billFixedHint": "اس بکنگ کی پیکج سے مقررہ قیمت ہے۔ مہمان کوڈ اسکین کر کے اس کی تصدیق کرتا ہے۔"
+    "billFixedHint": "پیکج کے ساتھ بک کیا گیا۔ مہمان بل کی تصدیق کے لیے کوڈ اسکین کرتا ہے۔"
   },
   "bookingStatus": {
     "pending": "تصدیق کے منتظر",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "آدھی رات کے بعد",
     "noTimes": "اس رات کے لیے کوئی وقت باقی نہیں۔ کوئی اور تاریخ منتخب کریں۔",
     "partyInvalid": "مہمانوں کی تعداد درج کریں، مقام کی حد کے اندر۔"
+  },
+  "billChange": {
+    "bookedAt": "بکنگ کی قیمت {amount}",
+    "asBooked": "بکنگ کے مطابق: {amount}",
+    "different": "بل مختلف تھا",
+    "reasonLabel": "یہ مختلف کیوں تھا؟",
+    "choose": "وجہ منتخب کریں",
+    "reason": {
+      "no-package": "پیکج نہیں لیا",
+      "guest-count": "مہمانوں کی تعداد مختلف",
+      "package-changed": "پیکج یا اضافی چیزیں بدلیں",
+      "ordered-more": "زیادہ آرڈر کیا",
+      "other": "دیگر"
+    },
+    "noteLabel": "کیا بدلا؟",
+    "guestSees": "مہمان اور Vardenia ٹیم اسے دیکھتے ہیں۔",
+    "reasonRequired": "منتخب کریں کہ بل مختلف کیوں ہے۔",
+    "noteRequired": "کیا بدلا، اس پر مختصر نوٹ لکھیں۔"
   },
   "problemReason": {
     "reasonLabel": "مسئلہ کیا ہے؟",

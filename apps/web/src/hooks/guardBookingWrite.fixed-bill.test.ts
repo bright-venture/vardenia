@@ -3,10 +3,9 @@ import type { CollectionBeforeValidateHook } from 'payload'
 import { guardBookingWrite } from './guardBookingWrite'
 
 /**
- * A nightlife booking with a package has its bill fixed when it is made
- * (18 December 2026): the venue enters exactly the price saved with the
- * booking, no other figure. A table with no package, and every other service,
- * keeps typing the bill as before.
+ * A nightlife package is billed at the price it was booked at, or at another
+ * figure with a reason (22 December 2026). A table with no package, and every
+ * other service, keeps typing the bill as before.
  */
 type Args = Parameters<CollectionBeforeValidateHook>[0]
 
@@ -24,28 +23,67 @@ const booking = (over: Record<string, unknown> = {}) => ({
 })
 const packaged = booking({ nightlife: { packageId: 'vip' }, price: { total: 450 } })
 
-const run = (user: unknown, original: Record<string, unknown>, amount: unknown) =>
+const run = (user: unknown, original: Record<string, unknown>, sent: Record<string, unknown>) =>
   guardBookingWrite({
-    data: { amount },
+    data: { ...sent },
     req: { user },
     operation: 'update',
     originalDoc: original,
     context: {},
-  } as unknown as Args)
+  } as unknown as Args) as Promise<Record<string, unknown>>
 
 describe('the bill of a nightlife package', () => {
-  it('is accepted exactly as the package price', async () => {
-    await expect(run(owner, packaged, 450)).resolves.toBeTruthy()
+  it('is accepted at the package price, with no reason', async () => {
+    await expect(run(owner, packaged, { amount: 450 })).resolves.toBeTruthy()
   })
-  it('refuses any other figure from the venue, naming the price', async () => {
-    await expect(run(owner, packaged, 300)).rejects.toThrow(/fixed .*450/i)
-    await expect(run(owner, packaged, 600)).rejects.toThrow(/fixed .*450/i)
+
+  it('needs a reason for any other figure, naming the booked price', async () => {
+    await expect(run(owner, packaged, { amount: 300 })).rejects.toThrow(/booked at 450/)
+    await expect(
+      run(owner, packaged, { amount: 600, billChangeReason: 'made-up' }),
+    ).rejects.toThrow(/booked at 450/)
+    await expect(
+      run(owner, packaged, { amount: 300, billChangeReason: 'no-package' }),
+    ).resolves.toMatchObject({ amount: 300, billChangeReason: 'no-package' })
+    await expect(
+      run(owner, packaged, { amount: 600, billChangeReason: 'ordered-more' }),
+    ).resolves.toBeTruthy()
   })
-  it('lets staff correct it', async () => {
-    await expect(run(staff, packaged, 300)).resolves.toBeTruthy()
+
+  it('needs a note for "other", and keeps one for nothing else', async () => {
+    await expect(
+      run(owner, packaged, { amount: 300, billChangeReason: 'other', billChangeNote: ' ' }),
+    ).rejects.toThrow(/note/)
+    await expect(
+      run(owner, packaged, { amount: 300, billChangeReason: 'other', billChangeNote: 'Refund' }),
+    ).resolves.toMatchObject({ billChangeNote: 'Refund' })
+    await expect(
+      run(owner, packaged, { amount: 300, billChangeReason: 'no-package', billChangeNote: 'x' }),
+    ).resolves.toMatchObject({ billChangeNote: null })
   })
-  it('is not applied to a table without a package, or to another service', async () => {
-    await expect(run(owner, booking({ price: { total: 450 } }), 300)).resolves.toBeTruthy()
-    await expect(run(owner, booking(), 300)).resolves.toBeTruthy()
+
+  it('drops the reason when the bill goes back to the booked price', async () => {
+    const changed = { ...packaged, amount: 300, billChangeReason: 'no-package' }
+    await expect(run(owner, changed, { amount: 450 })).resolves.toMatchObject({
+      billChangeReason: null,
+    })
+  })
+
+  it('does not let the venue clear the reason of a changed bill', async () => {
+    const changed = { ...packaged, amount: 300, billChangeReason: 'no-package' }
+    await expect(run(owner, changed, { billChangeReason: null })).rejects.toThrow(/booked at 450/)
+  })
+
+  it('lets staff correct it without a reason', async () => {
+    await expect(run(staff, packaged, { amount: 300 })).resolves.toBeTruthy()
+  })
+
+  it('asks for nothing on a table without a package, or another service', async () => {
+    await expect(
+      run(owner, booking({ price: { total: 450 } }), { amount: 300 }),
+    ).resolves.toBeTruthy()
+    await expect(
+      run(owner, booking(), { amount: 300, billChangeReason: 'other' }),
+    ).resolves.toMatchObject({ billChangeReason: null })
   })
 })

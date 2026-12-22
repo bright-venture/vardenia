@@ -83,22 +83,68 @@ describe('before the bill', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
-  it('shows a package price as the bill, locked, and sends exactly it', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
-    vi.stubGlobal('fetch', fetchMock)
-    await mount({ stage: 'before-bill', amount: null, fixedBill: 450 })
-    await click(button('Enter the bill')!)
-    const input = container.querySelector('input') as HTMLInputElement
-    expect(input.value).toBe('450')
-    expect(input.readOnly).toBe(true)
-    expect(container.textContent).toContain('fixed')
-    await act(async () => {
+  const submitBill = () =>
+    act(async () => {
       container
         .querySelector('form')!
         .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(JSON.parse(init.body as string)).toEqual({ amount: 450 })
+  const choose = async (value: string) =>
+    act(async () => {
+      const select = container.querySelector('select')!
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
+        select,
+        value,
+      )
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  const bodyOf = (fetchMock: ReturnType<typeof vi.fn>) =>
+    JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string)
+
+  it('offers a package at its booked price, in one click, even after Close', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal('fetch', fetchMock)
+    await mount({ stage: 'before-bill', amount: null, fixedBill: 450 })
+    await click(button('Enter the bill')!)
+    await click(button('Close')!)
+    await click(button('Enter the bill')!)
+    expect(container.textContent).toContain('As booked: $450.00')
+    expect(container.querySelector('input[type="text"]')).toBeNull()
+    await submitBill()
+    expect(bodyOf(fetchMock)).toEqual({ amount: 450 })
+  })
+
+  it('takes another bill for a package only with a reason, and a note for "other"', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true })
+    vi.stubGlobal('fetch', fetchMock)
+    await mount({ stage: 'before-bill', amount: null, fixedBill: 450 })
+    await click(button('Enter the bill')!)
+    await click(container.querySelectorAll('input[type="radio"]')[1]!)
+    await type(container.querySelector('input[id="bill-5"]')!, '60')
+    await submitBill()
+    expect(container.textContent).toContain('Choose why the bill is different.')
+    await choose('other')
+    await submitBill()
+    expect(container.textContent).toContain('Write a short note')
+    expect(fetchMock).not.toHaveBeenCalled()
+    await choose('no-package')
+    await submitBill()
+    expect(bodyOf(fetchMock)).toEqual({
+      amount: 60,
+      billChangeReason: 'no-package',
+      billChangeNote: null,
+    })
+  })
+
+  it('shows the booked price and the reason beside the code', async () => {
+    await mount({
+      stage: 'awaiting-scan',
+      amount: 60,
+      qr: QR,
+      fixedBill: 450,
+      billChange: { booked: 450, reason: 'no-package', note: null },
+    })
+    expect(container.textContent).toContain('Booked at $450.00 · Package not taken')
   })
 
   it('refuses an unreadable amount without sending anything', async () => {

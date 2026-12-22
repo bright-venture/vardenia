@@ -553,7 +553,7 @@
     "statusLabel": "Estado",
     "tabAddOns": "Extras",
     "places": "Tus negocios",
-    "billFixedHint": "Esta reserva tiene un precio fijo por su paquete. El cliente escanea el código para confirmarlo."
+    "billFixedHint": "Reservado con un paquete. El cliente escanea el código para confirmar la cuenta."
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "Después de medianoche",
     "noTimes": "No quedan horas para esta noche. Elige otra fecha.",
     "partyInvalid": "Indica cuántas personas, dentro de lo que admite el local."
+  },
+  "billChange": {
+    "bookedAt": "Reservado por {amount}",
+    "asBooked": "Como se reservó: {amount}",
+    "different": "La cuenta fue diferente",
+    "reasonLabel": "¿Por qué fue diferente?",
+    "choose": "Elige un motivo",
+    "reason": {
+      "no-package": "No tomó el paquete",
+      "guest-count": "Número de personas distinto",
+      "package-changed": "Cambió el paquete o los extras",
+      "ordered-more": "Pidió más",
+      "other": "Otro"
+    },
+    "noteLabel": "¿Qué cambió?",
+    "guestSees": "El cliente y el equipo de Vardenia ven esto.",
+    "reasonRequired": "Elige por qué la cuenta es diferente.",
+    "noteRequired": "Escribe una nota breve sobre lo que cambió."
   },
   "problemReason": {
     "reasonLabel": "¿Cuál es el problema?",

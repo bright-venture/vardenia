@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   EVENT_TYPES,
+  billChangeOf,
+  billIsAsBooked,
   eventNightFor,
   fixedBillFor,
+  guestsOwnAmount,
   isNightlifeListing,
   nightOf,
   quoteNightlife,
@@ -231,5 +234,32 @@ describe('fixedBillFor: a package fixes the bill', () => {
   it('is null when there is no usable price', () => {
     expect(fixedBillFor({ nightlife: { packageId: 'vip' }, price: { total: 0 } })).toBeNull()
     expect(fixedBillFor({ nightlife: { packageId: 'vip' } })).toBeNull()
+  })
+})
+
+describe('a bill that is not the booked price', () => {
+  const packaged = { nightlife: { packageId: 'p' }, price: { total: 145 } }
+
+  it('is a change only for a package, once another amount is entered', () => {
+    expect(billChangeOf({ ...packaged, amount: null })).toBeNull()
+    expect(billChangeOf({ ...packaged, amount: 145 })).toBeNull()
+    expect(billChangeOf({ price: { total: 145 }, amount: 60 })).toBeNull()
+    expect(billChangeOf({ ...packaged, amount: 60, billChangeReason: 'no-package' })).toEqual({
+      booked: 145,
+      reason: 'no-package',
+      note: null,
+    })
+  })
+
+  it('can be disputed; the booked price cannot', () => {
+    expect(billIsAsBooked({ ...packaged, amount: 145 })).toBe(true)
+    expect(billIsAsBooked({ ...packaged, amount: 60 })).toBe(false)
+    expect(billIsAsBooked({ amount: 60 })).toBe(false)
+  })
+
+  it('is not compared with the booked price as if the guest had said it', () => {
+    expect(guestsOwnAmount({ ...packaged, guestAmount: 145 })).toBeNull()
+    expect(guestsOwnAmount({ ...packaged, guestAmount: 90 })).toBe(90)
+    expect(guestsOwnAmount({ guestAmount: 145 })).toBe(145)
   })
 })

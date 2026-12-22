@@ -553,7 +553,7 @@
     "statusLabel": "الحالة",
     "tabAddOns": "الإضافات",
     "places": "أماكنك",
-    "billFixedHint": "لهذا الحجز سعر ثابت من الباقة. يمسح الضيف الرمز لتأكيده."
+    "billFixedHint": "حجز مع باقة. يمسح الضيف الرمز لتأكيد الفاتورة."
   },
   "bookingStatus": {
     "pending": "بانتظار التأكيد",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "بعد منتصف الليل",
     "noTimes": "لا توجد أوقات متاحة لهذه الليلة. اختر تاريخًا آخر.",
     "partyInvalid": "أدخل عدد الضيوف ضمن ما يقبله المكان."
+  },
+  "billChange": {
+    "bookedAt": "السعر عند الحجز {amount}",
+    "asBooked": "كما في الحجز: {amount}",
+    "different": "الفاتورة مختلفة",
+    "reasonLabel": "لماذا اختلفت؟",
+    "choose": "اختر السبب",
+    "reason": {
+      "no-package": "لم تؤخذ الباقة",
+      "guest-count": "عدد الضيوف مختلف",
+      "package-changed": "تغيّرت الباقة أو الإضافات",
+      "ordered-more": "طلبات إضافية",
+      "other": "سبب آخر"
+    },
+    "noteLabel": "ما الذي تغيّر؟",
+    "guestSees": "يرى الضيف وفريق فاردينيا هذا.",
+    "reasonRequired": "اختر سبب اختلاف الفاتورة.",
+    "noteRequired": "اكتب ملاحظة قصيرة توضح ما تغيّر."
   },
   "problemReason": {
     "reasonLabel": "ما هي المشكلة؟",

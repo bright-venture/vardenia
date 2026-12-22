@@ -553,7 +553,7 @@
     "statusLabel": "状态",
     "tabAddOns": "附加服务",
     "places": "您的场所",
-    "billFixedHint": "此预订的价格由套餐固定。客人扫描二维码即可确认。"
+    "billFixedHint": "预订时选择了套餐。客人扫码确认账单。"
   },
   "bookingStatus": {
     "pending": "等待确认",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "午夜之后",
     "noTimes": "当晚已没有可选时间。请选择其他日期。",
     "partyInvalid": "请填写人数,需在场馆接受范围内。"
+  },
+  "billChange": {
+    "bookedAt": "预订价格 {amount}",
+    "asBooked": "按预订价格：{amount}",
+    "different": "账单金额不同",
+    "reasonLabel": "为什么不同？",
+    "choose": "选择原因",
+    "reason": {
+      "no-package": "未使用套餐",
+      "guest-count": "人数不同",
+      "package-changed": "套餐或附加项有变",
+      "ordered-more": "加点了消费",
+      "other": "其他"
+    },
+    "noteLabel": "有什么变化？",
+    "guestSees": "客人和 Vardenia 团队会看到此内容。",
+    "reasonRequired": "请选择账单不同的原因。",
+    "noteRequired": "请简短说明有什么变化。"
   },
   "problemReason": {
     "reasonLabel": "出了什么问题？",

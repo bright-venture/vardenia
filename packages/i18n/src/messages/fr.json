@@ -553,7 +553,7 @@
     "statusLabel": "Statut",
     "tabAddOns": "Options",
     "places": "Vos établissements",
-    "billFixedHint": "Cette réservation a un prix fixe selon son forfait. Le client scanne le code pour le confirmer."
+    "billFixedHint": "Réservé avec une formule. Le client scanne le code pour confirmer l'addition."
   },
   "bookingStatus": {
     "pending": "En attente de confirmation",
@@ -2224,6 +2224,24 @@
     "afterMidnight": "Après minuit",
     "noTimes": "Plus aucun horaire pour cette soirée. Choisissez une autre date.",
     "partyInvalid": "Indiquez le nombre de personnes, dans la limite du lieu."
+  },
+  "billChange": {
+    "bookedAt": "Réservé à {amount}",
+    "asBooked": "Comme réservé : {amount}",
+    "different": "L'addition était différente",
+    "reasonLabel": "Pourquoi était-elle différente ?",
+    "choose": "Choisissez une raison",
+    "reason": {
+      "no-package": "Formule non prise",
+      "guest-count": "Nombre de personnes différent",
+      "package-changed": "Formule ou extras modifiés",
+      "ordered-more": "Commandes supplémentaires",
+      "other": "Autre"
+    },
+    "noteLabel": "Qu'est-ce qui a changé ?",
+    "guestSees": "Le client et l'équipe Vardenia voient ceci.",
+    "reasonRequired": "Choisissez pourquoi l'addition est différente.",
+    "noteRequired": "Écrivez une courte note sur ce qui a changé."
   },
   "problemReason": {
     "reasonLabel": "Quel est le problème ?",

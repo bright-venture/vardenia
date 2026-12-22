@@ -11,8 +11,9 @@ import { HINT, INPUT, LABEL } from './formStyles'
  * (JSON), so the fields carry names for the first and report their value for
  * the second.
  *
- * `fixedBill`: the bill was agreed when the booking was made (a nightlife
- * package), so there is no amount to dispute and only "did not come" is offered.
+ * `fixedBill`: the bill is the price agreed when the booking was made (a
+ * nightlife package), so there is no amount to dispute and only "did not come"
+ * is offered. A package bill the venue changed can be disputed like any other.
  */
 export interface ProblemChoice {
   reason: '' | 'did-not-come' | 'amount-differs'
