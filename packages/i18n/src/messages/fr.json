@@ -1710,7 +1710,7 @@
     "visitHintFestival": "Un festival se déroule sur des dates, pas sur des heures hebdomadaires : ajoutez les dates de chaque édition. La liste montre les prochaines et « En ce moment » pendant qu’il se déroule.",
     "visitDateInvalid": "Choisissez le premier et le dernier jour, pas le dernier avant le premier.",
     "visitLinkInvalid": "Utilisez un lien web complet, commençant par https://.",
-    "visitTimeInvalid": "Choisissez un moment de départ.",
+    "visitTimeInvalid": "Utilisez le format 24 heures, par exemple 09:00 ou 23:30.",
     "visit_festivalDates": "Les dates du festival",
     "visit_festivalDatesHint": "Une ligne par édition. les éditions passées restent sauvées; la liste montre les prochaines.",
     "visit_firstDay": "Première journée",

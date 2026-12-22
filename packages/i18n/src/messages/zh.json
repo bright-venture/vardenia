@@ -1710,7 +1710,7 @@
     "visitHintFestival": "节日按日期运行,而不是每周时间:添加每个版本的日期,列表显示即将到来的日期和“现在”在运行时。",
     "visitDateInvalid": "选择第一天和最后一天,而不是前一天。",
     "visitLinkInvalid": "使用完整的网页链接,从 https://开始。",
-    "visitTimeInvalid": "选择出发时间。",
+    "visitTimeInvalid": "请使用 24 小时制，例如 09:00 或 23:30。",
     "visit_festivalDates": "节日日期",
     "visit_festivalDatesHint": "每版一行:过去的版本保持保存;列表显示即将到来的版本。",
     "visit_firstDay": "第一天",

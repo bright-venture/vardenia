@@ -1710,7 +1710,7 @@
     "visitHintFestival": "A festival runs on dates, not weekly hours: add the dates of each edition. The listing shows the coming ones and \"On now\" while it runs.",
     "visitDateInvalid": "Choose a first and last day, the last not before the first.",
     "visitLinkInvalid": "Use a full web link, starting with https://.",
-    "visitTimeInvalid": "Choose a departure time.",
+    "visitTimeInvalid": "Use a 24-hour time, like 09:00 or 23:30.",
     "visit_festivalDates": "Festival dates",
     "visit_festivalDatesHint": "One row per edition. Past editions stay saved; the listing shows the coming ones.",
     "visit_firstDay": "First day",

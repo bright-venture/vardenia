@@ -623,15 +623,20 @@ function BookingFormFields({
           businessId={businessId}
           config={extras}
           locale={locale}
-          interval={toInterval({
-            mode: model.mode,
-            date,
-            time,
-            // A restaurant offers no duration: the areas are asked about its
-            // default two hours.
-            durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
-            nights: stayNights,
-          })}
+          // Too late already, and said above: asking the server would say it twice.
+          interval={
+            tableNote?.kind === 'too-late'
+              ? null
+              : toInterval({
+                  mode: model.mode,
+                  date,
+                  time,
+                  // A restaurant offers no duration: the areas are asked about its
+                  // default two hours.
+                  durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
+                  nights: stayNights,
+                })
+          }
           partySize={party}
           value={extra}
           onChange={pickExtra}
