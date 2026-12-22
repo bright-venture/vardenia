@@ -102,7 +102,7 @@ export function VisitDetailsFields({
       eventNights: value.eventNights.map((row, i) => (i === index ? { ...row, ...change } : row)),
     })
 
-  const numberField = (name: 'durationHours' | 'maxGroupSize' | 'minAge') => (
+  const numberField = (name: 'durationHours' | 'maxGroupSize') => (
     <Field
       key={name}
       fieldId={fieldId(`visit-${name}`)}
@@ -434,11 +434,10 @@ export function VisitDetailsFields({
         </div>
       ) : null}
 
-      {has('durationHours') || has('maxGroupSize') || has('minAge') ? (
-        <div className={`${GROUP} grid gap-5 sm:grid-cols-3`}>
+      {has('durationHours') || has('maxGroupSize') ? (
+        <div className={`${GROUP} grid gap-5 sm:grid-cols-2`}>
           {has('durationHours') ? numberField('durationHours') : null}
           {has('maxGroupSize') ? numberField('maxGroupSize') : null}
-          {has('minAge') ? numberField('minAge') : null}
         </div>
       ) : null}
 

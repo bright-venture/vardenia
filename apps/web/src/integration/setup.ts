@@ -146,6 +146,5 @@ export async function staffToken(payload: Payload): Promise<string> {
 export const PRIVATE_BUSINESS_FIELDS = [
   'contractStartsAt',
   'contractEndsAt',
-  'salesOwner',
   'internalNotes',
 ] as const

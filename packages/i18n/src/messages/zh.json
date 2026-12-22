@@ -1972,7 +1972,6 @@
     "visitHours": "{hours, plural, other {# 小时}}",
     "visitGroup": "团队人数",
     "visitGroupUpTo": "{count, plural, other {最多 # 人}}",
-    "visitMinAge": "最低年龄",
     "visitAgesFrom": "{age, plural, other {# 岁及以上}}",
     "visitLanguages": "语言",
     "visitIncluded": "包含",

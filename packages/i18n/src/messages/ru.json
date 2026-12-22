@@ -1972,7 +1972,6 @@
     "visitHours": "{hours, plural, one {# час} few {# часа} many {# часов} other {# часа}}",
     "visitGroup": "Размер группы",
     "visitGroupUpTo": "{count, plural, one {До # человека} few {До # человек} many {До # человек} other {До # человека}}",
-    "visitMinAge": "Минимальный возраст",
     "visitAgesFrom": "{age, plural, other {От # лет}}",
     "visitLanguages": "Языки",
     "visitIncluded": "Включено",

@@ -1972,7 +1972,6 @@
     "visitHours": "{hours, plural, one {# heure} other {# heures}}",
     "visitGroup": "Taille du groupe",
     "visitGroupUpTo": "{count, plural, one {Jusqu'à 1 personne} other {Jusqu'à # personnes}}",
-    "visitMinAge": "Âge minimum",
     "visitAgesFrom": "{age, plural, other {À partir de # ans}}",
     "visitLanguages": "Langues",
     "visitIncluded": "Inclus",

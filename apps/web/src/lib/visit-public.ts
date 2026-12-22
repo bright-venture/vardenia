@@ -31,7 +31,6 @@ export type VisitView = {
   departures: { day: DayKey; times: string[] }[]
   durationHours: number | null
   maxGroupSize: number | null
-  minAge: number | null
   languages: string[]
   included: string | null
   season: { from: number; to: number } | null
@@ -147,7 +146,6 @@ export function visitView(
     departures,
     durationHours: fields.has('durationHours') ? num(visit.durationHours) : null,
     maxGroupSize: fields.has('maxGroupSize') ? num(visit.maxGroupSize) : null,
-    minAge: fields.has('minAge') ? num(visit.minAge) : null,
     languages: fields.has('languages')
       ? TOUR_LANGUAGES.filter(
           (code) => Array.isArray(visit.languages) && visit.languages.includes(code),
@@ -202,7 +200,6 @@ export function visitView(
     view.departures.length === 0 &&
     view.durationHours === null &&
     view.maxGroupSize === null &&
-    view.minAge === null &&
     view.languages.length === 0 &&
     !view.included &&
     !view.season &&

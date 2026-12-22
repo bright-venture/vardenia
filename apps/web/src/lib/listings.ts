@@ -113,7 +113,6 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
       issue: false,
       submission: false,
       internalNotes: false,
-      salesOwner: false,
       importBatch: false,
       roomTypeList: false,
       roomDateList: false,
@@ -1250,7 +1249,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         | 'townSlug'
         | 'region'
         | 'amenities'
-        | 'priceRange'
         | 'heroImage'
         | 'tier'
         | 'brand'
@@ -1271,7 +1269,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         region: true,
         // What lib/similar scores on.
         amenities: true,
-        priceRange: true,
         heroImage: true,
         tier: true,
         brand: true,
@@ -1288,7 +1285,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         city: doc.townSlug ?? null,
         governorate: doc.region ?? null,
         amenities: doc.amenities ?? null,
-        priceRange: doc.priceRange ?? null,
         hasPhoto: doc.heroImage != null,
         tier: doc.tier ?? null,
         brand: idOf(doc.brand),

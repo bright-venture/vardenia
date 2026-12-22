@@ -205,7 +205,6 @@ describe('parseFilterState', () => {
       subcategory: undefined,
       governorate: undefined,
       city: undefined,
-      priceRange: undefined,
       amenities: [],
       openNow: false,
       trip: null,

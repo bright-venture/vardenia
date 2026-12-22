@@ -102,7 +102,6 @@ export interface BookingRules {
   minDurationMinutes?: number | null
   maxDurationMinutes?: number | null
   /** Free-text cancellation terms, shown to the customer. Not enforced. */
-  cancellationPolicy?: string | null
   /** "HH:MM". For hotels with room types; see fields/bookingRules. */
   checkInTime?: string | null
   checkOutTime?: string | null

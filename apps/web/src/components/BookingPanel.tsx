@@ -130,11 +130,6 @@ export async function BookingPanel({
     subcategories,
   })
 
-  // Shown under the form when set. Read off the same rules the form uses, at the
-  // page's locale, so it is the Arabic policy on an Arabic page.
-  const cancellationPolicy =
-    typeof rules?.cancellationPolicy === 'string' ? rules.cancellationPolicy.trim() : ''
-
   /*
    * What a guest can count on, said where they decide.
    *
@@ -241,31 +236,18 @@ export async function BookingPanel({
         </ul>
 
         {/* The cancellation notice (Task 7; hotels and guest houses since Task
-          12b, worded as a stay) is the enforced rule, so it is stated here
-          too, above the listing's own policy text. */}
-        {cancellationPolicy || model.cancelNoticeHours ? (
+          12b, worded as a stay) is the enforced rule, so it is stated here. */}
+        {model.cancelNoticeHours ? (
           <div className="border-ink-100 border-t pt-4">
             <h3 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
               {t('cancellationPolicy')}
             </h3>
-            {model.cancelNoticeHours ? (
-              <p className="text-ink-700 mt-2 text-sm leading-relaxed">
-                {t(
-                  model.cancelNoticeWording === 'stay'
-                    ? 'cancelNoticeRuleStay'
-                    : 'cancelNoticeRule',
-                  { hours: model.cancelNoticeHours },
-                )}
-              </p>
-            ) : null}
-            {cancellationPolicy ? (
-              <p
-                dir="auto"
-                className="text-ink-700 mt-2 whitespace-pre-line text-sm leading-relaxed"
-              >
-                {cancellationPolicy}
-              </p>
-            ) : null}
+            <p className="text-ink-700 mt-2 text-sm leading-relaxed">
+              {t(
+                model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule',
+                { hours: model.cancelNoticeHours },
+              )}
+            </p>
           </div>
         ) : null}
       </div>

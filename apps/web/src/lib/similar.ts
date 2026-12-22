@@ -9,7 +9,6 @@ import { NEARBY_RADIUS_KM, distanceKm, type NearbyPick, type Placed } from './ne
  * - where it is: closer scores higher, within NEARBY_RADIUS_KM; else the same
  *   town, then the same region;
  * - what it offers: the share of amenities the two have in common;
- * - its price level: the closer, the better;
  * - whether it has a photo, which is what makes a card worth clicking;
  * - its tier, lightly, as the directory orders listings.
  *
@@ -23,7 +22,6 @@ import { NEARBY_RADIUS_KM, distanceKm, type NearbyPick, type Placed } from './ne
 
 export interface Similar extends Placed {
   amenities?: readonly string[] | null
-  priceRange?: string | null
   hasPhoto?: boolean
   tier?: string | null
   brand?: number | null
@@ -60,14 +58,6 @@ function sharedAmenities(a: Similar, b: Similar): number {
   return both / new Set([...mine, ...theirs]).size
 }
 
-/** How close two price levels are, 0 to 1; nothing when either is unknown. */
-function priceMatch(a: Similar, b: Similar): number {
-  const mine = Number(a.priceRange)
-  const theirs = Number(b.priceRange)
-  if (!mine || !theirs) return 0
-  return 1 - Math.abs(mine - theirs) / 3
-}
-
 export function rankSimilar(subject: Similar, candidates: Similar[], count = 3): NearbyPick[] {
   const kinds = subject.subcategories ?? []
   const sameKind = (c: Similar) => kinds.some((kind) => c.subcategories?.includes(kind))
@@ -83,7 +73,6 @@ export function rankSimilar(subject: Similar, candidates: Similar[], count = 3):
       const score =
         where.score +
         1.5 * sharedAmenities(subject, candidate) +
-        priceMatch(subject, candidate) +
         (candidate.hasPhoto ? 0.5 : 0) +
         (TIER_BONUS[candidate.tier ?? ''] ?? 0)
       return { candidate, index, score, where }

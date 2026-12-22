@@ -159,9 +159,6 @@ export async function ListingExtras({ listing, locale }: { listing: Doc; locale:
         visit.maxGroupSize !== null
           ? { label: t('visitGroup'), value: t('visitGroupUpTo', { count: visit.maxGroupSize }) }
           : null,
-        visit.minAge !== null
-          ? { label: t('visitMinAge'), value: t('visitAgesFrom', { age: visit.minAge }) }
-          : null,
         visit.languages.length > 0
           ? {
               label: t('visitLanguages'),

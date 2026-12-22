@@ -1972,7 +1972,6 @@
     "visitHours": "{hours, plural, other {# ঘণ্টা}}",
     "visitGroup": "দলের আকার",
     "visitGroupUpTo": "{count, plural, other {সর্বোচ্চ # জন}}",
-    "visitMinAge": "ন্যূনতম বয়স",
     "visitAgesFrom": "{age, plural, other {# বছর ও তার বেশি}}",
     "visitLanguages": "ভাষা",
     "visitIncluded": "অন্তর্ভুক্ত",

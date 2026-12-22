@@ -355,7 +355,6 @@ export function toEditable(
         })),
         durationHours: numText(visit.durationHours),
         maxGroupSize: numText(visit.maxGroupSize),
-        minAge: numText(visit.minAge),
         languages: list(visit.languages),
         included: str(visit.included),
         seasonFrom: numText(visit.seasonFrom),

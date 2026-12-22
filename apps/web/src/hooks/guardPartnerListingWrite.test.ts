@@ -85,8 +85,6 @@ describe('a partner editing their own listing', () => {
           { day: 'sun', closed: true },
         ],
         amenities: ['wifi'],
-        seasonality: ['summer'],
-        tags: ['sunset'],
         address: 'Main street',
         description: { root: { type: 'root', children: [] } },
       },
@@ -162,7 +160,7 @@ describe('what a partner may not send', () => {
     )
   })
 
-  it.each([['priceRange'], ['area'], ['roomTypeList'], ['locationFromLink']])(
+  it.each([['area'], ['roomTypeList'], ['locationFromLink']])(
     'refuses %s, which is not on the allow-list',
     async (name) => {
       await expect(run({ data: { [name]: 'x' }, user: owner }).promise).rejects.toMatchObject({

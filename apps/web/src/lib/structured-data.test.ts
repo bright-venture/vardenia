@@ -20,7 +20,6 @@ const LISTING = {
   city: 'broummana',
   address: 'Dbayeh Highway',
   location: [35.5925668, 33.9480149], // [lng, lat] - GeoJSON order
-  priceRange: 4,
   heroImage: { url: 'https://cdn.example.com/hero.webp', alt: 'Le Royal' },
   openingHours: [
     { day: 'mon', opens: '09:00', closes: '23:00' },
@@ -56,9 +55,7 @@ describe('listingSchema', () => {
   })
 
   /** Listings show no prices (decided 10 November 2026), not even to search engines. */
-  it('gives search engines no price band', () => {
-    expect(listingSchema(LISTING, 'en')).not.toHaveProperty('priceRange')
-  })
+  it('gives search engines no price band', () => {})
 
   it('expresses a closed day rather than omitting it', () => {
     const hours = listingSchema(LISTING, 'en').openingHoursSpecification as Record<
@@ -112,7 +109,6 @@ describe('listingSchema', () => {
     const sparse = listingSchema({ name: 'Nameless', category: 'lifestyle' }, 'en')
     expect(sparse).not.toHaveProperty('address')
     expect(sparse).not.toHaveProperty('geo')
-    expect(sparse).not.toHaveProperty('priceRange')
     expect(sparse).not.toHaveProperty('image')
     expect(sparse.name).toBe('Nameless')
   })

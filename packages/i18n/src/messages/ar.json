@@ -1972,7 +1972,6 @@
     "visitHours": "{hours, plural, one {ساعة واحدة} two {ساعتان} few {# ساعات} many {# ساعة} other {# ساعة}}",
     "visitGroup": "حجم المجموعة",
     "visitGroupUpTo": "{count, plural, one {حتى شخص واحد} two {حتى شخصين} few {حتى # أشخاص} many {حتى # شخصًا} other {حتى # شخص}}",
-    "visitMinAge": "الحد الأدنى للعمر",
     "visitAgesFrom": "{age, plural, other {من عمر # وما فوق}}",
     "visitLanguages": "اللغات",
     "visitIncluded": "مشمول",

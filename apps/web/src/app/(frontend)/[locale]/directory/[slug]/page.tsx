@@ -364,7 +364,6 @@ export default async function ListingPage({ params }: Params) {
     city: listing.townSlug,
     governorate: listing.region,
     amenities: Array.isArray(listing.amenities) ? (listing.amenities as string[]) : null,
-    priceRange: listing.priceRange ?? null,
     tier: listing.tier ?? null,
     brand:
       typeof listing.brand === 'number'

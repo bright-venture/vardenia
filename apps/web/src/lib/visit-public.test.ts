@@ -81,12 +81,11 @@ describe('visitView', () => {
     const view = visitView(
       {
         subcategories: ['pools'],
-        visit: { seasonFrom: 6, seasonTo: 9, lineup: 'DJ', meetingPoint: 'Gate', minAge: 5 },
+        visit: { seasonFrom: 6, seasonTo: 9, lineup: 'DJ', meetingPoint: 'Gate' },
       },
       TODAY,
     )
     expect(view).toMatchObject({ season: { from: 6, to: 9 }, lineup: null, meetingPoint: null })
-    expect(view?.minAge).toBeNull()
   })
 
   it('drops a ticket link that is not a web link', () => {
