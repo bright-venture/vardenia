@@ -149,6 +149,7 @@ export interface NightExtraRow {
 
 export interface NightlifeDraft {
   tableTypes: TableTypeRow[]
+  smokingSection: boolean
   packages: NightPackageRow[]
   extras: NightExtraRow[]
   rules: { minAge: string; dressCode: string; holdMinutes: string }
@@ -431,6 +432,7 @@ export function emptyDraft(): ListingDraft {
     seatingAreas: [],
     nightlife: {
       tableTypes: [],
+      smokingSection: false,
       packages: [],
       extras: [],
       rules: { minAge: '', dressCode: '', holdMinutes: '' },
@@ -948,6 +950,7 @@ function builders(
               maxSeats,
             }
           }),
+          smokingSection: n.smokingSection,
           packages: n.packages.map((row, i) => {
             const base = `nightlife.packages.${i}`
             if (!row.name.trim()) problems[`${base}.name`] = 'required'
@@ -1327,7 +1330,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.nightlife) {
     out.push(
       /^nightlife$/,
-      /^nightlife\.(tableTypes|packages|extras)$/,
+      /^nightlife\.(tableTypes|smokingSection|packages|extras)$/,
       /^nightlife\.tableTypes\.\d+(\.(id|name|note|minSeats|maxSeats))?$/,
       /^nightlife\.packages\.\d+(\.(id|name|description|drinks|price|unit|minGuests|maxGuests|nights|tableTypes|active))?$/,
       /^nightlife\.extras\.\d+(\.(id|name|price|unit|active))?$/,

@@ -158,6 +158,14 @@ export const nightlifeField: Field = {
       ],
     },
     {
+      // Unticked, the booking form never mentions smoking (22 December 2026).
+      name: 'smokingSection',
+      label: 'Has a smoking section',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { description: 'When ticked, guests can ask to sit in it.' },
+    },
+    {
       name: 'extras',
       label: 'Extras',
       type: 'array',

@@ -119,7 +119,7 @@ export function nightlifeConfigOf(business: unknown): NightlifeConfig {
     ? { minAge: num(r.minAge), dressCode: text(r.dressCode), holdMinutes: num(r.holdMinutes) }
     : null
 
-  return { tableTypes, packages, extras, rules }
+  return { tableTypes, smokingSection: group.smokingSection === true, packages, extras, rules }
 }
 
 /** What the guest's booking form is given for a nightlife listing. */
@@ -128,6 +128,8 @@ export interface NightlifePublic {
   /** Its opening hours, for the arrival times offered; empty when it lists none. */
   openingHours?: OpeningHour[]
   tableTypes: NonNullable<NightlifeConfig['tableTypes']>
+  /** The guest may ask for the smoking section: the venue says it has one. */
+  smokingSection?: boolean
   packages: NightlifePackage[]
   extras: NightlifeExtra[]
   rules: NonNullable<NightlifeConfig['rules']> | null
@@ -169,6 +171,7 @@ export function nightlifePublicOf(listing: unknown): NightlifePublic | null {
     entryPrice: priceOf('entry'),
     minimumCharge: priceOf('minimum-charge'),
     tableTypes,
+    smokingSection: config.smokingSection === true,
     packages,
     extras,
     rules: config.rules ?? null,

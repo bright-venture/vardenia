@@ -264,7 +264,9 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
       business: businessId,
       start: times.start,
       partySize: party,
-      ...(chosenType ? { tableType: chosenType, smoking } : {}),
+      ...(chosenType
+        ? { tableType: chosenType, ...(nightlife.smokingSection ? { smoking } : {}) }
+        : {}),
       ...(chosenPackage ? { packageId: chosenPackage } : {}),
       ...(chosenExtra ? { extraId: chosenExtra } : {}),
       ...(occasion.trim() ? { occasion: occasion.trim() } : {}),
@@ -560,15 +562,18 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               )}
             </div>
           )}
-          <label className="flex items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              checked={smoking}
-              onChange={(e) => setSmoking(e.target.checked)}
-              className="accent-gold-700 h-4 w-4"
-            />
-            <span>{t('smoking')}</span>
-          </label>
+          {/* Only where the owner says there is one (22 December 2026). */}
+          {nightlife.smokingSection ? (
+            <label className="flex items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={smoking}
+                onChange={(e) => setSmoking(e.target.checked)}
+                className="accent-gold-700 h-4 w-4"
+              />
+              <span>{t('smoking')}</span>
+            </label>
+          ) : null}
           <p className={HINT}>{t('tableNote')}</p>
         </>
       ) : null}

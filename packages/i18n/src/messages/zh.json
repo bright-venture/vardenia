@@ -1887,6 +1887,8 @@
     "nlHint": "客人申请餐桌时可选择的内容。价格为美元,到店支付。",
     "nlTableTypes": "餐桌类型",
     "nlAddTable": "添加餐桌类型",
+    "nlSmoking": "我们设有吸烟区",
+    "nlSmokingHint": "勾选后，客人选择餐桌时可以要求坐在吸烟区。",
     "nlName": "名称",
     "nlNote": "备注",
     "nlMinSeats": "最少座位",

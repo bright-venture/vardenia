@@ -307,6 +307,7 @@ export function toEditable(
             tableTypes: list(row.tableTypes),
             active: row.active !== false,
           })),
+          smokingSection: n.smokingSection === true,
           extras: rows(n.extras).map((row, index) => ({
             key: `night-extra-${String(row.id ?? index)}`,
             id: rowId(row),

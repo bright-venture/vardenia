@@ -103,6 +103,17 @@ describe('createBooking at a nightlife venue', () => {
     expect(d.nightlife).toMatchObject({ packageId: 'p2', extraId: 'e1' })
   })
 
+  it('keeps a smoking request only where the venue has a smoking section', async () => {
+    const without = harness(bar())
+    await book(without, { smoking: true })
+    expect(data(without).nightlife).not.toHaveProperty('smoking')
+    const business = bar()
+    Object.assign(business.nightlife, { smokingSection: true })
+    const having = harness(business)
+    await book(having, { smoking: true })
+    expect(data(having).nightlife).toHaveProperty('smoking', true)
+  })
+
   it('ignores a total or price sent by the client', async () => {
     const h = harness(bar())
     await book(h, { packageId: 'p1', total: 1, price: { total: 1 }, guestAmount: 1 })

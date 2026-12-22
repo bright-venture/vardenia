@@ -174,6 +174,17 @@ describe('NightlifeBooking steps', () => {
     expect(container.textContent).not.toContain('Paid at the venue, not part')
   })
 
+  it('offers the smoking section only where the venue has one', async () => {
+    await mount(full)
+    await next()
+    expect(container.textContent).not.toContain('Smoking section')
+    await act(async () => root?.unmount())
+    container.remove()
+    await mount({ ...full, smokingSection: true })
+    await next()
+    expect(container.textContent).toContain('Smoking section')
+  })
+
   it('goes forward and back', async () => {
     await mount(full)
     await next()

@@ -967,6 +967,10 @@ export interface Business {
         }[]
       | null;
     /**
+     * When ticked, guests can ask to sit in it.
+     */
+    smokingSection?: boolean | null;
+    /**
      * Optional add-ons; a guest picks one or none.
      */
     extras?:
@@ -2965,6 +2969,7 @@ export interface BusinessesSelect<T extends boolean = true> {
               active?: T;
               id?: T;
             };
+        smokingSection?: T;
         extras?:
           | T
           | {

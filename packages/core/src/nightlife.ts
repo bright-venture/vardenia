@@ -88,6 +88,8 @@ export interface HouseRules {
 
 export interface NightlifeConfig {
   tableTypes?: TableType[] | null
+  /** The venue has a smoking section, so a guest may ask for it (22 December 2026). */
+  smokingSection?: boolean | null
   packages?: NightlifePackage[] | null
   extras?: NightlifeExtra[] | null
   rules?: HouseRules | null

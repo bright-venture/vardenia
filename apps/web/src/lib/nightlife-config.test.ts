@@ -60,9 +60,16 @@ describe('nightlifeConfigOf', () => {
   })
 
   it('is empty for a listing with no setup', () => {
-    expect(nightlifeConfigOf({})).toEqual({ tableTypes: [], packages: [], extras: [], rules: null })
+    expect(nightlifeConfigOf({})).toEqual({
+      tableTypes: [],
+      smokingSection: false,
+      packages: [],
+      extras: [],
+      rules: null,
+    })
     expect(nightlifeConfigOf(null)).toEqual({
       tableTypes: [],
+      smokingSection: false,
       packages: [],
       extras: [],
       rules: null,

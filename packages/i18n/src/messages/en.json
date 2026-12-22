@@ -1887,6 +1887,8 @@
     "nlHint": "What guests can choose when they ask for a table. Prices are in US dollars and are paid at the venue.",
     "nlTableTypes": "Table types",
     "nlAddTable": "Add a table type",
+    "nlSmoking": "We have a smoking section",
+    "nlSmokingHint": "When ticked, guests can ask for it when they choose a table.",
     "nlName": "Name",
     "nlNote": "Note",
     "nlMinSeats": "Fewest seats",

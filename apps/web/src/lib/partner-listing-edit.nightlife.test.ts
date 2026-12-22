@@ -395,3 +395,16 @@ describe('kitchen and bar closing times', () => {
     expect(problems).toEqual({ 'visit.barClosesAt': 'time' })
   })
 })
+
+describe('the smoking section', () => {
+  it('reads as off until ticked, and sends both ticking and unticking', () => {
+    const read = (smokingSection?: boolean) =>
+      toEditable({ subcategories: ['nightlife'], nightlife: { smokingSection } } as never).initial
+        .nightlife.smokingSection
+    expect([read(), read(false), read(true)]).toEqual([false, false, true])
+    const off = draft()
+    const on = draft({ smokingSection: true })
+    expect(patch(off, on).body.nightlife).toMatchObject({ smokingSection: true })
+    expect(patch(on, off).body.nightlife).toMatchObject({ smokingSection: false })
+  })
+})

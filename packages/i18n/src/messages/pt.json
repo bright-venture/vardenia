@@ -1887,6 +1887,8 @@
     "nlHint": "O que os clientes podem escolher ao pedir uma mesa. Preços em dólares, pagos no local.",
     "nlTableTypes": "Tipos de mesa",
     "nlAddTable": "Adicionar tipo de mesa",
+    "nlSmoking": "Temos uma zona de fumadores",
+    "nlSmokingHint": "Se marcar, os clientes podem pedi-la ao escolher a mesa.",
     "nlName": "Nome",
     "nlNote": "Nota",
     "nlMinSeats": "Mín. lugares",

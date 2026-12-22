@@ -842,7 +842,8 @@ async function createNightlifeBooking({
   const nightlifeGroup = {
     ...(event ? { eventName: event.name, ...(event.type ? { eventType: event.type } : {}) } : {}),
     ...(tableType ? { tableTypeId: tableType.id, tableTypeName: tableType.name } : {}),
-    ...(request.smoking !== undefined ? { smoking: request.smoking } : {}),
+    // Kept only where the venue has a smoking section, whatever was sent.
+    ...(config.smokingSection && request.smoking !== undefined ? { smoking: request.smoking } : {}),
     ...(request.occasion ? { occasion: request.occasion } : {}),
     ...(request.packageId ? { packageId: request.packageId } : {}),
     ...(request.extraId ? { extraId: request.extraId } : {}),

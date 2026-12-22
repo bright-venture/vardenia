@@ -1887,6 +1887,8 @@
     "nlHint": "Ce que les clients peuvent choisir en demandant une table. Prix en dollars US, payés sur place.",
     "nlTableTypes": "Types de table",
     "nlAddTable": "Ajouter un type de table",
+    "nlSmoking": "Nous avons une section fumeurs",
+    "nlSmokingHint": "Si la case est cochée, les clients peuvent la demander en choisissant une table.",
     "nlName": "Nom",
     "nlNote": "Note",
     "nlMinSeats": "Places min.",
