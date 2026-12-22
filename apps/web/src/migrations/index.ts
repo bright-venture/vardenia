@@ -135,6 +135,7 @@ import * as migration_20261222_140000_drop_business_tags from './20261222_140000
 import * as migration_20261222_150000_drop_sales_owner from './20261222_150000_drop_sales_owner'
 import * as migration_20261222_160000_last_booking_and_closing_times from './20261222_160000_last_booking_and_closing_times'
 import * as migration_20261222_170000_nightlife_smoking_section from './20261222_170000_nightlife_smoking_section'
+import * as migration_20261222_160000_brand_kind from './20261222_160000_brand_kind'
 import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
 
 export const migrations = [
@@ -844,5 +845,11 @@ export const migrations = [
     up: migration_20261222_170000_nightlife_smoking_section.up,
     down: migration_20261222_170000_nightlife_smoking_section.down,
     name: '20261222_170000_nightlife_smoking_section',
+  },
+  {
+    // A brand's kind, for the Brands list (22 December 2026).
+    up: migration_20261222_160000_brand_kind.up,
+    down: migration_20261222_160000_brand_kind.down,
+    name: '20261222_160000_brand_kind',
   },
 ]

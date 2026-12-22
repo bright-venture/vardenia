@@ -1352,6 +1352,21 @@ export interface Brand {
   logo?: (number | null) | Media;
   description?: string | null;
   /**
+   * Set automatically from its branches: Stay, Eat & Drink, and so on.
+   */
+  kind?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
+  /**
    * Set automatically: on while one of its branches is published.
    */
   published?: boolean | null;
@@ -3125,6 +3140,7 @@ export interface BrandsSelect<T extends boolean = true> {
   slug?: T;
   logo?: T;
   description?: T;
+  kind?: T;
   published?: T;
   formerSlugs?:
     | T
