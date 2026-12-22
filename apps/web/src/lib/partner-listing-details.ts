@@ -4,7 +4,7 @@ import { canHaveBrand } from '@vardenia/core'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import config from '../payload.config'
 import { currentOwner } from './session'
-import { toEditable, type EditableListing } from './partner-listing-read'
+import { EDITABLE_SELECT, toEditable, type EditableListing } from './partner-listing-read'
 
 /**
  * What the partner "Listing details" and "Branches" pages read (Task 12a,
@@ -34,40 +34,7 @@ export const ownerEditableListings = cache(async (locale: Locale): Promise<Edita
     locale: dataLocale(locale),
     fallbackLocale: false,
     sort: 'name',
-    select: {
-      name: true,
-      subcategories: true,
-      tagline: true,
-      description: true,
-      contact: true,
-      address: true,
-      mapUrl: true,
-      googlePlaceId: true,
-      // The website's region and town, which the partner edits, and the
-      // magazine's, read only, for the note under the pin.
-      region: true,
-      town: true,
-      townAr: true,
-      governorate: true,
-      city: true,
-      submission: true,
-      paidWith: true,
-      amenities: true,
-      payments: true,
-      guestPrices: true,
-      freeEntry: true,
-      visit: true,
-      facilities: true,
-      popularFacilities: true,
-      propertyHighlights: true,
-      stay: true,
-      features: true,
-      seatingAreas: true,
-      openingHours: true,
-      // Only the three keys an owner may change are read into the form
-      // (partner-listing-read); the rest of the group stays on the server.
-      booking: true,
-    },
+    select: EDITABLE_SELECT,
   })
   // Name and stay in every language, for the required values (see toEditable).
   const all = await payload.find({

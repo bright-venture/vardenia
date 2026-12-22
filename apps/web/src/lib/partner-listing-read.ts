@@ -104,6 +104,50 @@ export function anyLanguage(value: unknown): string {
 }
 
 /**
+ * What the form's query reads (lib/partner-listing-details). Every listing
+ * field toEditable uses must be here: one left out opens the form empty, and
+ * the next save then replaces what was stored (nightlife, 22 December 2026).
+ * The test checks the two against each other. `menu` is read on its own, one
+ * level deep.
+ */
+export const EDITABLE_SELECT = {
+  name: true,
+  subcategories: true,
+  tagline: true,
+  description: true,
+  contact: true,
+  address: true,
+  mapUrl: true,
+  googlePlaceId: true,
+  // The website's region and town, which the partner edits, and the
+  // magazine's, read only, for the note under the pin.
+  region: true,
+  town: true,
+  townAr: true,
+  governorate: true,
+  city: true,
+  submission: true,
+  paidWith: true,
+  amenities: true,
+  payments: true,
+  guestPrices: true,
+  freeEntry: true,
+  visit: true,
+  facilities: true,
+  popularFacilities: true,
+  propertyHighlights: true,
+  stay: true,
+  features: true,
+  seatingAreas: true,
+  // Table types, packages, extras and house rules of a nightlife venue.
+  nightlife: true,
+  openingHours: true,
+  // Only the three keys an owner may change are read into the form
+  // (partner-listing-read); the rest of the group stays on the server.
+  booking: true,
+} as const
+
+/**
  * One stored listing as the form's starting values.
  *
  * `all` is the same listing read with locale 'all' (name and stay only).

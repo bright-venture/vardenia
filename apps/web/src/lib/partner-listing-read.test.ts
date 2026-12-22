@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toEditable } from './partner-listing-read'
+import { EDITABLE_SELECT, toEditable } from './partner-listing-read'
 import { buildListingPatch, textToDescription } from './partner-listing-edit'
 
 const getaway = {
@@ -217,5 +217,30 @@ describe('toEditable: the menu (Task 11)', () => {
   it('is null when there is none', () => {
     expect(toEditable(restaurant).initial.menu).toBeNull()
     expect(toEditable({ ...restaurant, menu: null }).initial.menu).toBeNull()
+  })
+})
+
+describe('the query behind the form', () => {
+  it('reads every field the form is filled from', () => {
+    const kinds = ['nightlife', 'restaurants', 'hotels', 'guest-houses', 'festivals', 'pools']
+    const used = new Set<string>()
+    for (const kind of kinds) {
+      const doc = new Proxy<Record<string, unknown>>(
+        { id: 3, name: 'Place', subcategories: [kind] },
+        {
+          get: (target, key) => {
+            if (typeof key === 'string') used.add(key)
+            return Reflect.get(target, key)
+          },
+        },
+      )
+      toEditable(doc)
+    }
+    // The id always comes back, and the menu has its own query.
+    const missing = [...used].filter(
+      (key) => !['id', 'menu'].includes(key) && !(key in EDITABLE_SELECT),
+    )
+    expect(used.has('nightlife')).toBe(true)
+    expect(missing).toEqual([])
   })
 })
