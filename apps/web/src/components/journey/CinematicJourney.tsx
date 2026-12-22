@@ -1,7 +1,16 @@
 'use client'
 import { Caveat } from 'next/font/google'
 import { filmSources } from '../../lib/film'
-import { ArrowDown, ChevronDown, Image as PhotoIcon, Play, Volume2, VolumeX } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  Image as PhotoIcon,
+  Play,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { EditionRegions, editionLabel } from './EditionRegions'
 import { GOVERNORATES } from '@vardenia/core/regions'
 import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -856,7 +865,7 @@ export function CinematicJourney({
             <div className="vd-destination-heading">
               <h2 data-vd-reveal>
                 {t('atlasA')}
-                <br />
+                {locale === 'zh' ? '' : ' '}
                 {t('atlasB')}
               </h2>
               <h3 className="vd-featured-destinations-title" id="vd-featured-destinations-title">
@@ -998,7 +1007,7 @@ export function CinematicJourney({
                         aria-label={t('previous')}
                         onClick={(e) => cycle(-1, e.detail > 0)}
                       >
-                        ←
+                        <ArrowLeft aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
                       </button>
                     ) : null}
                     <button
@@ -1006,7 +1015,7 @@ export function CinematicJourney({
                       aria-label={t('next')}
                       onClick={(e) => cycle(1, e.detail > 0)}
                     >
-                      →
+                      <ArrowRight aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
                     </button>
                   </span>
                 ) : null}
@@ -1025,14 +1034,14 @@ export function CinematicJourney({
                 disabled={available.length < 2}
                 onClick={(e) => cycle(-1, e.detail > 0)}
               >
-                ←
+                <ArrowLeft aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
               </button>
               <button
                 aria-label={t('next')}
                 disabled={available.length < 2}
                 onClick={(e) => cycle(1, e.detail > 0)}
               >
-                →
+                <ArrowRight aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
               </button>
             </div>
           </div>
@@ -1159,14 +1168,14 @@ export function CinematicJourney({
               aria-label={t('previous')}
               onClick={(event) => browsePostcards(-1, event.detail !== 0)}
             >
-              ←
+              <ArrowLeft aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
             </button>
             <button
               type="button"
               aria-label={t('next')}
               onClick={(event) => browsePostcards(1, event.detail !== 0)}
             >
-              →
+              <ArrowRight aria-hidden size={22} className="mx-auto rtl:-scale-x-100" />
             </button>
           </div>
         </div>
