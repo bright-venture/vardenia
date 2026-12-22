@@ -434,6 +434,22 @@ function BookingFormFields({
     )
   }
 
+  const timeField = (
+    <div>
+      <label className={LABEL} htmlFor={`${ids}-time`}>
+        {t('time')}
+      </label>
+      <input
+        id={`${ids}-time`}
+        type="time"
+        required
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        className={`mt-1.5 ${field('start')}`}
+      />
+    </div>
+  )
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
       {model.leadTimeMinutes >= 60 ? (
@@ -446,7 +462,7 @@ function BookingFormFields({
         <PackagePicker config={extras} value={extra} onChange={pickExtra} />
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={model.restaurant ? undefined : 'grid gap-4 sm:grid-cols-2'}>
         <div>
           <label className={LABEL} htmlFor={`${ids}-date`}>
             {t('date')}
@@ -487,19 +503,9 @@ function BookingFormFields({
         </div>
 
         {model.mode === 'sitting' ? (
-          <div>
-            <label className={LABEL} htmlFor={`${ids}-time`}>
-              {t('time')}
-            </label>
-            <input
-              id={`${ids}-time`}
-              type="time"
-              required
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className={`mt-1.5 ${field('start')}`}
-            />
-          </div>
+          model.restaurant ? null : (
+            timeField
+          )
         ) : (
           <div>
             <label className={LABEL} htmlFor={`${ids}-nights`}>
@@ -541,6 +547,8 @@ function BookingFormFields({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
+        {/* After the calendar: a restaurant's hours depend on the day chosen. */}
+        {model.restaurant ? timeField : null}
         {/* Not at a restaurant: its table is held by the listing's own rule. */}
         {model.mode === 'sitting' && !model.restaurant ? (
           <div>

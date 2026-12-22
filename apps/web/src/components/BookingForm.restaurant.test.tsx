@@ -65,6 +65,13 @@ afterEach(async () => {
 })
 
 describe('BookingForm at a restaurant', () => {
+  it('asks for the time beside the party, after the calendar', async () => {
+    await mount(true)
+    const row = container.querySelector('input[type="time"]')!.closest('.grid')!
+    expect(row.querySelector('input[type="date"]')).toBeNull()
+    expect(row.querySelector('[id$="-party"]')).not.toBeNull()
+  })
+
   it('shows no duration select', async () => {
     await mount(true)
     expect(container.querySelector('select[id$="-duration"]')).toBeNull()
@@ -99,6 +106,13 @@ describe('BookingForm at a restaurant: the duration tag', () => {
 })
 
 describe('BookingForm elsewhere (unchanged)', () => {
+  it('asks for the time beside the date', async () => {
+    await mount(false)
+    const row = container.querySelector('input[type="time"]')!.closest('.grid')!
+    expect(row.querySelector('input[type="date"]')).not.toBeNull()
+    expect(row.querySelector('[id$="-party"]')).toBeNull()
+  })
+
   it('says nothing about a table being held', async () => {
     await mount(false)
     expect(container.textContent).not.toMatch(/held for|Open booking/)
