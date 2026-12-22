@@ -502,9 +502,6 @@
     outline: 2px solid theme('colors.gold.700');
     outline-offset: -2px;
   }
-  html[lang] .vd-header .vd-discovery-arrow {
-    font-size: 18px;
-  }
   html[lang] .vd-header .vd-discovery-menu[data-layout='links'] .vd-discovery-composition {
     display: block;
   }

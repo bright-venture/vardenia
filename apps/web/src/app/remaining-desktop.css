@@ -139,7 +139,7 @@
     border-bottom: 1px solid theme('colors.ink.100');
     text-decoration: none;
   }
-  html[lang] .vd-business-chapters a::after {
+  html[lang] .vd-business-chapters a:where([href^='#'])::after {
     content: '↓' / '';
     color: theme('colors.gold.700');
   }

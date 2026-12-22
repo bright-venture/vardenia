@@ -292,7 +292,7 @@ async function SectionResults({
           <p>{section.path === 'weddings' ? t('noPlanners') : t('emptySection')}</p>
           {!hidden.includes('directory') && (
             <Link className="vd-text-link" href="/directory">
-              {more('explore')} <span aria-hidden>↗</span>
+              {more('explore')}
             </Link>
           )}
           {/* Somewhere to go in the meantime (designer, 29 Nov 2026). */}

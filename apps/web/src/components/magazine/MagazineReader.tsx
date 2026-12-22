@@ -101,7 +101,6 @@ export function MagazineReader({ src, originalSrc, title, locale }: Props) {
           <p>{copy.intro}</p>
           <button className={styles.startButton} type="button" onClick={() => setOpen(true)}>
             {copy.start}
-            <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
       )}

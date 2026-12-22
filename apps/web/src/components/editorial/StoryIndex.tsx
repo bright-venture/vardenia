@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { LinkArrow } from '../LinkArrow'
 
 interface StorySection {
   id: string
@@ -127,7 +126,6 @@ export function StoryIndex({ title, sections }: { title: string; sections: Story
             {String(index + 1).padStart(2, '0')}
           </span>
           <span className="vd-reading-label">{section.heading}</span>
-          <LinkArrow />
         </a>
       ))}
     </nav>

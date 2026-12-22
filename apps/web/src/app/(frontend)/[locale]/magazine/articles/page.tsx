@@ -102,7 +102,7 @@ export default async function ArticlesPage({ params, searchParams }: Props) {
         {/* Back to the magazine, unless the admin has it hidden. */}
         {(await hiddenPages()).includes('magazine') ? null : (
           <Link href="/magazine" className="vd-text-link">
-            {t('magazine.title')} <span aria-hidden>↗</span>
+            {t('magazine.title')}
           </Link>
         )}
       </PageHero>

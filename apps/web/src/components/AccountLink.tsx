@@ -4,7 +4,6 @@ import { RegistrationInvite } from './RegistrationInvite'
 import { useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import { CircleUserRound } from 'lucide-react'
-import { LinkArrow } from './LinkArrow'
 import { Link } from '../i18n/routing'
 import { SESSION_HINT_CHANGE, sessionAudience } from '../lib/session-hint'
 
@@ -127,7 +126,6 @@ export function AccountSheetLinks() {
       <Link href={target.href} className="vd-sheet-row">
         <CircleUserRound aria-hidden className="size-[18px] shrink-0" strokeWidth={1.5} />
         <span className="vd-sheet-row-label">{target.label}</span>
-        <LinkArrow />
       </Link>
     )
   }

@@ -3,7 +3,6 @@ import type { Locale } from '@vardenia/i18n'
 import type { HomeListing } from '../../lib/home-listings'
 import { HOME_PLACES_DESKTOP_LIMIT, isHomeCandidate } from '../../lib/home-selection'
 import { Link } from '../../i18n/routing'
-import { LinkArrow } from '../LinkArrow'
 import { ListingCard } from '../ListingCard'
 import { HomePlaceSets } from './HomePlaceSets'
 
@@ -56,7 +55,7 @@ export async function HomeSelection({
         </div>
         {directoryShown ? (
           <Link className="vd-text-link" href="/directory">
-            {h('seeAllListings')} <LinkArrow />
+            {h('seeAllListings')}
           </Link>
         ) : null}
       </header>

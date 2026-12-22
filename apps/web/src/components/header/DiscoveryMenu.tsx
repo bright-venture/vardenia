@@ -1,5 +1,4 @@
 'use client'
-import { LinkArrow } from '../LinkArrow'
 import Image from 'next/image'
 import { useId, useState, type CSSProperties } from 'react'
 import { Link, usePathname } from '../../i18n/routing'
@@ -121,9 +120,6 @@ export function DiscoveryMenu({
                     </strong>
                     <span>{entry.description}</span>
                   </span>
-                  <span className="vd-discovery-arrow" aria-hidden>
-                    <LinkArrow />
-                  </span>
                 </Link>
               </li>
             ))}
@@ -134,7 +130,7 @@ export function DiscoveryMenu({
               href={footer.href}
               aria-current={currentState(footer.href)}
             >
-              {footer.label} <LinkArrow />
+              {footer.label}
             </Link>
           ) : null}
         </nav>

@@ -8,7 +8,6 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { isLocale, type Locale } from '@vardenia/i18n'
 import styles from './website-listing.module.css'
 import { WebsiteListingForm } from '../../../../components/places/WebsiteListingForm'
-import { LinkArrow } from '../../../../components/LinkArrow'
 import { Link } from '../../../../i18n/routing'
 import { currentOwner } from '../../../../lib/session'
 
@@ -57,7 +56,7 @@ export default async function WebsiteListingPage({ params }: Props) {
           <p>{t('website.intro')}</p>
         </div>
         <Link href="/magazine-places" className={styles.magazineLink}>
-          {t('website.magazineLink')} <LinkArrow />
+          {t('website.magazineLink')}
         </Link>
       </header>
       <div className={styles.workspace}>

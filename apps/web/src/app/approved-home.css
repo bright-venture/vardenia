@@ -165,9 +165,6 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
     outline: 2px solid #7e5518;
     outline-offset: -2px;
   }
-  .vd-header .vd-discovery-arrow {
-    font-size: 18px;
-  }
   .vd-header .vd-discovery-menu[data-layout='links'] .vd-discovery-composition {
     display: block;
   }

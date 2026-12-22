@@ -4,7 +4,6 @@ import { filmSources } from '../../lib/film'
 import { ArrowDown, ChevronDown, Image as PhotoIcon, Play, Volume2, VolumeX } from 'lucide-react'
 import { EditionRegions, editionLabel } from './EditionRegions'
 import { GOVERNORATES } from '@vardenia/core/regions'
-import { LinkArrow } from '../LinkArrow'
 import { startTransition, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { dirFor } from '@vardenia/i18n'
 import { useTranslations } from 'next-intl'
@@ -614,10 +613,7 @@ export function CinematicJourney({
             </h1>
             <p>{t('heroBody')}</p>
             <a className="vd-button vd-button-light" href="#ways">
-              {t('begin')}{' '}
-              <span aria-hidden>
-                {homeEdition ? <ArrowDown size={16} aria-hidden /> : <LinkArrow />}
-              </span>
+              {t('begin')}
             </a>
           </div>
           <div className="vd-hero-bridge" aria-hidden>
@@ -733,7 +729,7 @@ export function CinematicJourney({
             <p data-vd-reveal>{t('coastBody')}</p>
             {(locale === 'en' || directoryShown) && (
               <Link className="vd-button" href={sceneDirectoryFor('beirut-downtown', locale)}>
-                {t('coastLink')} <LinkArrow />
+                {t('coastLink')}
               </Link>
             )}
           </div>
@@ -749,7 +745,7 @@ export function CinematicJourney({
             <p data-vd-reveal>{t('mountainBody')}</p>
             {(locale === 'en' || directoryShown) && (
               <Link className="vd-button" href={sceneDirectoryFor('byblos-harbour', locale)}>
-                {t('mountainLink')} <LinkArrow />
+                {t('mountainLink')}
               </Link>
             )}
           </div>
@@ -817,7 +813,7 @@ export function CinematicJourney({
                 }}
                 onPointerLeave={() => setCityHover(false)}
               >
-                {t('explore')} <LinkArrow />
+                {t('explore')}
               </Link>
             ) : null}
           </div>
@@ -957,7 +953,7 @@ export function CinematicJourney({
                   <p className="vd-dest-slide-body">{t(`featuredPlaces.${p.id}.body`)}</p>
                   {directoryShown ? (
                     <Link className="vd-button vd-button-light" href={destinationHref(p, locale)}>
-                      {t('explore')} <LinkArrow />
+                      {t('explore')}
                     </Link>
                   ) : null}
                 </div>
@@ -988,7 +984,7 @@ export function CinematicJourney({
               <div className="vd-destination-actions">
                 {directoryShown ? (
                   <Link className="vd-button vd-button-light" href={destinationHref(place, locale)}>
-                    {t('explore')} <LinkArrow />
+                    {t('explore')}
                   </Link>
                 ) : null}
                 {/* Phones and tablets (designer, 1 Dec 2026): plain arrows
@@ -1136,8 +1132,7 @@ export function CinematicJourney({
                         >
                           {desktopPostcards
                             ? t('explorePlace', { name: name(p) })
-                            : t('readRegion')}{' '}
-                          <LinkArrow />
+                            : t('readRegion')}
                         </Link>
                       ) : null}
                     </div>

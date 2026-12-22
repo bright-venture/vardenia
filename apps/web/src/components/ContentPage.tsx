@@ -4,7 +4,6 @@ import { WebsitePhoto } from './editorial/WebsitePhoto'
 import { StoryIndex } from './editorial/StoryIndex'
 import { AskQuestionForm } from './AskQuestionForm'
 import './editorial/standing-pages.css'
-import { LinkArrow } from './LinkArrow'
 import type { ContentPage, ContentPageSlug } from '../lib/pages'
 import type { HideablePage } from '../lib/hideable-pages'
 import type { Locale } from '@vardenia/i18n'
@@ -204,7 +203,7 @@ export async function ContentPageView({
         {slug === 'add-your-business' && (
           <nav hidden className="vd-business-chapters" aria-label={page.title}>
             <Link href="/magazine-places" className="vd-button">
-              {t('nav.applyMagazine')} <LinkArrow />
+              {t('nav.applyMagazine')}
             </Link>
             {levelsIndex >= 0 && (
               <a href={`#story-${levelsIndex}`} className="vd-text-link">
@@ -236,10 +235,7 @@ export async function ContentPageView({
             }))}
           />
           <Link href={next.href} className="vd-button">
-            {next.label}{' '}
-            <span aria-hidden>
-              <LinkArrow />
-            </span>
+            {next.label}
           </Link>
         </aside>
         <div className="vd-content-sections">
@@ -309,7 +305,6 @@ export async function ContentPageView({
             {slug === 'add-your-business' ? (
               <Link href="/magazine-places" className="vd-button">
                 {t('nav.applyMagazine')}
-                <LinkArrow />
               </Link>
             ) : null}
             <Link
@@ -317,12 +312,10 @@ export async function ContentPageView({
               className={slug === 'add-your-business' ? 'vd-text-link' : 'vd-button'}
             >
               {next.label}
-              <LinkArrow />
             </Link>
             {showOther ? (
               <Link href={`/${other}`} className="vd-text-link">
                 {t(faq ? 'nav.about' : 'nav.questions')}
-                <LinkArrow />
               </Link>
             ) : null}
           </nav>

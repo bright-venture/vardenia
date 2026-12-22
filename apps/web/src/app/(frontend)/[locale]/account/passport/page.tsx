@@ -44,7 +44,7 @@ export default async function PassportPage({ params }: { params: Promise<{ local
       <main data-gate="passport" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={1} locale={locale}>
           <Link href="/account/login?next=/account/passport" className="vd-button">
-            {account('signIn')} <span aria-hidden>↗</span>
+            {account('signIn')}
           </Link>
           <RegistrationInvite>
             <Link href="/account/signup" className="vd-text-link">

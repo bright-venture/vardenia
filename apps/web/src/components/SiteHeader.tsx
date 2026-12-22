@@ -11,7 +11,6 @@ import {
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
-import { LinkArrow } from './LinkArrow'
 import { LanguageSwitcher, LanguageSwitcherLinks } from './LanguageSwitcher'
 import { AccountIconLink, AccountLink, AccountSheetLinks } from './AccountLink'
 import { SavedNavLink } from './SavedNavLink'
@@ -292,7 +291,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
             </Link>
             <Link href="/" prefetch={false} className="vd-mobile-link">
               <strong>{t('nav.homepage')}</strong>
-              <LinkArrow />
             </Link>
 
             {mobileGroups
@@ -319,7 +317,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                 1 Dec 2026). */}
             {directoryShown ? (
               <Link href="/directory" className="vd-mobile-all">
-                {t('home.wholeDirectory')} <LinkArrow />
+                {t('home.wholeDirectory')}
               </Link>
             ) : null}
 
@@ -331,7 +329,6 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
               <Link href="/account/saved" className="vd-sheet-row">
                 <Heart aria-hidden className="size-[18px] shrink-0" strokeWidth={1.5} />
                 <span className="vd-sheet-row-label">{t('nav.saved')}</span>
-                <LinkArrow />
               </Link>
               {languageSheet}
               {showAccount ? <AccountSheetLinks /> : null}

@@ -121,7 +121,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
               <section className="border-ink-100 border-b py-6">
                 <h2 className="text-ink-900 text-3xl">
                   <Link className="underline-offset-4 hover:underline" href={guide.href}>
-                    {guide.title} <span aria-hidden>↗</span>
+                    {guide.title}
                   </Link>
                 </h2>
                 <p className="text-ink-700 mt-2">{guide.summary}</p>

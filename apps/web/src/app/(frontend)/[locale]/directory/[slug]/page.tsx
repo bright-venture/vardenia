@@ -1055,7 +1055,7 @@ export default async function ListingPage({ params }: Params) {
         {guide && (
           <div className="mx-auto max-w-6xl px-6 pb-10">
             <Link href={guide.href} className="vd-text-link">
-              {guide.name} <span aria-hidden>↗</span>
+              {guide.name}
             </Link>
           </div>
         )}
