@@ -596,6 +596,7 @@
     "filters": "筛选",
     "close": "关闭筛选",
     "region": "地区",
+    "noRegions": "当前选择暂无已确认的地区。",
     "allOfLebanon": "全黎巴嫩",
     "city": "城市",
     "price": "价格",

@@ -596,6 +596,7 @@
     "filters": "Filters",
     "close": "Close filters",
     "region": "Region",
+    "noRegions": "No confirmed regions for this selection.",
     "allOfLebanon": "All of Lebanon",
     "city": "City",
     "price": "Price",

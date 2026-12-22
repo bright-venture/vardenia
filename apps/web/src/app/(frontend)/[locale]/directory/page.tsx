@@ -9,7 +9,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isHrefHidden, notFoundIfHidden, type HideablePage } from '../../../../lib/hidden-pages'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { SECTIONS } from '@vardenia/core'
+import { EVENT_STAFF_SECTION, SECTIONS } from '@vardenia/core'
 import { DEFAULT_LOCALE, isLocale, type Locale } from '@vardenia/i18n'
 import { buildMetadata } from '../../../../lib/seo'
 import { Link } from '../../../../i18n/routing'
@@ -217,6 +217,11 @@ async function DirectoryResults({
             {sectionName(section, locale)}
           </FilterChip>
         ))}
+        {!isHrefHidden(`/${EVENT_STAFF_SECTION.path}`, hidden) && (
+          <FilterChip href={`/${EVENT_STAFF_SECTION.path}`} active={false}>
+            {sectionName(EVENT_STAFF_SECTION, locale)}
+          </FilterChip>
+        )}
       </DirectoryCategories>
 
       {/* No "When are you going?" on the whole directory (18 November 2026):

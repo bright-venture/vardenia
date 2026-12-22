@@ -596,6 +596,7 @@
     "filters": "Filtres",
     "close": "Fermer les filtres",
     "region": "Région",
+    "noRegions": "Aucune région confirmée pour cette sélection.",
     "allOfLebanon": "Tout le Liban",
     "city": "Ville",
     "price": "Prix",

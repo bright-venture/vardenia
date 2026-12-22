@@ -596,6 +596,7 @@
     "filters": "Filtros",
     "close": "Cerrar filtros",
     "region": "Región",
+    "noRegions": "No hay regiones confirmadas para esta selección.",
     "allOfLebanon": "Todo el Líbano",
     "city": "Ciudad",
     "price": "Precio",

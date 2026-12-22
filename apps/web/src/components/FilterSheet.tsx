@@ -185,6 +185,16 @@ export function FilterSheet({
     return () => dialog.removeEventListener('close', onClose)
   }, [])
 
+  // The counts omit unassigned listings. Keep an applied region removable and
+  // leave all choices available without badges if the count query failed.
+  const regions = WEBSITE_REGIONS.filter(
+    ({ slug }) =>
+      !counts ||
+      (counts[slug] ?? 0) > 0 ||
+      slug === state.governorate ||
+      towns?.some((town) => town.region === slug && town.n > 0),
+  )
+
   // The chosen region's towns that have listings (18 December 2026): Google's
   // towns from the pins, so the list comes from the listings themselves.
   const cities = (towns ?? []).filter((town) => town.region === draft.governorate)
@@ -325,23 +335,9 @@ export function FilterSheet({
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6">
-            {/*
-              Region, first and complete.
-
-              The bar outside shows only the regions that have something in
-              them, because eight equally-weighted chips of which six are empty
-              is not a choice anybody can make and it overflowed the row. This
-              is where the full list lives, so nothing is unreachable - and it
-              is first, because it is the facet almost everybody uses.
-
-              Choosing a region clears the city for the same reason
-              filterHref does: a city belongs to somewhere else, and the
-              pair would return nothing while looking deliberate.
-            */}
-            {/* No "All of Lebanon" (18 November 2026): no region chosen is
-                every listing, and tapping the chosen region again unselects it. */}
             <Group title={t('region')}>
-              {WEBSITE_REGIONS.map((g) => (
+              {regions.length === 0 && <p className="text-ink-500 text-sm">{t('noRegions')}</p>}
+              {regions.map((g) => (
                 <Toggle
                   key={g.slug}
                   active={draft.governorate === g.slug}
@@ -351,7 +347,7 @@ export function FilterSheet({
                       city: undefined,
                     })
                   }
-                  count={counts?.[g.slug] ?? (counts ? 0 : undefined)}
+                  count={counts?.[g.slug] || undefined}
                 >
                   {websiteRegionLabel(g.slug, locale)}
                 </Toggle>
