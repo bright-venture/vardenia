@@ -1101,8 +1101,25 @@ describe('event nights, services and festival editions (15 December 2026)', () =
     expect(problems).toEqual({})
     expect(body.visit).toEqual({
       eventNights: [
-        { id: 'n-1', name: 'Latin night', day: 'fri', date: null, details: 'Salsa' },
-        { name: 'New Year', day: null, date: '2027-12-31', details: null },
+        {
+          id: 'n-1',
+          name: 'Latin night',
+          day: 'fri',
+          date: null,
+          details: 'Salsa',
+          type: null,
+          startTime: null,
+          closed: false,
+        },
+        {
+          name: 'New Year',
+          day: null,
+          date: '2027-12-31',
+          details: null,
+          type: null,
+          startTime: null,
+          closed: false,
+        },
       ],
     })
     expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()

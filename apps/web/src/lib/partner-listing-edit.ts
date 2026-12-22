@@ -762,12 +762,12 @@ function builders(
             day: row.day || null,
             date: row.day ? null : date,
             details: text(row.details),
-            // Only when set, so a listing that never used them sends what it always did.
-            ...(row.type && (EVENT_TYPES as readonly string[]).includes(row.type)
-              ? { type: row.type }
-              : {}),
-            ...(startTime !== '' ? { startTime } : {}),
-            ...(row.closed ? { closed: true } : {}),
+            // Always sent, cleared ones too: a saved row keeps any value left
+            // out, so a night closed once could not be opened (22 December 2026).
+            type:
+              row.type && (EVENT_TYPES as readonly string[]).includes(row.type) ? row.type : null,
+            startTime: startTime || null,
+            closed: row.closed === true,
           }
         })
       }

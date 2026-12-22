@@ -166,12 +166,12 @@ describe('buildListingPatch for nightlife', () => {
       draft(),
       draft({ tableTypes: [lounge], packages: [pack({ tableTypes: ['t1', 'gone'] })] }),
     )
-    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['t1'])
+    expect(body.nightlife).toHaveProperty('packages.0.tableTypes', ['t1'])
   })
 
   it('keeps a package tied to a removed table type tied, instead of putting it on every table', () => {
     const { body } = patch(draft(), draft({ packages: [pack({ tableTypes: ['gone'] })] }))
-    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['gone'])
+    expect(body.nightlife).toHaveProperty('packages.0.tableTypes', ['gone'])
   })
 
   it('keeps a package tied to a removed night tied, instead of putting it on sale every night', () => {
@@ -262,13 +262,23 @@ describe('event nights carry kind, start time and closed', () => {
     expect(problems['visit.eventNights.0.startTime']).toBeTruthy()
   })
 
-  it('treats an empty kind and an empty time as none', () => {
+  it('clears an empty kind and an empty time', () => {
     const after = draft()
     after.visit.eventNights = [night({ type: '', startTime: '' })]
     const { body } = patch(draft(), after)
     const row = (body.visit as { eventNights: unknown[] }).eventNights[0]
-    expect(row).not.toHaveProperty('type')
-    expect(row).not.toHaveProperty('startTime')
+    expect(row).toMatchObject({ type: null, startTime: null })
+  })
+
+  it('says so when a closed night is opened again, as a saved row keeps what is left out', () => {
+    const before = draft()
+    before.visit.eventNights = [night({ closed: true })]
+    const after = draft()
+    after.visit.eventNights = [night({ closed: false })]
+    const { body } = patch(before, after)
+    expect((body.visit as { eventNights: unknown[] }).eventNights[0]).toMatchObject({
+      closed: false,
+    })
   })
 })
 
