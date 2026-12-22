@@ -813,6 +813,9 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(q('[data-locations-summary]').textContent).toContain(
         'listed under the Le Petit Jardin brand.Jbeil branch',
       )
+      // A town typed in the name is the branch's, not the brand's.
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin Jbeil')
+      expect(q('[data-locations-summary]').textContent).toContain('the Le Petit Jardin brand.')
       // One page: its magazine place is shown beside the website page.
       const magazine = q('[data-magazine-summary]').textContent
       expect(magazine).toContain(m.branches.magazineTitle)

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useDocumentInfo, useField, useFormFields } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useFormFields, useFormModified } from '@payloadcms/ui'
 import type { SuggestedBrand } from '../../lib/brand-suggestion'
 
 /**
@@ -21,9 +21,12 @@ const box: React.CSSProperties = {
 const muted: React.CSSProperties = { margin: '0 0 10px', color: 'var(--theme-elevation-600)' }
 
 export function BrandSuggestion() {
-  const { id } = useDocumentInfo()
+  const { id, savedDocumentData } = useDocumentInfo()
+  const modified = useFormModified()
   const { value: brand, setValue } = useField<number | string | null>({ path: 'brand' })
-  const published = useFormFields(([fields]) => fields?._status?.value === 'published')
+  // The saved status, not the form's: staff set Status to Published before the
+  // save is refused, and still need the box then (22 December 2026).
+  const published = savedDocumentData?._status === 'published'
   const status = useFormFields(([fields]) => fields?.['submission.status']?.value)
   const [brands, setBrands] = useState<SuggestedBrand[]>([])
   const [chosen, setChosen] = useState<{ id: number; name: string } | null>(null)
@@ -88,7 +91,8 @@ export function BrandSuggestion() {
 
   if (brand !== null && brand !== undefined && brand !== '') {
     // Chosen here, or by hand on the Classification tab.
-    if (!chosen || String(chosen.id) !== String(brand)) return null
+    // Nothing left to say once it is saved.
+    if (!chosen || String(chosen.id) !== String(brand) || !modified) return null
     return (
       <div style={box} role="status">
         <h3 style={{ margin: '0 0 8px' }}>Brand: {chosen.name}</h3>

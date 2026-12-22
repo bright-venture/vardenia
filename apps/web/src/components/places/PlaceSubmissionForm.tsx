@@ -10,6 +10,7 @@ import { canHaveBrand } from '@vardenia/core/brand'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
 import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
+import { brandNameFor } from '../../lib/branch-kind'
 import { categoryLabel, cityLabel, governorateLabel, subcategoryLabel } from '../../lib/labels'
 import { Turnstile, isTurnstileEnabled, type TurnstileHandle } from '../Turnstile'
 import {
@@ -1583,6 +1584,15 @@ export function PlaceSubmissionForm({
               // promised here. A kind with no brand (historic sites) shows the
               // business name.
               const branded = canHaveBrand(state.kind ? [state.kind] : [])
+              // The brand drops a town the owner typed ("Burger King Saida" is
+              // the Burger King brand), as the publish does (ownBrandName).
+              const brandName = sent[0]
+                ? brandNameFor(business, [
+                    cityLabel(sent[0].city, 'en'),
+                    governorateLabel(sent[0].governorate, 'en'),
+                    cityLabel(sent[0].city, locale),
+                  ])
+                : business
               const nameOf = (start: number) => (branded ? cityOf(sent[start]!) : business)
               const pagesOf = (start: number) => {
                 const list = home.flatMap((h, i) => (h === start ? [i + 1] : []))
@@ -1605,7 +1615,7 @@ export function PlaceSubmissionForm({
                     {t('branches.previewTitle')}
                   </p>
                   {branded ? (
-                    <p className="text-ink-900">{t('branches.underBrand', { name: business })}</p>
+                    <p className="text-ink-900">{t('branches.underBrand', { name: brandName })}</p>
                   ) : null}
                   <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {starts.map((start) => (
