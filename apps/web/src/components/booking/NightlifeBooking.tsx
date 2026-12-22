@@ -11,6 +11,7 @@ import { Link } from '../../i18n/routing'
 import { StayCalendar } from './StayCalendar'
 import { bookingRequestTimes, newAttemptId, type BookingFormModel } from '../../lib/booking-form'
 import type { NightlifePublic } from '../../lib/nightlife-config'
+import { isAfterMidnight, nearestTime, nightTimesFor } from '../../lib/night-times'
 import { trackEvent } from '../../lib/analytics'
 import { sessionAudience } from '../../lib/session-hint'
 import { reportClientError } from '../../lib/report-client'
@@ -70,6 +71,9 @@ const subscribeToSession = (onChange: () => void) => {
   }
 }
 
+/** The time to the minute, so the list of times is not rebuilt on every render. */
+const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
+
 export function NightlifeBooking({ businessId, model, locale, nightlife }: NightlifeBookingProps) {
   const t = useTranslations('nightlife')
   const b = useTranslations('booking')
@@ -98,7 +102,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   }, [at])
 
   const [date, setDate] = useState(model.earliestDate)
-  const [time, setTime] = useState('21:00')
+  const [wantedTime, setWantedTime] = useState('21:00')
   const [party, setParty] = useState(model.defaultPartySize)
   const [tableType, setTableType] = useState('')
   const [smoking, setSmoking] = useState(false)
@@ -128,7 +132,19 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
 
   // A time before 06:00 is the small hours of the chosen night (core nightOf), so
   // "Friday, 01:00" is Saturday 01:00 on the calendar and still Friday's night.
-  const calendarDate = time < '06:00' ? nextDay(date) : date
+  const now = useSyncExternalStore(subscribeToSession, currentMinute, () => null)
+  // Null when the venue lists no hours: the guest then types any time.
+  const offeredTimes = nightTimesFor({
+    hours: nightlife.openingHours,
+    night: date,
+    leadTimeMinutes: model.leadTimeMinutes,
+    now,
+  })
+  const time = offeredTimes ? nearestTime(offeredTimes, wantedTime) : wantedTime
+  const evening = (offeredTimes ?? []).filter((option) => !isAfterMidnight(option))
+  const smallHours = (offeredTimes ?? []).filter(isAfterMidnight)
+  const noTimes = date !== '' && offeredTimes?.length === 0
+  const calendarDate = isAfterMidnight(time) ? nextDay(date) : date
   const times = bookingRequestTimes(model, {
     date: calendarDate,
     time,
@@ -203,9 +219,11 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
     : step === 'night'
       ? closed
         ? t('eventClosedNote')
-        : !times
-          ? b('invalidDate')
-          : t('partyInvalid')
+        : noTimes
+          ? t('noTimes')
+          : !times
+            ? b('invalidDate')
+            : t('partyInvalid')
       : step === 'table'
         ? fittingTypes.length === 0
           ? t('noTableFits')
@@ -427,14 +445,40 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               <label className={LABEL} htmlFor={`${ids}-time`}>
                 {b('time')}
               </label>
-              <input
-                id={`${ids}-time`}
-                type="time"
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className={`mt-1.5 ${INPUT}`}
-              />
+              {offeredTimes ? (
+                <select
+                  id={`${ids}-time`}
+                  required
+                  value={time}
+                  disabled={noTimes}
+                  onChange={(e) => setWantedTime(e.target.value)}
+                  className={`mt-1.5 ${INPUT}`}
+                >
+                  {evening.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                  {smallHours.length > 0 ? (
+                    <optgroup label={t('afterMidnight')}>
+                      {smallHours.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+              ) : (
+                <input
+                  id={`${ids}-time`}
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(e) => setWantedTime(e.target.value)}
+                  className={`mt-1.5 ${INPUT}`}
+                />
+              )}
             </div>
           </div>
           {/* The same calendar as restaurants (22 December 2026): closed nights crossed out. */}
@@ -447,7 +491,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
             nights={1}
             onPick={setDate}
             single
-            hideClash={closed}
+            hideClash={closed || noTimes}
           />
           <div>
             <label className={LABEL} htmlFor={`${ids}-party`}>

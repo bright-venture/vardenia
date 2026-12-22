@@ -2209,6 +2209,8 @@
     },
     "occasionLabel": "Occasion",
     "chooseTable": "Choisissez un type de table pour continuer.",
+    "afterMidnight": "Après minuit",
+    "noTimes": "Plus aucun horaire pour cette soirée. Choisissez une autre date.",
     "partyInvalid": "Indiquez le nombre de personnes, dans la limite du lieu."
   },
   "problemReason": {

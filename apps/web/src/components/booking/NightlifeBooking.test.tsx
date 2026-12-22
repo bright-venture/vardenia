@@ -323,6 +323,39 @@ describe('sending', () => {
   })
 })
 
+describe('arrival times', () => {
+  const open: NightlifePublic = {
+    ...bare,
+    openingHours: [{ day: 'fri', opens: '22:00', closes: '03:00' }],
+  }
+  const time = () => container.querySelector('[id$="-time"]') as HTMLSelectElement
+  afterEach(() => vi.useRealTimers())
+
+  it('offers only the times the venue is open, moving to the nearest one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    await mount(open)
+    await setValue(date(), FRIDAY)
+    expect(time().tagName).toBe('SELECT')
+    expect(time().value).toBe('22:00')
+    expect(time().querySelector('optgroup')?.label).toBe('After midnight')
+    expect([...time().options].at(-1)?.value).toBe('02:30')
+  })
+
+  it('does not continue on a night with no times', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    await mount(open)
+    await setValue(date(), SUNDAY)
+    expect(container.textContent).toContain('No times left for this night.')
+    await next()
+    expect(container.textContent).toContain('Step 1 of 2')
+  })
+
+  it('lets the guest type a time when the venue lists no hours', async () => {
+    await mount(bare)
+    expect(time().tagName).toBe('INPUT')
+  })
+})
+
 describe('late nights and refusals', () => {
   it('takes 01:00 as the small hours of the chosen night', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({}) })

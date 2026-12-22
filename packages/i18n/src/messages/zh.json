@@ -2209,6 +2209,8 @@
     },
     "occasionLabel": "场合",
     "chooseTable": "请选择餐桌类型后继续。",
+    "afterMidnight": "午夜之后",
+    "noTimes": "当晚已没有可选时间。请选择其他日期。",
     "partyInvalid": "请填写人数,需在场馆接受范围内。"
   },
   "problemReason": {

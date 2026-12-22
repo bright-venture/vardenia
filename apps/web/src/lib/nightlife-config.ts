@@ -10,6 +10,7 @@ import {
   type NightlifePackage,
 } from '@vardenia/core'
 import { hasHouseRules } from './nightlife-booking'
+import type { OpeningHour } from './hours'
 
 /**
  * A nightlife listing as the booking rules read it (17 December 2026): the
@@ -124,6 +125,8 @@ export function nightlifeConfigOf(business: unknown): NightlifeConfig {
 /** What the guest's booking form is given for a nightlife listing. */
 export interface NightlifePublic {
   eventNights: EventNight[]
+  /** Its opening hours, for the arrival times offered; empty when it lists none. */
+  openingHours?: OpeningHour[]
   tableTypes: NonNullable<NightlifeConfig['tableTypes']>
   packages: NightlifePackage[]
   extras: NightlifeExtra[]
@@ -157,6 +160,12 @@ export function nightlifePublicOf(listing: unknown): NightlifePublic | null {
   }
   return {
     eventNights: eventNightsOf(listing),
+    openingHours: rows(listing.openingHours).map((row) => ({
+      day: row.day as OpeningHour['day'],
+      opens: text(row.opens),
+      closes: text(row.closes),
+      closed: row.closed === true,
+    })),
     entryPrice: priceOf('entry'),
     minimumCharge: priceOf('minimum-charge'),
     tableTypes,

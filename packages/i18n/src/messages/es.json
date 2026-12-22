@@ -2209,6 +2209,8 @@
     },
     "occasionLabel": "Ocasión",
     "chooseTable": "Elige un tipo de mesa para continuar.",
+    "afterMidnight": "Después de medianoche",
+    "noTimes": "No quedan horas para esta noche. Elige otra fecha.",
     "partyInvalid": "Indica cuántas personas, dentro de lo que admite el local."
   },
   "problemReason": {
