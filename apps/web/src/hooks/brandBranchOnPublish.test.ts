@@ -89,7 +89,7 @@ describe('brandBranchOnPublish', () => {
     for (const names of [['Burger King'], ['Salt, Pepper: Grill', 'Salt']]) {
       const message = similarBrandMessage(names)
       expect(message).not.toMatch(/[:,]/)
-      expect(message).toContain('Brand on the General tab')
+      expect(message).toContain('Brand box')
     }
     expect(similarBrandMessage(['Burger King'])).toMatch(
       /^The brand "Burger King" already exists\./,

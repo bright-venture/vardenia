@@ -104,34 +104,25 @@ const isFirstFormPublish = (doc: Record<string, unknown>, previousDoc: unknown) 
 }
 
 /**
- * The main place's name (11 December 2026): when the form also made other
- * branches, the business is one branch among them, so "Burger King" becomes
- * "Burger King Beirut", next to "Burger King Matn". Only when its name is
- * the brand's name exactly (any other name is the owner's choice), and only
- * on the first publish. Runs after brandBranchOnPublish, which made the brand.
- * The web address (slug) stays as it was.
+ * The published name of one of several places of a brand (11 December 2026):
+ * "Burger King" becomes "Burger King Beirut", next to "Burger King Matn".
+ * Either this magazine form made the other branches, or the brand already has
+ * other listings (22 December 2026: a one-place form that joined an existing
+ * brand kept the bare name). Only when its name is the brand's name exactly
+ * (any other name is the owner's choice), and only on the first publish of a
+ * listing sent through a form. Runs after brandBranchOnPublish, which chose
+ * the brand. The web address (slug) stays as it was.
  */
 export const nameFormMainPlace: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   const merged = { ...(originalDoc ?? {}), ...(data ?? {}) } as Record<string, unknown>
-  if (!originalDoc?.id || !isFirstFormPublish(merged, originalDoc)) return data
-  if (typeof data?.name !== 'string' && typeof originalDoc.name !== 'string') return data
+  if (!originalDoc?.id || merged._status !== 'published') return data
+  if (originalDoc._status === 'published') return data
+  const submission = (merged.submission ?? {}) as { plan?: unknown }
+  if (submission.plan !== 'magazine' && submission.plan !== 'website') return data
+  const current = str(data?.name ?? originalDoc.name)
   const brandId = idOf(merged.brand)
-  if (brandId === null) return data
+  if (!current || brandId === null) return data
   const { payload } = req
-  const found = await payload.find({
-    collection: 'magazine-places',
-    where: { business: { equals: originalDoc.id } },
-    sort: 'position',
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    overrideAccess: true,
-    req,
-  } as never)
-  const rows = found.docs as unknown as Record<string, unknown>[]
-  if (!rows.some((row) => row.newBranch === true && (num(row.position) ?? 1) > 1)) return data
-  const first = rows.find((row) => (num(row.position) ?? 1) === 1)
-  if (!first) return data
   const brand = (await payload
     .findByID({
       collection: 'brands',
@@ -143,9 +134,38 @@ export const nameFormMainPlace: CollectionBeforeChangeHook = async ({ data, orig
     })
     .catch(() => null)) as { name?: unknown } | null
   const brandName = str(brand?.name)
-  const current = str(data?.name ?? originalDoc.name)
-  if (!brandName || !current || current.toLowerCase() !== brandName.toLowerCase()) return data
-  const name = branchName(brandName, { city: str(first.city), governorate: str(first.governorate) })
+  if (!brandName || current.toLowerCase() !== brandName.toLowerCase()) return data
+
+  const found = await payload.find({
+    collection: 'magazine-places',
+    where: { business: { equals: originalDoc.id } },
+    sort: 'position',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  } as never)
+  const rows = found.docs as unknown as Record<string, unknown>[]
+  const formMadeOthers = rows.some((row) => row.newBranch === true && (num(row.position) ?? 1) > 1)
+  if (!formMadeOthers) {
+    const others = await payload.count({
+      collection: 'businesses',
+      where: { and: [{ brand: { equals: brandId } }, { id: { not_equals: originalDoc.id } }] },
+      overrideAccess: true,
+      req,
+    })
+    if (others.totalDocs === 0) return data
+  }
+  // The magazine place it prints in, else the listing's own town.
+  const first = rows.find((row) => (num(row.position) ?? 1) === 1)
+  const town = first ? null : str(merged.town)
+  const name = town
+    ? capName(`${brandName} ${town}`)
+    : branchName(brandName, {
+        city: str((first ?? merged).city),
+        governorate: str((first ?? merged).governorate),
+      })
   return name === current ? data : { ...data, name }
 }
 

@@ -129,6 +129,41 @@ export async function similarBrands(
   return out.filter((brand) => !otherKind.has(brand.id))
 }
 
+export interface BrandSource {
+  id: number
+  name?: unknown
+  brand?: unknown
+  city?: unknown
+  governorate?: unknown
+  town?: unknown
+  region?: unknown
+}
+
+/** The place a partner's branch was added from (`branchOf`), or null. */
+export async function brandSource(
+  req: PayloadRequest,
+  branchOf: unknown,
+): Promise<BrandSource | null> {
+  const id = idOf(branchOf)
+  if (id === null) return null
+  return (await req.payload
+    .findByID({
+      collection: 'businesses',
+      id,
+      depth: 0,
+      locale: DEFAULT_LOCALE,
+      overrideAccess: true,
+      req,
+    })
+    .catch(() => null)) as BrandSource | null
+}
+
+/** The brand name a listing gets: its source's name or its own, without the town. */
+export function ownBrandName(listing: Record<string, unknown>, source: BrandSource | null): string {
+  const from = source ?? listing
+  return capName(brandNameFor(firstText(from.name) || firstText(listing.name), townsOf(from)))
+}
+
 /**
  * Why a publish stopped on a similar brand, and what to do. The admin's error
  * toast splits a message at its first colon, then at every comma, into a
@@ -141,7 +176,7 @@ export function similarBrandMessage(names: readonly string[]): string {
     quoted.length === 1
       ? [`The brand ${quoted[0]} already exists.`, 'it']
       : [`These brands already exist and look the same. ${quoted.join(' and ')}.`, 'the right one']
-  return `${exists} If this place is one of its branches then set Brand on the General tab to ${them} and publish again. If it is a different business then create a new brand in Directory > Brands and set Brand to that one.`
+  return `${exists} Use the Brand box under Submission to add this listing to ${them} or to give it a brand of its own. Then publish again.`
 }
 
 export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
@@ -152,41 +187,16 @@ export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
   if (data?._status !== 'published' || originalDoc?._status === 'published') return data
   const merged = { ...(originalDoc ?? {}), ...data }
   if (!canHaveBrand((merged.subcategories as string[] | undefined) ?? [])) return data
-  const sourceId = idOf(merged.branchOf)
-
-  const source =
-    sourceId === null
-      ? null
-      : ((await req.payload
-          .findByID({
-            collection: 'businesses',
-            id: sourceId,
-            depth: 0,
-            locale: DEFAULT_LOCALE,
-            overrideAccess: true,
-            req,
-          })
-          .catch(() => null)) as {
-          id: number
-          name?: unknown
-          brand?: unknown
-          city?: unknown
-          governorate?: unknown
-          town?: unknown
-          region?: unknown
-        } | null)
+  const source = await brandSource(req, merged.branchOf)
 
   let brandId = idOf(merged.brand)
   if (brandId === null) brandId = idOf(source?.brand)
   if (brandId === null) {
     // A new place (no source) names its own brand; a branch whose source has
     // none names it after the source. Either way without a trailing town.
-    const from = source ?? merged
-    const name = capName(
-      brandNameFor(firstText(from.name) || firstText(merged.name), townsOf(from)),
-    )
+    const name = ownBrandName(merged, source)
     if (!name) {
-      throw new APIError('Set Brand on the General tab before publishing.', 400, null, true)
+      throw new APIError('Set Brand on the Classification tab before publishing.', 400, null, true)
     }
     const similar = await similarBrands(req, name, brandKindOf(merged.category))
     if (similar.length > 0) {

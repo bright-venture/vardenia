@@ -25,6 +25,7 @@ import { MapsLinkField as MapsLinkField_c85d5e13167942a0bd1899616d39cc3e } from 
 import { OpeningHourLabel as OpeningHourLabel_f2fd9088dde216ffa28f89afe274464a } from '../../../components/admin/OpeningHourLabel'
 import { TierCell as TierCell_07f513c68167caf320c51b8dc6c45309 } from '../../../components/admin/ListCells'
 import { ListingActivity as ListingActivity_a4adc9ff8ad04da0058736214f4b2411 } from '../../../components/admin/ListingActivity'
+import { BrandSuggestion as BrandSuggestion_04867ed92c16b501c0853538159ed5b7 } from '../../../components/admin/BrandSuggestion'
 import { BranchReview as BranchReview_8cb1fb5139506d5ec3f7951845ff61f2 } from '../../../components/admin/BranchReview'
 import { SubmissionReview as SubmissionReview_de02de5be9294640905de785ace5f0e0 } from '../../../components/admin/SubmissionReview'
 import { PaymentReviewPanel as PaymentReviewPanel_126c961df53d4a6358994b672492fbf0 } from '../../../components/admin/PaymentReviewPanel'
@@ -94,6 +95,7 @@ export const importMap = {
   "/components/admin/OpeningHourLabel#OpeningHourLabel": OpeningHourLabel_f2fd9088dde216ffa28f89afe274464a,
   "/components/admin/ListCells#TierCell": TierCell_07f513c68167caf320c51b8dc6c45309,
   "/components/admin/ListingActivity#ListingActivity": ListingActivity_a4adc9ff8ad04da0058736214f4b2411,
+  "/components/admin/BrandSuggestion#BrandSuggestion": BrandSuggestion_04867ed92c16b501c0853538159ed5b7,
   "/components/admin/BranchReview#BranchReview": BranchReview_8cb1fb5139506d5ec3f7951845ff61f2,
   "/components/admin/SubmissionReview#SubmissionReview": SubmissionReview_de02de5be9294640905de785ace5f0e0,
   "/components/admin/PaymentReviewPanel#PaymentReviewPanel": PaymentReviewPanel_126c961df53d4a6358994b672492fbf0,

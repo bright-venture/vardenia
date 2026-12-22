@@ -90,11 +90,12 @@ export function BranchReview() {
   const paid = isPaidBranch(doc)
 
   let brandLine: string
-  if (brandId) brandLine = `Joins the brand ${brandName ?? `#${brandId}`} (set on the General tab).`
+  if (brandId)
+    brandLine = `Joins the brand ${brandName ?? `#${brandId}`} (set on the Classification tab).`
   else if (sourceBrand)
     brandLine = `Joins the brand ${sourceBrand}, the brand of the place it came from.`
   else
-    brandLine = `No brand yet. Publishing makes one from ${source?.name ?? 'the source listing'}'s name, unless a similar brand exists: you are then told which, and set Brand on the General tab.`
+    brandLine = `No brand yet. Publishing makes one from ${source?.name ?? 'the source listing'}'s name, unless a similar brand exists: choose it in the Brand box above.`
 
   return (
     <div style={box}>

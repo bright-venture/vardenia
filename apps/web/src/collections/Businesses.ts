@@ -480,8 +480,9 @@ export const Businesses: CollectionConfig = {
       // A partner's branch gets its brand when it is first published (the
       // source's, a new one, or the one staff chose). See hooks/brandBranchOnPublish.
       brandBranchOnPublish,
-      // A magazine form with other branches: its business is named brand plus
-      // town too ("Burger King Beirut"). See hooks/splitFormBranches.
+      // One of several places of a brand is named brand plus town ("Burger
+      // King Beirut"), whether the others came from this magazine form or the
+      // brand existed already. See hooks/splitFormBranches.
       nameFormMainPlace,
       // One kind of place per brand (every service has branches since 11 Dec 2026).
       guardBrandKind,
@@ -1389,6 +1390,13 @@ export const Businesses: CollectionConfig = {
       type: 'group',
       admin: { condition: (_, __, { user }) => hasStaffRole(user) },
       fields: [
+        {
+          // "Which brand is this?" (22 December 2026): shown while the listing
+          // is unpublished, has no brand and its name looks like an existing one.
+          name: 'brandSuggestion',
+          type: 'ui',
+          admin: { components: { Field: '/components/admin/BrandSuggestion#BrandSuggestion' } },
+        },
         {
           // A partner's branch (brands and branches PRD, 11 December 2026):
           // its source, the brand it joins, Reject. Shown only for branches.

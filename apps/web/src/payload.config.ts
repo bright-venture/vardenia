@@ -47,6 +47,10 @@ import { withSmtpRetry } from './lib/smtp-retry'
 import { resendAdapter } from '@payloadcms/email-resend'
 import { importListingsEndpoint } from './import/endpoint'
 import { rejectSubmissionEndpoint } from './submissions/reject-endpoint'
+import {
+  brandSuggestionsEndpoint,
+  separateBrandEndpoint,
+} from './submissions/brand-suggestion-endpoints'
 import { mergeBrandEndpoint } from './submissions/merge-brand-endpoint'
 import {
   paymentEndpoints,
@@ -220,6 +224,8 @@ const built = buildConfig({
     importListingsEndpoint,
     rejectSubmissionEndpoint,
     mergeBrandEndpoint,
+    brandSuggestionsEndpoint,
+    separateBrandEndpoint,
     ...paymentEndpoints,
     resendPaymentEmailEndpoint,
     addPaymentReceiptEndpoint,
