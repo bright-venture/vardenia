@@ -317,6 +317,8 @@ describe('sending', () => {
     })
     expect(container.textContent).toContain('Tick the box to confirm you have read the rules.')
     expect(fetchMock).not.toHaveBeenCalled()
+    await click(container.querySelector('input[id$="-rules"]'))
+    expect(container.textContent).not.toContain('Tick the box to confirm you have read the rules.')
   })
 
   it('does not ask for the tick when the venue has no rules', async () => {
@@ -350,6 +352,15 @@ describe('arrival times', () => {
     expect(time().value).toBe('22:00')
     expect(time().querySelector('optgroup')?.label).toBe('After midnight')
     expect([...time().options].at(-1)?.value).toBe('02:00')
+  })
+
+  it('asks for the time after the calendar', async () => {
+    await mount(open)
+    const calendar = container.querySelector('[data-calendar]')!
+    const after = (el: Element) =>
+      Boolean(calendar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(after(date())).toBe(false)
+    expect(after(time())).toBe(true)
   })
 
   it('does not continue on a night with no times', async () => {

@@ -690,7 +690,14 @@ function BookingFormFields({
             id={`${ids}-notes-consent`}
             type="checkbox"
             checked={notesConsent}
-            onChange={(e) => setNotesConsent(e.target.checked)}
+            onChange={(e) => {
+              setNotesConsent(e.target.checked)
+              setErrors((current) => {
+                const rest = { ...current }
+                delete rest.notesConsent
+                return rest
+              })
+            }}
             className="accent-gold-700 mt-0.5 h-4 w-4 shrink-0"
             aria-describedby={errors.notesConsent ? `${ids}-notesConsent-error` : undefined}
             aria-invalid={errors.notesConsent ? true : undefined}
