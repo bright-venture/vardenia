@@ -1968,7 +1968,6 @@
     "visitHours": "{hours, plural, one {# घंटा} other {# घंटे}}",
     "visitGroup": "समूह का आकार",
     "visitGroupUpTo": "{count, plural, one {अधिकतम 1 व्यक्ति} other {अधिकतम # लोग}}",
-    "visitMinAge": "न्यूनतम आयु",
     "visitAgesFrom": "{age, plural, other {# वर्ष और उससे अधिक}}",
     "visitLanguages": "भाषाएँ",
     "visitIncluded": "शामिल",

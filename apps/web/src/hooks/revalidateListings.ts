@@ -107,14 +107,7 @@ type ListingDoc = { slug?: string | null; _status?: string | null; deletedAt?: s
  * status is kept from that group: the magazine preview shows a place while its
  * form is live.
  */
-const NOT_PUBLIC = new Set([
-  'updatedAt',
-  'qrCode',
-  'internalNotes',
-  'salesOwner',
-  'importBatch',
-  'submission',
-])
+const NOT_PUBLIC = new Set(['updatedAt', 'qrCode', 'internalNotes', 'importBatch', 'submission'])
 
 const publicPart = (doc: Record<string, unknown> | null | undefined) => {
   const out: Record<string, unknown> = {}

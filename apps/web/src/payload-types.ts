@@ -307,7 +307,6 @@ export interface Business {
         | 'comes-to-you'
       )[]
     | null;
-  priceRange?: ('1' | '2' | '3' | '4') | null;
   /**
    * What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.
    */
@@ -356,7 +355,6 @@ export interface Business {
       | null;
     durationHours?: number | null;
     maxGroupSize?: number | null;
-    minAge?: number | null;
     languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
     included?: string | null;
     /**
@@ -538,10 +536,6 @@ export interface Business {
    */
   paidWith?: (number | null) | Business;
   /**
-   * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
-   */
-  tags?: string[] | null;
-  /**
    * One of the nine governorates. Filled from the Google place; choose it when Google gives none.
    */
   region?:
@@ -561,10 +555,6 @@ export interface Business {
    * Optional. The town guests filter by, as Google names it. Type it when Google gives none.
    */
   town?: string | null;
-  /**
-   * From Google. Optional: the English name is shown when empty.
-   */
-  townAr?: string | null;
   townSlug?: string | null;
   governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   city?:
@@ -616,6 +606,10 @@ export interface Business {
    */
   mapUrl?: string | null;
   /**
+   * From Google. Optional: the English name is shown when empty.
+   */
+  townAr?: string | null;
+  /**
    * Set by the place search. Leave as it is.
    */
   googlePlaceId?: string | null;
@@ -641,7 +635,6 @@ export interface Business {
         id?: string | null;
       }[]
     | null;
-  seasonality?: ('year-round' | 'summer' | 'winter')[] | null;
   /**
    * Only fill this in once the business has agreed to take bookings through us.
    */
@@ -651,7 +644,7 @@ export interface Business {
      */
     enabled?: boolean | null;
     /**
-     * How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.
+     * How many bookings may overlap at once. Enforced in the database. Only for a hotel with no room types yet: with room types, each has its own rooms and open dates (Rooms tab).
      */
     capacity?: number | null;
     minPartySize?: number | null;
@@ -665,7 +658,7 @@ export interface Business {
      */
     maxAdvanceDays?: number | null;
     /**
-     * A dinner sitting, or one night for a hotel (1440).
+     * The fewest nights a guest may book, in minutes: 1440 is one night, 2880 two nights. Under a day means one night.
      */
     minDurationMinutes?: number | null;
     /**
@@ -675,15 +668,11 @@ export interface Business {
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
-     * Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.
-     */
-    cancellationPolicy?: string | null;
-    /**
      * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
      */
     cancellationNoticeHours?: number | null;
     /**
-     * How long a table is kept for one booking. Restaurants only.
+     * How long a table is kept for one booking. Restaurants and nightlife.
      */
     durationMode?: ('2h' | 'open') | null;
   };
@@ -1012,7 +1001,6 @@ export interface Business {
    * The day after this date the listing is hidden from the website automatically (Status goes back to Draft). The business still sees it in its partner area. To renew, move this date forward and set Status to Published. Required to publish a listing that came through the business form; otherwise leave it empty for no end.
    */
   contractEndsAt?: string | null;
-  salesOwner?: (number | null) | User;
   /**
    * Never shown publicly. Enforced by field access above.
    */
@@ -1488,38 +1476,6 @@ export interface RoomAvailability {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name: string;
-  /**
-   * Staff create and edit all content, make and edit QR codes, and run bookings and billing. Admin additionally manages the team, changes the sign-in of partner and customer accounts, sets tier, verified and booking fees, deletes what cannot be undone, and switches printed QR codes off. Venue owners sign in with a partner account, not here.
-   */
-  roles: ('admin' | 'staff')[];
-  phone?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "qr-codes".
  */
 export interface QrCode {
@@ -1664,6 +1620,38 @@ export interface Article {
   _status: 'draft' | 'published';
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name: string;
+  /**
+   * Staff create and edit all content, make and edit QR codes, and run bookings and billing. Admin additionally manages the team, changes the sign-in of partner and customer accounts, sets tier, verified and booking fees, deletes what cannot be undone, and switches printed QR codes off. Venue owners sign in with a partner account, not here.
+   */
+  roles: ('admin' | 'staff')[];
+  phone?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2755,7 +2743,6 @@ export interface BusinessesSelect<T extends boolean = true> {
   logo?: T;
   menu?: T;
   amenities?: T;
-  priceRange?: T;
   guestPrices?:
     | T
     | {
@@ -2794,7 +2781,6 @@ export interface BusinessesSelect<T extends boolean = true> {
             };
         durationHours?: T;
         maxGroupSize?: T;
-        minAge?: T;
         languages?: T;
         included?: T;
         eventNights?:
@@ -2840,15 +2826,14 @@ export interface BusinessesSelect<T extends boolean = true> {
   brand?: T;
   branchOf?: T;
   paidWith?: T;
-  tags?: T;
   region?: T;
   town?: T;
-  townAr?: T;
   townSlug?: T;
   governorate?: T;
   city?: T;
   address?: T;
   mapUrl?: T;
+  townAr?: T;
   googlePlaceId?: T;
   location?: T;
   openingHours?:
@@ -2860,7 +2845,6 @@ export interface BusinessesSelect<T extends boolean = true> {
         closed?: T;
         id?: T;
       };
-  seasonality?: T;
   booking?:
     | T
     | {
@@ -2874,7 +2858,6 @@ export interface BusinessesSelect<T extends boolean = true> {
         maxDurationMinutes?: T;
         checkInTime?: T;
         checkOutTime?: T;
-        cancellationPolicy?: T;
         cancellationNoticeHours?: T;
         durationMode?: T;
       };
@@ -2994,7 +2977,6 @@ export interface BusinessesSelect<T extends boolean = true> {
   verified?: T;
   contractStartsAt?: T;
   contractEndsAt?: T;
-  salesOwner?: T;
   internalNotes?: T;
   importBatch?: T;
   _status?: T;

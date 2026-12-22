@@ -40,7 +40,6 @@ export interface BusinessFixture {
   /** Gold carries the home page place. */
   tier: ListingTier
   verified: boolean
-  priceRange: '1' | '2' | '3' | '4'
   amenities: string[]
   openingHours: OpeningHour[]
   /** Commercial. Only ever visible to staff - see the Commercial tab. */
@@ -85,7 +84,6 @@ export const BUSINESSES: BusinessFixture[] = [
     location: [35.5199, 33.8886],
     tier: 'platinum',
     verified: true,
-    priceRange: '4',
     amenities: [
       'pool',
       'spa',
@@ -117,7 +115,6 @@ export const BUSINESSES: BusinessFixture[] = [
     location: [35.5145, 33.8894],
     tier: 'gold',
     verified: true,
-    priceRange: '4',
     amenities: ['valet-parking', 'alcohol', 'outdoor-seating', 'air-conditioning'],
     openingHours: dailyExcept('19:00', '23:30', 'mon'),
     contractStartsAt: '2026-03-01T00:00:00.000Z',
@@ -141,7 +138,6 @@ export const BUSINESSES: BusinessFixture[] = [
     location: [35.8903, 33.8225],
     tier: 'gold',
     verified: true,
-    priceRange: '2',
     amenities: ['free-parking', 'alcohol', 'family-friendly', 'outdoor-seating'],
     openingHours: dailyExcept('09:00', '17:00', 'sun'),
     contractStartsAt: '2026-02-01T00:00:00.000Z',
@@ -168,7 +164,6 @@ export const BUSINESSES: BusinessFixture[] = [
     // Website only: a bronze listing, which can never be bought onto the home page.
     tier: 'bronze',
     verified: false,
-    priceRange: '3',
     amenities: ['free-parking', 'family-friendly', 'mountain-view'],
     // Deliberately empty: hours vary by season, which the Open now filter has to
     // handle without claiming the place is shut.
@@ -191,7 +186,6 @@ export const BUSINESSES: BusinessFixture[] = [
     location: [35.6519, 34.123],
     tier: 'silver',
     verified: false,
-    priceRange: '1',
     amenities: ['family-friendly', 'outdoor-seating', 'sea-view'],
     openingHours: daily('08:00', '20:00'),
     status: 'published',
@@ -213,7 +207,6 @@ export const BUSINESSES: BusinessFixture[] = [
     // Website only, no magazine page: the bronze tier needs an example too.
     tier: 'bronze',
     verified: false,
-    priceRange: '2',
     amenities: ['mountain-view', 'free-parking', 'pet-friendly'],
     openingHours: daily('08:00', '22:00'),
     stay: {

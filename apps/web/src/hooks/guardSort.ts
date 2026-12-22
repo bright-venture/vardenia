@@ -48,7 +48,6 @@ import { isStaffUser } from '../access/index'
 export const PROTECTED_SORT_FIELDS = [
   'contractStartsAt',
   'contractEndsAt',
-  'salesOwner',
   'internalNotes',
   'importBatch',
   // Which restaurant a partner's branch came from (11 December 2026).

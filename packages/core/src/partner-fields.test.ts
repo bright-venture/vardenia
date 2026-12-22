@@ -26,12 +26,10 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'amenities',
       'payments',
       'openingHours',
-      'seasonality',
       'address',
       'mapUrl',
       'location',
       'contact',
-      'tags',
       'facilities',
       'popularFacilities',
       'propertyHighlights',
@@ -70,13 +68,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'checkOutTime',
       'maxDurationMinutes',
     ])
-    for (const staffOnly of [
-      'enabled',
-      'autoConfirm',
-      'capacity',
-      'minDurationMinutes',
-      'cancellationPolicy',
-    ]) {
+    for (const staffOnly of ['enabled', 'autoConfirm', 'capacity', 'minDurationMinutes']) {
       expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[], staffOnly).not.toContain(staffOnly)
     }
     expect(Object.isFrozen(PARTNER_EDITABLE_BOOKING_KEYS)).toBe(true)

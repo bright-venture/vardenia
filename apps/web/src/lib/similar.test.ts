@@ -14,7 +14,6 @@ const subject: Similar = {
   city: 'broummana',
   governorate: 'mount-lebanon',
   amenities: ['parking', 'terrace', 'kids'],
-  priceRange: '2',
   brand: 9,
 }
 const at = (id: number, extra: Partial<Similar> = {}): Similar => ({
@@ -24,12 +23,11 @@ const at = (id: number, extra: Partial<Similar> = {}): Similar => ({
 })
 
 describe('rankSimilar', () => {
-  it('scores amenities, price and photo, not distance alone', () => {
-    const closerButBare = at(2, { location: BEIT_MERY, priceRange: '4' })
+  it('scores amenities and photo, not distance alone', () => {
+    const closerButBare = at(2, { location: BEIT_MERY })
     const fartherButAlike = at(3, {
       location: JOUNIEH,
       amenities: ['parking', 'terrace', 'kids'],
-      priceRange: '2',
       hasPhoto: true,
     })
     const picks = rankSimilar(subject, [closerButBare, fartherButAlike])

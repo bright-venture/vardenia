@@ -83,20 +83,6 @@ export const AMENITIES: readonly Labelled[] = [
  */
 export const BASE_AMENITY_SLUGS: readonly string[] = AMENITIES.slice(0, 16).map((a) => a.slug)
 
-/**
- * Price bands.
- *
- * Stored as the strings '1' to '4' because Payload select values are strings,
- * and changing that now would be a migration for no gain. `marks` is what a
- * reader sees; the admin panel wants the word as well as the symbol.
- */
-export const PRICE_RANGES: readonly (Labelled & { marks: string })[] = [
-  { slug: '1', marks: '$', en: 'Budget', ar: 'اقتصادي' },
-  { slug: '2', marks: '$$', en: 'Moderate', ar: 'متوسط' },
-  { slug: '3', marks: '$$$', en: 'Upscale', ar: 'راقٍ' },
-  { slug: '4', marks: '$$$$', en: 'Luxury', ar: 'فاخر' },
-]
-
 export const AMENITY_SLUGS: readonly string[] = AMENITIES.map((a) => a.slug)
 
 /**
@@ -340,15 +326,8 @@ export const GUEST_PRICE_SLUGS: readonly string[] = GUEST_PRICE_KINDS.map((k) =>
 /** Payload `options` for the guest price kind. */
 export const guestPriceOptions = GUEST_PRICE_KINDS.map((k) => ({ label: k.en, value: k.slug }))
 
-export const PRICE_SLUGS: readonly string[] = PRICE_RANGES.map((p) => p.slug)
-
 /** Payload `options`, so the collection and the filters cannot describe different things. */
 export const amenityOptions = AMENITIES.map((a) => ({ label: a.en, value: a.slug }))
-
-export const priceRangeOptions = PRICE_RANGES.map((p) => ({
-  label: `${p.marks} - ${p.en}`,
-  value: p.slug,
-}))
 
 /**
  * Visit details (15 December 2026): what a reader needs before going, beyond
@@ -378,7 +357,6 @@ export type VisitField =
   | 'languages'
   | 'maxGroupSize'
   | 'included'
-  | 'minAge'
   | 'season'
   | 'eventNights'
   | 'serviceType'

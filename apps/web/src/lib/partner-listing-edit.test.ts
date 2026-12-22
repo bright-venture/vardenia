@@ -1045,7 +1045,6 @@ describe('visit details (15 December 2026)', () => {
     draft.visit.durationHours = '3.5'
     draft.visit.maxGroupSize = '12'
     draft.visit.languages = ['en', 'fr']
-    draft.visit.minAge = '8'
     draft.visit.seasonFrom = '6'
     const { body, problems } = buildListingPatch(emptyDraft(), draft, tour, OPTS)
     expect(problems).toEqual({})
@@ -1274,16 +1273,14 @@ describe('activities: kinds and price list (16 December 2026)', () => {
     expect(problems).toEqual({ 'visit.activityOffers.1.activityType': 'unticked' })
   })
 
-  it('sends no meeting point, duration or minimum age for the whole listing', () => {
+  it('sends no meeting point or duration for the whole listing', () => {
     const draft = emptyDraft()
     draft.visit.meetingPoint = 'Batroun port'
     draft.visit.durationHours = '2'
-    draft.visit.minAge = '12'
     const { body } = buildListingPatch(emptyDraft(), draft, activities, OPTS)
     const visit = (body.visit ?? {}) as Record<string, unknown>
     expect(visit).not.toHaveProperty('meetingPoint')
     expect(visit).not.toHaveProperty('durationHours')
-    expect(visit).not.toHaveProperty('minAge')
   })
 
   it('takes the saved ids of the filled lines, in order', () => {

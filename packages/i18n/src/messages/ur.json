@@ -1968,7 +1968,6 @@
     "visitHours": "{hours, plural, one {# گھنٹہ} other {# گھنٹے}}",
     "visitGroup": "گروپ کا سائز",
     "visitGroupUpTo": "{count, plural, one {زیادہ سے زیادہ 1 فرد} other {زیادہ سے زیادہ # افراد}}",
-    "visitMinAge": "کم از کم عمر",
     "visitAgesFrom": "{age, plural, other {# سال اور اس سے زیادہ}}",
     "visitLanguages": "زبانیں",
     "visitIncluded": "شامل",

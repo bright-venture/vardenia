@@ -12,6 +12,7 @@ import { fillLocationFromMapUrl } from '../hooks/fillLocationFromMapUrl'
 
 type Loose = {
   name?: string
+  type?: string
   fields?: Loose[]
   tabs?: { fields: Loose[] }[]
   filterOptions?: (args: { options: { label: string; value: string }[]; data: object }) => {
@@ -156,7 +157,7 @@ describe('submission fields', () => {
 
 describe('public contact group', () => {
   const group = field('contact')
-  const sub = (name: string) => (group.fields as Loose[]).find((f) => f.name === name)!
+  const sub = (name: string) => all(group.fields as Loose[]).find((f) => f.name === name)!
   const NAMES = [
     'phone',
     'whatsapp',
@@ -170,8 +171,24 @@ describe('public contact group', () => {
     'linkedin',
   ]
 
+  it('shows five contact fields and keeps the other five social networks in a collapsed group', () => {
+    const fields = group.fields as Loose[]
+    expect(fields.filter((f) => f.name).map((f) => f.name)).toEqual(NAMES.slice(0, 5))
+    const more = fields.find((f) => f.type === 'collapsible') as Loose & {
+      label?: string
+      admin?: { initCollapsed?: boolean }
+    }
+    expect(more.label).toBe('More social networks')
+    expect(more.admin?.initCollapsed).toBe(true)
+    expect((more.fields as Loose[]).map((f) => f.name)).toEqual(NAMES.slice(5))
+  })
+
   it('holds exactly the ten optional contact fields', () => {
-    expect((group.fields as Loose[]).map((f) => f.name)).toEqual(NAMES)
+    expect(
+      all(group.fields as Loose[])
+        .filter((f) => f.name)
+        .map((f) => f.name),
+    ).toEqual(NAMES)
     for (const name of NAMES) expect(sub(name)).not.toHaveProperty('required', true)
   })
 

@@ -44,13 +44,9 @@ export interface ImportedListing {
   city: string | null
   /** The Location column, kept verbatim - it is a place name, not a street. */
   address: string | null
-  priceRange: string | null
   tagline: string | null
   description: string | null
   /** From "Type / Activity", which is written as a list already. */
-  tags: string[]
-  /** year-round, summer, winter. Empty when the sheet names no season. */
-  seasonality: string[]
   /** Anything a person should look at. Never fatal. */
   warnings: string[]
 }
@@ -248,84 +244,6 @@ export function cleanNameWithNote(raw: string, location?: string, activity?: str
 }
 
 /**
- * The "Type / Activity" column as tags.
- *
- * 70 rows carry one, and they are already written as lists: "Bowling, billiards,
- * darts & games", "Skiing, snowboarding, hiking & summer mountain activities".
- * Splitting on the separators the sheet uses turns one cell into the several
- * things it was always describing, which is what the `tags` field is for.
- *
- * A slash splits too, because guides are written as "Paragliding / Adventure
- * Guide". That does mean "Cable-car ride" stays whole and "Private Tour /
- * Adventure Guide" becomes two, which is the right answer in both cases.
- */
-export function tagsFrom(raw: string): string[] {
-  const parts = raw
-    .split(/[,/&]|\band\b/gi)
-    .map((part) => part.replace(/\.$/, '').trim())
-    .filter((part) => part.length > 2 && part.length <= 60)
-
-  // Case-insensitively unique, keeping the first spelling seen.
-  const seen = new Set<string>()
-  const tags: string[] = []
-
-  for (const part of parts) {
-    const key = part.toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    tags.push(part)
-  }
-
-  return tags.slice(0, 8)
-}
-
-/**
- * "Usually When" into the seasonality the collection offers.
- *
- * Only twelve rows have one, all festivals, written as months: "July-August",
- * "August 14-15", "Summer, commonly July-August".
- *
- * The field offers year-round, summer and winter and nothing else, so
- * "September-October" gets no value rather than being rounded into summer. An
- * autumn festival labelled summer is a wrong answer on a page; no label is
- * merely an incomplete one.
- */
-export function seasonalityFrom(raw: string): string[] {
-  const text = raw.toLowerCase()
-  if (!text.trim()) return []
-
-  if (/year[\s-]?round|all year/.test(text)) return ['year-round']
-
-  const summer = /summer|june|july|august/.test(text)
-  const winter = /winter|december|january|february|ski/.test(text)
-
-  const seasons: string[] = []
-  if (summer) seasons.push('summer')
-  if (winter) seasons.push('winter')
-
-  return seasons
-}
-
-/**
- * A dollar figure into one of the four bands.
- *
- * The lower bound is used, because "$120 - $300+" describes a place you can
- * stay in for 120. Thresholds are for accommodation, which is what almost every
- * priced row in this file is; a restaurant priced in this file is rare enough
- * that a person can correct it.
- */
-export function priceBand(raw: string): string | null {
-  const match = raw.match(/\$\s*([\d,]+)/)
-  const amount = match?.[1] ? Number(match[1].replace(/,/g, '')) : NaN
-  if (!Number.isFinite(amount)) return null
-
-  if (amount < 50) return '1'
-  if (amount < 150) return '2'
-  if (amount < 300) return '3'
-  return '4'
-}
-
-/**
  * The tagline the site shows under a name.
  *
  * The field is capped at 120 characters, so this has to be a short, clean
@@ -448,15 +366,6 @@ export function toListing(
 
   const description = value(row, 'Overview / Description')
 
-  const when = value(row, 'Usually When')
-  const seasonality = seasonalityFrom(when)
-
-  if (when && seasonality.length === 0) {
-    // "September-October" is the real case. The field has no autumn, and
-    // rounding it into summer would put a wrong season on a festival page.
-    warnings.push(`"${when}" is not a season the site offers, left blank`)
-  }
-
   return {
     sourceId: value(row, 'ID'),
     name,
@@ -466,11 +375,8 @@ export function toListing(
     governorate,
     city,
     address: location || null,
-    priceRange: priceBand(value(row, 'Price Range')),
     tagline: taglineFrom(description, activity),
     description: description || null,
-    tags: tagsFrom(activity),
-    seasonality,
     warnings,
   }
 }

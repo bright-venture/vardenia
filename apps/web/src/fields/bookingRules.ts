@@ -2,11 +2,13 @@ import type { Field } from 'payload'
 import {
   canHaveRoomTypes,
   canTakeBookings,
+  isNightlifeListing,
   isRestaurantListing,
   isServiceListing,
   isWholePropertyStay,
 } from '@vardenia/core'
 import { isStaffFieldLevel, isStaffOrOwnerFieldLevel } from '../access/index'
+import { kindsOf } from './kind-visibility'
 
 /**
  * How a listing takes bookings.
@@ -48,21 +50,44 @@ const staffOnly = { create: isStaffFieldLevel, update: isStaffFieldLevel }
 const staffOrOwner = { update: isStaffOrOwnerFieldLevel }
 
 /**
- * The restaurant-only settings show on a restaurant, whether or not booking is
- * on yet. Deliberately not tied to `enabled`: Payload skips the validation of
+ * The restaurant settings (how long a table is held) show on a restaurant and
+ * on a nightlife venue, which takes the restaurant's settings (18 December
+ * 2026), whether or not booking is on yet. Deliberately not tied to `enabled`: Payload skips the validation of
  * a field whose condition is false, so an owner could otherwise save any
  * number while booking is switched off.
  */
 const onRestaurant = (data: Partial<{ subcategories: string[] }> | undefined): boolean =>
-  isRestaurantListing(data?.subcategories ?? [])
+  isRestaurantListing(data?.subcategories ?? []) || isNightlifeListing(data?.subcategories ?? [])
+
+/*
+ * Which booking rules each kind of place reads (22 December 2026), so the
+ * admin shows only those. Nothing is removed: a rule left out of the form
+ * keeps its stored value. Today only restaurants, nightlife, hotels and
+ * getaways take bookings.
+ *
+ * - capacity: only a hotel (and only one with no room types yet). Restaurants
+ *   and nightlife have none, a guest house is one stay at a time, and a hotel
+ *   with room types counts each room type's own rooms;
+ * - minimum nights: only a hotel. A guest house sets its own in the Stay tab;
+ * - longest booking: a hotel and a guest house (its owner's "Longest stay");
+ * - party sizes: not at a hotel or a guest house, whose stays are counted in
+ *   nights and the guests the room types or the stay's own cap allow.
+ * Restaurants and nightlife apply neither duration: the end is the listing's
+ * rule (how long a table is held), not the guest's choice.
+ */
+const isHotel = (data: unknown): boolean => canHaveRoomTypes(kindsOf(data))
+const isStay = (data: unknown): boolean => {
+  const kinds = kindsOf(data)
+  return canHaveRoomTypes(kinds) || isWholePropertyStay(kinds)
+}
 
 /**
- * The cancellation notice shows at a restaurant, a hotel and a guest house
- * (core isServiceListing, Task 12b), for the same reason: shown means
+ * The cancellation notice shows at a restaurant, a hotel, a guest house
+ * (core isServiceListing, Task 12b) and a nightlife venue, for the same reason: shown means
  * validated, and the owner of any of the three may set it.
  */
 const onService = (data: Partial<{ subcategories: string[] }> | undefined): boolean =>
-  isServiceListing(data?.subcategories ?? [])
+  isServiceListing(data?.subcategories ?? []) || isNightlifeListing(data?.subcategories ?? [])
 
 export const bookingRulesField: Field = {
   name: 'booking',
@@ -102,9 +127,9 @@ export const bookingRulesField: Field = {
       // Staff only: the number the database trigger enforces.
       access: staffOnly,
       admin: {
-        condition: (_, siblings) => siblings?.enabled === true,
+        condition: (data, siblings) => siblings?.enabled === true && isHotel(data),
         description:
-          'How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.',
+          'How many bookings may overlap at once. Enforced in the database. Only for a hotel with no room types yet: with room types, each has its own rooms and open dates (Rooms tab).',
       },
       /*
        * A guest house is one property (Task 6): one stay at a time. The
@@ -136,7 +161,7 @@ export const bookingRulesField: Field = {
           defaultValue: 1,
           admin: {
             width: '50%',
-            condition: (_, siblings) => siblings?.enabled === true,
+            condition: (data, siblings) => siblings?.enabled === true && !isStay(data),
           },
         },
         {
@@ -149,7 +174,7 @@ export const bookingRulesField: Field = {
           defaultValue: 8,
           admin: {
             width: '50%',
-            condition: (_, siblings) => siblings?.enabled === true,
+            condition: (data, siblings) => siblings?.enabled === true && !isStay(data),
           },
         },
       ],
@@ -195,14 +220,16 @@ export const bookingRulesField: Field = {
       fields: [
         {
           name: 'minDurationMinutes',
+          label: 'Minimum nights (in minutes)',
           type: 'number',
           access: staffOnly,
           min: 1,
           defaultValue: 60,
           admin: {
             width: '50%',
-            condition: (_, siblings) => siblings?.enabled === true,
-            description: 'A dinner sitting, or one night for a hotel (1440).',
+            condition: (data, siblings) => siblings?.enabled === true && isHotel(data),
+            description:
+              'The fewest nights a guest may book, in minutes: 1440 is one night, 2880 two nights. Under a day means one night.',
           },
         },
         {
@@ -215,7 +242,7 @@ export const bookingRulesField: Field = {
           defaultValue: 240,
           admin: {
             width: '50%',
-            condition: (_, siblings) => siblings?.enabled === true,
+            condition: (data, siblings) => siblings?.enabled === true && isStay(data),
             description: 'Longest single booking. A hotel needs this in the thousands.',
           },
         },
@@ -272,27 +299,6 @@ export const bookingRulesField: Field = {
       ],
     },
 
-    {
-      /**
-       * The cancellation terms, in the customer's words. Localised because it is
-       * prose a customer reads before booking, so it needs to be sayable in
-       * Arabic; untranslated locales fall back to English, like every other
-       * localised field. It is shown, not enforced - there is no payment or
-       * refund in the system yet - so it is free text rather than a notice
-       * window and a percentage. When refunds are built (see the payment ADR),
-       * a structured policy can join this.
-       */
-      name: 'cancellationPolicy',
-      type: 'textarea',
-      localized: true,
-      access: staffOnly,
-      admin: {
-        condition: (_, siblings) => siblings?.enabled === true,
-        description:
-          'Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.',
-      },
-    },
-
     /*
      * Restaurant booking (4 December 2026). Both are the owner's to set from
      * the partner dashboard. The cancellation notice applies at a restaurant,
@@ -337,7 +343,7 @@ export const bookingRulesField: Field = {
           access: staffOrOwner,
           admin: {
             width: '50%',
-            description: 'How long a table is kept for one booking. Restaurants only.',
+            description: 'How long a table is kept for one booking. Restaurants and nightlife.',
             condition: (data) => onRestaurant(data),
           },
         },

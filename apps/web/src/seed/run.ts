@@ -205,7 +205,6 @@ function buildBusiness(fixture: BusinessFixture, heroImage: number | string) {
     location: fixture.location,
     openingHours: fixture.openingHours,
     amenities: fixture.amenities,
-    priceRange: fixture.priceRange,
     tier: fixture.tier,
     verified: fixture.verified,
     contractStartsAt: fixture.contractStartsAt,

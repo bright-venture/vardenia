@@ -337,7 +337,6 @@ export interface VisitDraft {
   departures: DepartureRow[]
   durationHours: string
   maxGroupSize: string
-  minAge: string
   languages: string[]
   included: string
   /** '1' to '12', '' when not set. */
@@ -362,7 +361,6 @@ export function emptyVisit(): VisitDraft {
     departures: [],
     durationHours: '',
     maxGroupSize: '',
-    minAge: '',
     languages: [],
     included: '',
     seasonFrom: '',
@@ -693,11 +691,7 @@ function builders(
     out.visit = (d) => {
       const v = d.visit
       const value: Record<string, unknown> = {}
-      const num = (
-        field: 'durationHours' | 'maxGroupSize' | 'minAge',
-        low: number,
-        high: number,
-      ) => {
+      const num = (field: 'durationHours' | 'maxGroupSize', low: number, high: number) => {
         const n = numberAt(v[field], `visit.${field}`, problems)
         if (n !== null && (n < low || n > high)) problems[`visit.${field}`] = 'number'
         value[field] = n
@@ -748,7 +742,6 @@ function builders(
       }
       if (has.has('durationHours')) num('durationHours', 0.5, 240)
       if (has.has('maxGroupSize')) num('maxGroupSize', 1, 500)
-      if (has.has('minAge')) num('minAge', 0, 99)
       if (has.has('languages')) value.languages = [...v.languages]
       if (has.has('included')) value.included = text(v.included)
       if (has.has('eventNights')) {

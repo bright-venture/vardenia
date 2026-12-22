@@ -177,7 +177,6 @@ describe('an owner changing their booking settings', () => {
     ['autoConfirm', true],
     ['capacity', 99],
     ['minDurationMinutes', 30],
-    ['cancellationPolicy', 'Anything goes'],
   ])('refuses booking.%s, naming it', async (key, value) => {
     const { promise } = run({ user: owner, data: { booking: { [key]: value } } })
     await expect(promise).rejects.toMatchObject({ status: 400 })
@@ -398,7 +397,7 @@ describe('the booking fields in the config', () => {
   })
 
   it('keeps auto-confirm, capacity and the other rules with staff', () => {
-    for (const name of ['enabled', 'capacity', 'minDurationMinutes', 'cancellationPolicy']) {
+    for (const name of ['enabled', 'capacity', 'minDurationMinutes']) {
       expect(canUpdate(name, owner), name).toBe(false)
       expect(canUpdate(name, staff), name).toBe(true)
     }
