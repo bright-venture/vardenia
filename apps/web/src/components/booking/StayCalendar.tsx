@@ -24,7 +24,8 @@ import { monthGrid, stayClash } from '../../lib/stay-calendar'
  *
  * Hotels and restaurants too (14 December 2026): the route says which kind it
  * answered for. A hotel's crossed nights are fully booked or closed; a
- * restaurant picks one day (`single`), and its crossed days are closed.
+ * restaurant picks one day (`single`), and its crossed days are closed. A
+ * nightlife venue (22 December 2026) picks one night the same way.
  */
 export function StayCalendar({
   businessId,
@@ -36,6 +37,7 @@ export function StayCalendar({
   onPick,
   allowArrival,
   single = false,
+  hideClash = false,
 }: {
   businessId: number | string
   locale: Locale
@@ -46,12 +48,14 @@ export function StayCalendar({
   onPick: (date: string) => void
   /** A package's arrival rule: other days cannot be picked (10 December 2026). */
   allowArrival?: (day: string) => boolean
-  /** One day, not a stay: a restaurant's date. No check-out day is drawn. */
+  /** One day, not a stay: a restaurant's date or a night out. No check-out day is drawn. */
   single?: boolean
+  /** The form already says why the chosen day is closed. */
+  hideClash?: boolean
 }) {
   const t = useTranslations('booking')
   const [taken, setTaken] = useState<Set<string> | null>(null)
-  const [kind, setKind] = useState<'stay' | 'hotel' | 'restaurant'>('stay')
+  const [kind, setKind] = useState<'stay' | 'hotel' | 'closed'>('stay')
   const [month, setMonth] = useState(() => (checkIn || earliestDate).slice(0, 7))
 
   useEffect(() => {
@@ -62,7 +66,8 @@ export function StayCalendar({
       .then((response) => (response.ok ? response.json() : null))
       .then((body: { ok?: boolean; nights?: unknown; kind?: unknown } | null) => {
         if (body?.ok && Array.isArray(body.nights)) {
-          if (body.kind === 'hotel' || body.kind === 'restaurant') setKind(body.kind)
+          if (body.kind === 'hotel') setKind('hotel')
+          if (body.kind === 'restaurant' || body.kind === 'nightlife') setKind('closed')
           setTaken(new Set(body.nights.filter((n): n is string => typeof n === 'string')))
         }
       })
@@ -81,12 +86,12 @@ export function StayCalendar({
   const clash = taken ? stayClash(taken, checkIn, length) : false
   // The words for a crossed-out day and for a clash, by what the route read.
   const takenWord = t(
-    kind === 'hotel' ? 'calendarFull' : kind === 'restaurant' ? 'calendarClosed' : 'calendarTaken',
+    kind === 'hotel' ? 'calendarFull' : kind === 'closed' ? 'calendarClosed' : 'calendarTaken',
   )
   const clashWord = t(
     kind === 'hotel'
       ? 'calendarClashFull'
-      : kind === 'restaurant'
+      : kind === 'closed'
         ? 'calendarClashClosed'
         : 'calendarClash',
   )
@@ -122,7 +127,7 @@ export function StayCalendar({
 
   return (
     <section aria-labelledby={`stay-calendar-${businessId}`} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h3 id={`stay-calendar-${businessId}`} className="text-ink-900 text-sm font-semibold">
           {t('calendarTitle')}
         </h3>
@@ -207,7 +212,7 @@ export function StayCalendar({
         </li>
       </ul>
 
-      {clash ? (
+      {clash && !hideClash ? (
         <p role="alert" className="text-state-danger text-sm">
           {clashWord}
         </p>

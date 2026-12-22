@@ -20,6 +20,20 @@ vi.mock('../../i18n/routing', () => ({
   usePathname: () => '/directory/harbor-room',
 }))
 
+// The calendar has its own tests, and reads its closed nights from the server.
+vi.mock('./StayCalendar', () => ({
+  StayCalendar: (props: { onPick: (day: string) => void; checkIn: string; single?: boolean }) => (
+    <button
+      type="button"
+      data-calendar={props.checkIn}
+      data-single={props.single}
+      onClick={() => props.onPick('2026-12-18')}
+    >
+      pick a night
+    </button>
+  ),
+}))
+
 const NOW = new Date('2026-12-10T08:00:00Z')
 const model = bookingFormModel({ enabled: true, maxPartySize: 12 }, NOW, { restaurant: true })
 
@@ -170,6 +184,16 @@ describe('NightlifeBooking steps', () => {
 })
 
 describe('the event night', () => {
+  it('takes the night picked on the calendar', async () => {
+    await mount(full)
+    const calendar = () => container.querySelector('[data-calendar]') as HTMLElement
+    expect(calendar().dataset.single).toBe('true')
+    await click(calendar())
+    expect(date().value).toBe(FRIDAY)
+    expect(calendar().dataset.calendar).toBe(FRIDAY)
+    expect(container.textContent).toContain('Oriental Fridays')
+  })
+
   it('shows the event on its date, with its kind', async () => {
     await mount(full)
     await setValue(date(), FRIDAY)

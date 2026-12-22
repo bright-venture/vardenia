@@ -1,16 +1,28 @@
 import { getPayload } from 'payload'
 import config from '../../../payload.config'
-import { canHaveRoomTypes, isRestaurantListing, stayCleaningNights } from '@vardenia/core'
+import {
+  canHaveRoomTypes,
+  isNightlifeListing,
+  isRestaurantListing,
+  stayCleaningNights,
+} from '@vardenia/core'
 import { isWholeProperty, stayConfigOf } from '../../../lib/stay-booking'
 import type { OpeningHour } from '../../../lib/hours'
-import { hotelFullNights, restaurantClosedDays, takenNights } from '../../../lib/taken-nights'
+import { eventNightsOf } from '../../../lib/nightlife-config'
+import {
+  hotelFullNights,
+  nightlifeClosedNights,
+  restaurantClosedDays,
+  takenNights,
+} from '../../../lib/taken-nights'
 import { withRateLimit } from '../../../lib/rate-limit'
 
 /**
  * The nights a guest house is taken, for the calendar on its listing page
  * (10 December 2026, lib/taken-nights). Since 14 December 2026 also a hotel
  * (nights with no room left, or closed) and a restaurant (closed days, from
- * its hours and holidays): only whole days, never how full a time is. The
+ * its hours and holidays), and since 22 December 2026 a nightlife venue (closed
+ * nights, with the event nights it closed to bookings): only whole days, never how full a time is. The
  * availability and rooms routes still answer one request at a time.
  *
  * Read-only and rate-limited like /booking/availability. A draft listing, a
@@ -68,6 +80,14 @@ export const GET = withRateLimit(async (request: Request) => {
       ok: true,
       kind: 'hotel',
       ...(await hotelFullNights(payload, Number(business.id))),
+    })
+  }
+  if (isNightlifeListing(subcategories)) {
+    const hours = (business as { openingHours?: OpeningHour[] | null }).openingHours
+    return json({
+      ok: true,
+      kind: 'nightlife',
+      ...(await nightlifeClosedNights(payload, business.id, hours, eventNightsOf(business))),
     })
   }
   if (isRestaurantListing(subcategories)) {

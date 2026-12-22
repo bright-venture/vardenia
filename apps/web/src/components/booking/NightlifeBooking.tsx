@@ -8,6 +8,7 @@ import { formatUsd } from '@vardenia/core/price-quote'
 import { RegistrationInvite } from '../RegistrationInvite'
 import { useBookingReturn } from '../useBookingReturn'
 import { Link } from '../../i18n/routing'
+import { StayCalendar } from './StayCalendar'
 import { bookingRequestTimes, newAttemptId, type BookingFormModel } from '../../lib/booking-form'
 import type { NightlifePublic } from '../../lib/nightlife-config'
 import { trackEvent } from '../../lib/analytics'
@@ -436,6 +437,18 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               />
             </div>
           </div>
+          {/* The same calendar as restaurants (22 December 2026): closed nights crossed out. */}
+          <StayCalendar
+            businessId={businessId}
+            locale={locale}
+            earliestDate={model.earliestDate}
+            latestDate={model.latestDate}
+            checkIn={date}
+            nights={1}
+            onPick={setDate}
+            single
+            hideClash={closed}
+          />
           <div>
             <label className={LABEL} htmlFor={`${ids}-party`}>
               {b('partySize')}
