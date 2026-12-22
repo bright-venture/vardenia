@@ -103,6 +103,11 @@ export const RETIRED_AMENITY_SLUGS: readonly string[] = ['prayer-room']
  * keeps the full list, and an amenity already ticked stays shown.
  */
 const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
+  // A hotel asks its facilities for the rest (22 December 2026): Wi-Fi, parking,
+  // pool, spa, pets, access and air conditioning are Hotel facilities there,
+  // and count as these amenities in the filters (HOTEL_FACILITY_AMENITIES).
+  // What is left is what no facility says.
+  hotels: ['sea-view', 'mountain-view', 'valet-parking', 'family-friendly'],
   getaways: [
     'sea-view',
     'mountain-view',
@@ -271,6 +276,36 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
  * A kind with no list here (restaurants, hotels, event planners, other) brings
  * the first sixteen (BASE_AMENITY_SLUGS).
  */
+/**
+ * A hotel's facility that counts as a directory amenity (22 December 2026), so
+ * a hotel that ticked "Outdoor pool" shows under the Pool filter without a
+ * second tick. Hotel facilities exist on hotels only, so the filter can apply
+ * this to every listing and no other kind is affected.
+ */
+export const HOTEL_FACILITY_AMENITIES: Readonly<Record<string, readonly string[]>> = {
+  wifi: ['free-wifi'],
+  'free-parking': ['parking-free'],
+  pool: ['outdoor-pool', 'indoor-pool'],
+  spa: ['spa-wellness'],
+  'pet-friendly': ['pets-allowed'],
+  accessible: ['accessible'],
+  'air-conditioning': ['air-conditioning-public'],
+}
+
+/**
+ * The amenities the public filter offers for these kinds: what the partner form
+ * asks (amenitiesFor), and for a hotel also the ones its facilities answer.
+ */
+export function filterAmenitiesFor(
+  subcategories: readonly (string | null | undefined)[],
+): string[] {
+  const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
+  const own = amenitiesFor(kinds)
+  if (!kinds.includes('hotels')) return own
+  const wanted = new Set([...own, ...Object.keys(HOTEL_FACILITY_AMENITIES)])
+  return AMENITY_SLUGS.filter((slug) => wanted.has(slug))
+}
+
 export function amenitiesFor(subcategories: readonly (string | null | undefined)[]): string[] {
   const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
   const wanted = new Set(

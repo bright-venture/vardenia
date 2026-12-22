@@ -172,3 +172,20 @@ describe('facilityProblem', () => {
     ).toBeNull()
   })
 })
+
+describe('retired property highlights (22 December 2026)', () => {
+  it('are all still real highlights, so a saved one keeps its label', async () => {
+    const { PROPERTY_HIGHLIGHTS, RETIRED_PROPERTY_HIGHLIGHTS } = await import('./hotel-options')
+    const slugs = PROPERTY_HIGHLIGHTS.map((h) => h.slug)
+    for (const slug of RETIRED_PROPERTY_HIGHLIGHTS) expect(slugs).toContain(slug)
+  })
+
+  it('leave the five highlights nothing else asks', async () => {
+    const { PROPERTY_HIGHLIGHTS, RETIRED_PROPERTY_HIGHLIGHTS } = await import('./hotel-options')
+    expect(
+      PROPERTY_HIGHLIGHTS.map((h) => h.slug).filter(
+        (s) => !RETIRED_PROPERTY_HIGHLIGHTS.includes(s),
+      ),
+    ).toEqual(['wellness', 'city-centre', 'romantic', 'business-friendly', 'quiet-location'])
+  })
+})

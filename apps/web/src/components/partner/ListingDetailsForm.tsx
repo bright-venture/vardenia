@@ -9,6 +9,7 @@ import {
   MAX_POPULAR_FACILITIES,
   MAX_PROPERTY_HIGHLIGHTS,
   PROPERTY_HIGHLIGHTS,
+  RETIRED_PROPERTY_HIGHLIGHTS,
 } from '@vardenia/core/hotel-options'
 import {
   MAX_STAY_PACKAGES,
@@ -151,6 +152,12 @@ const GROUP_TITLE = 'text-ink-900 text-sm font-semibold'
 
 let rowCounter = 0
 const newKey = (prefix: string) => `${prefix}-new-${++rowCounter}`
+
+/** The contact fields shown open, and the rest folded (22 December 2026). */
+const FOLDED_CONTACT: readonly ContactField[] = ['tiktok', 'snapchat', 'youtube', 'x', 'linkedin']
+const MAIN_CONTACT: readonly ContactField[] = CONTACT_FIELDS.filter(
+  (f) => !FOLDED_CONTACT.includes(f),
+)
 
 export function ListingDetailsForm({
   listing,
@@ -432,6 +439,34 @@ export function ListingDetailsForm({
   const popularFull = draft.popularFacilities.length >= MAX_POPULAR_FACILITIES
   const highlightsFull = draft.propertyHighlights.length >= MAX_PROPERTY_HIGHLIGHTS
 
+  const renderContact = (fields: readonly ContactField[]) =>
+    fields.map((field: ContactField) => (
+      <Field
+        key={field}
+        fieldId={id(`contact-${field}`)}
+        error={fieldErrors[`contact.${field}`]}
+        title={t(field)}
+      >
+        {(props) => (
+          <input
+            {...props}
+            dir="ltr"
+            type={
+              field === 'email'
+                ? 'email'
+                : field === 'phone' || field === 'whatsapp'
+                  ? 'tel'
+                  : 'text'
+            }
+            autoComplete="off"
+            maxLength={300}
+            value={draft.contact[field]}
+            onChange={(e) => update({ contact: { ...draft.contact, [field]: e.target.value } })}
+          />
+        )}
+      </Field>
+    ))
+
   return (
     <section className="mt-10" aria-labelledby={id('title')}>
       {showName ? (
@@ -570,36 +605,24 @@ export function ListingDetailsForm({
         <fieldset id={id('section-contact')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('contact')}</legend>
           <p className={HINT}>{t('contactHint')}</p>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            {CONTACT_FIELDS.map((field: ContactField) => (
-              <Field
-                key={field}
-                fieldId={id(`contact-${field}`)}
-                error={fieldErrors[`contact.${field}`]}
-                title={t(field)}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    dir="ltr"
-                    type={
-                      field === 'email'
-                        ? 'email'
-                        : field === 'phone' || field === 'whatsapp'
-                          ? 'tel'
-                          : 'text'
-                    }
-                    autoComplete="off"
-                    maxLength={300}
-                    value={draft.contact[field]}
-                    onChange={(e) =>
-                      update({ contact: { ...draft.contact, [field]: e.target.value } })
-                    }
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
+          {/* The five most places have, then the other social networks folded
+              away (22 December 2026). Open when one holds a value or a problem. */}
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">{renderContact(MAIN_CONTACT)}</div>
+          <details
+            className="mt-5"
+            open={
+              FOLDED_CONTACT.some(
+                (f) => draft.contact[f].trim() !== '' || fieldErrors[`contact.${f}`],
+              )
+                ? true
+                : undefined
+            }
+          >
+            <summary className="cursor-pointer text-sm font-medium">
+              {t('contactMoreSocial')}
+            </summary>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">{renderContact(FOLDED_CONTACT)}</div>
+          </details>
         </fieldset>
 
         {/* Address and map */}
@@ -850,7 +873,12 @@ export function ListingDetailsForm({
               legend={t('highlights')}
               hint={t('highlightsHint', { max: MAX_PROPERTY_HIGHLIGHTS })}
               error={fieldErrors.propertyHighlights}
-              options={PROPERTY_HIGHLIGHTS.map((option) => {
+              // Not the ones other lists already ask, unless one is already saved.
+              options={PROPERTY_HIGHLIGHTS.filter(
+                (option) =>
+                  !RETIRED_PROPERTY_HIGHLIGHTS.includes(option.slug) ||
+                  initial.propertyHighlights.includes(option.slug),
+              ).map((option) => {
                 const on = draft.propertyHighlights.includes(option.slug)
                 return {
                   value: option.slug,

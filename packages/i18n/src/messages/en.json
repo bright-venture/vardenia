@@ -1584,6 +1584,7 @@
     "descriptionLocked": "This description has formatting added by the Vardenia team, so only they can change it. Ask your contact for any change.",
     "contact": "Contact",
     "contactHint": "All optional. A social link can be a full https:// link or just the handle.",
+    "contactMoreSocial": "More social networks",
     "phone": "Phone",
     "whatsapp": "WhatsApp",
     "email": "Email",
