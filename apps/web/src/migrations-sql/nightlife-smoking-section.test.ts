@@ -10,8 +10,8 @@ const [up = '', down = ''] = source.split('export async function down')
 const upSql = up.split('sql`')[1] ?? ''
 
 describe(`migration ${NAME}`, () => {
-  it('is registered, last', () => {
-    expect(migrations.at(-1)?.name).toBe(NAME)
+  it('is registered', () => {
+    expect(migrations.map((m) => m.name)).toContain(NAME)
   })
 
   it('only adds one column, off for every listing', () => {

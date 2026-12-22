@@ -305,6 +305,30 @@ describe('sending', () => {
     for (const key of ['total', 'price', 'guestAmount']) expect(body).not.toHaveProperty(key)
   })
 
+  it('starts again from step one, empty, for another booking', async () => {
+    const answer = { ok: true, reference: 'ABC123', status: 'pending', email: 'g@example.com' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => answer }),
+    )
+    await mount(full)
+    await finish()
+    await click(container.querySelector('input[id$="-rules"]'))
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(container.textContent).toContain('ABC123')
+    await click(byText('Make another booking'))
+    expect(container.textContent).toContain('Step 1 of 4')
+    expect(document.activeElement?.hasAttribute('data-step-heading')).toBe(true)
+    expect(date().value).toBe(model.earliestDate)
+    await setValue(date(), SUNDAY)
+    await next()
+    expect(radio('Lounge seating').checked).toBe(false)
+  })
+
   it('asks for the rules tick when the venue has rules, and sends nothing without it', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

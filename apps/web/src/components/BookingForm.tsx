@@ -150,7 +150,16 @@ export function BookingForm(props: BookingFormProps) {
   // Bounded by the form's own dates rather than by a clock: prefillFromTrip
   // drops a day this listing cannot take.
   const initial = prefillFromTrip(props.model, parseTrip(params))
-  return <BookingFormFields key={search} {...props} initial={initial} />
+  // "Make another booking" mounts the fields again, so nothing is carried over.
+  const [round, setRound] = useState(0)
+  return (
+    <BookingFormFields
+      key={`${round}${search}`}
+      {...props}
+      initial={initial}
+      onAnother={() => setRound(round + 1)}
+    />
+  )
 }
 
 function BookingFormFields({
@@ -160,7 +169,8 @@ function BookingFormFields({
   extras = null,
   wholeProperty = false,
   initial,
-}: BookingFormProps & { initial: ReturnType<typeof prefillFromTrip> }) {
+  onAnother,
+}: BookingFormProps & { initial: ReturnType<typeof prefillFromTrip>; onAnother: () => void }) {
   const t = useTranslations('booking')
   const common = useTranslations('common')
   const ids = useId()
@@ -427,7 +437,7 @@ function BookingFormFields({
           </p>
         ) : null}
 
-        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={() => setDone(null)}>
+        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {t('another')}
         </button>
       </div>

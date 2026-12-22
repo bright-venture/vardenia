@@ -79,7 +79,27 @@ const subscribeToSession = (onChange: () => void) => {
 /** The time to the minute, so the list of times is not rebuilt on every render. */
 const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
 
-export function NightlifeBooking({ businessId, model, locale, nightlife }: NightlifeBookingProps) {
+/** "Make another booking" mounts the form again: step one, nothing carried over. */
+export function NightlifeBooking(props: NightlifeBookingProps) {
+  const [round, setRound] = useState(0)
+  return (
+    <NightlifeBookingSteps
+      key={round}
+      {...props}
+      restarted={round > 0}
+      onAnother={() => setRound(round + 1)}
+    />
+  )
+}
+
+function NightlifeBookingSteps({
+  businessId,
+  model,
+  locale,
+  nightlife,
+  restarted,
+  onAnother,
+}: NightlifeBookingProps & { restarted: boolean; onAnother: () => void }) {
   const t = useTranslations('nightlife')
   const b = useTranslations('booking')
   const common = useTranslations('common')
@@ -96,8 +116,9 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   const step = steps[at]!
 
   // Focus follows the step, so a keyboard or screen reader user lands on its heading.
+  // A form started again takes it too: the button that was pressed is gone.
   const heading = useRef<HTMLHeadingElement>(null)
-  const firstStep = useRef(true)
+  const firstStep = useRef(!restarted)
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false
@@ -367,7 +388,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
             <span className="block text-xs">{t('dueAtVenue')}</span>
           </p>
         ) : null}
-        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={() => setDone(null)}>
+        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {b('another')}
         </button>
       </div>

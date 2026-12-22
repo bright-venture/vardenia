@@ -72,6 +72,32 @@ describe('BookingForm at a restaurant', () => {
     expect(row.querySelector('[id$="-party"]')).not.toBeNull()
   })
 
+  it('is empty again for another booking', async () => {
+    const answer = { ok: true, reference: 'ABC123', status: 'pending', email: 'g@example.com' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => answer }),
+    )
+    await mount(true)
+    const phone = () => container.querySelector('input[type="tel"]') as HTMLInputElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        phone(),
+        '03123456',
+      )
+      phone().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(phone().value).toBe('03123456')
+    await submit()
+    expect(container.textContent).toContain('ABC123')
+    await act(async () => {
+      ;[...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Make another booking')!
+        .click()
+    })
+    expect(phone().value).toBe('')
+  })
+
   it('shows no duration select', async () => {
     await mount(true)
     expect(container.querySelector('select[id$="-duration"]')).toBeNull()
