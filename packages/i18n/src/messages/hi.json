@@ -1557,6 +1557,8 @@
       "magazineTitle": "Vardenia पत्रिका में",
       "previewTitle": "Vardenia वेबसाइट पर",
       "previewOne": "एक वेबसाइट पेज और एक QR कोड",
+      "underBrand": "आपका व्यवसाय {name} ब्रांड के अंतर्गत दिखेगा।",
+      "branchIn": "{city} शाखा",
       "previewOwn": "अपना वेबसाइट पेज और QR कोड",
       "pages": "पेज {pages}",
       "onePage": "पेज {n}",

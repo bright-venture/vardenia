@@ -1557,6 +1557,8 @@
       "magazineTitle": "En la revista Vardenia",
       "previewTitle": "En el sitio de Vardenia",
       "previewOne": "una página en el sitio y un código QR",
+      "underBrand": "Su negocio aparecerá bajo la marca {name}.",
+      "branchIn": "Sucursal de {city}",
       "previewOwn": "su propia página en el sitio y su código QR",
       "pages": "páginas {pages}",
       "onePage": "página {n}",

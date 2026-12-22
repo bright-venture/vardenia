@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, BookOpen, Check } from 'lucide-react'
 import { dirFor, type Locale } from '@vardenia/i18n'
+import { canHaveBrand } from '@vardenia/core/brand'
 import { PAGE_LAYOUTS, type PageLayout } from '@vardenia/core/page-layouts'
 import { categoryOfKind, submittableKindsByCategory } from '@vardenia/core/taxonomy'
 import { GOVERNORATES } from '@vardenia/core/regions'
@@ -1576,12 +1577,13 @@ export function PlaceSubmissionForm({
               const several = starts.length > 1
               const cityOf = (place: AddedPlace) =>
                 cityLabel(place.city, locale) || governorateLabel(place.governorate, locale)
-              // The name the website will show: the business name, plus the
-              // town when there are several branches (as the server names them).
-              const nameOf = (start: number) =>
-                several
-                  ? `${business} ${cityLabel(sent[start]!.city, 'en') || governorateLabel(sent[start]!.governorate, 'en')}`.trim()
-                  : business
+              // Every place is a branch of its brand, named by its city (22
+              // December 2026). True whether the brand is new or on Vardenia
+              // already, which only the team decides, so no listing name is
+              // promised here. A kind with no brand (historic sites) shows the
+              // business name.
+              const branded = canHaveBrand(state.kind ? [state.kind] : [])
+              const nameOf = (start: number) => (branded ? cityOf(sent[start]!) : business)
               const pagesOf = (start: number) => {
                 const list = home.flatMap((h, i) => (h === start ? [i + 1] : []))
                 return list.length > 1
@@ -1602,11 +1604,14 @@ export function PlaceSubmissionForm({
                   <p className="text-ink-500 text-xs font-semibold uppercase tracking-wide">
                     {t('branches.previewTitle')}
                   </p>
+                  {branded ? (
+                    <p className="text-ink-900">{t('branches.underBrand', { name: business })}</p>
+                  ) : null}
                   <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {starts.map((start) => (
                       <li key={start} className="flex flex-col">
                         <strong className="text-ink-900" dir="auto">
-                          {nameOf(start)}
+                          {branded ? t('branches.branchIn', { city: nameOf(start) }) : business}
                         </strong>
                         <span className="text-ink-700">
                           {sent.length > 1 ? `${pagesOf(start)} · ` : ''}
