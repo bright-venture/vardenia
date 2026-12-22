@@ -809,6 +809,12 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(container.querySelector('input[autocomplete="street-address"]')).toBeNull()
       expect(container.textContent).toContain(m.branches.addressHint)
       expect(q('[data-locations-summary]').textContent).toContain('Le Petit Jardin')
+      // One page: its magazine place is shown beside the website page.
+      const magazine = q('[data-magazine-summary]').textContent
+      expect(magazine).toContain(m.branches.magazineTitle)
+      expect(magazine).toContain('Jbeil')
+      expect(magazine).toContain('Keserwan')
+      expect(magazine).toContain('4')
     })
 
     it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {

@@ -1554,6 +1554,7 @@
       "sameAs": "Тот же филиал, что на странице {n}: {name}",
       "newBranch": "Другой филиал {name}",
       "newBranchHint": "У него своя страница на сайте Vardenia и свой QR-код.",
+      "magazineTitle": "В журнале Vardenia",
       "previewTitle": "На сайте Vardenia",
       "previewOne": "одна страница на сайте и один QR-код",
       "previewOwn": "своя страница на сайте и свой QR-код",

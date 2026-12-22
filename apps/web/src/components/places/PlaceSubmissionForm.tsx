@@ -1618,8 +1618,26 @@ export function PlaceSubmissionForm({
                 </div>
               )
               if (sent.length <= 1) {
+                // One page: its magazine place beside its website page, so the
+                // owner sees both (22 December 2026). Several pages are listed
+                // one by one below, each with its place.
+                const place = sent[0]
                 return (
                   <>
+                    {place ? (
+                      <div
+                        className="border-ink-100 bg-surface-raised flex flex-col gap-2 rounded-md border p-4 text-sm"
+                        data-magazine-summary
+                      >
+                        <p className="text-ink-500 text-xs font-semibold uppercase tracking-wide">
+                          {t('branches.magazineTitle')}
+                        </p>
+                        <p className="flex flex-col [overflow-wrap:anywhere]">
+                          <strong className="text-ink-900">{cityOf(place)}</strong>
+                          <span className="text-ink-700">{placeText(place, true)}</span>
+                        </p>
+                      </div>
+                    ) : null}
                     {preview}
                     <p className={HINT}>{t('branches.addressHint')}</p>
                   </>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { APIError } from 'payload'
 import { memoryPayload, type Row } from '../lib/__fixtures__/memory-payload'
-import { brandBranchOnPublish } from './brandBranchOnPublish'
+import { brandBranchOnPublish, similarBrandMessage } from './brandBranchOnPublish'
 
 /**
  * The brand of a partner's branch is chosen when the team publishes it
@@ -83,6 +83,17 @@ describe('brandBranchOnPublish', () => {
     await expect(publish()).rejects.toThrow(APIError)
     await expect(publish()).rejects.toThrow(/Burger King/)
     expect(payload.db.brands).toHaveLength(1)
+  })
+
+  it('words the stop so the admin toast does not split it into a list', () => {
+    for (const names of [['Burger King'], ['Salt, Pepper: Grill', 'Salt']]) {
+      const message = similarBrandMessage(names)
+      expect(message).not.toMatch(/[:,]/)
+      expect(message).toContain('Brand on the General tab')
+    }
+    expect(similarBrandMessage(['Burger King'])).toMatch(
+      /^The brand "Burger King" already exists\./,
+    )
   })
 
   it('gives a new place its own brand on first publish, without the town', async () => {

@@ -1554,6 +1554,7 @@
       "sameAs": "与第 {n} 页同一家分店：{name}",
       "newBranch": "{name} 的另一家分店",
       "newBranchHint": "它有自己的 Vardenia 网站页面和二维码。",
+      "magazineTitle": "在 Vardenia 杂志中",
       "previewTitle": "在 Vardenia 网站上",
       "previewOne": "一个网站页面和一个二维码",
       "previewOwn": "自己的网站页面和二维码",

@@ -129,6 +129,21 @@ export async function similarBrands(
   return out.filter((brand) => !otherKind.has(brand.id))
 }
 
+/**
+ * Why a publish stopped on a similar brand, and what to do. The admin's error
+ * toast splits a message at its first colon, then at every comma, into a
+ * counted list ("already exists (3):" for one brand, 22 December 2026), so
+ * the message holds no colon and no comma, brand names included.
+ */
+export function similarBrandMessage(names: readonly string[]): string {
+  const quoted = names.map((name) => `"${name.replace(/[:,]+/g, ' ').replace(/\s+/g, ' ').trim()}"`)
+  const [exists, them] =
+    quoted.length === 1
+      ? [`The brand ${quoted[0]} already exists.`, 'it']
+      : [`These brands already exist and look the same. ${quoted.join(' and ')}.`, 'the right one']
+  return `${exists} If this place is one of its branches then set Brand on the General tab to ${them} and publish again. If it is a different business then create a new brand in Directory > Brands and set Brand to that one.`
+}
+
 export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
   data,
   originalDoc,
@@ -175,12 +190,7 @@ export const brandBranchOnPublish: CollectionBeforeChangeHook = async ({
     }
     const similar = await similarBrands(req, name, brandKindOf(merged.category))
     if (similar.length > 0) {
-      throw new APIError(
-        `A brand like this already exists: ${similar.map((b) => b.name).join(', ')}. Set Brand (General tab) to it, or create another brand in Directory > Brands and set that, then publish.`,
-        400,
-        null,
-        true,
-      )
+      throw new APIError(similarBrandMessage(similar.map((b) => b.name)), 400, null, true)
     }
     const base = slugBase(name, 'brand')
     const slug = await freeSlug(req, 'brands', [base, `${base}-2`, `${base}-3`])

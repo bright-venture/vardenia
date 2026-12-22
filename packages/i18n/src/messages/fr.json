@@ -1554,6 +1554,7 @@
       "sameAs": "La même succursale que la page {n} : {name}",
       "newBranch": "Une autre succursale de {name}",
       "newBranchHint": "Elle a sa propre page sur le site Vardenia et son propre QR code.",
+      "magazineTitle": "Dans le magazine Vardenia",
       "previewTitle": "Sur le site Vardenia",
       "previewOne": "une page sur le site et un QR code",
       "previewOwn": "sa propre page sur le site et son QR code",

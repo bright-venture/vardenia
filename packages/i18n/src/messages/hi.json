@@ -1554,6 +1554,7 @@
       "sameAs": "पेज {n} वाली ही शाखा: {name}",
       "newBranch": "{name} की दूसरी शाखा",
       "newBranchHint": "इसका Vardenia वेबसाइट पर अपना पेज और अपना QR कोड होता है।",
+      "magazineTitle": "Vardenia पत्रिका में",
       "previewTitle": "Vardenia वेबसाइट पर",
       "previewOne": "एक वेबसाइट पेज और एक QR कोड",
       "previewOwn": "अपना वेबसाइट पेज और QR कोड",

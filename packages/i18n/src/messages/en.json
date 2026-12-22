@@ -1554,6 +1554,7 @@
       "sameAs": "The same branch as page {n}: {name}",
       "newBranch": "Another branch of {name}",
       "newBranchHint": "It gets its own page on the Vardenia website and its own QR code.",
+      "magazineTitle": "In the Vardenia magazine",
       "previewTitle": "On the Vardenia website",
       "previewOne": "one website page and one QR code",
       "previewOwn": "its own website page and QR code",

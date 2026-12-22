@@ -1554,6 +1554,7 @@
       "sameAs": "الفرع نفسه كالصفحة {n}: {name}",
       "newBranch": "فرع آخر لـ {name}",
       "newBranchHint": "له صفحته الخاصة على موقع Vardenia ورمز QR خاص به.",
+      "magazineTitle": "في مجلة Vardenia",
       "previewTitle": "على موقع Vardenia",
       "previewOne": "صفحة واحدة على الموقع ورمز QR واحد",
       "previewOwn": "صفحته الخاصة على الموقع ورمز QR خاص به",
