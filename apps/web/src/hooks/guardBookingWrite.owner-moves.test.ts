@@ -3,7 +3,7 @@ import type { CollectionBeforeValidateHook } from 'payload'
 import { guardBookingWrite } from './guardBookingWrite'
 
 /**
- * A nightlife venue cannot call off a booking that has started, and may say the
+ * A restaurant or nightlife venue cannot call off a booking that has started, and may say the
  * guest did not arrive from the start on (23 December 2026). A PATCH sent by
  * hand meets the rule here; the dashboard only hides the buttons.
  */
@@ -47,29 +47,33 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('a nightlife venue closing out a booking', () => {
+describe.each(['nightlife', 'restaurants'])('a venue (%s) closing out a booking', (kind) => {
   it('may cancel until the start, not during it or after', async () => {
-    await expect(change('cancelled', '16:59')).resolves.toBeTruthy()
-    await expect(change('cancelled', '17:00')).rejects.toMatchObject({ status: 403 })
-    await expect(change('cancelled', '20:00')).rejects.toThrow(/can no longer be cancelled/)
+    await expect(change('cancelled', '16:59', { kind })).resolves.toBeTruthy()
+    await expect(change('cancelled', '17:00', { kind })).rejects.toMatchObject({ status: 403 })
+    await expect(change('cancelled', '20:00', { kind })).rejects.toThrow(
+      /can no longer be cancelled/,
+    )
   })
 
   it('may mark "did not arrive" from the start, not before', async () => {
-    await expect(change('no-show', '16:59')).rejects.toMatchObject({ status: 400 })
-    await expect(change('no-show', '17:00')).resolves.toBeTruthy()
+    await expect(change('no-show', '16:59', { kind })).rejects.toMatchObject({ status: 400 })
+    await expect(change('no-show', '17:00', { kind })).resolves.toBeTruthy()
   })
 
   it('may still decline a request nobody answered', async () => {
-    await expect(change('cancelled', '20:00', { from: 'pending' })).resolves.toBeTruthy()
+    await expect(change('cancelled', '20:00', { kind, from: 'pending' })).resolves.toBeTruthy()
   })
 
   it('does not limit the team', async () => {
-    await expect(change('cancelled', '20:00', { user: staff })).resolves.toBeTruthy()
+    await expect(change('cancelled', '20:00', { kind, user: staff })).resolves.toBeTruthy()
   })
+})
 
-  it('leaves a restaurant as it was', async () => {
-    await expect(change('cancelled', '20:00', { kind: 'restaurants' })).resolves.toBeTruthy()
-    await expect(change('no-show', '17:30', { kind: 'restaurants' })).rejects.toMatchObject({
+describe('a hotel closing out a booking', () => {
+  it('is as it was: cancel after the start, "did not arrive" at the end', async () => {
+    await expect(change('cancelled', '20:00', { kind: 'hotels' })).resolves.toBeTruthy()
+    await expect(change('no-show', '17:30', { kind: 'hotels' })).rejects.toMatchObject({
       status: 400,
     })
   })

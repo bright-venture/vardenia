@@ -472,8 +472,8 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
-     * At a nightlife venue, cancelling closes when the booking starts and "Did
-     * not arrive" opens (core ownerVisitMoves, 23 December 2026). The dashboard
+     * For a table (restaurant or nightlife), cancelling closes when the booking
+     * starts and "Did not arrive" opens (core ownerVisitMoves, 23 December 2026). The dashboard
      * hides the buttons by the same rule. Null elsewhere.
      */
     const ownerMoves =
@@ -571,7 +571,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * The notice is the listing's value now, read here on every cancel, never
      * a copy stored with the booking. The times are the stored booking's, not
      * the request's, so nothing sent can move the cut-off. Any other kind of
-     * place has no notice (core cancelNoticeFor). A nightlife table without one
+     * place has no notice (core cancelNoticeFor). A table without one
      * closes at its start (core cancelClosesAtStart). A listing that is gone has none
      * either; a failed read throws, so the cancel is refused rather than let
      * through unchecked. The account page hides the button by the same rule;
@@ -617,7 +617,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         const wording = cancelNoticeWording(kind)
         if (noticeHours === null) {
           throw new APIError(
-            'This booking has started, so it can no longer be cancelled online. Please call the venue.',
+            'This booking has started, so it can no longer be cancelled online. Please call the place.',
             403,
             { code: 'cancel-started', wording },
           )

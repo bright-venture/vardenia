@@ -73,7 +73,7 @@ export function BookingActions({
   amount = null,
   restaurant = false,
   /**
-   * A nightlife venue's own rule for cancelling and "Did not arrive" (core
+   * A table's own rule for cancelling and "Did not arrive" (core
    * ownerVisitMoves), worked out on the server. Null: the general rule.
    */
   ownerMoves = null,

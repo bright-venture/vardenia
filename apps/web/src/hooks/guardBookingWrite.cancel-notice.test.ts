@@ -147,12 +147,21 @@ describe('a guest cancelling an accepted restaurant booking', () => {
     ).rejects.toMatchObject({ status: 403 })
   })
 
-  it('behaves as today with notice 0 or empty: allowed until the end', async () => {
+  it('is allowed until the start with notice 0 or empty', async () => {
     vi.setSystemTime(AT_1859)
     for (const notice of [0, null, undefined, '']) {
       await expect(
         run({ user: customer, business: restaurant(notice) }).promise,
       ).resolves.toBeTruthy()
+    }
+    vi.setSystemTime(new Date(START))
+    for (const notice of [0, null, undefined, '']) {
+      await expect(
+        run({ user: customer, business: restaurant(notice) }).promise,
+      ).rejects.toMatchObject({
+        status: 403,
+        data: { code: 'cancel-started', wording: 'restaurant' },
+      })
     }
   })
 })
@@ -317,8 +326,10 @@ describe('a guest cancelling an accepted stay', () => {
     await expect(
       run({ user: customer, business: venue, originalDoc: request }).promise,
     ).resolves.toBeTruthy()
-    // A restaurant with no notice stays open until the end, as before.
-    await expect(run({ user: customer, business: restaurant(null) }).promise).resolves.toBeTruthy()
+    // A hotel with no notice stays open until the end, as before.
+    await expect(
+      run({ user: customer, business: restaurant(null, ['hotels']) }).promise,
+    ).resolves.toBeTruthy()
   })
 
   it('keeps restaurant wording for a table at a hotel also filed as a restaurant', async () => {

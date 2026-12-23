@@ -251,8 +251,8 @@ export const isRetrospective = (status: BookingStatus): boolean =>
  *
  * Only the customer loses it. An owner keeps `cancelled` after the fact because
  * voiding a booking is how a venue writes off a record it should not have taken,
- * and staff are never limited here at all. A nightlife venue no longer does: see
- * `ownerVisitMoves`, passed in as `rule.ownerMoves`.
+ * and staff are never limited here at all. A restaurant or nightlife venue no longer
+ * does: see `ownerVisitMoves`, passed in as `rule.ownerMoves`.
  */
 export function availableActions(
   actor: BookingActor,

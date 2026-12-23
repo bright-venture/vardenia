@@ -260,38 +260,6 @@ export function fixedBillFor(
   return typeof total === 'number' && Number.isFinite(total) && total > 0 ? total : null
 }
 
-export interface OwnerVisitMoves {
-  mayCancel: boolean
-  mayMarkNoShow: boolean
-}
-
-/**
- * What a venue may still say about a booking it accepted (23 December 2026).
- *
- * Until the start it may call the booking off. From the start the guest may be
- * sitting there, so cancelling is no longer a true thing to say: it would tell
- * a guest who came that they were cancelled, and leave the visit unbilled. What
- * is left is the bill, or that nobody came, which opens at the start too (the
- * owner's decision) so an empty table is freed the same evening.
- *
- * Nightlife only for now: null for any other listing, and for a room, which
- * keep the general rule (availableActions). Staff are never limited.
- */
-export function ownerVisitMoves(
-  args: {
-    subcategories: readonly (string | null | undefined)[] | null | undefined
-    roomBooking?: boolean
-    start: Date
-  },
-  now: Date,
-): OwnerVisitMoves | null {
-  if (args.roomBooking || !isNightlifeListing(args.subcategories)) return null
-  const start = args.start.getTime()
-  if (!Number.isFinite(start)) return null
-  const started = now.getTime() >= start
-  return { mayCancel: !started, mayMarkNoShow: started }
-}
-
 /** Why a bill is not the price the package was booked at. */
 export const BILL_CHANGE_REASONS = [
   'no-package',

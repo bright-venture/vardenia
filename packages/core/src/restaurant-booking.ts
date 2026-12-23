@@ -1,6 +1,7 @@
 import type { BookingStatus } from './booking'
 import { isNightlifeListing } from './nightlife'
 import { canHaveSeatingAreas } from './seating'
+import { isWholePropertyStay } from './taxonomy'
 
 /**
  * Restaurant booking (4 December 2026).
@@ -167,15 +168,60 @@ export function cancelNoticeWording(args: {
 }
 
 /**
+ * A table at a restaurant or a nightlife venue, as opposed to a room or a stay:
+ * the bookings whose cancelling closes at the start for both sides (23 December
+ * 2026, nightlife first, restaurants the same day).
+ */
+export function isTableBooking(args: {
+  subcategories: readonly (string | null | undefined)[] | null | undefined
+  roomBooking?: boolean
+}): boolean {
+  if (args.roomBooking || isWholePropertyStay(args.subcategories)) return false
+  return isRestaurantListing(args.subcategories ?? []) || isNightlifeListing(args.subcategories)
+}
+
+export interface OwnerVisitMoves {
+  mayCancel: boolean
+  mayMarkNoShow: boolean
+}
+
+/**
+ * What a venue may still say about a booking it accepted (23 December 2026).
+ *
+ * Until the start it may call the booking off. From the start the guest may be
+ * sitting there, so cancelling is no longer a true thing to say: it would tell
+ * a guest who came that they were cancelled, and leave the visit unbilled. What
+ * is left is the bill, or that nobody came, which opens at the start too (the
+ * owner's decision) so an empty table is freed the same evening.
+ *
+ * Tables only (isTableBooking): null for a stay and any other listing, which
+ * keep the general rule (availableActions). Staff are never limited.
+ */
+export function ownerVisitMoves(
+  args: {
+    subcategories: readonly (string | null | undefined)[] | null | undefined
+    roomBooking?: boolean
+    start: Date
+  },
+  now: Date,
+): OwnerVisitMoves | null {
+  if (!isTableBooking(args)) return null
+  const start = args.start.getTime()
+  if (!Number.isFinite(start)) return null
+  const started = now.getTime() >= start
+  return { mayCancel: !started, mayMarkNoShow: started }
+}
+
+/**
  * Whether a guest's cancel closes when the booking starts even though the venue
- * set no notice: a nightlife table (23 December 2026), like the venue's own
- * cancel (nightlife ownerVisitMoves). Elsewhere no notice still means the end.
+ * set no notice: a table, like the venue's own cancel (ownerVisitMoves).
+ * Elsewhere no notice still means the end.
  */
 export function cancelClosesAtStart(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined
   roomBooking?: boolean
 }): boolean {
-  return !args.roomBooking && isNightlifeListing(args.subcategories)
+  return isTableBooking(args)
 }
 
 /** The last instant a guest may cancel an accepted booking; null without a notice. */
