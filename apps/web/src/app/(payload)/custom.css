@@ -808,8 +808,10 @@
   margin-top: 0.5rem;
 }
 
-/* Every row in a listing's folder is that listing: the column says nothing. */
-.vd-folder--named :is(#heading-business, .cell-business) {
+/* Every row in a listing's folder is that listing: the column says nothing.
+   Kept when it is the first column (the second cell, after the tick box): that
+   one is the link that opens the row, and hiding it left nothing to click. */
+.vd-folder--named :is(#heading-business, .cell-business):not(:nth-child(-n + 2)) {
   display: none;
 }
 
