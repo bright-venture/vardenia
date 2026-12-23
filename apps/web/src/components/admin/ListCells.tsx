@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import type { DefaultCellComponentProps } from 'payload'
 
 /**
@@ -70,13 +71,22 @@ export function ResolvedCell({ cellData }: Props) {
   )
 }
 
-/** "★★★★☆", with the number for a screen reader. */
-export function StarsCell({ cellData }: Props) {
+/**
+ * "★★★★☆", with the number for a screen reader. Inside a listing's folder the
+ * Listing column is hidden, so this one comes first and has to be the link to
+ * the review: Payload draws that link only in its own cell. Without it a review
+ * could not be opened, so not approved (23 December 2026).
+ */
+export function StarsCell({ cellData, link, linkURL, collectionSlug, rowData }: Props) {
   const stars = Math.max(0, Math.min(5, Math.round(Number(cellData) || 0)))
-  return (
-    <span className="vd-review__stars vd-cell-stars" aria-label={`${stars} out of 5`}>
+  const text = (
+    <span role="img" className="vd-review__stars vd-cell-stars" aria-label={`${stars} out of 5`}>
       {'★'.repeat(stars)}
       <span className="vd-review__stars-off">{'★'.repeat(5 - stars)}</span>
     </span>
   )
+  const id = (rowData as { id?: number | string } | undefined)?.id
+  if (!link || id === undefined || id === null) return text
+  const href = linkURL ?? `/admin/collections/${collectionSlug}/${encodeURIComponent(String(id))}`
+  return <Link href={href}>{text}</Link>
 }
