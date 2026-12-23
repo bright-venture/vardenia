@@ -171,7 +171,7 @@ export function bookingCancelState(
     roomBooking: Array.isArray(booking.rooms) && booking.rooms.length > 0,
   }
   const wording = cancelNoticeWording(kind)
-  // A table closes at its start even when the venue set no notice.
+  // It closes at the start (check-in) even when the venue set no notice.
   const closesAtStart = cancelClosesAtStart(kind)
   const status = (booking.status ?? 'pending') as BookingStatus
   const start = new Date(booking.start)

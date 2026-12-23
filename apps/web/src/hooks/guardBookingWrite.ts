@@ -71,7 +71,7 @@ const actorFor = (collection: string | undefined): BookingActor => {
 async function ownerMovesFor(
   payload: PayloadRequest['payload'],
   req: PayloadRequest,
-  booking: { business?: unknown; rooms?: unknown; start?: unknown },
+  booking: { business?: unknown; start?: unknown },
 ) {
   const id = idOf(booking.business)
   if (id === null) return null
@@ -86,7 +86,6 @@ async function ownerMovesFor(
   return ownerVisitMoves(
     {
       subcategories: (listing as { subcategories?: string[] | null } | null)?.subcategories,
-      roomBooking: Array.isArray(booking.rooms) && booking.rooms.length > 0,
       start: asDate(booking.start) ?? new Date(Number.NaN),
     },
     new Date(),
@@ -472,9 +471,10 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
-     * For a table (restaurant or nightlife), cancelling closes when the booking
-     * starts and "Did not arrive" opens (core ownerVisitMoves, 23 December 2026). The dashboard
-     * hides the buttons by the same rule. Null elsewhere.
+     * At a restaurant, nightlife venue, hotel or guest house, cancelling closes
+     * when the booking starts (check-in, for a stay) and "Did not arrive" opens
+     * (core ownerVisitMoves, 23 December 2026). The dashboard hides the buttons
+     * by the same rule. Null elsewhere.
      */
     const ownerMoves =
       actor === 'owner' && from === 'confirmed' && (to === 'cancelled' || to === 'no-show')
@@ -571,8 +571,8 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * The notice is the listing's value now, read here on every cancel, never
      * a copy stored with the booking. The times are the stored booking's, not
      * the request's, so nothing sent can move the cut-off. Any other kind of
-     * place has no notice (core cancelNoticeFor). A table without one
-     * closes at its start (core cancelClosesAtStart). A listing that is gone has none
+     * place has no notice (core cancelNoticeFor). Without one it still
+     * closes at the start (core cancelClosesAtStart). A listing that is gone has none
      * either; a failed read throws, so the cancel is refused rather than let
      * through unchecked. The account page hides the button by the same rule;
      * this is the rule itself.

@@ -46,14 +46,9 @@ describe('bookingCancelState', () => {
     expect(state.deadline).toBeNull()
   })
 
-  it('changes nothing for notice 0, empty, an unreadable listing or another kind', () => {
+  it('changes nothing for an unreadable listing or another kind', () => {
     const now = at('2027-03-01T16:59:00Z')
-    for (const business of [
-      listing(0, ['hotels']),
-      listing(null, ['getaways']),
-      listing(2, ['guided-tours']),
-      10,
-    ]) {
+    for (const business of [listing(null, ['guided-tours']), listing(2, ['guided-tours']), 10]) {
       expect(bookingCancelState(row({ business }), now)).toMatchObject({
         mayCancel: true,
         deadline: null,
@@ -95,7 +90,9 @@ describe('bookingCancelState', () => {
     ['restaurants', null],
     ['restaurants', 0],
     ['nightlife', null],
-  ])('closes a table (%s, notice %s) at its start', (kind, notice) => {
+    ['hotels', null],
+    ['getaways', 0],
+  ])('closes a booking (%s, notice %s) at its start', (kind, notice) => {
     const table = row({ business: listing(notice, [kind]) })
     const start = new Date(table.start)
     expect(bookingCancelState(table, new Date(start.getTime() - 1))).toMatchObject({
@@ -108,8 +105,6 @@ describe('bookingCancelState', () => {
       mayCancel: false,
       deadlinePassed: true,
     })
-    const room = row({ business: listing(null, ['hotels']) })
-    expect(bookingCancelState(room, start)).toMatchObject({ mayCancel: true, deadline: null })
   })
 
   it('words a table as a restaurant booking', () => {

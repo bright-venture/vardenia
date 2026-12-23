@@ -560,7 +560,6 @@ async function BookingList({
                       {
                         subcategories:
                           typeof business === 'object' ? business?.subcategories : null,
-                        roomBooking: Boolean(row.rooms?.length),
                         start: new Date(row.start),
                       },
                       now,

@@ -326,10 +326,6 @@ describe('a guest cancelling an accepted stay', () => {
     await expect(
       run({ user: customer, business: venue, originalDoc: request }).promise,
     ).resolves.toBeTruthy()
-    // A hotel with no notice stays open until the end, as before.
-    await expect(
-      run({ user: customer, business: restaurant(null, ['hotels']) }).promise,
-    ).resolves.toBeTruthy()
   })
 
   it('keeps restaurant wording for a table at a hotel also filed as a restaurant', async () => {
@@ -339,9 +335,9 @@ describe('a guest cancelling an accepted stay', () => {
     ).rejects.toMatchObject({ data: { wording: 'restaurant' } })
   })
 
-  /** No notice set: every hotel and guest-house booking behaves exactly as before. */
+  /** No notice set: until check-in, then not during the stay (23 December 2026). */
   it.each([[0], [null], [undefined], ['']])(
-    'is allowed until the end with notice %j, as before',
+    'is allowed until check-in with notice %j',
     async (notice) => {
       vi.setSystemTime(new Date('2027-03-01T12:59:00.000Z'))
       for (const kinds of [['hotels'], ['getaways']]) {
@@ -350,6 +346,17 @@ describe('a guest cancelling an accepted stay', () => {
             .promise,
           kinds.join(),
         ).resolves.toBeTruthy()
+      }
+      vi.setSystemTime(new Date(CHECK_IN))
+      for (const kinds of [['hotels'], ['getaways']]) {
+        await expect(
+          run({ user: customer, business: restaurant(notice, kinds), originalDoc: stay(roomLine) })
+            .promise,
+          kinds.join(),
+        ).rejects.toMatchObject({
+          status: 403,
+          data: { code: 'cancel-started', wording: 'stay' },
+        })
       }
     },
   )

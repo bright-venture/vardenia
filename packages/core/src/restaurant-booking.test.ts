@@ -273,18 +273,14 @@ describe('what a venue may say once a booking starts', () => {
     expect(at('23:00:00')).toEqual({ mayCancel: false, mayMarkNoShow: true })
   })
 
-  it('is the same for a restaurant', () => {
-    const restaurant = { subcategories: ['restaurants'] }
-    expect(at('16:59:59', restaurant)).toEqual({ mayCancel: true, mayMarkNoShow: false })
-    expect(at('17:00:00', restaurant)).toEqual({ mayCancel: false, mayMarkNoShow: true })
+  it.each(['restaurants', 'hotels', 'getaways'])('is the same for %s', (kind) => {
+    const place = { subcategories: [kind] }
+    expect(at('16:59:59', place)).toEqual({ mayCancel: true, mayMarkNoShow: false })
+    expect(at('17:00:00', place)).toEqual({ mayCancel: false, mayMarkNoShow: true })
   })
 
-  it('leaves other listings, rooms and unreadable dates to the general rule', () => {
-    for (const kind of ['hotels', 'getaways', 'guided-tours']) {
-      expect(at('17:30:00', { subcategories: [kind] })).toBeNull()
-    }
-    expect(at('17:30:00', { roomBooking: true })).toBeNull()
-    expect(at('17:30:00', { subcategories: ['restaurants', 'getaways'] })).toBeNull()
+  it('leaves other listings and unreadable dates to the general rule', () => {
+    expect(at('17:30:00', { subcategories: ['guided-tours'] })).toBeNull()
     expect(at('17:30:00', { start: new Date('x') })).toBeNull()
   })
 })

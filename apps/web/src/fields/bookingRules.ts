@@ -323,7 +323,7 @@ export const bookingRulesField: Field = {
           admin: {
             width: '50%',
             description:
-              'How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit (a restaurant or nightlife booking closes when it starts).',
+              'How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: until the booking starts.',
           },
           validate: (value: unknown) =>
             value === null ||
