@@ -57,6 +57,17 @@ describe('BookingPanel and the cancellation notice', () => {
     expect(html).toContain('Free cancellation until 2 hours before your booking')
   })
 
+  it('tells a nightlife guest to call the venue, not the restaurant', async () => {
+    const html = await render({
+      rules: sitting(2) as never,
+      restaurant: true,
+      subcategories: ['nightlife'],
+    })
+    expect(html).toContain('Free cancellation until 2 hours before your booking')
+    expect(html).toContain('please call the venue')
+    expect(html).not.toMatch(/call the restaurant/)
+  })
+
   it('states a guest-house notice, worded as a stay', async () => {
     const html = await render({ rules: nights(24) as never, subcategories: ['getaways'] })
     expect(html).toContain(STAY_LINE)

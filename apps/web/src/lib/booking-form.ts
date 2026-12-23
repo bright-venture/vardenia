@@ -10,6 +10,7 @@ import {
   type CancelNoticeWording,
   type DurationMode,
 } from '@vardenia/core/restaurant-booking'
+import { isNightlifeListing } from '@vardenia/core/nightlife'
 
 /**
  * What the booking form should look like for a given listing.
@@ -65,7 +66,7 @@ export interface BookingFormModel {
    * (empty or 0) or the place is not a restaurant, hotel or guest house.
    */
   cancelNoticeHours?: number
-  /** How that line is worded: a restaurant table or a stay. Set with the hours. */
+  /** How that line is worded: a restaurant table, a nightlife table or a stay. Set with the hours. */
   cancelNoticeWording?: CancelNoticeWording
   /**
    * How long a restaurant table is held (PRD B3, final review): the listing's
@@ -186,7 +187,11 @@ export function bookingFormModel(
     : restaurant
       ? null
       : cancelNoticeFor({ subcategories, noticeHours: rawNotice })
-  const noticeWording: CancelNoticeWording = tableNotice ? 'restaurant' : 'stay'
+  const noticeWording: CancelNoticeWording = !tableNotice
+    ? 'stay'
+    : isNightlifeListing(subcategories)
+      ? 'venue'
+      : 'restaurant'
   const maxParty = Math.max(config.minPartySize, config.maxPartySize)
 
   return {

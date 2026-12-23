@@ -213,6 +213,7 @@
     "venueSaid": "El establecimiento dijo: «{reason}»",
     "venueOffers": "Lo que el restaurante puede ofrecer hoy: {availability}",
     "cancelNoticeRule": "{hours, plural, one {Cancelación gratuita hasta 1 hora antes de tu reserva; después, llama al restaurante.} other {Cancelación gratuita hasta # horas antes de tu reserva; después, llama al restaurante.}}",
+    "cancelNoticeRuleVenue": "{hours, plural, one {Cancelación gratuita hasta 1 hora antes de tu reserva; después, llama al local.} other {Cancelación gratuita hasta # horas antes de tu reserva; después, llama al local.}}",
     "heldFor2h": "Tu mesa queda reservada durante 2 horas.",
     "heldUntilClose": "Tu mesa queda reservada hasta las {time}, hora de cierre.",
     "lastBookingAt": "La última reserva es a las {time}. Elige una hora más temprana.",

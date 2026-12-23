@@ -249,7 +249,11 @@ export async function BookingPanel({
             </h3>
             <p className="text-ink-700 mt-2 text-sm leading-relaxed">
               {t(
-                model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule',
+                model.cancelNoticeWording === 'stay'
+                  ? 'cancelNoticeRuleStay'
+                  : model.cancelNoticeWording === 'venue'
+                    ? 'cancelNoticeRuleVenue'
+                    : 'cancelNoticeRule',
                 { hours: model.cancelNoticeHours },
               )}
             </p>

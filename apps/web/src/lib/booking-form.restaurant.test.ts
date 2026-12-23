@@ -117,6 +117,13 @@ describe('bookingFormModel cancellation notice', () => {
     ).toBe('restaurant')
   })
 
+  it('words a nightlife notice for the venue', () => {
+    expect(
+      bookingFormModel(withNotice(2), NOW, { restaurant: true, subcategories: ['nightlife'] })
+        .cancelNoticeWording,
+    ).toBe('venue')
+  })
+
   // Task 12b: hotels and guest houses state their notice too, worded as a stay.
   const nightly = (notice: unknown) =>
     ({

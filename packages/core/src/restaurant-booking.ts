@@ -148,10 +148,11 @@ export function cancelNoticeFor(args: {
 
 /**
  * How the notice is worded to the guest: 'restaurant' ("please call the
- * restaurant") for a table, 'stay' ("before check-in ... contact the
- * property") for a room booking or a stay.
+ * restaurant") for a table, 'venue' ("please call the venue") for a table at
+ * a nightlife venue (23 December 2026), 'stay' ("before check-in ... contact
+ * the property") for a room booking or a stay.
  */
-export type CancelNoticeWording = 'restaurant' | 'stay'
+export type CancelNoticeWording = 'restaurant' | 'venue' | 'stay'
 
 export function cancelNoticeWording(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined

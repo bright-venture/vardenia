@@ -213,6 +213,7 @@
     "venueSaid": "The venue said: \"{reason}\"",
     "venueOffers": "What the restaurant can offer today: {availability}",
     "cancelNoticeRule": "{hours, plural, one {Free cancellation until 1 hour before your booking; after that, please call the restaurant.} other {Free cancellation until # hours before your booking; after that, please call the restaurant.}}",
+    "cancelNoticeRuleVenue": "{hours, plural, one {Free cancellation until 1 hour before your booking; after that, please call the venue.} other {Free cancellation until # hours before your booking; after that, please call the venue.}}",
     "heldFor2h": "Your table is held for 2 hours.",
     "heldUntilClose": "Your table is held until {time}, when the place closes.",
     "lastBookingAt": "The last booking is at {time}. Please choose an earlier time.",

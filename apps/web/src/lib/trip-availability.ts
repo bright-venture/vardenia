@@ -1,4 +1,12 @@
-import { isRestaurantListing, seatingAreasOf, type DurationMode } from '@vardenia/core'
+import {
+  eventNightFor,
+  isNightlifeListing,
+  isRestaurantListing,
+  nightOf,
+  seatingAreasOf,
+  type DurationMode,
+} from '@vardenia/core'
+import { eventNightsOf, nightlifeConfigOf } from './nightlife-config'
 import { anyAreaVerdict } from './seating-booking'
 import { checkRestaurantRequest } from './restaurant-booking'
 import { getPayload } from 'payload'
@@ -141,6 +149,27 @@ export interface TripListing {
   stay?: unknown
   /** A restaurant's seating areas (Task 8): free while any area is. */
   seatingAreas?: unknown
+  /** A nightlife venue's table types and event nights, read by tripVerdicts when a date is searched. */
+  nightlife?: unknown
+  visit?: unknown
+}
+
+const kindsOf = (listing: TripListing): string[] =>
+  Array.isArray(listing.subcategories) ? (listing.subcategories as string[]) : []
+
+/**
+ * What a nightlife venue adds to a table's rules (23 December 2026): a night
+ * the owner marked closed, and a party no table type seats. The package, the
+ * extra and the house rules are the guest's choices on the form, so a card
+ * never asks about them. Null when nothing stands in the way.
+ */
+function nightlifeRefusal(listing: TripListing, start: Date, party: number): TripVerdict | null {
+  if (eventNightFor(eventNightsOf(listing), nightOf(start))?.closed) return { kind: 'closed' }
+  const tables = nightlifeConfigOf(listing).tableTypes ?? []
+  const seated = tables.some(
+    (table) => party >= (table.minSeats ?? 1) && party <= (table.maxSeats ?? Infinity),
+  )
+  return tables.length > 0 && !seated ? { kind: 'party' } : null
 }
 
 /**
@@ -192,10 +221,14 @@ export function tripVerdictFor(
   /*
    * A restaurant (Task 4, 4 December 2026): no capacity, so never "full" -
    * the same answer the booking service gives (lib/restaurant-booking). Any
-   * seating area will do for a card, so none is asked for.
+   * seating area will do for a card, so none is asked for. A nightlife venue
+   * books by the same rules (lib/nightlife-booking) plus its own, since 23
+   * December 2026; before, one booking made the whole venue read "full".
    */
-  if (isRestaurantListing(Array.isArray(listing.subcategories) ? listing.subcategories : [])) {
-    return verdictFrom(
+  const kinds = kindsOf(listing)
+  const nightlife = isNightlifeListing(kinds)
+  if (nightlife || isRestaurantListing(kinds)) {
+    const verdict = verdictFrom(
       checkRestaurantRequest({
         rules,
         hours: listing.openingHours as OpeningHour[] | null | undefined,
@@ -208,6 +241,8 @@ export function tripVerdictFor(
         mode: (rules as { durationMode?: DurationMode | null } | null | undefined)?.durationMode,
       }),
     )
+    if (!nightlife || verdict.kind !== 'free') return verdict
+    return nightlifeRefusal(listing, interval.start, trip.party + (trip.children ?? 0)) ?? verdict
   }
 
   const check = {
@@ -250,6 +285,9 @@ export async function tripVerdicts(
   if (bookable.length === 0) return verdicts
 
   const ids = bookable.map((entry) => entry.listing.id)
+  const nightlifeIds = bookable
+    .filter(({ listing }) => isNightlifeListing(kindsOf(listing)))
+    .map(({ listing }) => listing.id)
   const from = new Date(Math.min(...bookable.map((entry) => entry.interval.start.getTime())))
   const to = new Date(Math.max(...bookable.map((entry) => entry.interval.end.getTime())))
 
@@ -258,7 +296,7 @@ export async function tripVerdicts(
 
     // Read with access overridden, as the booking's own check does: a guest
     // cannot read bookings or closures, and only verdicts leave this function.
-    const [bookings, closed] = await Promise.all([
+    const [bookings, closed, venues] = await Promise.all([
       payload.find({
         collection: 'bookings',
         depth: 0,
@@ -298,7 +336,20 @@ export async function tripVerdicts(
           ],
         },
       }),
+      // Not on the cards' own read: only a searched date needs these.
+      nightlifeIds.length > 0
+        ? payload.find({
+            collection: 'businesses',
+            depth: 0,
+            pagination: false,
+            limit: nightlifeIds.length,
+            overrideAccess: true,
+            select: { nightlife: { tableTypes: true }, visit: { eventNights: true } },
+            where: { id: { in: nightlifeIds } },
+          })
+        : null,
     ])
+    const venueBy = new Map((venues?.docs ?? []).map((doc) => [Number(doc.id), doc]))
 
     const existingBy = new Map<number, ExistingBooking[]>()
     for (const doc of bookings.docs) {
@@ -357,8 +408,9 @@ export async function tripVerdicts(
         )
         continue
       }
+      const venue = venueBy.get(listing.id)
       const verdict = tripVerdictFor(
-        listing,
+        venue ? { ...listing, nightlife: venue.nightlife, visit: venue.visit } : listing,
         trip,
         existingBy.get(listing.id) ?? [],
         closuresBy.get(listing.id) ?? [],

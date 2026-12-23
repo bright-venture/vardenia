@@ -213,6 +213,7 @@
     "venueSaid": "商家说明：“{reason}”",
     "venueOffers": "餐厅今天可以提供：{availability}",
     "cancelNoticeRule": "{hours, plural, one {预订开始前 # 小时之前可免费取消；之后请致电餐厅。} other {预订开始前 # 小时之前可免费取消；之后请致电餐厅。}}",
+    "cancelNoticeRuleVenue": "{hours, plural, one {预订开始前 # 小时之前可免费取消；之后请致电该场所。} other {预订开始前 # 小时之前可免费取消；之后请致电该场所。}}",
     "heldFor2h": "您的餐桌保留 2 小时。",
     "heldUntilClose": "您的餐桌保留至 {time} 打烊时。",
     "lastBookingAt": "最晚预订时间为 {time}。请选择更早的时间。",
