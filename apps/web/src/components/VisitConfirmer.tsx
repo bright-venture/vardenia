@@ -26,8 +26,12 @@ const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
  *
  * The server is idempotent (a second scan answers "already"), so a double mount
  * in development or a refresh is harmless. A ref keeps one mount to one request.
+ *
+ * `account` is the name (or email) of the guest signed in here. It is shown with
+ * the answer: a browser may still be signed in from days ago, and the page then
+ * confirmed without saying for whom (23 December 2026).
  */
-export function VisitConfirmer({ token }: { token: string }) {
+export function VisitConfirmer({ token, account }: { token: string; account: string }) {
   const t = useTranslations('visitConfirm')
   const locale = useLocale()
   const [result, setResult] = useState<Result>({ state: 'working' })
@@ -131,9 +135,16 @@ export function VisitConfirmer({ token }: { token: string }) {
           ? 'notAwaiting'
           : result.code
     return (
-      <p role="alert" className={`${NOTICE_ERROR} mt-5`}>
-        {t(key)}
-      </p>
+      <>
+        <p role="alert" className={`${NOTICE_ERROR} mt-5`}>
+          {t(key)}
+        </p>
+        {result.code === 'not-yours' && account ? (
+          <p className="text-ink-500 mt-3 text-sm [overflow-wrap:anywhere]">
+            {t('signedInAs', { name: account })}
+          </p>
+        ) : null}
+      </>
     )
   }
 
@@ -147,6 +158,11 @@ export function VisitConfirmer({ token }: { token: string }) {
       </p>
       <BillChangeLine change={result.billChange} money={dollars} className="mt-1" />
       <p className="text-ink-500 mt-1">{t('placeLine', { place: result.businessName })}</p>
+      {account ? (
+        <p className="text-ink-500 mt-1 text-sm [overflow-wrap:anywhere]">
+          {t('confirmedAs', { name: account })}
+        </p>
+      ) : null}
       {result.already ? <p className="text-ink-500 mt-4 text-sm">{t('already')}</p> : null}
       {!result.already ? (
         <div className="mt-8">

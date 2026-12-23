@@ -987,6 +987,8 @@
     "placeLine": "chez {place}",
     "already": "Cette visite était déjà enregistrée. Rien d'autre à faire.",
     "invalid": "Ce code n'est pas valide. Demandez à l'établissement de l'afficher de nouveau.",
+    "confirmedAs": "Confirmé en tant que {name}",
+    "signedInAs": "Connecté en tant que {name}",
     "notYours": "Ce code correspond à une réservation d'un autre compte. Connectez-vous avec le compte qui a fait la réservation.",
     "stale": "L'addition a été modifiée, ce code n'est donc plus à jour. Demandez à l'établissement d'afficher le nouveau code.",
     "notAwaiting": "Cette réservation n'attend pas de scan. Elle est peut-être déjà terminée ou annulée.",

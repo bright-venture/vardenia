@@ -987,6 +987,8 @@
     "placeLine": "em {place}",
     "already": "Esta visita já estava registada. Não precisa de fazer mais nada.",
     "invalid": "Este código não é válido. Peça ao estabelecimento que o mostre de novo.",
+    "confirmedAs": "Confirmado como {name}",
+    "signedInAs": "Sessão iniciada como {name}",
     "notYours": "Este código pertence a uma reserva de outra conta. Inicie sessão com a conta que fez a reserva.",
     "stale": "A conta foi alterada, por isso este código está desatualizado. Peça ao estabelecimento que mostre o novo código.",
     "notAwaiting": "Esta reserva não está à espera de uma leitura. Pode já estar concluída ou cancelada.",

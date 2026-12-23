@@ -987,6 +987,8 @@
     "placeLine": "at {place}",
     "already": "This visit was already recorded. Nothing more to do.",
     "invalid": "This code is not valid. Ask the venue to show it again.",
+    "confirmedAs": "Confirmed as {name}",
+    "signedInAs": "Signed in as {name}",
     "notYours": "This code belongs to a booking on a different account. Sign in with the account that made the booking.",
     "stale": "The bill was changed, so this code is out of date. Ask the venue to show the new code.",
     "notAwaiting": "This booking is not waiting for a scan. It may already be completed or cancelled.",
