@@ -85,6 +85,14 @@ describe('bookingCancelState', () => {
     }
   })
 
+  it('applies to a nightlife table, worded for the venue', () => {
+    const state = bookingCancelState(
+      row({ business: listing(2, ['nightlife']) }),
+      at('2027-03-01T15:01:00Z'),
+    )
+    expect(state).toMatchObject({ mayCancel: false, deadlinePassed: true, wording: 'venue' })
+  })
+
   it('words a table as a restaurant booking', () => {
     const now = at('2027-03-01T14:59:00Z')
     expect(bookingCancelState(row(), now).wording).toBe('restaurant')
@@ -113,6 +121,7 @@ describe('cancelNoticeRefusal', () => {
     for (const locale of ['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur']) {
       expect(cancelNoticeRefusal(2, locale)).not.toBe(cancelNoticeRefusal(2, 'en'))
       expect(cancelNoticeRefusal(2, locale, 'stay')).not.toBe(cancelNoticeRefusal(2, 'en', 'stay'))
+      expect(cancelNoticeRefusal(2, locale, 'venue')).not.toBe(cancelNoticeRefusal(2, locale))
       expect(cancelNoticeRefusal(2, locale, 'stay')).not.toBe(cancelNoticeRefusal(2, locale))
     }
   })

@@ -1,4 +1,5 @@
 import type { BookingStatus } from './booking'
+import { isNightlifeListing } from './nightlife'
 import { canHaveSeatingAreas } from './seating'
 
 /**
@@ -134,7 +135,9 @@ export function isServiceListing(
 /**
  * The cancellation notice that applies to a booking (Task 7, B10; Task 12b):
  * the listing's current `booking.cancellationNoticeHours` for a restaurant, a
- * hotel or a guest house (isServiceListing), null for anything else. Read
+ * hotel or a guest house (isServiceListing) or a nightlife venue (23 December
+ * 2026: its page stated the notice before anything applied it), null for
+ * anything else. Read
  * live, never stored on the booking. Every booking at such a listing is
  * bound by it: tables, room lines and whole-property stays alike.
  */
@@ -142,7 +145,7 @@ export function cancelNoticeFor(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined
   noticeHours: unknown
 }): number | null {
-  if (!isServiceListing(args.subcategories)) return null
+  if (!isServiceListing(args.subcategories) && !isNightlifeListing(args.subcategories)) return null
   return noticeOf(args.noticeHours)
 }
 
@@ -158,7 +161,9 @@ export function cancelNoticeWording(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined
   roomBooking?: boolean
 }): CancelNoticeWording {
-  return !args.roomBooking && isRestaurantListing(args.subcategories ?? []) ? 'restaurant' : 'stay'
+  if (args.roomBooking) return 'stay'
+  if (isRestaurantListing(args.subcategories ?? [])) return 'restaurant'
+  return isNightlifeListing(args.subcategories) ? 'venue' : 'stay'
 }
 
 /** The last instant a guest may cancel an accepted booking; null without a notice. */

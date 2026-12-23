@@ -894,9 +894,9 @@ async function createNightlifeBooking({
       durationMode: mode ?? '2h',
       ...(venueDetails.length > 0 ? { venueDetails } : {}),
       ...(price ? { total: price.total } : {}),
-      ...(notice !== null
-        ? { cancelNoticeHours: notice, cancelWording: 'restaurant' as const }
-        : {}),
+      // Always, as an open table's line is worded by it too.
+      cancelWording: 'venue' as const,
+      ...(notice !== null ? { cancelNoticeHours: notice } : {}),
     }
   } catch (error) {
     if (request.requestId) {

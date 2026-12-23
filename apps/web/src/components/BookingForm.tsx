@@ -41,6 +41,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from './formStyles'
+import { cancelNoticeKeys } from '../lib/cancel-notice-keys'
 
 /**
  * The form a reader fills in to book.
@@ -431,7 +432,7 @@ function BookingFormFields({
             with the booking it now applies to. */}
         {model.cancelNoticeHours ? (
           <p className="mt-3 text-xs">
-            {t(model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule', {
+            {t(cancelNoticeKeys(model.cancelNoticeWording).rule, {
               hours: model.cancelNoticeHours,
             })}
           </p>

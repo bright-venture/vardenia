@@ -281,6 +281,22 @@ describe('the cancellation notice in the confirmation', () => {
     )
   })
 
+  it('speaks of the venue for a nightlife table, never the restaurant', () => {
+    const args = { ...BASE, outcome: 'confirmed', cancelWording: 'venue', heldFor: 'open' } as const
+    const open = bookingOutcomeContent({ ...args, cancelUntil })
+    expect(open.text).toMatch(
+      /Free cancellation until .*19:00; after that, please call the venue\./,
+    )
+    expect(open.text).toContain('your table is yours until the venue closes')
+    const passed = bookingOutcomeContent({
+      ...args,
+      cancelUntil,
+      now: new Date('2027-03-01T18:00:00Z'),
+    })
+    expect(passed.text).toContain('to cancel, please call the venue.')
+    expect(open.text + passed.text).not.toMatch(/restaurant/i)
+  })
+
   it('is not stated without a notice', () => {
     const mail = bookingConfirmationContent({ ...BASE, status: 'confirmed' })!
     expect(mail.text).not.toContain('Free cancellation')

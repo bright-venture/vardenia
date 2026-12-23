@@ -214,6 +214,11 @@ describe('cancelNoticeFor', () => {
     expect(cancelNoticeFor({ subcategories: ['hotels', 'restaurants'], noticeHours: 2 })).toBe(2)
   })
 
+  it('is the hours for a nightlife venue (23 December 2026)', () => {
+    expect(cancelNoticeFor({ subcategories: ['nightlife'], noticeHours: 1 })).toBe(1)
+    expect(cancelNoticeFor({ subcategories: ['nightlife'], noticeHours: null })).toBeNull()
+  })
+
   it('is null for any other kind, whatever is stored', () => {
     expect(cancelNoticeFor({ subcategories: ['guided-tours'], noticeHours: 2 })).toBeNull()
     expect(cancelNoticeFor({ subcategories: ['car-rental'], noticeHours: 2 })).toBeNull()
@@ -229,6 +234,10 @@ describe('cancelNoticeWording', () => {
   it('speaks of the restaurant for a table', () => {
     expect(cancelNoticeWording({ subcategories: ['restaurants'] })).toBe('restaurant')
     expect(cancelNoticeWording({ subcategories: ['hotels', 'restaurants'] })).toBe('restaurant')
+  })
+
+  it('speaks of the venue for a nightlife table', () => {
+    expect(cancelNoticeWording({ subcategories: ['nightlife'] })).toBe('venue')
   })
 
   it('speaks of the property for a room or a stay', () => {

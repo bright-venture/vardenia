@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { availableActions, type BookingStatus } from '@vardenia/core/booking'
 import { useRouter } from '../i18n/routing'
 import { NOTICE_ERROR, SECONDARY_BUTTON } from './formStyles'
+import { cancelNoticeKeys } from '../lib/cancel-notice-keys'
 
 /**
  * Lets a customer cancel their own booking.
@@ -106,10 +107,7 @@ export function CancelBookingButton({
       const hours = Number(refusal?.data?.hours)
       setProblem(
         refusal?.data?.code === 'cancel-notice' && Number.isFinite(hours) && hours > 0
-          ? booking(
-              refusal.data?.wording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule',
-              { hours },
-            )
+          ? booking(cancelNoticeKeys(refusal.data?.wording).rule, { hours })
           : (refusal?.message ?? common('error')),
       )
     } catch {

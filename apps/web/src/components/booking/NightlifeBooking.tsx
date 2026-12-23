@@ -567,7 +567,7 @@ function NightlifeBookingSteps({
             <p className="text-ink-500 text-sm">
               {heldUntil?.kind === 'until-close'
                 ? b('heldUntilClose', { time: `\u2066${heldUntil.time}\u2069` })
-                : b(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+                : b(model.durationTag === 'open' ? 'heldForOpenVenue' : 'heldFor2h')}
             </p>
           ) : null}
         </>

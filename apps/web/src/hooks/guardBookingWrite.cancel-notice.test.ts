@@ -281,6 +281,28 @@ describe('a guest cancelling an accepted stay', () => {
     expect(message).not.toMatch(/restaurant/i)
   })
 
+  it('binds a nightlife table too, and speaks of the venue (23 December 2026)', async () => {
+    const venue = restaurant(2, ['nightlife'])
+    vi.setSystemTime(AT_1659)
+    await expect(run({ user: customer, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(AT_1701)
+    const refused = run({ user: customer, business: venue }).promise
+    await expect(refused).rejects.toMatchObject({
+      status: 403,
+      data: { code: 'cancel-notice', hours: 2, wording: 'venue' },
+    })
+    await expect(refused).rejects.toThrow(/call the venue/)
+    // The owner and the team are never bound by it.
+    await expect(run({ user: staff, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(AT_1859)
+    const request = booking({ status: 'pending' })
+    await expect(
+      run({ user: customer, business: venue, originalDoc: request }).promise,
+    ).resolves.toBeTruthy()
+  })
+
   it('keeps restaurant wording for a table at a hotel also filed as a restaurant', async () => {
     vi.setSystemTime(AT_1701)
     await expect(
