@@ -1,4 +1,5 @@
 import {
+  cancelClosesAtStart,
   cancelDeadline,
   cancelNoticeFor,
   cancelNoticeWording,
@@ -165,19 +166,25 @@ export function bookingCancelState(
         noticeHours: listing.booking?.cancellationNoticeHours,
       })
     : null
-  const wording = cancelNoticeWording({
+  const kind = {
     subcategories: listing?.subcategories,
     roomBooking: Array.isArray(booking.rooms) && booking.rooms.length > 0,
-  })
+  }
+  const wording = cancelNoticeWording(kind)
+  // A nightlife table closes at its start even when the venue set no notice.
+  const closesAtStart = cancelClosesAtStart(kind)
   const status = (booking.status ?? 'pending') as BookingStatus
   const start = new Date(booking.start)
   const end = new Date(booking.end)
   // No notice: exactly as before, left to availableActions and `ended`.
   const mayCancel =
-    noticeHours === null || customerMayCancel({ status, start, end, noticeHours, now })
+    (noticeHours === null && !closesAtStart) ||
+    customerMayCancel({ status, start, end, noticeHours, closesAtStart, now })
   // Stated for accepted bookings only: the notice does not bind a request.
   const open = status === 'confirmed' && end.getTime() > now.getTime()
-  const deadline = open ? cancelDeadline(start, noticeHours) : null
+  const deadline = open
+    ? (cancelDeadline(start, noticeHours) ?? (closesAtStart ? start : null))
+    : null
   const deadlinePassed = deadline !== null && deadline.getTime() <= now.getTime()
   return { mayCancel, deadline, deadlinePassed, noticeHours, wording }
 }

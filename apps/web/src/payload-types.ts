@@ -676,7 +676,7 @@ export interface Business {
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
-     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
+     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit (a nightlife booking closes when it starts).
      */
     cancellationNoticeHours?: number | null;
     /**

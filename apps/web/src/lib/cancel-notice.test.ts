@@ -93,6 +93,23 @@ describe('bookingCancelState', () => {
     expect(state).toMatchObject({ mayCancel: false, deadlinePassed: true, wording: 'venue' })
   })
 
+  it('closes a nightlife table at its start when the venue set no notice', () => {
+    const table = row({ business: listing(null, ['nightlife']) })
+    const start = new Date(table.start)
+    expect(bookingCancelState(table, new Date(start.getTime() - 1))).toMatchObject({
+      mayCancel: true,
+      deadline: start,
+      deadlinePassed: false,
+      noticeHours: null,
+    })
+    expect(bookingCancelState(table, start)).toMatchObject({
+      mayCancel: false,
+      deadlinePassed: true,
+    })
+    const restaurant = row({ business: listing(null, ['restaurants']) })
+    expect(bookingCancelState(restaurant, start)).toMatchObject({ mayCancel: true, deadline: null })
+  })
+
   it('words a table as a restaurant booking', () => {
     const now = at('2027-03-01T14:59:00Z')
     expect(bookingCancelState(row(), now).wording).toBe('restaurant')

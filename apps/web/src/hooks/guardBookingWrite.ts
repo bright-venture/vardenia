@@ -7,10 +7,12 @@ import {
   canHaveRoomTypes,
   canTakeBookings,
   canTransition,
+  cancelClosesAtStart,
   customerMayCancel,
   isNightlifeListing,
   isRestaurantListing,
   isRetrospective,
+  ownerVisitMoves,
   splitParty,
   OCCUPYING_STATUSES,
   resolveSeatingArea,
@@ -63,6 +65,32 @@ const actorFor = (collection: string | undefined): BookingActor => {
   if (collection === 'users') return 'staff'
   if (collection === 'business-users') return 'owner'
   return 'customer'
+}
+
+/** core `ownerVisitMoves` for a stored booking, read with its listing. */
+async function ownerMovesFor(
+  payload: PayloadRequest['payload'],
+  req: PayloadRequest,
+  booking: { business?: unknown; rooms?: unknown; start?: unknown },
+) {
+  const id = idOf(booking.business)
+  if (id === null) return null
+  const listing = await payload.findByID({
+    collection: 'businesses',
+    id,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  return ownerVisitMoves(
+    {
+      subcategories: (listing as { subcategories?: string[] | null } | null)?.subcategories,
+      roomBooking: Array.isArray(booking.rooms) && booking.rooms.length > 0,
+      start: asDate(booking.start) ?? new Date(Number.NaN),
+    },
+    new Date(),
+  )
 }
 
 /**
@@ -444,6 +472,28 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
+     * At a nightlife venue, cancelling closes when the booking starts and "Did
+     * not arrive" opens (core ownerVisitMoves, 23 December 2026). The dashboard
+     * hides the buttons by the same rule. Null elsewhere.
+     */
+    const ownerMoves =
+      actor === 'owner' && from === 'confirmed' && (to === 'cancelled' || to === 'no-show')
+        ? await ownerMovesFor(payload, req, originalDoc)
+        : null
+    if (ownerMoves && to === 'cancelled' && !ownerMoves.mayCancel) {
+      throw new APIError(
+        'This booking has started, so it can no longer be cancelled. Enter the bill, or mark that the guest did not arrive.',
+        403,
+      )
+    }
+    if (ownerMoves && to === 'no-show' && !ownerMoves.mayMarkNoShow) {
+      throw new APIError(
+        'This booking has not started yet, so the guest cannot be marked as not arriving.',
+        400,
+      )
+    }
+
+    /**
      * An outcome cannot be recorded before the thing it is an outcome of.
      *
      * The partner dashboard stopped offering "Mark as done" and "Did not arrive"
@@ -456,7 +506,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * correct records after the fact, and the end time on a row somebody is
      * repairing is not evidence of anything.
      */
-    if (actor !== 'staff' && isRetrospective(to) && !isRetrospective(from)) {
+    if (actor !== 'staff' && !ownerMoves && isRetrospective(to) && !isRetrospective(from)) {
       const end = new Date(String((data.end ?? originalDoc.end) as string)).getTime()
 
       if (Number.isFinite(end) && end > Date.now()) {
@@ -521,7 +571,8 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * The notice is the listing's value now, read here on every cancel, never
      * a copy stored with the booking. The times are the stored booking's, not
      * the request's, so nothing sent can move the cut-off. Any other kind of
-     * place has no notice (core cancelNoticeFor). A listing that is gone has none
+     * place has no notice (core cancelNoticeFor). A nightlife table without one
+     * closes at its start (core cancelClosesAtStart). A listing that is gone has none
      * either; a failed read throws, so the cancel is refused rather than let
      * through unchecked. The account page hides the button by the same rule;
      * this is the rule itself.
@@ -549,20 +600,28 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
           })
         : null
 
+      const kind = { subcategories, roomBooking: Array.isArray(rooms) && rooms.length > 0 }
+      const closesAtStart = cancelClosesAtStart(kind)
+
       if (
-        noticeHours !== null &&
+        (noticeHours !== null || closesAtStart) &&
         !customerMayCancel({
           status: from,
           start: asDate(originalDoc.start) ?? new Date(Number.NaN),
           end: asDate(originalDoc.end) ?? new Date(Number.NaN),
           noticeHours,
+          closesAtStart,
           now: new Date(),
         })
       ) {
-        const wording = cancelNoticeWording({
-          subcategories,
-          roomBooking: Array.isArray(rooms) && rooms.length > 0,
-        })
+        const wording = cancelNoticeWording(kind)
+        if (noticeHours === null) {
+          throw new APIError(
+            'This booking has started, so it can no longer be cancelled online. Please call the venue.',
+            403,
+            { code: 'cancel-started', wording },
+          )
+        }
         throw new APIError(
           cancelNoticeRefusal(noticeHours, (originalDoc as { locale?: unknown }).locale, wording),
           403,

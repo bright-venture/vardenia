@@ -73,6 +73,11 @@ export function BookingActions({
   amount = null,
   restaurant = false,
   /**
+   * A nightlife venue's own rule for cancelling and "Did not arrive" (core
+   * ownerVisitMoves), worked out on the server. Null: the general rule.
+   */
+  ownerMoves = null,
+  /**
    * Where the visit stands (core `visitStage`, worked out on the server so the
    * card and the rules read the same function). Absent means `closed`: nothing
    * to do with a bill.
@@ -114,6 +119,7 @@ export function BookingActions({
    * (isRestaurantListing) and handed down.
    */
   restaurant?: boolean
+  ownerMoves?: { mayCancel: boolean; mayMarkNoShow: boolean } | null
 }) {
   const t = useTranslations('partner')
   const c = useTranslations('billChange')
@@ -165,7 +171,7 @@ export function BookingActions({
   // The owner never completes a booking any more: the guest's scan (or the 24 h
   // rule) does. `completed` is filtered out as well as absent from the core rule,
   // so a button for it cannot come back by accident.
-  const actions = availableActions('owner', status, ended).filter(
+  const actions = availableActions('owner', status, ended, { ownerMoves }).filter(
     (to) =>
       to !== 'completed' &&
       // A bill means the guest came: no "Did not arrive" once one is entered

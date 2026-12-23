@@ -64,6 +64,18 @@ describe('before the bill', () => {
     expect(container.textContent).not.toContain('Mark as done')
   })
 
+  it('offers a nightlife venue no cancel once the booking has started', async () => {
+    await mount({
+      stage: 'before-bill',
+      ended: false,
+      started: true,
+      ownerMoves: { mayCancel: false, mayMarkNoShow: true },
+    })
+    expect(button('Enter the bill')).toBeTruthy()
+    expect(button('Cancel booking')).toBeUndefined()
+    expect(button('Did not arrive')).toBeTruthy()
+  })
+
   it('saves the amount with a PATCH of { amount } only', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true })
     vi.stubGlobal('fetch', fetchMock)

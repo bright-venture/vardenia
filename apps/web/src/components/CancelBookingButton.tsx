@@ -108,7 +108,9 @@ export function CancelBookingButton({
       setProblem(
         refusal?.data?.code === 'cancel-notice' && Number.isFinite(hours) && hours > 0
           ? booking(cancelNoticeKeys(refusal.data?.wording).rule, { hours })
-          : (refusal?.message ?? common('error')),
+          : refusal?.data?.code === 'cancel-started'
+            ? `${t('cancelClosedTitle')} ${t(cancelNoticeKeys(refusal.data.wording).closedAction)}`
+            : (refusal?.message ?? common('error')),
       )
     } catch {
       setProblem(common('error'))

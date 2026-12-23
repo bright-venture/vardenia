@@ -166,6 +166,18 @@ export function cancelNoticeWording(args: {
   return isNightlifeListing(args.subcategories) ? 'venue' : 'stay'
 }
 
+/**
+ * Whether a guest's cancel closes when the booking starts even though the venue
+ * set no notice: a nightlife table (23 December 2026), like the venue's own
+ * cancel (nightlife ownerVisitMoves). Elsewhere no notice still means the end.
+ */
+export function cancelClosesAtStart(args: {
+  subcategories: readonly (string | null | undefined)[] | null | undefined
+  roomBooking?: boolean
+}): boolean {
+  return !args.roomBooking && isNightlifeListing(args.subcategories)
+}
+
 /** The last instant a guest may cancel an accepted booking; null without a notice. */
 export function cancelDeadline(start: Date, noticeHours: number | null | undefined): Date | null {
   const notice = noticeOf(noticeHours)
@@ -180,7 +192,8 @@ export function cancelDeadline(start: Date, noticeHours: number | null | undefin
  *    accepted bookings only.
  *  - Confirmed: before `start - noticeHours` (strictly), counted from the
  *    start even when the owner accepted late. Without a notice (null, 0),
- *    until the end, as before.
+ *    until the end, as before, or until the start where `closesAtStart`
+ *    (cancelClosesAtStart).
  *  - Anything else: never.
  *
  * The caller passes the listing's notice (cancelNoticeFor);
@@ -192,6 +205,7 @@ export function customerMayCancel(args: {
   start: Date
   end: Date
   noticeHours: number | null | undefined
+  closesAtStart?: boolean
   now: Date
 }): boolean {
   const { status, start, end, now } = args
@@ -200,7 +214,7 @@ export function customerMayCancel(args: {
   const ends = end.getTime()
   if (!Number.isFinite(t) || !Number.isFinite(ends) || t >= ends) return false
   if (status === 'pending') return true
-  const deadline = cancelDeadline(start, args.noticeHours)
+  const deadline = cancelDeadline(start, args.noticeHours) ?? (args.closesAtStart ? start : null)
   if (deadline === null) return true
   const cutoff = deadline.getTime()
   return Number.isFinite(cutoff) && t < cutoff

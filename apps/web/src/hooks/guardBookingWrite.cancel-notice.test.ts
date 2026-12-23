@@ -303,6 +303,24 @@ describe('a guest cancelling an accepted stay', () => {
     ).resolves.toBeTruthy()
   })
 
+  it('closes a nightlife table at its start when the venue set no notice', async () => {
+    const venue = restaurant(null, ['nightlife'])
+    vi.setSystemTime(AT_1859)
+    await expect(run({ user: customer, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(new Date(START))
+    await expect(run({ user: customer, business: venue }).promise).rejects.toMatchObject({
+      status: 403,
+      data: { code: 'cancel-started', wording: 'venue' },
+    })
+    const request = booking({ status: 'pending' })
+    await expect(
+      run({ user: customer, business: venue, originalDoc: request }).promise,
+    ).resolves.toBeTruthy()
+    // A restaurant with no notice stays open until the end, as before.
+    await expect(run({ user: customer, business: restaurant(null) }).promise).resolves.toBeTruthy()
+  })
+
   it('keeps restaurant wording for a table at a hotel also filed as a restaurant', async () => {
     vi.setSystemTime(AT_1701)
     await expect(

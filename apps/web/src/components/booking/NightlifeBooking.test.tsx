@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, type ComponentProps } from 'react'
+import { act, StrictMode, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
@@ -495,6 +495,22 @@ describe('accessibility', () => {
     await mount(full)
     await next()
     expect(document.activeElement?.getAttribute('data-step-heading')).not.toBeNull()
+  })
+
+  it('takes no focus when the page opens, so a link to #reviews stays there', async () => {
+    container = document.createElement('div')
+    document.body.append(container)
+    await act(async () => {
+      root = createRoot(container)
+      root.render(
+        <StrictMode>
+          <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
+            <NightlifeBooking businessId={9} model={model} locale="en" nightlife={full} />
+          </NextIntlClientProvider>
+        </StrictMode>,
+      )
+    })
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('ties the rules error to its checkbox', async () => {

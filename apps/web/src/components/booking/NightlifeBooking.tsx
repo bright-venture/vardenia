@@ -118,12 +118,13 @@ function NightlifeBookingSteps({
   // Focus follows the step, so a keyboard or screen reader user lands on its heading.
   // A form started again takes it too: the button that was pressed is gone.
   const heading = useRef<HTMLHeadingElement>(null)
-  const firstStep = useRef(!restarted)
+  // The step focus was last given to, not a "first run" flag: an effect that runs
+  // twice for one step (React Strict Mode) then took focus as the page opened,
+  // and pulled a link to #reviews back up to this form.
+  const focusedStep = useRef(restarted ? -1 : 0)
   useEffect(() => {
-    if (firstStep.current) {
-      firstStep.current = false
-      return
-    }
+    if (focusedStep.current === at) return
+    focusedStep.current = at
     heading.current?.focus()
   }, [at])
 
