@@ -120,3 +120,11 @@ describe('login return through the localized router', () => {
     ['/event-staff?role=both&guests=7#request', '/event-staff?role=both&guests=7#request'],
   ])('keeps the local part of %s', (next, want) => expect(loginReturn(next, 'ar')).toBe(want))
 })
+
+describe('a partner signing in', () => {
+  it('goes to the statement an email linked, else to the dashboard, never off the site', () => {
+    expect(loginReturn('/partner/statements/2', 'en', '/partner')).toBe('/partner/statements/2')
+    expect(loginReturn(undefined, 'en', '/partner')).toBe('/partner')
+    expect(loginReturn('//evil.com', 'en', '/partner')).toBe('/partner')
+  })
+})

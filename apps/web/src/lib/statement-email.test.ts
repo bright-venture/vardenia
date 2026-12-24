@@ -93,7 +93,7 @@ describe('the payment email', () => {
 
 describe('which email a move sends', () => {
   const subjects = async (was: string | undefined, now: string, context = {}) => {
-    const sendEmail = vi.fn(async (_mail: { subject: string }) => {})
+    const sendEmail = vi.fn<(mail: { subject: string }) => Promise<void>>(async () => {})
     await emailVenueOnMove({
       doc: {
         id: 2,

@@ -7,6 +7,7 @@ import { currentOwner } from '../../../../../../../lib/session'
 import { ownerStatement } from '../../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../../lib/statement-format'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
+import { PageHero } from '../../../../../../../components/editorial/PageHero'
 import { DisputeLineForm } from '../../../../../../../components/DisputeLineForm'
 import { LINK } from '../../../../../../../components/formStyles'
 
@@ -37,8 +38,27 @@ export default async function PartnerStatementPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
 
+  const t = await getTranslations('partner')
   const owner = await currentOwner()
-  if (!owner) notFound()
+  // The statement and payment emails link here, often opened where nobody is
+  // signed in: ask, then come back to this statement. It said "not found".
+  if (!owner) {
+    return (
+      <main data-gate="statements" className="vd-account-gate">
+        <PageHero title={t('title')} intro={t('signInToSee')} place={5} locale={locale}>
+          <Link
+            href={{
+              pathname: '/partner/login',
+              query: { next: `/partner/statements/${Number(id)}` },
+            }}
+            className="vd-button"
+          >
+            {t('signIn')}
+          </Link>
+        </PageHero>
+      </main>
+    )
+  }
   // Always opens for its owner, whatever the tabs show (15 December 2026): the
   // statement email links here, and a statement still to pay must never answer
   // "not found". ownerStatement below only returns the owner's own.
@@ -46,7 +66,6 @@ export default async function PartnerStatementPage({ params }: Props) {
   const statement = await ownerStatement(Number(id))
   if (!statement || statement.state === 'draft') notFound()
 
-  const t = await getTranslations('partner')
   const paymentDue = statement.state === 'open' || statement.state === 'overdue'
   const canQuestion = statement.lines.some((line) => line.canDispute)
 

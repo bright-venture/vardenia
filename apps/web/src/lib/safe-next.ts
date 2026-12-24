@@ -69,8 +69,7 @@ export function safeNextPath(next: string | undefined | null, fallback: string):
 
 /** next-intl adds the active locale. Recheck after removing the locale
  * so a malformed prefixed path cannot become external. */
-export function loginReturn(next: string | undefined, locale: string) {
-  const fallback = '/account'
+export function loginReturn(next: string | undefined, locale: string, fallback = '/account') {
   const path = safeNextPath(next, fallback)
   const prefix = '/' + locale
   if (!path.startsWith(prefix)) return path

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import Page from './page'
 import StatementPage from './[id]/page'
 
@@ -14,9 +14,10 @@ const state = vi.hoisted(() => ({
   hasStatements: false,
   month: null as Record<string, unknown> | null,
   redirected: null as string | null,
+  signedIn: true,
 }))
 vi.mock('../../../../../../lib/session', () => ({
-  currentOwner: async () => ({ businessIds: [1] }),
+  currentOwner: async () => (state.signedIn ? { businessIds: [1] } : null),
   ownerListings: async () => state.listings,
 }))
 vi.mock('../../../../../../lib/owner-statements', () => ({
@@ -28,7 +29,17 @@ vi.mock('../../../../../../lib/owner-month', () => ({
   ownerMonthSoFar: async () => state.month,
 }))
 vi.mock('../../../../../../i18n/routing', () => ({
-  Link: (props: ComponentProps<'a'>) => <a {...props} />,
+  Link: ({
+    href,
+    ...props
+  }: Omit<ComponentProps<'a'>, 'href'> & {
+    href: string | { pathname: string; query: Record<string, string> }
+  }) => (
+    <a
+      {...props}
+      href={typeof href === 'string' ? href : `${href.pathname}?${new URLSearchParams(href.query)}`}
+    />
+  ),
   redirect: ({ href }: { href: string }) => {
     state.redirected = href
     throw new Error('NEXT_REDIRECT')
@@ -38,7 +49,9 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
   setRequestLocale: () => {},
 }))
-vi.mock('../../../../../../components/editorial/PageHero', () => ({ PageHero: () => null }))
+vi.mock('../../../../../../components/editorial/PageHero', () => ({
+  PageHero: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}))
 vi.mock('../../../../../../lib/statement-format', () => ({
   STATE_KEY: {
     open: 'statementStateOpen',
@@ -210,5 +223,15 @@ describe('the papers of one statement', () => {
     expect((await open({ state: 'open', disputeClosed: true })).textContent).toContain(
       'statementDisputeClosed',
     )
+  })
+
+  it('asks a signed-out owner to sign in and come back, instead of "not found"', async () => {
+    state.signedIn = false
+    const page = await open({ state: 'paid' })
+    state.signedIn = true
+    expect(page.querySelector('a')?.getAttribute('href')).toBe(
+      '/partner/login?next=%2Fpartner%2Fstatements%2F7',
+    )
+    expect(page.textContent).not.toContain('VRD-2026-0002')
   })
 })
