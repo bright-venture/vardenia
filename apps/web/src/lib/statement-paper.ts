@@ -48,16 +48,6 @@ export const dollars = (amount: number) =>
 
 export const paperDay = (iso: string) => beirutCalendarDayLabel(beirutDate(new Date(iso)), 'en')
 
-const PAID_BY: Record<string, string> = {
-  whish: 'Whish',
-  bank: 'Bank transfer',
-  card: 'Card',
-  cash: 'Cash',
-}
-
-/** "Whish", or empty when the team did not say how it was paid. */
-export const paidBy = (method: string | null | undefined) => (method && PAID_BY[method]) || ''
-
 /**
  * The statement, if whoever is asking may see it. Staff can open any; a venue
  * only its own, and only once sent. Null for someone else's, which must answer

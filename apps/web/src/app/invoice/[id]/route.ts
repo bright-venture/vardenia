@@ -1,12 +1,11 @@
 import type { NextRequest } from 'next/server'
 import { lineCounts, statementState } from '@vardenia/core'
 import { statementGuestNames } from '../../../lib/statement-guests'
-import { monthLabel } from '../../../lib/statement-format'
+import { monthLabel, paidBy } from '../../../lib/statement-format'
 import {
   PAPER_CSS,
   dollars,
   escapeHtml,
-  paidBy,
   paperDay,
   paperResponse,
   statementForReader,

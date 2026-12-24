@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { statementEmailContent } from './statement-email'
+import { describe, expect, it, vi } from 'vitest'
+import { emailVenueOnMove } from '../collections/Statements'
+import { paymentEmailContent, statementEmailContent } from './statement-email'
 import { sameOrigin } from './billing-auth'
 
 const content = statementEmailContent({
@@ -59,5 +60,74 @@ describe('the staff billing forms', () => {
 
   it('refuse one from anywhere else', () => {
     expect(sameOrigin(post('https://evil.example'))).toBe(false)
+  })
+})
+
+describe('the payment email', () => {
+  const input = {
+    number: 'VRD-2026-0002',
+    businessName: '<b>Bar</b>',
+    period: '2026-12',
+    total: 16,
+    paidAt: new Date('2026-12-24T12:00:00Z'),
+    method: 'whish',
+    reference: '23624642726',
+    url: 'https://vardenia.com/partner/statements/2',
+  }
+
+  it('says what was received, when and how, in both languages', () => {
+    const { subject, text, html } = paymentEmailContent(input)
+    expect(subject).toBe('Vardenia payment received VRD-2026-0002 - December 2026')
+    for (const part of ['$16.00', '24 December 2026', 'Whish', '23624642726', input.url, 'استلمنا'])
+      expect(text).toContain(part)
+    expect(html).toContain('dir="rtl"')
+    expect(html).not.toContain('<b>Bar</b>')
+  })
+
+  it('leaves out how it was paid when staff did not say', () => {
+    const { text } = paymentEmailContent({ ...input, method: null, reference: null })
+    expect(text).not.toContain('Paid by')
+    expect(text).not.toContain('Payment reference')
+  })
+})
+
+describe('which email a move sends', () => {
+  const subjects = async (was: string | undefined, now: string, context = {}) => {
+    const sendEmail = vi.fn(async (_mail: { subject: string }) => {})
+    await emailVenueOnMove({
+      doc: {
+        id: 2,
+        number: 'VRD-2026-0002',
+        business: 3,
+        period: '2026-12',
+        status: now,
+        total: 16,
+        dueAt: '2027-01-08T10:00:00Z',
+        paidAt: '2026-12-24T12:00:00Z',
+      },
+      previousDoc: { status: was },
+      context,
+      req: {
+        payload: {
+          find: async () => ({ docs: [{ email: 'venue@example.test' }] }),
+          findByID: async () => ({ name: 'Bar' }),
+          sendEmail,
+        },
+      },
+    } as never)
+    return sendEmail.mock.calls.map(([mail]) => mail.subject.replace(/ VRD.*/, ''))
+  }
+
+  it('the statement when sent, the receipt when paid, and one of each only', async () => {
+    expect(await subjects('draft', 'sent')).toEqual(['Vardenia statement'])
+    expect(await subjects('sent', 'paid')).toEqual(['Vardenia payment received'])
+    expect(await subjects('paid', 'paid')).toEqual([])
+    expect(await subjects('sent', 'sent')).toEqual([])
+  })
+
+  it('nothing when a payment is undone, a statement voided, or email is off', async () => {
+    expect(await subjects('paid', 'sent')).toEqual([])
+    expect(await subjects('sent', 'void')).toEqual([])
+    expect(await subjects('sent', 'paid', { skipStatementEmail: true })).toEqual([])
   })
 })

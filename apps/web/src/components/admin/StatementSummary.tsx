@@ -41,7 +41,7 @@ const ACTION: Record<string, { label: string; tone: 'keep' | 'remove'; hint: str
   'sent>paid': {
     label: 'Record payment',
     tone: 'keep',
-    hint: 'Fill in how it was paid just below. Today is used as the payment date if you leave it empty.',
+    hint: 'Fill in how it was paid just below before saving: the venue is emailed that its payment was received, with its receipt. Today is used as the payment date if you leave it empty.',
   },
   'sent>void': {
     label: 'Void',

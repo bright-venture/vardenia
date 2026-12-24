@@ -1,10 +1,9 @@
 import type { NextRequest } from 'next/server'
-import { monthLabel } from '../../../../lib/statement-format'
+import { monthLabel, paidBy } from '../../../../lib/statement-format'
 import {
   PAPER_CSS,
   dollars,
   escapeHtml,
-  paidBy,
   paperDay,
   paperResponse,
   statementForReader,
