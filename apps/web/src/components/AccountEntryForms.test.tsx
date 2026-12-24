@@ -81,7 +81,7 @@ describe('account entry request state', () => {
         kind === 'customer' ? (
           <LoginForm />
         ) : kind === 'partner' ? (
-          <PartnerLoginForm />
+          <PartnerLoginForm locale="en" />
         ) : (
           <SignupForm locale="en" />
         ),
@@ -120,7 +120,7 @@ describe('account entry request state', () => {
   it('keeps partner authentication separate from customer accounts', async () => {
     const fetchMock = vi.fn().mockResolvedValue(response(200))
     vi.stubGlobal('fetch', fetchMock)
-    await mount(<PartnerLoginForm />)
+    await mount(<PartnerLoginForm locale="en" />)
     await submit()
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/business-users/login')
     expect(markSignedIn).toHaveBeenCalledWith('partner')

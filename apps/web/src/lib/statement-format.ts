@@ -42,3 +42,13 @@ export const STATE_KEY: Record<Exclude<StatementState, 'draft'>, string> = {
   paid: 'statementStatePaid',
   void: 'statementStateVoid',
 }
+
+const PAID_BY: Record<string, string> = {
+  whish: 'Whish',
+  bank: 'Bank transfer',
+  card: 'Card',
+  cash: 'Cash',
+}
+
+/** "Whish", for the English papers and email; empty when staff did not say. */
+export const paidBy = (method: string | null | undefined) => (method && PAID_BY[method]) || ''

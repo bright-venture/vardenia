@@ -4,6 +4,7 @@ import { siteOrigin } from './auth-email'
 import { beirutCalendarDayLabel, beirutDate } from './beirut'
 import { renderSimpleEmail } from './magazine-email'
 import { reportError } from './report'
+import { paidBy } from './statement-format'
 
 /**
  * Tells a venue its monthly statement is ready: how much, by when, and where to
@@ -98,6 +99,83 @@ export function statementEmailContent(input: StatementEmailInput) {
   return { subject, html, text }
 }
 
+export interface PaymentEmailInput {
+  number: string
+  businessName: string
+  period: string
+  total: number
+  paidAt: Date
+  /** As stored: whish, bank, card, cash. Empty when staff did not say. */
+  method: string | null
+  reference: string | null
+  url: string
+}
+
+/**
+ * Tells a venue its payment was received (24 December 2026).
+ *
+ * The button opens the statement page, not the receipt itself: that page asks
+ * a signed-out partner to sign in and carries the receipt link, while the
+ * receipt answers "Not found" to anyone who is not signed in.
+ */
+export function paymentEmailContent(input: PaymentEmailInput) {
+  const monthEn = monthName(input.period, 'en')
+  const monthAr = monthName(input.period, 'ar')
+  const paidEn = beirutCalendarDayLabel(beirutDate(input.paidAt), 'en')
+  const total = dollars(input.total)
+
+  const subject = `Vardenia payment received ${input.number} - ${monthEn}`
+  const leadEn = `We received your payment of ${total} for the ${monthEn} statement of ${input.businessName}. Nothing is left to pay on it.`
+  const stepsEn = 'Your receipt is on the statement page, to print or save as PDF.'
+  const leadAr = `استلمنا دفعتك بقيمة ${total} عن كشف ${monthAr} لـ ${input.businessName}. لم يبقَ أي مبلغ مستحق على هذا الكشف.`
+  const stepsAr = 'تجد الإيصال في صفحة الكشف، للطباعة أو الحفظ بصيغة PDF.'
+
+  const rows = (
+    [
+      ['Statement', input.number],
+      ['Month', monthEn],
+      ['Paid by', paidBy(input.method)],
+      ['Payment reference', input.reference?.trim() ?? ''],
+    ] as [string, string][]
+  ).filter(([, value]) => value)
+
+  const text = [
+    leadEn,
+    '',
+    `Amount received: ${total}`,
+    `Paid on: ${paidEn}`,
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    '',
+    stepsEn,
+    '',
+    input.url,
+    '',
+    '---',
+    '',
+    leadAr,
+    stepsAr,
+    '',
+    input.url,
+    '',
+    'Vardenia',
+  ].join('\n')
+
+  const { html } = renderSimpleEmail({
+    locale: 'en',
+    heading: 'Payment received',
+    paragraphs: [leadEn],
+    highlights: [
+      { label: 'Amount received', value: total, amount: true },
+      { label: 'Paid on', value: paidEn },
+    ],
+    rows,
+    link: { href: input.url, label: 'See your receipt · عرض الإيصال' },
+    after: [stepsEn, { text: leadAr, dir: 'rtl' }, { text: stepsAr, dir: 'rtl' }],
+  })
+
+  return { subject, html, text }
+}
+
 interface StatementDoc {
   id: number | string
   number?: string | null
@@ -105,6 +183,9 @@ interface StatementDoc {
   period?: string | null
   total?: number | null
   dueAt?: string | null
+  paidAt?: string | null
+  paymentMethod?: string | null
+  paymentReference?: string | null
   lines?: unknown[] | null
 }
 
@@ -115,14 +196,19 @@ const idOf = (value: unknown): string | number | null => {
 }
 
 /**
- * Sends the statement to every account that manages the venue.
+ * Sends one email about a statement to every account that manages the venue.
  *
  * Returns how many were sent. None is not an error: a venue with no partner
  * account yet still gets its statement, by hand, and the team sees the count.
  */
-export async function sendStatementEmail(payload: Payload, doc: StatementDoc): Promise<number> {
+async function emailVenue(
+  payload: Payload,
+  doc: StatementDoc,
+  source: string,
+  write: (businessName: string) => { subject: string; html: string; text: string },
+): Promise<number> {
   const businessId = idOf(doc.business)
-  if (businessId === null || !doc.dueAt) return 0
+  if (businessId === null) return 0
 
   const [owners, business] = await Promise.all([
     payload.find({
@@ -142,35 +228,55 @@ export async function sendStatementEmail(payload: Payload, doc: StatementDoc): P
       })
       .catch(() => null),
   ])
-
-  const content = statementEmailContent({
-    number: String(doc.number ?? ''),
-    businessName: String((business as { name?: unknown } | null)?.name ?? 'your listing'),
-    period: String(doc.period ?? ''),
-    total: Number(doc.total ?? 0),
-    lineCount: doc.lines?.length ?? 0,
-    dueAt: new Date(doc.dueAt),
-    url: `${siteOrigin()}/partner/statements/${doc.id}`,
-  })
+  const { subject, html, text } = write(
+    String((business as { name?: unknown } | null)?.name ?? 'your listing'),
+  )
 
   let sent = 0
   for (const owner of owners.docs) {
     const to = String((owner as { email?: unknown }).email ?? '')
     if (!to) continue
     try {
-      await payload.sendEmail({
-        to,
-        subject: content.subject,
-        html: content.html,
-        text: content.text,
-      })
+      await payload.sendEmail({ to, subject, html, text })
       sent += 1
     } catch (error) {
-      await reportError(error, {
-        source: 'billing.statement-email',
-        extra: { statement: doc.id },
-      })
+      await reportError(error, { source, extra: { statement: doc.id } })
     }
   }
   return sent
+}
+
+const statementUrl = (doc: StatementDoc) => `${siteOrigin()}/partner/statements/${doc.id}`
+
+/** The month's statement, when it is first sent. */
+export async function sendStatementEmail(payload: Payload, doc: StatementDoc): Promise<number> {
+  const { dueAt } = doc
+  if (!dueAt) return 0
+  return emailVenue(payload, doc, 'billing.statement-email', (businessName) =>
+    statementEmailContent({
+      number: String(doc.number ?? ''),
+      businessName,
+      period: String(doc.period ?? ''),
+      total: Number(doc.total ?? 0),
+      lineCount: doc.lines?.length ?? 0,
+      dueAt: new Date(dueAt),
+      url: statementUrl(doc),
+    }),
+  )
+}
+
+/** That its payment was received, when staff record it. */
+export async function sendPaymentEmail(payload: Payload, doc: StatementDoc): Promise<number> {
+  return emailVenue(payload, doc, 'billing.payment-email', (businessName) =>
+    paymentEmailContent({
+      number: String(doc.number ?? ''),
+      businessName,
+      period: String(doc.period ?? ''),
+      total: Number(doc.total ?? 0),
+      paidAt: doc.paidAt ? new Date(doc.paidAt) : new Date(),
+      method: doc.paymentMethod ?? null,
+      reference: doc.paymentReference ?? null,
+      url: statementUrl(doc),
+    }),
+  )
 }

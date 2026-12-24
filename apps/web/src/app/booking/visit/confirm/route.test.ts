@@ -76,7 +76,6 @@ describe('POST /booking/visit/confirm', () => {
       ok: true,
       amount: 40,
       businessName: 'Beit',
-      fixedBill: false,
       billChange: null,
       already: false,
     })
@@ -87,7 +86,6 @@ describe('POST /booking/visit/confirm', () => {
       amount: 40,
       businessName: 'Beit',
       already: false,
-      fixedBill: false,
       billChange: null,
     })
     expect(vi.mocked(confirmVisit).mock.calls[0]?.[0]).toMatchObject({

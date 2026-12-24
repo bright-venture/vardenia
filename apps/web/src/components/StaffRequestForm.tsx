@@ -6,13 +6,13 @@ import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { validStaffCount, type StaffSelection } from '../lib/staff-selection'
 import { Link } from '../i18n/routing'
+import { BookingReceipt } from './booking/BookingReceipt'
 import {
   HINT,
   INPUT,
   LABEL,
   NOTICE_ERROR,
   NOTICE_INFO,
-  NOTICE_SUCCESS,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from './formStyles'
@@ -114,14 +114,14 @@ export function StaffRequestForm({
 
   if (done) {
     return (
-      <div className={`${NOTICE_SUCCESS} mt-6`} role="status">
+      <BookingReceipt className="mt-6">
         <p className="font-semibold">{t('doneTitle')}</p>
         <p className="mt-1">{t('doneBody', { email: done.email })}</p>
         <p className="mt-4 text-xs uppercase tracking-wider">{t('reference')}</p>
         <p className="font-mono text-2xl" dir="ltr">
           {done.reference}
         </p>
-      </div>
+      </BookingReceipt>
     )
   }
 

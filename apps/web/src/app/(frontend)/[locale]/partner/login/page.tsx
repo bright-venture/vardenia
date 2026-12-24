@@ -7,6 +7,7 @@ import { redirect } from '../../../../../i18n/routing'
 import { Store } from 'lucide-react'
 import { PartnerLoginForm } from '../../../../../components/PartnerLoginForm'
 import { AuthCard } from '../../../../../components/auth/AuthCard'
+import { loginReturn } from '../../../../../lib/safe-next'
 import { currentOwner } from '../../../../../lib/session'
 
 /**
@@ -36,14 +37,19 @@ export async function generateMetadata({
 
 export default async function PartnerLoginPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>
+  searchParams: Promise<{ next?: string | string[] }>
 }) {
   const { locale } = await params
+  // Where they were going (a statement, from its email); checked by loginReturn.
+  const asked = (await searchParams).next
+  const next = typeof asked === 'string' ? asked : undefined
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
 
-  if (await currentOwner()) redirect({ href: '/partner', locale })
+  if (await currentOwner()) redirect({ href: loginReturn(next, locale, '/partner'), locale })
 
   const t = await getTranslations('partner')
 
@@ -58,7 +64,7 @@ export default async function PartnerLoginPage({
       title={t('signIn')}
       subtitle={t('signInSubtitle')}
     >
-      <PartnerLoginForm />
+      <PartnerLoginForm next={next} locale={locale} />
     </AuthCard>
   )
 }

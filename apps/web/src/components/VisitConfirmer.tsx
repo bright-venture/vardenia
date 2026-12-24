@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { BillChange } from '@vardenia/core/nightlife'
+import { problemReasonsFor } from '@vardenia/core/visit-confirmation'
 import { BillChangeLine } from './BillChangeLine'
 import { NOTICE_ERROR } from './formStyles'
-import { ProblemReasonFields, type ProblemChoice } from './ProblemReasonFields'
+import { firstChoice, ProblemReasonFields, type ProblemChoice } from './ProblemReasonFields'
 
 type Result =
   | { state: 'working' }
@@ -14,10 +15,12 @@ type Result =
       amount: number
       businessName: string
       already: boolean
-      fixedBill: boolean
       billChange: BillChange | null
     }
   | { state: 'refused'; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
+
+/** This page is the scan, so "I did not come" is never one of them. */
+const REASONS = problemReasonsFor({ scanned: true })
 
 const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
 
@@ -39,7 +42,7 @@ export function VisitConfirmer({ token, account }: { token: string; account: str
   const [report, setReport] = useState<
     'idle' | 'form' | 'sending' | 'done' | 'already' | 'closed' | 'error' | 'invalid'
   >('idle')
-  const [choice, setChoice] = useState<ProblemChoice>({ reason: '', amount: '' })
+  const [choice, setChoice] = useState<ProblemChoice>(() => firstChoice(REASONS))
 
   useEffect(() => {
     if (sent.current) return
@@ -57,7 +60,6 @@ export function VisitConfirmer({ token, account }: { token: string; account: str
           amount?: number
           businessName?: string
           already?: boolean
-          fixedBill?: boolean
           billChange?: BillChange | null
         }
         if (body.ok && typeof body.amount === 'number') {
@@ -66,7 +68,6 @@ export function VisitConfirmer({ token, account }: { token: string; account: str
             amount: body.amount,
             businessName: body.businessName ?? '',
             already: body.already === true,
-            fixedBill: body.fixedBill === true,
             billChange: body.billChange ?? null,
           })
         } else {
@@ -179,7 +180,7 @@ export function VisitConfirmer({ token, account }: { token: string; account: str
             report === 'error' ||
             report === 'invalid' ? (
             <>
-              <ProblemReasonFields fixedBill={result.fixedBill} onChange={setChoice} />
+              <ProblemReasonFields reasons={REASONS} onChange={setChoice} />
               <button
                 type="button"
                 onClick={() => void reportProblem()}

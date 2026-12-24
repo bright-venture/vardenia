@@ -242,6 +242,14 @@ describe('a report with a reason', () => {
     expect(text).toContain('Nothing is billed')
   })
 
+  it.each([
+    ['did-not-come', 'bills nothing'],
+    ['amount-differs', 'bills the amount the guest gave'],
+  ])('%s: says before the decision that siding with the guest %s', async (problemReason, bills) => {
+    booking({ ...reported, problemReason, problemAmount: 70 })
+    expect(await render()).toContain(`“The guest is right” ${bills}.`)
+  })
+
   it('"did not come": bills the venue amount if the venue is right', async () => {
     booking({ ...reported, problemReason: 'did-not-come' }, 'venue')
     expect(await render()).toContain('Billed on $120.00')

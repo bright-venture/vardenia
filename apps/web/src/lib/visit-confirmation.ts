@@ -2,10 +2,11 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { Payload } from 'payload'
 import {
   canReportProblem,
+  problemReasonsFor,
   CONFIRM_WITHIN_HOURS,
   billChangeOf,
-  billIsAsBooked,
   type BillChange,
+  type ProblemReason,
   isProblemReason,
   shouldAutoComplete,
   visitStage,
@@ -95,8 +96,6 @@ export type ConfirmOutcome =
       amount: number
       businessName: string
       already: boolean
-      /** The bill is the price it was booked at: no amount to dispute. */
-      fixedBill: boolean
       /** The booked price and why the bill is another figure. */
       billChange: BillChange | null
     }
@@ -173,7 +172,6 @@ export async function confirmVisit({
     amount: amount ?? 0,
     businessName,
     already,
-    fixedBill: billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0]),
     billChange: billChangeOf(row as Parameters<typeof billChangeOf>[0]),
   })
 
@@ -437,6 +435,10 @@ async function loadForReport(payload: Payload, id: number): Promise<Row | null> 
   }
 }
 
+/** What the guest may report about this visit (core problemReasonsFor). */
+const reasonsOf = (row: Row): readonly ProblemReason[] =>
+  problemReasonsFor({ scanned: row.visitConfirmedBy === 'scan' })
+
 const ownerOf = (row: Row) => (typeof row.customer === 'object' ? row.customer?.id : row.customer)
 
 /**
@@ -478,10 +480,9 @@ export async function reportProblem({
   }
   if (!canReportProblem(facts, now)) return 'closed'
 
-  // The reason, and for "the amount differs" what the guest says they paid. The
-  // bill of a nightlife package charged at its booked price has no amount to
-  // dispute; one the venue changed does. "Did not come" always applies.
-  if (!isProblemReason(reason)) return 'invalid'
+  // The reason, one of those this visit offers (core problemReasonsFor), and for
+  // "the amount differs" what the guest says they paid.
+  if (!isProblemReason(reason) || !reasonsOf(row).includes(reason)) return 'invalid'
   let problemAmount: number | null = null
   if (reason === 'amount-differs') {
     const typed = typeof amount === 'number' ? amount : Number.NaN
@@ -491,8 +492,7 @@ export async function reportProblem({
       !Number.isFinite(problemAmount) ||
       problemAmount <= 0 ||
       problemAmount > 1_000_000 ||
-      problemAmount === venue ||
-      billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0])
+      problemAmount === venue
     ) {
       return 'invalid'
     }
@@ -535,8 +535,8 @@ export interface ReportSummary {
   open: boolean
   /** One was already made. */
   reported: boolean
-  /** The bill is the price it was booked at (a nightlife package): no amount to dispute. */
-  fixedBill: boolean
+  /** What the guest may report: "did not come" is not one of them after a scan. */
+  reasons: readonly ProblemReason[]
   billChange: BillChange | null
 }
 
@@ -563,7 +563,7 @@ export async function reportSummary(
       now,
     ),
     reported: Boolean(row.problemReportedAt),
-    fixedBill: billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0]),
+    reasons: reasonsOf(row),
     billChange: billChangeOf(row as Parameters<typeof billChangeOf>[0]),
   }
 }

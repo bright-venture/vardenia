@@ -58,6 +58,28 @@ describe('VisitConfirmer', () => {
     expect(await show({ ok: false, code: 'stale' })).not.toContain('Rana')
   })
 
+  it('lets a guest who scanned dispute the amount, never say they did not come', async () => {
+    await show(recorded)
+    const press = (button: Element) =>
+      act(async () => void button.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    await press(host.querySelector('button')!)
+    expect([...host.querySelectorAll('option')].map((o) => o.value)).toEqual(['amount-differs'])
+
+    const input = host.querySelector<HTMLInputElement>('input[name="amount"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '45')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await press(host.querySelector('[data-send-report]')!)
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
+    expect(url).toBe('/booking/visit/report')
+    expect(JSON.parse(String(init!.body))).toEqual({
+      token: 'abc',
+      reason: 'amount-differs',
+      amount: 45,
+    })
+  })
+
   it('leaves the line out when the account has no name', async () => {
     expect(await show(recorded, '')).not.toContain('Confirmed as')
   })

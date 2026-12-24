@@ -25,7 +25,7 @@ import {
   isStaffFieldLevel,
   ownedBusinessIds,
 } from '../access/index'
-import { sendStatementEmail } from '../lib/statement-email'
+import { sendPaymentEmail, sendStatementEmail } from '../lib/statement-email'
 import { reportError } from '../lib/report'
 import { transactionDb } from '../lib/transaction-db'
 import { STATEMENT_MOVES } from '../lib/statement-moves'
@@ -423,15 +423,33 @@ const deriveFields: CollectionBeforeChangeHook = async ({
   return next
 }
 
-/** Emails the venue the first time a statement is sent. Never throws. */
-const emailWhenSent: CollectionAfterChangeHook = async ({ doc, previousDoc, req, context }) => {
+/**
+ * Emails the venue when a statement is first sent, and when its payment is
+ * recorded. Never throws.
+ *
+ * "Undo payment" moves a paid statement back to sent, which is not a new
+ * statement: the venue is not told again that it is ready.
+ */
+export const emailVenueOnMove: CollectionAfterChangeHook = async ({
+  doc,
+  previousDoc,
+  req,
+  context,
+}) => {
   const was = (previousDoc as StatementData | undefined)?.status
   const now = (doc as StatementData).status
-  if (now !== 'sent' || was === 'sent' || context?.skipStatementEmail === true) return doc
+  if (now === was || context?.skipStatementEmail === true) return doc
 
-  await sendStatementEmail(req.payload, doc as never).catch(async (error) => {
-    await reportError(error, { source: 'billing.statement-email', extra: { statement: doc.id } })
-  })
+  if (now === 'sent' && was !== 'paid') {
+    await sendStatementEmail(req.payload, doc as never).catch(async (error) => {
+      await reportError(error, { source: 'billing.statement-email', extra: { statement: doc.id } })
+    })
+  }
+  if (now === 'paid') {
+    await sendPaymentEmail(req.payload, doc as never).catch(async (error) => {
+      await reportError(error, { source: 'billing.payment-email', extra: { statement: doc.id } })
+    })
+  }
   return doc
 }
 
@@ -467,7 +485,7 @@ export const Statements: CollectionConfig = {
 
   hooks: {
     beforeChange: [deriveFields],
-    afterChange: [emailWhenSent],
+    afterChange: [emailVenueOnMove],
   },
 
   fields: [

@@ -724,6 +724,7 @@ export function ListingDetailsForm({
             <NightlifeSetupFields
               value={draft.nightlife}
               eventNights={draft.visit.eventNights}
+              openingHours={draft.openingHours}
               onChange={(nightlife) => update({ nightlife })}
               fieldErrors={fieldErrors}
               fieldId={id}

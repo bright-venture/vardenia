@@ -13,8 +13,10 @@ import type {
   NightExtraRow,
   NightlifeDraft,
   NightPackageRow,
+  OpeningHourRow,
   TableTypeRow,
 } from '../../lib/partner-listing-edit'
+import { NightlifePreview } from './NightlifePreview'
 import { Field } from './PartnerField'
 import { HINT, LINK, SECONDARY_BUTTON } from '../formStyles'
 
@@ -35,6 +37,7 @@ const newKey = (prefix: string) => `${prefix}-new-${++rowCounter}`
 export function NightlifeSetupFields({
   value,
   eventNights,
+  openingHours,
   onChange,
   fieldErrors,
   fieldId,
@@ -42,6 +45,8 @@ export function NightlifeSetupFields({
   value: NightlifeDraft
   /** The listing's event nights, so a package can be tied to some of them. */
   eventNights: EventNightRow[]
+  /** Its opening hours, so the check below knows the days it is closed. */
+  openingHours: OpeningHourRow[]
   onChange: (next: NightlifeDraft) => void
   fieldErrors: Record<string, string>
   fieldId: (name: string) => string
@@ -514,6 +519,11 @@ export function NightlifeSetupFields({
           </button>
         ) : null}
       </div>
+
+      {/* Directly under what it checks: the tables, packages and extras. */}
+      {value.tableTypes.length + value.packages.length + value.extras.length > 0 ? (
+        <NightlifePreview value={value} eventNights={eventNights} openingHours={openingHours} />
+      ) : null}
 
       <div className={GROUP}>
         <h3 className={GROUP_TITLE}>{t('nlRules')}</h3>

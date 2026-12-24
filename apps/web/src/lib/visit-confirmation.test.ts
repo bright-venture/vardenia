@@ -130,7 +130,6 @@ describe('confirmVisit', () => {
       amount: 42.5,
       businessName: 'Beit Douma',
       already: false,
-      fixedBill: false,
       billChange: null,
     })
     expect(update).toHaveBeenCalledTimes(1)
@@ -171,7 +170,6 @@ describe('confirmVisit', () => {
       amount: 42.5,
       businessName: 'Beit Douma',
       already: true,
-      fixedBill: false,
       billChange: null,
     })
     expect(update).not.toHaveBeenCalled()
@@ -385,20 +383,20 @@ describe('a nightlife package billed at another figure', () => {
   it('tells the guest the booked price and the reason', async () => {
     expect(await scan(packaged())).toMatchObject({
       amount: 60,
-      fixedBill: false,
       billChange: { booked: 145, reason: 'no-package', note: null },
     })
     expect(await scan(packaged({ amount: 145, billChangeReason: null }))).toMatchObject({
-      fixedBill: true,
       billChange: null,
     })
   })
 
-  it('lets the guest dispute the changed amount, not the booked one', async () => {
+  it('lets the guest dispute the amount, changed or as booked, scanned or not', async () => {
     expect(await dispute(packaged(completed))).toEqual({ outcome: 'recorded', writes: 1 })
-    expect(await dispute(packaged({ ...completed, amount: 145 }))).toEqual({
-      outcome: 'invalid',
-      writes: 0,
+    expect(
+      await dispute(packaged({ ...completed, visitConfirmedBy: 'auto', amount: 145 })),
+    ).toEqual({
+      outcome: 'recorded',
+      writes: 1,
     })
   })
 })

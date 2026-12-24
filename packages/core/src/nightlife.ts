@@ -238,29 +238,31 @@ export function quoteNightlife(args: {
   return { ok: true, total, currency: 'USD', lines, packageName, extraName }
 }
 
+type PricedBooking = {
+  nightlife?: { packageId?: string | null } | null
+  price?: { total?: number | null; nights?: number | null } | null
+}
+
+/** A hotel or guest house booking priced when it was made: only a stay has nights. */
+export const isPricedStay = (booking: PricedBooking | null | undefined): boolean =>
+  (booking?.price?.nights ?? 0) > 0
+
 /**
- * The price a nightlife package was booked at (the package, plus any extra), or
- * null when there was none and the venue types the bill as usual.
+ * The price a nightlife package (the package, plus any extra) or a stay was
+ * booked at, or null when there was none and the venue types the bill as usual.
  *
  * It is the bill unless the visit turned out differently (22 December 2026): the
  * guest dropped the package, fewer came, or they ordered more. The venue may
  * then enter another figure, with a reason the guest and the team both see.
+ * Stays follow the same rule since 24 December 2026.
  */
-export function fixedBillFor(
-  booking:
-    | {
-        nightlife?: { packageId?: string | null } | null
-        price?: { total?: number | null } | null
-      }
-    | null
-    | undefined,
-): number | null {
-  if (!booking?.nightlife?.packageId) return null
-  const total = booking.price?.total
+export function fixedBillFor(booking: PricedBooking | null | undefined): number | null {
+  if (!booking?.nightlife?.packageId && !isPricedStay(booking)) return null
+  const total = booking?.price?.total
   return typeof total === 'number' && Number.isFinite(total) && total > 0 ? total : null
 }
 
-/** Why a bill is not the price the package was booked at. */
+/** Why a bill is not the price it was booked at. */
 export const BILL_CHANGE_REASONS = [
   'no-package',
   'guest-count',
@@ -269,12 +271,18 @@ export const BILL_CHANGE_REASONS = [
   'other',
 ] as const
 export type BillChangeReason = (typeof BILL_CHANGE_REASONS)[number]
+/** The ones a hotel or guest house can choose: the others are about a night out's package. */
+export const STAY_BILL_CHANGE_REASONS: readonly BillChangeReason[] = [
+  'guest-count',
+  'ordered-more',
+  'other',
+]
 export const MAX_BILL_CHANGE_NOTE = 200
 
 export const isBillChangeReason = (value: unknown): value is BillChangeReason =>
   typeof value === 'string' && (BILL_CHANGE_REASONS as readonly string[]).includes(value)
 
-type BilledBooking = NonNullable<Parameters<typeof fixedBillFor>[0]> & {
+type BilledBooking = PricedBooking & {
   amount?: number | null
   billChangeReason?: string | null
   billChangeNote?: string | null
@@ -303,21 +311,17 @@ export function billChangeOf(booking: BilledBooking | null | undefined): BillCha
   }
 }
 
-/** The bill is the price agreed when it was booked, so there is no amount to dispute. */
-export function billIsAsBooked(booking: BilledBooking | null | undefined): boolean {
-  return fixedBillFor(booking) !== null && billChangeOf(booking) === null
-}
-
 /**
  * The guest's own figure, for comparing with the venue's. A package booking
  * starts with the booked price copied into `guestAmount`; that is not something
- * the guest said, so a changed bill is not a disagreement with them.
+ * the guest said, so a changed bill is not a disagreement with them. Nothing is
+ * copied for a stay: there the figure is always the guest's.
  */
 export function guestsOwnAmount(
   booking: BilledBooking & { guestAmount?: number | null },
 ): number | null {
   const said = booking.guestAmount
   if (typeof said !== 'number') return null
-  const booked = fixedBillFor(booking)
+  const booked = booking.nightlife?.packageId ? fixedBillFor(booking) : null
   return booked !== null && sameMoney(said, booked) ? null : said
 }

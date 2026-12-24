@@ -138,12 +138,25 @@ describe('the nightlife section of the partner listing form', () => {
       partnerDetails: { bookingTitle: string; menuTitle: string }
     }
     expect(container.textContent).toContain(english.partnerDetails.bookingTitle)
-    expect(container.textContent).not.toContain(english.partnerDetails.menuTitle)
+    // By heading: the check of what guests see mentions the venue's menu.
+    const titles = [...container.querySelectorAll('legend')].map((legend) => legend.textContent)
+    expect(titles).not.toContain(english.partnerDetails.menuTitle)
   })
 
   it('is absent for a restaurant', async () => {
     await mount({ hotel: false, getaway: false, seating: true })
     expect(container.textContent).not.toContain('Tables, packages and rules')
     expect(container.textContent).not.toContain('House rules')
+  })
+
+  it('shows what a guest would pay as the owner types (24 December 2026)', async () => {
+    await mount({ nightlife: true } as ListingKinds)
+    expect(container.textContent).toContain('Check what guests see')
+    const open = [...container.querySelectorAll<HTMLInputElement>('input[type=radio]')].find(
+      (input) => input.closest('label')?.textContent?.includes('Open Bar'),
+    )!
+    act(() => open.click())
+    expect(container.textContent).toContain('Total the guest pays')
+    expect(container.textContent).toContain('$90')
   })
 })

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { availableActions, type BookingStatus } from '@vardenia/core/booking'
 import {
   BILL_CHANGE_REASONS,
+  STAY_BILL_CHANGE_REASONS,
   MAX_BILL_CHANGE_NOTE,
   type BillChange,
   type BillChangeReason,
@@ -90,8 +91,10 @@ export function BookingActions({
   qr = null,
   /** ISO instant the amount was entered; the 24 h auto-complete counts from it. */
   amountEnteredAt = null,
-  /** A nightlife package's booked price: the bill, unless the venue says why not. */
+  /** The booked price of a stay or a nightlife package: the bill, unless the venue says why not. */
   fixedBill = null,
+  /** That price is a stay's, which has its own words and reasons. */
+  stay = false,
   billChange = null,
   /** ISO instant the visit was confirmed, and how. Null on older completed bookings. */
   visitConfirmedAt = null,
@@ -109,6 +112,7 @@ export function BookingActions({
   qr?: string | null
   amountEnteredAt?: string | null
   fixedBill?: number | null
+  stay?: boolean
   /** The entered bill is not the booked price, and why (core billChangeOf). */
   billChange?: BillChange | null
   visitConfirmedAt?: string | null
@@ -130,7 +134,7 @@ export function BookingActions({
   /** Entering (or changing) the bill. */
   const [askingBill, setAskingBill] = useState(false)
   const [bill, setBill] = useState('')
-  /** A package's bill is not its booked price: another figure, and why. */
+  /** The bill is not the booked price: another figure, and why. */
   const [different, setDifferent] = useState(false)
   const [changeReason, setChangeReason] = useState<BillChangeReason | ''>('')
   const [changeNote, setChangeNote] = useState('')
@@ -322,7 +326,9 @@ export function BookingActions({
           {fixedBill !== null ? (
             <fieldset>
               <legend className="text-ink-900 text-sm font-medium">{t('billAmountLabel')}</legend>
-              <p className="text-ink-500 mt-0.5 text-xs">{t('billFixedHint')}</p>
+              <p className="text-ink-500 mt-0.5 text-xs">
+                {t(stay ? 'billStayHint' : 'billFixedHint')}
+              </p>
               {[false, true].map((option) => (
                 <label
                   key={String(option)}
@@ -392,7 +398,7 @@ export function BookingActions({
                 className={`${INPUT} mt-1.5`}
               >
                 <option value="">{c('choose')}</option>
-                {BILL_CHANGE_REASONS.map((value) => (
+                {(stay ? STAY_BILL_CHANGE_REASONS : BILL_CHANGE_REASONS).map((value) => (
                   <option key={value} value={value}>
                     {c(`reason.${value}`)}
                   </option>

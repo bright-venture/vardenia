@@ -10,6 +10,7 @@ import {
   BOOKING_STATUSES,
   billChangeOf,
   fixedBillFor,
+  isPricedStay,
   isRestaurantListing,
   ownerVisitMoves,
   visitStage,
@@ -609,7 +610,12 @@ async function BookingList({
                       {beirutTime(new Date(row.start), dataLocale(locale))}
                     </p>
                     <p className="text-ink-500 mt-0.5 text-xs">
-                      {t('people', { count: row.partySize })}
+                      {(row.children ?? 0) > 0
+                        ? t('peopleSplit', {
+                            adults: Math.max(0, row.partySize - (row.children ?? 0)),
+                            children: row.children ?? 0,
+                          })
+                        : t('people', { count: row.partySize })}
                     </p>
                   </div>
 
@@ -807,6 +813,7 @@ async function BookingList({
                       qr={visit.get(row.id)?.qr ?? null}
                       amountEnteredAt={row.amountEnteredAt ?? null}
                       fixedBill={fixedBillFor(row as Parameters<typeof fixedBillFor>[0])}
+                      stay={isPricedStay(row as Parameters<typeof isPricedStay>[0])}
                       billChange={billChangeOf(row as Parameters<typeof billChangeOf>[0])}
                       visitConfirmedAt={row.visitConfirmedAt ?? null}
                       visitConfirmedBy={row.visitConfirmedBy ?? null}

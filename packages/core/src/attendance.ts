@@ -128,14 +128,16 @@ export function attendanceMismatch(facts: AttendanceFacts): AttendanceMismatch |
   return null
 }
 
-const ended = (end: Date, now: Date) =>
-  Number.isFinite(end.getTime()) && end.getTime() <= now.getTime()
-
-/** Whether the guest may still answer. The first answer is final. */
+/**
+ * Whether the guest may still answer. The first answer is final.
+ *
+ * As soon as the venue marks them as not arrived, not once the booking ends: a
+ * venue may do that from the start (core ownerVisitMoves), and the guest who
+ * came may be sitting there, or have days of a stay ahead, when the email asks.
+ */
 export function canGuestAnswer(facts: AttendanceFacts, now: Date): boolean {
   if (facts.guestAnswer) return false
   if (!ASKABLE.includes(facts.status)) return false
-  if (!ended(facts.end, now)) return false
   return facts.end.getTime() + ANSWER_WITHIN_DAYS * DAY_MS > now.getTime()
 }
 

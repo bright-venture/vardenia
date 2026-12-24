@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useField, useFormFields } from '@payloadcms/ui'
+import { useDocumentInfo, useField, useFormFields } from '@payloadcms/ui'
 import { DISPUTE_DAYS, PAYMENT_DAYS } from '@vardenia/core/booking-fees'
 import { STATEMENT_MOVES } from '../../lib/statement-moves'
 
@@ -41,7 +41,7 @@ const ACTION: Record<string, { label: string; tone: 'keep' | 'remove'; hint: str
   'sent>paid': {
     label: 'Record payment',
     tone: 'keep',
-    hint: 'Fill in how it was paid just below. Today is used as the payment date if you leave it empty.',
+    hint: 'Fill in how it was paid just below before saving: the venue is emailed that its payment was received, with its receipt. Today is used as the payment date if you leave it empty.',
   },
   'sent>void': {
     label: 'Void',
@@ -81,6 +81,7 @@ export function StatementSummary() {
     paidAt: fields.paidAt?.value,
   }))
   const status = useField<Status>({ path: 'status' })
+  const { id } = useDocumentInfo()
   // When the screen was opened, for "overdue". Read once: a clock read on
   // every render would make the render impure.
   const [openedAt] = useState(() => Date.now())
@@ -129,6 +130,23 @@ export function StatementSummary() {
           </div>
         ))}
       </dl>
+
+      {id ? (
+        <p>
+          {/* Printable pages outside the admin, so each opens in a new tab. */}
+          <a href={`/invoice/${id}`} target="_blank" rel="noopener noreferrer">
+            Invoice
+          </a>
+          {saved === 'paid' ? (
+            <>
+              {' · '}
+              <a href={`/invoice/${id}/receipt`} target="_blank" rel="noopener noreferrer">
+                Receipt
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <div className="vd-review__actions">
         {changed && pending ? (

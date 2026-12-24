@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
-import { HINT, INPUT, LABEL, NOTICE_ERROR, NOTICE_SUCCESS, PRIMARY_BUTTON } from './formStyles'
+import { BookingReceipt } from './booking/BookingReceipt'
+import { HINT, INPUT, LABEL, NOTICE_ERROR, PRIMARY_BUTTON } from './formStyles'
 import { WEDDING_ROLE } from '../lib/staff-request-roles'
 
 /**
@@ -89,14 +90,14 @@ export function WeddingRequestForm({
 
   if (done) {
     return (
-      <div className={`${NOTICE_SUCCESS} mt-6`} role="status">
+      <BookingReceipt className="mt-6">
         <p className="font-semibold">{t('doneTitle')}</p>
         <p className="mt-1">{t('doneBody', { email: done.email })}</p>
         <p className="mt-4 text-xs uppercase tracking-wider">{t('reference')}</p>
         <p className="font-mono text-2xl" dir="ltr">
           {done.reference}
         </p>
-      </div>
+      </BookingReceipt>
     )
   }
 

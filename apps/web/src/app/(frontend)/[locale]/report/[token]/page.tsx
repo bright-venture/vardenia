@@ -128,7 +128,7 @@ export default async function ReportPage({
       <form method="post" action="/booking/visit/report" className="mt-8">
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="locale" value={locale} />
-        <ProblemReasonFields fixedBill={summary.fixedBill} />
+        <ProblemReasonFields reasons={summary.reasons} />
         <button type="submit" className={`${PRIMARY} mt-6`}>
           {t('button')}
         </button>

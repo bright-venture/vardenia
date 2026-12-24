@@ -1,6 +1,7 @@
 'use client'
 
 import { RegistrationInvite } from '../RegistrationInvite'
+import { BookingReceipt } from '../booking/BookingReceipt'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
@@ -14,15 +15,7 @@ import { newAttemptId } from '../../lib/booking-form'
 import { StayCalendar } from '../booking/StayCalendar'
 import { beirutInstant, addDays } from '../../lib/beirut'
 import type { RoomTypeView } from '../../lib/room-display'
-import {
-  INPUT,
-  LABEL,
-  LINK,
-  NOTICE_ERROR,
-  NOTICE_INFO,
-  NOTICE_SUCCESS,
-  PRIMARY_BUTTON,
-} from '../formStyles'
+import { INPUT, LABEL, LINK, NOTICE_ERROR, NOTICE_INFO, PRIMARY_BUTTON } from '../formStyles'
 
 /**
  * A hotel's rooms, Booking.com style (17 November 2026): dates and guests at
@@ -298,7 +291,7 @@ export function RoomsSection({
     const confirmed = done.status === 'confirmed'
     return (
       <section id="rooms" className="mt-14 scroll-mt-24">
-        <div className={NOTICE_SUCCESS} role="status">
+        <BookingReceipt>
           <p className="font-semibold">{confirmed ? tb('confirmedTitle') : tb('pendingTitle')}</p>
           <p className="mt-1">
             {confirmed
@@ -315,7 +308,7 @@ export function RoomsSection({
               {tb('cancelNoticeRuleStay', { hours: cancelNoticeHours })}
             </p>
           ) : null}
-        </div>
+        </BookingReceipt>
       </section>
     )
   }
@@ -628,8 +621,17 @@ export function RoomsSection({
           {tooSmall ? (
             <p className="text-state-danger mt-1 text-sm">
               {totalSleeps < guests
-                ? t('tooManyGuests', { sleeps: totalSleeps, guests })
-                : t('tooManyGuests', { sleeps: adultSleeps, guests: adults })}
+                ? t('groupTooBig', {
+                    adults,
+                    children,
+                    sleeps: totalSleeps,
+                    missing: guests - totalSleeps,
+                  })
+                : t('adultsTooMany', {
+                    adults,
+                    places: adultSleeps,
+                    missing: adults - adultSleeps,
+                  })}
             </p>
           ) : null}
           <button

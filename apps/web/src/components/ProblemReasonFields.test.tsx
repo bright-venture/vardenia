@@ -56,9 +56,16 @@ describe('ProblemReasonFields', () => {
     expect(amount()).toBeNull()
   })
 
-  it('leaves out "the amount differs" when the bill is fixed', async () => {
-    await mount({ fixedBill: true })
+  it('never chooses "did not come" for the guest, even when it is the only one', async () => {
+    await mount({ reasons: ['did-not-come'] })
     expect([...select().options].map((o) => o.value)).toEqual(['', 'did-not-come'])
+    expect(select().value).toBe('')
+  })
+
+  it('opens on the amount for a guest who scanned', async () => {
+    await mount({ reasons: ['amount-differs'] })
+    expect([...select().options].map((o) => o.value)).toEqual(['amount-differs'])
+    expect(amount()?.required).toBe(true)
   })
 
   it('reports what the guest chose', async () => {

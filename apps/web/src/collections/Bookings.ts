@@ -2,6 +2,7 @@ import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import {
   EVENT_TYPES,
   MAX_BILL_CHANGE_NOTE,
+  fixedBillFor,
   SEATING_AREA_KEYS,
   SEATING_AREA_NAMES,
   ATTENDANCE_VERDICTS,
@@ -909,8 +910,8 @@ export const Bookings: CollectionConfig = {
           },
         },
         {
-          // Only for a nightlife package (22 December 2026): why the bill is not
-          // the booked price. Kept right by guardBookingWrite.
+          // For a nightlife package (22 December 2026) or a stay (24 December
+          // 2026): why the bill is not the booked price. Kept right by guardBookingWrite.
           name: 'billChangeReason',
           label: 'Why the bill is not the booked price',
           type: 'select',
@@ -927,9 +928,9 @@ export const Bookings: CollectionConfig = {
             update: ownerUntilConfirmed,
           },
           admin: {
-            condition: (data) => Boolean(data?.nightlife?.packageId),
+            condition: (data) => fixedBillFor(data) !== null,
             description:
-              'Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.',
+              'Given by the venue when the bill differs from the booked price. The booked price is under Price. Filter the list on this field to find every changed bill.',
           },
         },
         {

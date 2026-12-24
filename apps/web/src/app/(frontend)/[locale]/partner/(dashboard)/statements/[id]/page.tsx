@@ -7,6 +7,7 @@ import { currentOwner } from '../../../../../../../lib/session'
 import { ownerStatement } from '../../../../../../../lib/owner-statements'
 import { STATE_KEY, dayLabel, money, monthLabel } from '../../../../../../../lib/statement-format'
 import { beirutCalendarDayLabel } from '../../../../../../../lib/beirut'
+import { PageHero } from '../../../../../../../components/editorial/PageHero'
 import { DisputeLineForm } from '../../../../../../../components/DisputeLineForm'
 import { LINK } from '../../../../../../../components/formStyles'
 
@@ -37,8 +38,27 @@ export default async function PartnerStatementPage({ params }: Props) {
   if (!isLocale(locale)) notFound()
   setRequestLocale(locale)
 
+  const t = await getTranslations('partner')
   const owner = await currentOwner()
-  if (!owner) notFound()
+  // The statement and payment emails link here, often opened where nobody is
+  // signed in: ask, then come back to this statement. It said "not found".
+  if (!owner) {
+    return (
+      <main data-gate="statements" className="vd-account-gate">
+        <PageHero title={t('title')} intro={t('signInToSee')} place={5} locale={locale}>
+          <Link
+            href={{
+              pathname: '/partner/login',
+              query: { next: `/partner/statements/${Number(id)}` },
+            }}
+            className="vd-button"
+          >
+            {t('signIn')}
+          </Link>
+        </PageHero>
+      </main>
+    )
+  }
   // Always opens for its owner, whatever the tabs show (15 December 2026): the
   // statement email links here, and a statement still to pay must never answer
   // "not found". ownerStatement below only returns the owner's own.
@@ -46,7 +66,6 @@ export default async function PartnerStatementPage({ params }: Props) {
   const statement = await ownerStatement(Number(id))
   if (!statement || statement.state === 'draft') notFound()
 
-  const t = await getTranslations('partner')
   const paymentDue = statement.state === 'open' || statement.state === 'overdue'
   const canQuestion = statement.lines.some((line) => line.canDispute)
 
@@ -76,15 +95,23 @@ export default async function PartnerStatementPage({ params }: Props) {
             {paymentDue && statement.dueAt
               ? ` · ${t('statementDue')} ${dayLabel(statement.dueAt, locale)}`
               : ''}
+            {statement.state === 'paid' && statement.paidAt
+              ? ` · ${dayLabel(statement.paidAt, locale)}`
+              : ''}
           </p>
         </div>
       </header>
 
-      <p className="text-ink-700 mt-6 text-sm">
-        {canQuestion && statement.disputeUntil
-          ? t('statementDisputeUntil', { date: dayLabel(statement.disputeUntil, locale) })
-          : t('statementDisputeClosed')}
-      </p>
+      {/* Only while there is something to pay: once a bill is settled, a line
+          saying the time to question it has passed reads as a complaint, and it
+          was untrue of a bill paid within its seven days. */}
+      {paymentDue && canQuestion && statement.disputeUntil ? (
+        <p className="text-ink-700 mt-6 text-sm">
+          {t('statementDisputeUntil', { date: dayLabel(statement.disputeUntil, locale) })}
+        </p>
+      ) : paymentDue && statement.disputeClosed ? (
+        <p className="text-ink-700 mt-6 text-sm">{t('statementDisputeClosed')}</p>
+      ) : null}
 
       <h3 className="text-ink-500 mt-8 font-mono text-[11px] uppercase tracking-[0.14em]">
         {t('statementBookings')}
@@ -190,8 +217,13 @@ export default async function PartnerStatementPage({ params }: Props) {
           {t('statementHowToPay')}
         </p>
       ) : null}
-      <p className="mt-3 text-sm">
-        {/* A plain link rather than the locale-aware one: /invoice is not a page. */}
+      <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {/* Plain links rather than the locale-aware one: /invoice is not a page. */}
+        {statement.state === 'paid' ? (
+          <a href={`/invoice/${statement.id}/receipt`} className={LINK}>
+            {t('statementReceipt')}
+          </a>
+        ) : null}
         <a href={`/invoice/${statement.id}`} className={LINK}>
           {t('statementInvoice')}
         </a>

@@ -1,5 +1,6 @@
 'use client'
 
+import { loginReturn } from '../lib/safe-next'
 import { useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Lock, Mail } from 'lucide-react'
@@ -36,7 +37,14 @@ import { PHOTOS_NOT_NOW_KEY } from './partner/PhotosStep'
  * it surprises somebody testing this while logged into the admin: the admin tab
  * will quietly become signed out.
  */
-export function PartnerLoginForm() {
+export function PartnerLoginForm({
+  next,
+  locale,
+}: {
+  /** Where to go after, from `?next=`; the dashboard without one. See lib/safe-next. */
+  next?: string
+  locale: string
+}) {
   const t = useTranslations('partner')
   const common = useTranslations('common')
   const router = useRouter()
@@ -75,7 +83,7 @@ export function PartnerLoginForm() {
         // reads the session, and the router cache still holds the signed-out
         // version of it.
         router.refresh()
-        router.push('/partner')
+        router.push(loginReturn(next, locale, '/partner'))
         return
       }
 
