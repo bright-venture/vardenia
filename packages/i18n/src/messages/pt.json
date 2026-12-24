@@ -504,6 +504,7 @@
     "statementDisputeUntil": "Você pode contestar uma linha até {date}.",
     "statementDisputeClosed": "O prazo para contestar uma linha deste extrato terminou.",
     "statementInvoice": "Fatura para imprimir ou salvar em PDF",
+    "statementReceipt": "Recibo para imprimir ou salvar em PDF",
     "statementHowToPay": "Pague por Whish ou transferência bancária, informando o número do extrato. Os dados de pagamento estão na fatura.",
     "disputeAction": "Contestar esta linha",
     "disputeReason": "O que está errado?",

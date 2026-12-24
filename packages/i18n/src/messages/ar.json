@@ -504,6 +504,7 @@
     "statementDisputeUntil": "يمكنك الاعتراض على أي سطر حتى {date}.",
     "statementDisputeClosed": "انتهت مهلة الاعتراض على أسطر هذا الكشف.",
     "statementInvoice": "الفاتورة للطباعة أو الحفظ بصيغة PDF",
+    "statementReceipt": "الإيصال للطباعة أو الحفظ بصيغة PDF",
     "statementHowToPay": "ادفع عبر ويش أو بتحويل مصرفي واذكر رقم الكشف. تفاصيل الدفع موجودة في الفاتورة.",
     "disputeAction": "الاعتراض على هذا السطر",
     "disputeReason": "ما الخطأ فيه؟",

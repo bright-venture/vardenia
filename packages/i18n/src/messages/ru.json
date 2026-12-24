@@ -504,6 +504,7 @@
     "statementDisputeUntil": "Оспорить строку можно до {date}.",
     "statementDisputeClosed": "Срок, чтобы оспорить строку этого счёта, истёк.",
     "statementInvoice": "Счёт для печати или сохранения в PDF",
+    "statementReceipt": "Квитанция для печати или сохранения в PDF",
     "statementHowToPay": "Оплатите через Whish или банковским переводом, указав номер счёта. Реквизиты указаны в счёте.",
     "disputeAction": "Оспорить эту строку",
     "disputeReason": "Что здесь не так?",

@@ -439,6 +439,18 @@ export async function BillingView({ initPageResult, params, searchParams }: Admi
                           <a href={`/invoice/${row.id}`} target="_blank" rel="noopener noreferrer">
                             Invoice
                           </a>
+                          {row.state === 'paid' ? (
+                            <>
+                              {' · '}
+                              <a
+                                href={`/invoice/${row.id}/receipt`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Receipt
+                              </a>
+                            </>
+                          ) : null}
                         </td>
                       </tr>
                     ))}

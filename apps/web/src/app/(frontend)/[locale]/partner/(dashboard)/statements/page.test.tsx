@@ -171,3 +171,44 @@ describe('statement payment instructions', () => {
     expect(html).toContain('/invoice/7')
   })
 })
+
+describe('the papers of one statement', () => {
+  const base = {
+    id: 7,
+    period: '2026-12',
+    venue: 'QA',
+    number: 'VRD-2026-0002',
+    total: 16,
+    vatRate: 0,
+    dueAt: '2027-01-08',
+    disputeUntil: '2026-12-31',
+    disputeClosed: false,
+    paidAt: null,
+    lines: [],
+  }
+  const open = async (over: Record<string, unknown>) => {
+    state.statements = [{ ...base, ...over }]
+    const container = document.createElement('div')
+    container.innerHTML = renderToStaticMarkup(
+      await StatementPage({ params: Promise.resolve({ locale: 'en', id: '7' }) }),
+    )
+    return container
+  }
+
+  it('offers the receipt and the payment date once paid, and says nothing about questions', async () => {
+    const page = await open({ state: 'paid', paidAt: '2026-12-24' })
+    expect(page.querySelector('a[href="/invoice/7/receipt"]')?.textContent).toBe('statementReceipt')
+    expect(page.querySelector('a[href="/invoice/7"]')).not.toBeNull()
+    expect(page.textContent).toContain('statementStatePaid · 2026-12-24')
+    expect(page.textContent).not.toContain('statementDisputeClosed')
+  })
+
+  it('has no receipt before it is paid, and says so only once the time has really passed', async () => {
+    const page = await open({ state: 'open' })
+    expect(page.querySelector('a[href="/invoice/7/receipt"]')).toBeNull()
+    expect(page.textContent).not.toContain('statementDisputeClosed')
+    expect((await open({ state: 'open', disputeClosed: true })).textContent).toContain(
+      'statementDisputeClosed',
+    )
+  })
+})

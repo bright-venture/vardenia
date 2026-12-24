@@ -52,6 +52,9 @@ export interface OwnerStatement {
   total: number
   dueAt: string | null
   disputeUntil: string | null
+  /** The seven days to question a line are over. */
+  disputeClosed: boolean
+  paidAt: string | null
   lines: OwnerStatementLine[]
 }
 
@@ -67,6 +70,7 @@ interface Doc {
   total?: number | null
   dueAt?: string | null
   disputeUntil?: string | null
+  paidAt?: string | null
   lines?:
     | {
         id?: string | null
@@ -108,6 +112,8 @@ function shape(doc: Doc, now: Date, guests: Map<string, string>): OwnerStatement
     total: Number(doc.total ?? 0),
     dueAt: doc.dueAt ?? null,
     disputeUntil: doc.disputeUntil ?? null,
+    disputeClosed: !!doc.disputeUntil && new Date(doc.disputeUntil) < now,
+    paidAt: doc.paidAt ?? null,
     lines: (doc.lines ?? []).map((line) => ({
       id: line.id ?? '',
       day: line.day ?? '',

@@ -504,6 +504,7 @@
     "statementDisputeUntil": "Puedes reclamar una línea hasta el {date}.",
     "statementDisputeClosed": "El plazo para reclamar una línea de este extracto ha terminado.",
     "statementInvoice": "Factura para imprimir o guardar en PDF",
+    "statementReceipt": "Recibo para imprimir o guardar en PDF",
     "statementHowToPay": "Paga por Whish o por transferencia bancaria indicando el número del extracto. Los datos de pago están en la factura.",
     "disputeAction": "Reclamar esta línea",
     "disputeReason": "¿Qué está mal?",

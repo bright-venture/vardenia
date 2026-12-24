@@ -504,6 +504,7 @@
     "statementDisputeUntil": "Vous pouvez contester une ligne jusqu'au {date}.",
     "statementDisputeClosed": "Le délai pour contester une ligne de ce relevé est passé.",
     "statementInvoice": "Facture à imprimer ou enregistrer en PDF",
+    "statementReceipt": "Reçu à imprimer ou enregistrer en PDF",
     "statementHowToPay": "Payez par Whish ou par virement en indiquant le numéro du relevé. Les coordonnées de paiement figurent sur la facture.",
     "disputeAction": "Contester cette ligne",
     "disputeReason": "Qu'est-ce qui ne va pas ?",

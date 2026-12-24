@@ -504,6 +504,7 @@
     "statementDisputeUntil": "You can question a line until {date}.",
     "statementDisputeClosed": "The time to question a line on this statement has passed.",
     "statementInvoice": "Invoice to print or save as PDF",
+    "statementReceipt": "Receipt to print or save as PDF",
     "statementHowToPay": "Pay by Whish or bank transfer and quote the statement number. The payment details are on the invoice.",
     "disputeAction": "Question this line",
     "disputeReason": "What is wrong with it?",

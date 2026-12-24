@@ -504,6 +504,7 @@
     "statementDisputeUntil": "آپ {date} تک کسی لائن پر اعتراض کر سکتے ہیں۔",
     "statementDisputeClosed": "اس اسٹیٹمنٹ کی کسی لائن پر اعتراض کا وقت گزر چکا ہے۔",
     "statementInvoice": "پرنٹ کرنے یا PDF میں محفوظ کرنے کے لیے انوائس",
+    "statementReceipt": "پرنٹ کرنے یا PDF میں محفوظ کرنے کے لیے رسید",
     "statementHowToPay": "Whish یا بینک ٹرانسفر سے ادائیگی کریں اور اسٹیٹمنٹ نمبر لکھیں۔ ادائیگی کی تفصیلات انوائس پر ہیں۔",
     "disputeAction": "اس لائن پر اعتراض کریں",
     "disputeReason": "اس میں کیا غلط ہے؟",

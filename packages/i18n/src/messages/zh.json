@@ -504,6 +504,7 @@
     "statementDisputeUntil": "您可以在 {date} 之前对某一行提出异议。",
     "statementDisputeClosed": "对本账单某一行提出异议的期限已过。",
     "statementInvoice": "可打印或另存为 PDF 的发票",
+    "statementReceipt": "可打印或另存为 PDF 的收据",
     "statementHowToPay": "请通过 Whish 或银行转账付款，并注明账单编号。付款信息见发票。",
     "disputeAction": "对此行提出异议",
     "disputeReason": "哪里有问题？",
