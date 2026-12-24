@@ -621,8 +621,17 @@ export function RoomsSection({
           {tooSmall ? (
             <p className="text-state-danger mt-1 text-sm">
               {totalSleeps < guests
-                ? t('tooManyGuests', { sleeps: totalSleeps, guests })
-                : t('tooManyGuests', { sleeps: adultSleeps, guests: adults })}
+                ? t('groupTooBig', {
+                    adults,
+                    children,
+                    sleeps: totalSleeps,
+                    missing: guests - totalSleeps,
+                  })
+                : t('adultsTooMany', {
+                    adults,
+                    places: adultSleeps,
+                    missing: adults - adultSleeps,
+                  })}
             </p>
           ) : null}
           <button

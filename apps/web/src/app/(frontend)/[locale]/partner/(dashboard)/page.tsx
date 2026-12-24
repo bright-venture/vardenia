@@ -610,7 +610,12 @@ async function BookingList({
                       {beirutTime(new Date(row.start), dataLocale(locale))}
                     </p>
                     <p className="text-ink-500 mt-0.5 text-xs">
-                      {t('people', { count: row.partySize })}
+                      {(row.children ?? 0) > 0
+                        ? t('peopleSplit', {
+                            adults: Math.max(0, row.partySize - (row.children ?? 0)),
+                            children: row.children ?? 0,
+                          })
+                        : t('people', { count: row.partySize })}
                     </p>
                   </div>
 

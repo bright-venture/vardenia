@@ -276,7 +276,12 @@ async function BookingList({
                     : formatBeirut(new Date(booking.start), dataLocale(locale))}
                 </p>
                 <p className="text-ink-500 mt-1 text-sm">
-                  {partner('people', { count: booking.partySize })}
+                  {(booking.children ?? 0) > 0
+                    ? partner('peopleSplit', {
+                        adults: Math.max(0, booking.partySize - (booking.children ?? 0)),
+                        children: booking.children ?? 0,
+                      })
+                    : partner('people', { count: booking.partySize })}
                   {booking.roomType ? ` · ${booking.roomType}` : ''}
                 </p>
 

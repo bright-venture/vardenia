@@ -37,7 +37,7 @@ describe.each(LOCALES)('interface and recovery in %s', (locale) => {
   })
   it('uses the actual booking, reader and placement values', () => {
     expect(t('partner.photosStep.addFor', { name: 'Vardenia' })).toContain('Vardenia')
-    expect(t('partnerRooms.summary', { rooms: 'ROOMS', sleeps: 'GUESTS' })).toContain('GUESTS')
+    expect(t('partnerRooms.summary', { rooms: 2, sleeps: 7 })).toContain('7')
     expect(t('magazineViewer.pageOf', { from: 'START', total: 'TOTAL' })).toContain('TOTAL')
     for (const downpaymentUnit of ['days', 'hours', 'minutes']) {
       for (const key of [
