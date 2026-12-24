@@ -168,12 +168,8 @@ export const POST = withRateLimit(
         ...(outcome.total !== undefined ? { total: outcome.total } : {}),
         // The free-cancellation cut-off (restaurant booking Task 7; hotels and
         // guest houses since Task 12b, worded for the property).
-        ...(cancelUntil
-          ? {
-              cancelUntil,
-              ...(outcome.cancelWording ? { cancelWording: outcome.cancelWording } : {}),
-            }
-          : {}),
+        ...(cancelUntil ? { cancelUntil } : {}),
+        ...(outcome.cancelWording ? { cancelWording: outcome.cancelWording } : {}),
         // How long a restaurant table is held (PRD B3, final review).
         ...(outcome.durationMode ? { heldFor: outcome.durationMode } : {}),
         // A guest house request's answer window (10 December 2026).

@@ -7,6 +7,7 @@ import {
   customerMayCancel,
   isRestaurantListing,
   isServiceListing,
+  ownerVisitMoves,
   restaurantInterval,
 } from './restaurant-booking'
 
@@ -214,6 +215,11 @@ describe('cancelNoticeFor', () => {
     expect(cancelNoticeFor({ subcategories: ['hotels', 'restaurants'], noticeHours: 2 })).toBe(2)
   })
 
+  it('is the hours for a nightlife venue (23 December 2026)', () => {
+    expect(cancelNoticeFor({ subcategories: ['nightlife'], noticeHours: 1 })).toBe(1)
+    expect(cancelNoticeFor({ subcategories: ['nightlife'], noticeHours: null })).toBeNull()
+  })
+
   it('is null for any other kind, whatever is stored', () => {
     expect(cancelNoticeFor({ subcategories: ['guided-tours'], noticeHours: 2 })).toBeNull()
     expect(cancelNoticeFor({ subcategories: ['car-rental'], noticeHours: 2 })).toBeNull()
@@ -231,6 +237,10 @@ describe('cancelNoticeWording', () => {
     expect(cancelNoticeWording({ subcategories: ['hotels', 'restaurants'] })).toBe('restaurant')
   })
 
+  it('speaks of the venue for a nightlife table', () => {
+    expect(cancelNoticeWording({ subcategories: ['nightlife'] })).toBe('venue')
+  })
+
   it('speaks of the property for a room or a stay', () => {
     expect(cancelNoticeWording({ subcategories: ['hotels'] })).toBe('stay')
     expect(cancelNoticeWording({ subcategories: ['getaways'] })).toBe('stay')
@@ -246,5 +256,31 @@ describe('cancelDeadline', () => {
   it('is null without a notice', () => {
     expect(cancelDeadline(at0('2027-03-01T17:00:00Z'), null)).toBeNull()
     expect(cancelDeadline(at0('2027-03-01T17:00:00Z'), 0)).toBeNull()
+  })
+})
+
+describe('what a venue may say once a booking starts', () => {
+  const start = new Date('2026-12-22T17:00:00Z')
+  const at = (time: string, over = {}) =>
+    ownerVisitMoves(
+      { subcategories: ['nightlife'], start, ...over },
+      new Date(`2026-12-22T${time}Z`),
+    )
+
+  it('swaps cancelling for "Did not arrive" at the start', () => {
+    expect(at('16:59:59')).toEqual({ mayCancel: true, mayMarkNoShow: false })
+    expect(at('17:00:00')).toEqual({ mayCancel: false, mayMarkNoShow: true })
+    expect(at('23:00:00')).toEqual({ mayCancel: false, mayMarkNoShow: true })
+  })
+
+  it.each(['restaurants', 'hotels', 'getaways'])('is the same for %s', (kind) => {
+    const place = { subcategories: [kind] }
+    expect(at('16:59:59', place)).toEqual({ mayCancel: true, mayMarkNoShow: false })
+    expect(at('17:00:00', place)).toEqual({ mayCancel: false, mayMarkNoShow: true })
+  })
+
+  it('leaves other listings and unreadable dates to the general rule', () => {
+    expect(at('17:30:00', { subcategories: ['guided-tours'] })).toBeNull()
+    expect(at('17:30:00', { start: new Date('x') })).toBeNull()
   })
 })

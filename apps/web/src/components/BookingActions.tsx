@@ -3,12 +3,19 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { availableActions, type BookingStatus } from '@vardenia/core/booking'
+import {
+  BILL_CHANGE_REASONS,
+  MAX_BILL_CHANGE_NOTE,
+  type BillChange,
+  type BillChangeReason,
+} from '@vardenia/core/nightlife'
 import { CONFIRM_WITHIN_HOURS, type VisitStage } from '@vardenia/core/visit-confirmation'
 import type { Locale } from '@vardenia/i18n'
 import { formatBeirut } from '../lib/beirut'
 import { useRouter } from '../i18n/routing'
 import { readSpent } from '../lib/spent'
-import { NOTICE_ERROR, SECONDARY_BUTTON, PRIMARY_BUTTON } from './formStyles'
+import { BillChangeLine } from './BillChangeLine'
+import { INPUT, NOTICE_ERROR, SECONDARY_BUTTON, PRIMARY_BUTTON } from './formStyles'
 
 /**
  * Accept, decline, or close out a booking.
@@ -66,6 +73,11 @@ export function BookingActions({
   amount = null,
   restaurant = false,
   /**
+   * The booking's own rule for cancelling and "Did not arrive" (core
+   * ownerVisitMoves), worked out on the server. Null: the general rule.
+   */
+  ownerMoves = null,
+  /**
    * Where the visit stands (core `visitStage`, worked out on the server so the
    * card and the rules read the same function). Absent means `closed`: nothing
    * to do with a bill.
@@ -78,8 +90,9 @@ export function BookingActions({
   qr = null,
   /** ISO instant the amount was entered; the 24 h auto-complete counts from it. */
   amountEnteredAt = null,
-  /** A nightlife package's price: the bill is fixed at it (core fixedBillFor). */
+  /** A nightlife package's booked price: the bill, unless the venue says why not. */
   fixedBill = null,
+  billChange = null,
   /** ISO instant the visit was confirmed, and how. Null on older completed bookings. */
   visitConfirmedAt = null,
   visitConfirmedBy = null,
@@ -96,6 +109,8 @@ export function BookingActions({
   qr?: string | null
   amountEnteredAt?: string | null
   fixedBill?: number | null
+  /** The entered bill is not the booked price, and why (core billChangeOf). */
+  billChange?: BillChange | null
   visitConfirmedAt?: string | null
   visitConfirmedBy?: 'scan' | 'auto' | null
   /**
@@ -104,15 +119,32 @@ export function BookingActions({
    * (isRestaurantListing) and handed down.
    */
   restaurant?: boolean
+  ownerMoves?: { mayCancel: boolean; mayMarkNoShow: boolean } | null
 }) {
   const t = useTranslations('partner')
+  const c = useTranslations('billChange')
   const common = useTranslations('common')
   const locale = useLocale()
   const router = useRouter()
 
   /** Entering (or changing) the bill. */
   const [askingBill, setAskingBill] = useState(false)
-  const [bill, setBill] = useState(fixedBill !== null ? String(fixedBill) : '')
+  const [bill, setBill] = useState('')
+  /** A package's bill is not its booked price: another figure, and why. */
+  const [different, setDifferent] = useState(false)
+  const [changeReason, setChangeReason] = useState<BillChangeReason | ''>('')
+  const [changeNote, setChangeNote] = useState('')
+  const asBooked = fixedBill !== null && !different
+
+  /** Opens on what is saved: the booked price, or the changed bill with its reason. */
+  const openBill = () => {
+    setProblem(null)
+    setDifferent(billChange !== null)
+    setBill(billChange !== null && amount != null ? String(amount) : '')
+    setChangeReason(billChange?.reason ?? '')
+    setChangeNote(billChange?.note ?? '')
+    setAskingBill(true)
+  }
 
   const [busy, setBusy] = useState<BookingStatus | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -139,7 +171,7 @@ export function BookingActions({
   // The owner never completes a booking any more: the guest's scan (or the 24 h
   // rule) does. `completed` is filtered out as well as absent from the core rule,
   // so a button for it cannot come back by accident.
-  const actions = availableActions('owner', status, ended).filter(
+  const actions = availableActions('owner', status, ended, { ownerMoves }).filter(
     (to) =>
       to !== 'completed' &&
       // A bill means the guest came: no "Did not arrive" once one is entered
@@ -179,6 +211,7 @@ export function BookingActions({
           {dollars(amount)}
           {when ? ` · ${when}` : ''}
         </p>
+        <BillChangeLine change={billChange} money={dollars} className="mt-0.5" />
       </div>
     )
   }
@@ -217,6 +250,13 @@ export function BookingActions({
           ...(withReason ? { declineReason: withReason } : {}),
           ...(withAvailability ? { availabilityToday: withAvailability } : {}),
           ...(billAmount !== null ? { amount: billAmount } : {}),
+          // The booked price needs no reason; the server drops an earlier one.
+          ...(billAmount !== null && fixedBill !== null && billAmount !== fixedBill
+            ? {
+                billChangeReason: changeReason,
+                billChangeNote: changeReason === 'other' ? changeNote.trim() : null,
+              }
+            : {}),
         }),
       })
 
@@ -260,48 +300,126 @@ export function BookingActions({
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            const value = readSpent(bill)
+            const value = asBooked ? fixedBill : readSpent(bill)
             if (value === null) {
               setProblem(t('billRequired'))
               return
+            }
+            if (fixedBill !== null && !asBooked && value !== fixedBill) {
+              if (changeReason === '') {
+                setProblem(c('reasonRequired'))
+                return
+              }
+              if (changeReason === 'other' && !changeNote.trim()) {
+                setProblem(c('noteRequired'))
+                return
+              }
             }
             void change(status, '', value)
           }}
           className="border-ink-100 mt-1 border-s-2 ps-3"
         >
-          <label className="text-ink-900 block text-sm font-medium" htmlFor={`bill-${id}`}>
-            {t('billAmountLabel')}
-          </label>
-          <p className="text-ink-500 mt-0.5 text-xs">
-            {fixedBill !== null ? t('billFixedHint') : t('billHint')}
-          </p>
-          {/* One box with the currency as a fixed prefix. The focus ring is the
+          {fixedBill !== null ? (
+            <fieldset>
+              <legend className="text-ink-900 text-sm font-medium">{t('billAmountLabel')}</legend>
+              <p className="text-ink-500 mt-0.5 text-xs">{t('billFixedHint')}</p>
+              {[false, true].map((option) => (
+                <label
+                  key={String(option)}
+                  className="text-ink-900 flex min-h-[44px] items-center gap-2.5 text-sm"
+                >
+                  <input
+                    type="radio"
+                    name={`bill-kind-${id}`}
+                    checked={different === option}
+                    onChange={() => {
+                      setDifferent(option)
+                      setProblem(null)
+                    }}
+                    className="accent-gold-700 h-4 w-4 shrink-0"
+                  />
+                  {option ? c('different') : c('asBooked', { amount: dollars(fixedBill) })}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          {asBooked ? null : (
+            <>
+              <label className="text-ink-900 block text-sm font-medium" htmlFor={`bill-${id}`}>
+                {t('billAmountLabel')}
+              </label>
+              <p className="text-ink-500 mt-0.5 text-xs">{t('billHint')}</p>
+              {/* One box with the currency as a fixed prefix. The focus ring is the
               box's: the site-wide outline sits 5px outside the input, and this
               box clipped it into a stray gold bar beside the "$" (9 December
               2026), so the input itself draws none. */}
-          <div
-            dir="ltr"
-            className="vd-field-group border-ink-300 bg-surface-raised mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors"
-          >
-            <span
-              className="text-ink-500 border-ink-100 bg-surface-sunken flex items-center border-e px-3 text-sm font-medium"
-              aria-hidden
-            >
-              USD
-            </span>
-            <input
-              id={`bill-${id}`}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={bill}
-              readOnly={fixedBill !== null}
-              onChange={(event) => setBill(event.target.value)}
-              autoFocus
-              placeholder="0.00"
-              className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums"
-            />
-          </div>
+              <div
+                dir="ltr"
+                className="vd-field-group border-ink-300 bg-surface-raised mt-2 flex h-11 w-full max-w-[14rem] items-stretch overflow-hidden rounded-md border transition-colors"
+              >
+                <span
+                  className="text-ink-500 border-ink-100 bg-surface-sunken flex items-center border-e px-3 text-sm font-medium"
+                  aria-hidden
+                >
+                  USD
+                </span>
+                <input
+                  id={`bill-${id}`}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={bill}
+                  onChange={(event) => setBill(event.target.value)}
+                  autoFocus
+                  placeholder="0.00"
+                  className="text-ink-900 placeholder:text-ink-500 w-full min-w-0 bg-transparent px-3 text-base tabular-nums"
+                />
+              </div>
+            </>
+          )}
+          {fixedBill !== null && !asBooked ? (
+            <div className="mt-3 max-w-sm">
+              <label
+                className="text-ink-900 block text-sm font-medium"
+                htmlFor={`bill-reason-${id}`}
+              >
+                {c('reasonLabel')}
+              </label>
+              <select
+                id={`bill-reason-${id}`}
+                value={changeReason}
+                onChange={(event) => setChangeReason(event.target.value as BillChangeReason | '')}
+                className={`${INPUT} mt-1.5`}
+              >
+                <option value="">{c('choose')}</option>
+                {BILL_CHANGE_REASONS.map((value) => (
+                  <option key={value} value={value}>
+                    {c(`reason.${value}`)}
+                  </option>
+                ))}
+              </select>
+              {changeReason === 'other' ? (
+                <>
+                  <label
+                    className="text-ink-900 mt-3 block text-sm font-medium"
+                    htmlFor={`bill-note-${id}`}
+                  >
+                    {c('noteLabel')}
+                  </label>
+                  <input
+                    id={`bill-note-${id}`}
+                    type="text"
+                    dir="auto"
+                    maxLength={MAX_BILL_CHANGE_NOTE}
+                    value={changeNote}
+                    onChange={(event) => setChangeNote(event.target.value)}
+                    className={`${INPUT} mt-1.5`}
+                  />
+                </>
+              ) : null}
+              <p className="text-ink-500 mt-1.5 text-xs">{c('guestSees')}</p>
+            </div>
+          ) : null}
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="submit"
@@ -435,6 +553,7 @@ export function BookingActions({
                 />
               ) : null}
               <p className="text-ink-900 mt-3 text-center text-lg font-medium">{dollars(amount)}</p>
+              <BillChangeLine change={billChange} money={dollars} className="text-center" />
               <p className="text-ink-700 mt-1 text-center text-xs">{t('billAwaitingScan')}</p>
               {amountEnteredAt ? (
                 <p className="text-ink-500 mt-0.5 text-center text-xs">
@@ -452,7 +571,7 @@ export function BookingActions({
                 <button
                   type="button"
                   disabled={busy !== null}
-                  onClick={() => setAskingBill(true)}
+                  onClick={openBill}
                   className={`${SECONDARY_BUTTON} px-4 py-2 text-xs`}
                 >
                   {t('billChange')}
@@ -464,7 +583,7 @@ export function BookingActions({
             <button
               type="button"
               disabled={busy !== null}
-              onClick={() => setAskingBill(true)}
+              onClick={openBill}
               className={`${PRIMARY_BUTTON} px-4 py-2 text-xs`}
             >
               {t('enterBill')}

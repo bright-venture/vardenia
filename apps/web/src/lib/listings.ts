@@ -5,6 +5,7 @@ import {
   countExclusions,
   categoryOverrides,
 } from './directory-public'
+import { HOTEL_FACILITY_AMENITIES } from '@vardenia/core'
 import { cache } from 'react'
 import { hasUnverifiedKind } from './listing-search'
 import { isPreviewBusiness } from './review-listing'
@@ -20,6 +21,7 @@ import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
+import { retrySoon } from './retry-soon'
 import { connectionDrop, retryDeadConnection } from './db-connection-errors'
 import type { NearbyPick } from './nearby'
 import { NEAR_HERE, rankNearHere, rankSimilar, type Similar } from './similar'
@@ -113,7 +115,6 @@ export const findListingBySlug = cache(async (slug: string, locale: Locale) => {
       issue: false,
       submission: false,
       internalNotes: false,
-      salesOwner: false,
       importBatch: false,
       roomTypeList: false,
       roomDateList: false,
@@ -397,16 +398,34 @@ async function idsWithEveryAmenity(
     const db = rawDb(payload)
     const businesses = `"${db.schema}"."${db.table('businesses')}"`
     const amenityRows = `"${db.schema}"."${db.table('businesses_amenities')}"`
+    const facilityRows = `"${db.schema}"."${db.table('businesses_facilities')}"`
+    const facilityPairs = facilityAmenityPairs()
 
     const { rows } = await db.pool.query(
-      `select a.parent_id as id from ${amenityRows} a join ${businesses} b on b.id = a.parent_id where ${PUBLISHED_SQL} and a.value::text = any($1::text[]) group by a.parent_id having count(distinct a.value) = $2`,
-      [wanted, wanted.length],
+      // A hotel's facility counts as the amenity it answers (core
+      // HOTEL_FACILITY_AMENITIES): "Outdoor pool" is a Pool. Facilities exist
+      // on hotels only, so no other kind is touched.
+      `select t.id from (select a.parent_id as id, a.value::text as token from ${amenityRows} a where a.value::text = any($1::text[]) union select f.parent_id as id, m.amenity as token from ${facilityRows} f join unnest($3::text[], $4::text[]) as m(facility, amenity) on m.facility = f.value::text where m.amenity = any($1::text[])) t join ${businesses} b on b.id = t.id where ${PUBLISHED_SQL} group by t.id having count(distinct t.token) = $2`,
+      [wanted, wanted.length, facilityPairs.facilities, facilityPairs.amenities],
     )
     return rows.map((row) => row.id as number)
   } catch (error) {
     await reportError(error, { source: 'listings.amenity-filter', extra: { amenities: wanted } })
     return idsWithEveryAmenityThroughPayload(payload, wanted)
   }
+}
+
+/** HOTEL_FACILITY_AMENITIES as two parallel lists, one row per facility, for the query above. */
+export function facilityAmenityPairs(): { facilities: string[]; amenities: string[] } {
+  const facilities: string[] = []
+  const amenities: string[] = []
+  for (const [amenity, list] of Object.entries(HOTEL_FACILITY_AMENITIES)) {
+    for (const facility of list) {
+      facilities.push(facility)
+      amenities.push(amenity)
+    }
+  }
+  return { facilities, amenities }
 }
 
 /** The per-amenity reads the query above replaced, kept as its fallback. */
@@ -424,7 +443,15 @@ async function idsWithEveryAmenityThroughPayload(
     // and selecting nothing would return whole documents.
     const matching = await findEvery<{ id: number | string }>(payload, {
       collection: 'businesses',
-      where: { amenities: { in: [slug] } },
+      // Or a hotel facility that answers it (core HOTEL_FACILITY_AMENITIES).
+      where: HOTEL_FACILITY_AMENITIES[slug]
+        ? {
+            or: [
+              { amenities: { in: [slug] } },
+              { facilities: { in: [...HOTEL_FACILITY_AMENITIES[slug]!] } },
+            ],
+          }
+        : { amenities: { in: [slug] } },
       depth: 0,
       overrideAccess: false,
       select: { slug: true },
@@ -813,6 +840,7 @@ async function countPublished(
     // (Sentry JAVASCRIPT-NEXTJS-P, N, D and 7, 16 December 2026).
     const level = connectionDrop(error) ? 'warning' : undefined
     await reportError(error, { source, extra, ...(level ? { level } : {}) })
+    await retrySoon()
     return null
   }
 }
@@ -1250,7 +1278,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         | 'townSlug'
         | 'region'
         | 'amenities'
-        | 'priceRange'
         | 'heroImage'
         | 'tier'
         | 'brand'
@@ -1271,7 +1298,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         region: true,
         // What lib/similar scores on.
         amenities: true,
-        priceRange: true,
         heroImage: true,
         tier: true,
         brand: true,
@@ -1288,7 +1314,6 @@ async function categoryPlaces(category: string): Promise<Similar[]> {
         city: doc.townSlug ?? null,
         governorate: doc.region ?? null,
         amenities: doc.amenities ?? null,
-        priceRange: doc.priceRange ?? null,
         hasPhoto: doc.heroImage != null,
         tier: doc.tier ?? null,
         brand: idOf(doc.brand),

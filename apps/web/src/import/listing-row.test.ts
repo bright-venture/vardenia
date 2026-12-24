@@ -2,16 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORY_SLUGS, GOVERNORATES, SUBCATEGORY_PARENT } from '@vardenia/core'
 import { parseCsvTable } from '../lib/csv-parse'
 import { SAMPLE_CSV, SAMPLE_ROWS } from './sample-listings'
-import {
-  cleanName,
-  cleanNameWithNote,
-  priceBand,
-  seasonalityFrom,
-  tagsFrom,
-  taglineFrom,
-  toListing,
-  toListings,
-} from './listing-row'
+import { cleanName, cleanNameWithNote, taglineFrom, toListing, toListings } from './listing-row'
 
 /**
  * The mapping, over a whole export rather than over chosen examples.
@@ -96,20 +87,6 @@ describe('the whole file', () => {
     }
   })
 
-  it('only ever uses a price band the field offers', () => {
-    for (const listing of listings) {
-      if (listing.priceRange) expect(['1', '2', '3', '4']).toContain(listing.priceRange)
-    }
-  })
-
-  it('only ever uses a season the field offers', () => {
-    for (const listing of listings) {
-      for (const season of listing.seasonality) {
-        expect(['year-round', 'summer', 'winter'], listing.name).toContain(season)
-      }
-    }
-  })
-
   /**
    * The import fills only fields the collection already had. Nothing in the
    * spreadsheet gets a new column invented for it, which is the rule that keeps
@@ -125,11 +102,8 @@ describe('the whole file', () => {
       'governorate',
       'city',
       'address',
-      'priceRange',
       'tagline',
       'description',
-      'tags',
-      'seasonality',
       'warnings',
     ])
 
@@ -185,13 +159,6 @@ describe('the rows that need a person', () => {
     expect(both[0]?.slug).toBe('blue-table')
     expect(both[1]?.slug).toBe('blue-table-2')
     expect(both[1]?.warnings.join(' ')).toContain('was taken')
-  })
-
-  /** The field has no autumn, so the value is dropped rather than rounded. */
-  it('flags a season the site cannot express', () => {
-    const listing = byName('Autumn Harvest')
-    expect(listing?.seasonality).toEqual([])
-    expect(listing?.warnings.join(' ')).toContain('not a season the site offers')
   })
 })
 
@@ -543,67 +510,6 @@ describe('cleanName', () => {
   })
 })
 
-describe('tagsFrom', () => {
-  it('splits a cell that is already a list', () => {
-    expect(tagsFrom('Bowling, billiards, darts & games')).toEqual([
-      'Bowling',
-      'billiards',
-      'darts',
-      'games',
-    ])
-  })
-
-  it('leaves a single activity whole', () => {
-    expect(tagsFrom('Cable-car ride')).toEqual(['Cable-car ride'])
-  })
-
-  it('splits on a slash, which is how guides are written', () => {
-    expect(tagsFrom('Private Tour / Adventure Guide')).toEqual(['Private Tour', 'Adventure Guide'])
-  })
-
-  it('drops a trailing full stop', () => {
-    expect(tagsFrom('Outdoor paintball games.')).toEqual(['Outdoor paintball games'])
-  })
-
-  it('does not repeat a tag that appears twice in different case', () => {
-    expect(tagsFrom('Hiking & hiking')).toEqual(['Hiking'])
-  })
-
-  it('is empty for an empty cell', () => {
-    expect(tagsFrom('')).toEqual([])
-  })
-})
-
-describe('seasonalityFrom', () => {
-  it('reads months as a season', () => {
-    expect(seasonalityFrom('July–August')).toEqual(['summer'])
-    expect(seasonalityFrom('August 14–15')).toEqual(['summer'])
-    expect(seasonalityFrom('Summer, commonly July–August')).toEqual(['summer'])
-  })
-
-  it('reads winter', () => {
-    expect(seasonalityFrom('Winter')).toEqual(['winter'])
-  })
-
-  it('reads year round', () => {
-    expect(seasonalityFrom('Year-round')).toEqual(['year-round'])
-    expect(seasonalityFrom('all year')).toEqual(['year-round'])
-  })
-
-  /**
-   * The field offers year-round, summer and winter and nothing else. An autumn
-   * festival labelled summer is a wrong answer on a page; no label is merely an
-   * incomplete one.
-   */
-  it('gives nothing for a season the field cannot express', () => {
-    expect(seasonalityFrom('September–October')).toEqual([])
-  })
-
-  it('is empty for an empty cell', () => {
-    expect(seasonalityFrom('')).toEqual([])
-  })
-})
-
 describe('taglineFrom', () => {
   it('takes the lead before a pipe, which is how the Keserwan file writes it', () => {
     expect(taglineFrom('5-star mountain resort | Luxury rooms and suites, spa', '')).toBe(
@@ -651,23 +557,5 @@ describe('taglineFrom', () => {
 
   it('falls back to the type when the description is empty', () => {
     expect(taglineFrom('', 'Guesthouse')).toBe('Guesthouse')
-  })
-})
-
-describe('priceBand', () => {
-  it('bands on the lower bound of a range', () => {
-    expect(priceBand('$240 - $400')).toBe('3')
-    expect(priceBand('$120 - $300+')).toBe('2')
-    expect(priceBand('Approximately $750+')).toBe('4')
-    expect(priceBand('$30')).toBe('1')
-  })
-
-  it('handles a thousands separator', () => {
-    expect(priceBand('$1,200+')).toBe('4')
-  })
-
-  it('is null when there is no figure', () => {
-    expect(priceBand('')).toBeNull()
-    expect(priceBand('varies')).toBeNull()
   })
 })

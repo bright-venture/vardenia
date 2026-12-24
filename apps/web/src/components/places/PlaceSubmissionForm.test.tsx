@@ -809,6 +809,19 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(container.querySelector('input[autocomplete="street-address"]')).toBeNull()
       expect(container.textContent).toContain(m.branches.addressHint)
       expect(q('[data-locations-summary]').textContent).toContain('Le Petit Jardin')
+      // Under its brand, as the branch of its city.
+      expect(q('[data-locations-summary]').textContent).toContain(
+        'listed under the Le Petit Jardin brand.Jbeil branch',
+      )
+      // A town typed in the name is the branch's, not the brand's.
+      await setValue(q('input[name="name"]'), 'Le Petit Jardin Jbeil')
+      expect(q('[data-locations-summary]').textContent).toContain('the Le Petit Jardin brand.')
+      // One page: its magazine place is shown beside the website page.
+      const magazine = q('[data-magazine-summary]').textContent
+      expect(magazine).toContain(m.branches.magazineTitle)
+      expect(magazine).toContain('Jbeil')
+      expect(magazine).toContain('Keserwan')
+      expect(magazine).toContain('4')
     })
 
     it('drops the picked number by itself when another owner takes it while this one is choosing', async () => {
@@ -1004,8 +1017,8 @@ describe('PlaceSubmissionForm, the four steps', () => {
       expect(page(2).textContent).toContain('Jounieh')
       expect(page(2).querySelector('input[type="radio"]')).toBeNull()
       expect(page(2).textContent).toContain(m.branches.autoNew)
-      expect(preview()).toContain('Le Petit Jardin Jbeil')
-      expect(preview()).toContain('Le Petit Jardin Jounieh')
+      expect(preview()).toContain('Jbeil branch')
+      expect(preview()).toContain('Jounieh branch')
       await pressNext()
       const { data } = bodyOf(calls('/place-submissions')[0]!)
       expect(data.morePlaces[0]).toMatchObject({ newBranch: true })

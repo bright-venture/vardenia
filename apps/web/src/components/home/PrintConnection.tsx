@@ -1,5 +1,4 @@
 'use client'
-import { LinkArrow } from '../LinkArrow'
 import Image from 'next/image'
 import { useRef, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
@@ -94,10 +93,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
             </div>
             <figcaption dir="auto">{target.title}</figcaption>
             <a className="vd-button vd-button-navy" href={target.href}>
-              {t('scanAction')}{' '}
-              <span aria-hidden>
-                <LinkArrow />
-              </span>
+              {t('scanAction')}
             </a>
           </figure>
           <div ref={phone} className="vd-print-phone" id="vd-print-page">
@@ -175,10 +171,7 @@ export function PrintConnection({ qr, target }: { qr: string; target: Target }) 
                   <p>{t('onlineLabel')}</p>
                   <h3 dir="auto">{target.title}</h3>
                   <a className="vd-text-link" href={target.href}>
-                    {t('openPage')}{' '}
-                    <span aria-hidden>
-                      <LinkArrow />
-                    </span>
+                    {t('openPage')}
                   </a>
                 </div>
               </div>

@@ -16,6 +16,7 @@ import {
   durationLabel,
   newAttemptId,
   RESTAURANT_PREVIEW_MINUTES,
+  tableTimeNote,
   toInterval,
   type BookingFormModel,
 } from '../lib/booking-form'
@@ -40,6 +41,7 @@ import {
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from './formStyles'
+import { cancelNoticeKeys } from '../lib/cancel-notice-keys'
 
 /**
  * The form a reader fills in to book.
@@ -149,7 +151,16 @@ export function BookingForm(props: BookingFormProps) {
   // Bounded by the form's own dates rather than by a clock: prefillFromTrip
   // drops a day this listing cannot take.
   const initial = prefillFromTrip(props.model, parseTrip(params))
-  return <BookingFormFields key={search} {...props} initial={initial} />
+  // "Make another booking" mounts the fields again, so nothing is carried over.
+  const [round, setRound] = useState(0)
+  return (
+    <BookingFormFields
+      key={`${round}${search}`}
+      {...props}
+      initial={initial}
+      onAnother={() => setRound(round + 1)}
+    />
+  )
 }
 
 function BookingFormFields({
@@ -159,7 +170,8 @@ function BookingFormFields({
   extras = null,
   wholeProperty = false,
   initial,
-}: BookingFormProps & { initial: ReturnType<typeof prefillFromTrip> }) {
+  onAnother,
+}: BookingFormProps & { initial: ReturnType<typeof prefillFromTrip>; onAnother: () => void }) {
   const t = useTranslations('booking')
   const common = useTranslations('common')
   const ids = useId()
@@ -198,6 +210,9 @@ function BookingFormFields({
   const allowArrival = chosenPackage
     ? (day: string) => packageAllowsArrival(chosenPackage, day, stayNights)
     : undefined
+
+  // The picked time against the closing time (22 December 2026).
+  const tableNote = tableTimeNote(model, date, time)
 
   /** A package picked: its nights, and the first arrival day it allows when the date does not fit. */
   function pickExtra(next: BookingExtrasValue) {
@@ -271,6 +286,12 @@ function BookingFormFields({
      */
     if (!interval) {
       setErrors({ date: t('invalidDate') })
+      return
+    }
+
+    // Too close to closing: the line under the time says the last one, and so does the refusal.
+    if (tableNote?.kind === 'too-late') {
+      setRefusal(t('lastBookingAt', { time: `\u2066${tableNote.time}\u2069` }))
       return
     }
 
@@ -411,18 +432,34 @@ function BookingFormFields({
             with the booking it now applies to. */}
         {model.cancelNoticeHours ? (
           <p className="mt-3 text-xs">
-            {t(model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule', {
+            {t(cancelNoticeKeys(model.cancelNoticeWording).rule, {
               hours: model.cancelNoticeHours,
             })}
           </p>
         ) : null}
 
-        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={() => setDone(null)}>
+        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {t('another')}
         </button>
       </div>
     )
   }
+
+  const timeField = (
+    <div>
+      <label className={LABEL} htmlFor={`${ids}-time`}>
+        {t('time')}
+      </label>
+      <input
+        id={`${ids}-time`}
+        type="time"
+        required
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        className={`mt-1.5 ${field('start')}`}
+      />
+    </div>
+  )
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
@@ -436,7 +473,7 @@ function BookingFormFields({
         <PackagePicker config={extras} value={extra} onChange={pickExtra} />
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={model.restaurant ? undefined : 'grid gap-4 sm:grid-cols-2'}>
         <div>
           <label className={LABEL} htmlFor={`${ids}-date`}>
             {t('date')}
@@ -477,19 +514,9 @@ function BookingFormFields({
         </div>
 
         {model.mode === 'sitting' ? (
-          <div>
-            <label className={LABEL} htmlFor={`${ids}-time`}>
-              {t('time')}
-            </label>
-            <input
-              id={`${ids}-time`}
-              type="time"
-              required
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className={`mt-1.5 ${field('start')}`}
-            />
-          </div>
+          model.restaurant ? null : (
+            timeField
+          )
         ) : (
           <div>
             <label className={LABEL} htmlFor={`${ids}-nights`}>
@@ -531,6 +558,8 @@ function BookingFormFields({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
+        {/* After the calendar: a restaurant's hours depend on the day chosen. */}
+        {model.restaurant ? timeField : null}
         {/* Not at a restaurant: its table is held by the listing's own rule. */}
         {model.mode === 'sitting' && !model.restaurant ? (
           <div>
@@ -595,9 +624,17 @@ function BookingFormFields({
       {/* How long the table is held (PRD B3): the listing's own rule, said
           where the guest picks the time and the party. Restaurants only. */}
       {model.durationTag ? (
-        <p className="text-ink-500 -mt-2 text-sm">
-          {t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
-        </p>
+        tableNote?.kind === 'too-late' ? (
+          <p className={`${ERROR_TEXT} -mt-2`} role="alert">
+            {t('lastBookingAt', { time: `\u2066${tableNote.time}\u2069` })}
+          </p>
+        ) : (
+          <p className="text-ink-500 -mt-2 text-sm">
+            {tableNote
+              ? t('heldUntilClose', { time: `\u2066${tableNote.time}\u2069` })
+              : t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+          </p>
+        )
       ) : null}
 
       {extras ? (
@@ -605,15 +642,20 @@ function BookingFormFields({
           businessId={businessId}
           config={extras}
           locale={locale}
-          interval={toInterval({
-            mode: model.mode,
-            date,
-            time,
-            // A restaurant offers no duration: the areas are asked about its
-            // default two hours.
-            durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
-            nights: stayNights,
-          })}
+          // Too late already, and said above: asking the server would say it twice.
+          interval={
+            tableNote?.kind === 'too-late'
+              ? null
+              : toInterval({
+                  mode: model.mode,
+                  date,
+                  time,
+                  // A restaurant offers no duration: the areas are asked about its
+                  // default two hours.
+                  durationMinutes: model.restaurant ? RESTAURANT_PREVIEW_MINUTES : duration,
+                  nights: stayNights,
+                })
+          }
           partySize={party}
           value={extra}
           onChange={pickExtra}
@@ -667,7 +709,14 @@ function BookingFormFields({
             id={`${ids}-notes-consent`}
             type="checkbox"
             checked={notesConsent}
-            onChange={(e) => setNotesConsent(e.target.checked)}
+            onChange={(e) => {
+              setNotesConsent(e.target.checked)
+              setErrors((current) => {
+                const rest = { ...current }
+                delete rest.notesConsent
+                return rest
+              })
+            }}
             className="accent-gold-700 mt-0.5 h-4 w-4 shrink-0"
             aria-describedby={errors.notesConsent ? `${ids}-notesConsent-error` : undefined}
             aria-invalid={errors.notesConsent ? true : undefined}

@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Field, GroupField } from 'payload'
 import {
   GOVERNORATES,
   EVENT_TYPES,
@@ -6,8 +6,11 @@ import {
   activityLevelOptions,
   activityTypeOptions,
   tourLanguageOptions,
+  visitFieldsFor,
+  type VisitField,
 } from '@vardenia/core'
 import { isoDay } from './stay'
+import { hasValue, kindsOf } from './kind-visibility'
 
 /**
  * Visit details (15 December 2026): festival dates, line-up and tickets; a
@@ -52,7 +55,7 @@ const month = (name: string, label: string): Field => ({
   admin: { width: '25%', description: '1 is January, 12 is December.' },
 })
 
-export const visitField: Field = {
+const visitGroup: GroupField = {
   name: 'visit',
   label: 'Visit details',
   type: 'group',
@@ -186,14 +189,6 @@ export const visitField: Field = {
           max: 500,
           admin: { width: '25%' },
         },
-        {
-          name: 'minAge',
-          label: 'Minimum age',
-          type: 'number',
-          min: 0,
-          max: 99,
-          admin: { width: '25%' },
-        },
       ],
     },
     {
@@ -276,6 +271,35 @@ export const visitField: Field = {
           ],
         },
         { name: 'details', label: 'Details', type: 'textarea', maxLength: 300 },
+      ],
+    },
+    // When the kitchen and the bar stop serving (22 December 2026): one time
+    // each, information for guests only. Booking never reads them.
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'kitchenClosesAt',
+          label: 'Kitchen closes at',
+          type: 'text',
+          validate: (value: unknown) => (value ? hhmm(value) : true),
+          admin: {
+            width: '50%',
+            placeholder: '22:30',
+            description: 'Shown to guests beside the opening hours. It does not change bookings.',
+          },
+        },
+        {
+          name: 'barClosesAt',
+          label: 'Bar closes at',
+          type: 'text',
+          validate: (value: unknown) => (value ? hhmm(value) : true),
+          admin: {
+            width: '50%',
+            placeholder: '22:30',
+            description: 'Shown to guests beside the opening hours. It does not change bookings.',
+          },
+        },
       ],
     },
     { name: 'serviceType', label: 'Service', type: 'text', maxLength: 120 },
@@ -381,4 +405,59 @@ export const visitField: Field = {
     },
     { type: 'row', fields: [month('seasonFrom', 'Season from'), month('seasonTo', 'Season to')] },
   ],
+}
+
+/** The visit detail each named field belongs to (core visitFieldsFor). */
+const DETAIL_OF: Record<string, VisitField> = {
+  festivalDates: 'festivalDates',
+  lineup: 'lineup',
+  ticketUrl: 'ticketUrl',
+  meetingPoint: 'meetingPoint',
+  departures: 'departures',
+  durationHours: 'durationHours',
+  maxGroupSize: 'maxGroupSize',
+  languages: 'languages',
+  included: 'included',
+  eventNights: 'eventNights',
+  serviceType: 'serviceType',
+  areaServed: 'areaServed',
+  activityTypes: 'activityTypes',
+  activityOffers: 'activityOffers',
+  kitchenClosesAt: 'kitchenClosesAt',
+  barClosesAt: 'barClosesAt',
+  seasonFrom: 'season',
+  seasonTo: 'season',
+}
+
+/**
+ * Shows each visit detail only to the kinds of place that state it, as the
+ * partner's Listing details form does; one that holds a value stays visible.
+ * Rows are looked into one level (duration, group size, season); arrays are
+ * not, so a price list line keeps all of its own fields.
+ */
+const gateByKind = (fields: Field[]): Field[] =>
+  fields.map((field) => {
+    if (field.type === 'row') return { ...field, fields: gateByKind(field.fields) }
+    const name = 'name' in field ? field.name : undefined
+    const detail = name ? DETAIL_OF[name] : undefined
+    if (!name || !detail) return field
+    return {
+      ...field,
+      admin: {
+        ...field.admin,
+        condition: (data: Record<string, unknown>, sibling: Record<string, unknown>) =>
+          visitFieldsFor(kindsOf(data)).includes(detail) || hasValue(sibling?.[name]),
+      },
+    } as Field
+  })
+
+export const visitField: Field = {
+  ...visitGroup,
+  admin: {
+    ...visitGroup.admin,
+    // The whole block goes when none of its details apply and none is filled.
+    condition: (data: Record<string, unknown>) =>
+      visitFieldsFor(kindsOf(data)).length > 0 || hasValue(data?.visit),
+  },
+  fields: gateByKind(visitGroup.fields),
 }

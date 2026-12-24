@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 import {
   attendanceMismatch,
+  guestsOwnAmount,
   type AttendanceVerdict,
   type BookingStatus,
   type GuestAnswer,
@@ -26,6 +27,8 @@ interface Facts {
   amount?: number | null
   guestAmount?: number | null
   receiptAmount?: number | null
+  nightlife?: { packageId?: string | null } | null
+  price?: { total?: number | null } | null
 }
 
 const mismatchOf = (doc: Facts | undefined) =>
@@ -36,7 +39,7 @@ const mismatchOf = (doc: Facts | undefined) =>
         guestAnswer: doc.guestAnswer ?? null,
         verdict: doc.attendanceVerdict ?? null,
         amount: doc.amount ?? null,
-        guestAmount: doc.guestAmount ?? null,
+        guestAmount: guestsOwnAmount(doc),
         receiptAmount: doc.receiptAmount ?? null,
       })
     : null

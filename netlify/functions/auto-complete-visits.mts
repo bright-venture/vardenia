@@ -1,5 +1,5 @@
 /**
- * Every 15 minutes, completes the visits whose guest did not scan the owner's
+ * Every hour, completes the visits whose guest did not scan the owner's
  * code within 24 hours of the bill being entered, and tells each guest. The
  * work is done by the site itself, at POST /booking/visit/auto-complete
  * (apps/web/src/lib/visit-confirmation.ts); this only knocks.
@@ -37,4 +37,7 @@ export default async (): Promise<Response> => {
   }
 }
 
-export const config = { schedule: '*/15 * * * *' }
+// Hourly at minute 45 since 24 December 2026 (every 15 minutes before): a visit
+// completes up to an hour after its 24 hours rather than 15 minutes, and each
+// run wakes two functions, so that is 144 fewer requests a day.
+export const config = { schedule: '45 * * * *' }

@@ -170,6 +170,19 @@ export function NightlifeSetupFields({
             {t('nlAddTable')}
           </button>
         ) : null}
+        <label className={`${CHECK} mt-4`}>
+          <input
+            type="checkbox"
+            id={fieldId('nightlife-smokingSection')}
+            aria-describedby={fieldId('nightlife-smokingSection-hint')}
+            checked={value.smokingSection}
+            onChange={(e) => set({ smokingSection: e.target.checked })}
+          />
+          {t('nlSmoking')}
+        </label>
+        <p id={fieldId('nightlife-smokingSection-hint')} className={HINT}>
+          {t('nlSmokingHint')}
+        </p>
       </div>
 
       <div className={GROUP}>

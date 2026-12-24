@@ -60,12 +60,9 @@ describe('protectedSortField', () => {
     expect(protectedSortField(['-tier', 'internalNotes'])).toBe('internalNotes')
   })
 
-  it.each([['name'], ['-createdAt'], ['-tier,name'], ['priceRange'], ['tier']])(
-    'allows %s',
-    (sort) => {
-      expect(protectedSortField(sort)).toBeNull()
-    },
-  )
+  it.each([['name'], ['-createdAt'], ['-tier,name'], ['tier']])('allows %s', (sort) => {
+    expect(protectedSortField(sort)).toBeNull()
+  })
 
   it('allows a field that merely starts the same way', () => {
     expect(protectedSortField('contract')).toBeNull()

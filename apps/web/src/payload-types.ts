@@ -307,7 +307,6 @@ export interface Business {
         | 'comes-to-you'
       )[]
     | null;
-  priceRange?: ('1' | '2' | '3' | '4') | null;
   /**
    * What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.
    */
@@ -356,7 +355,6 @@ export interface Business {
       | null;
     durationHours?: number | null;
     maxGroupSize?: number | null;
-    minAge?: number | null;
     languages?: ('ar' | 'en' | 'fr' | 'es' | 'it' | 'de' | 'pt' | 'ru' | 'zh' | 'hy' | 'tr')[] | null;
     included?: string | null;
     /**
@@ -391,6 +389,14 @@ export interface Business {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    kitchenClosesAt?: string | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    barClosesAt?: string | null;
     serviceType?: string | null;
     areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
     activityTypes?:
@@ -538,10 +544,6 @@ export interface Business {
    */
   paidWith?: (number | null) | Business;
   /**
-   * Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.
-   */
-  tags?: string[] | null;
-  /**
    * One of the nine governorates. Filled from the Google place; choose it when Google gives none.
    */
   region?:
@@ -561,10 +563,6 @@ export interface Business {
    * Optional. The town guests filter by, as Google names it. Type it when Google gives none.
    */
   town?: string | null;
-  /**
-   * From Google. Optional: the English name is shown when empty.
-   */
-  townAr?: string | null;
   townSlug?: string | null;
   governorate?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon') | null;
   city?:
@@ -616,6 +614,10 @@ export interface Business {
    */
   mapUrl?: string | null;
   /**
+   * From Google. Optional: the English name is shown when empty.
+   */
+  townAr?: string | null;
+  /**
    * Set by the place search. Leave as it is.
    */
   googlePlaceId?: string | null;
@@ -641,7 +643,6 @@ export interface Business {
         id?: string | null;
       }[]
     | null;
-  seasonality?: ('year-round' | 'summer' | 'winter')[] | null;
   /**
    * Only fill this in once the business has agreed to take bookings through us.
    */
@@ -651,7 +652,7 @@ export interface Business {
      */
     enabled?: boolean | null;
     /**
-     * How many bookings may overlap at once - tables, seats. Enforced in the database. Not used for a hotel with room types: there, each room type has its own rooms and open dates (Rooms tab). A guest house (Getaways) is booked as a whole property, one stay at a time, so its capacity is 1.
+     * How many bookings may overlap at once. Enforced in the database. Only for a hotel with no room types yet: with room types, each has its own rooms and open dates (Rooms tab).
      */
     capacity?: number | null;
     minPartySize?: number | null;
@@ -665,7 +666,7 @@ export interface Business {
      */
     maxAdvanceDays?: number | null;
     /**
-     * A dinner sitting, or one night for a hotel (1440).
+     * The fewest nights a guest may book, in minutes: 1440 is one night, 2880 two nights. Under a day means one night.
      */
     minDurationMinutes?: number | null;
     /**
@@ -675,17 +676,17 @@ export interface Business {
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
-     * Shown to the customer before they book, e.g. "Free cancellation up to 48 hours before". Leave empty to show nothing.
-     */
-    cancellationPolicy?: string | null;
-    /**
-     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
+     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: until the booking starts.
      */
     cancellationNoticeHours?: number | null;
     /**
-     * How long a table is kept for one booking. Restaurants only.
+     * How long a table is kept for one booking, never past closing time. Restaurants and nightlife.
      */
     durationMode?: ('2h' | 'open') | null;
+    /**
+     * Guests cannot book a table later than this. Restaurants and nightlife.
+     */
+    lastBookingMinutes?: ('30' | '60' | '90' | '120') | null;
   };
   facilities?:
     | (
@@ -966,6 +967,10 @@ export interface Business {
         }[]
       | null;
     /**
+     * When ticked, guests can ask to sit in it.
+     */
+    smokingSection?: boolean | null;
+    /**
      * Optional add-ons; a guest picks one or none.
      */
     extras?:
@@ -1012,7 +1017,6 @@ export interface Business {
    * The day after this date the listing is hidden from the website automatically (Status goes back to Draft). The business still sees it in its partner area. To renew, move this date forward and set Status to Published. Required to publish a listing that came through the business form; otherwise leave it empty for no end.
    */
   contractEndsAt?: string | null;
-  salesOwner?: (number | null) | User;
   /**
    * Never shown publicly. Enforced by field access above.
    */
@@ -1348,6 +1352,21 @@ export interface Brand {
   logo?: (number | null) | Media;
   description?: string | null;
   /**
+   * Set automatically from its branches: Stay, Eat & Drink, and so on.
+   */
+  kind?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
+  /**
    * Set automatically: on while one of its branches is published.
    */
   published?: boolean | null;
@@ -1485,38 +1504,6 @@ export interface RoomAvailability {
   rooms: number;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name: string;
-  /**
-   * Staff create and edit all content, make and edit QR codes, and run bookings and billing. Admin additionally manages the team, changes the sign-in of partner and customer accounts, sets tier, verified and booking fees, deletes what cannot be undone, and switches printed QR codes off. Venue owners sign in with a partner account, not here.
-   */
-  roles: ('admin' | 'staff')[];
-  phone?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1664,6 +1651,38 @@ export interface Article {
   _status: 'draft' | 'published';
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name: string;
+  /**
+   * Staff create and edit all content, make and edit QR codes, and run bookings and billing. Admin additionally manages the team, changes the sign-in of partner and customer accounts, sets tier, verified and booking fees, deletes what cannot be undone, and switches printed QR codes off. Venue owners sign in with a partner account, not here.
+   */
+  roles: ('admin' | 'staff')[];
+  phone?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2077,6 +2096,14 @@ export interface Booking {
    * The bill or the stay, entered by the venue when it marks the visit as done. The commission is taken of this.
    */
   amount?: number | null;
+  /**
+   * Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.
+   */
+  billChangeReason?: ('no-package' | 'guest-count' | 'package-changed' | 'ordered-more' | 'other') | null;
+  /**
+   * Only for "Other". The guest sees it.
+   */
+  billChangeNote?: string | null;
   amountEnteredAt?: string | null;
   /**
    * The receipt the guest sent, if any. Private to the guest and the team.
@@ -2755,7 +2782,6 @@ export interface BusinessesSelect<T extends boolean = true> {
   logo?: T;
   menu?: T;
   amenities?: T;
-  priceRange?: T;
   guestPrices?:
     | T
     | {
@@ -2794,7 +2820,6 @@ export interface BusinessesSelect<T extends boolean = true> {
             };
         durationHours?: T;
         maxGroupSize?: T;
-        minAge?: T;
         languages?: T;
         included?: T;
         eventNights?:
@@ -2809,6 +2834,8 @@ export interface BusinessesSelect<T extends boolean = true> {
               details?: T;
               id?: T;
             };
+        kitchenClosesAt?: T;
+        barClosesAt?: T;
         serviceType?: T;
         areaServed?: T;
         activityTypes?: T;
@@ -2840,15 +2867,14 @@ export interface BusinessesSelect<T extends boolean = true> {
   brand?: T;
   branchOf?: T;
   paidWith?: T;
-  tags?: T;
   region?: T;
   town?: T;
-  townAr?: T;
   townSlug?: T;
   governorate?: T;
   city?: T;
   address?: T;
   mapUrl?: T;
+  townAr?: T;
   googlePlaceId?: T;
   location?: T;
   openingHours?:
@@ -2860,7 +2886,6 @@ export interface BusinessesSelect<T extends boolean = true> {
         closed?: T;
         id?: T;
       };
-  seasonality?: T;
   booking?:
     | T
     | {
@@ -2874,9 +2899,9 @@ export interface BusinessesSelect<T extends boolean = true> {
         maxDurationMinutes?: T;
         checkInTime?: T;
         checkOutTime?: T;
-        cancellationPolicy?: T;
         cancellationNoticeHours?: T;
         durationMode?: T;
+        lastBookingMinutes?: T;
       };
   facilities?: T;
   popularFacilities?: T;
@@ -2967,6 +2992,7 @@ export interface BusinessesSelect<T extends boolean = true> {
               active?: T;
               id?: T;
             };
+        smokingSection?: T;
         extras?:
           | T
           | {
@@ -2994,7 +3020,6 @@ export interface BusinessesSelect<T extends boolean = true> {
   verified?: T;
   contractStartsAt?: T;
   contractEndsAt?: T;
-  salesOwner?: T;
   internalNotes?: T;
   importBatch?: T;
   _status?: T;
@@ -3123,6 +3148,7 @@ export interface BrandsSelect<T extends boolean = true> {
   slug?: T;
   logo?: T;
   description?: T;
+  kind?: T;
   published?: T;
   formerSlugs?:
     | T
@@ -3244,6 +3270,8 @@ export interface BookingsSelect<T extends boolean = true> {
   attendanceDisputed?: T;
   attendanceVerdict?: T;
   amount?: T;
+  billChangeReason?: T;
+  billChangeNote?: T;
   amountEnteredAt?: T;
   receipt?: T;
   receiptAmount?: T;
@@ -3957,7 +3985,7 @@ export interface Setting {
      */
     downpaymentDeadlineHours?: number | null;
     /**
-     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
+     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every hour, so it can be up to an hour late.
      */
     downpaymentReminderMinutes?: number | null;
     /**

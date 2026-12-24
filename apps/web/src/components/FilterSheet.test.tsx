@@ -25,13 +25,14 @@ const click = (button: Element) =>
 const button = (text: string) =>
   [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === text)!
 const trigger = () => container.querySelector('button[aria-haspopup="dialog"]')!
-const render = (locale: 'en' | 'ar' = 'en', state = initial) =>
+const render = (locale: 'en' | 'ar' = 'en', state = initial, counts?: Record<string, number>) =>
   act(() =>
     root.render(
       <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Asia/Beirut">
         <FilterSheet
           base="/stay"
           state={state}
+          counts={counts}
           locale={locale}
           amenities={sheetAmenities(['hotels', 'getaways'], undefined, state.amenities).map(
             (a) => a.slug,
@@ -72,7 +73,41 @@ afterEach(() => {
 })
 
 describe('directory filter sheet', () => {
+  const unfiltered = { ...initial, governorate: undefined, city: undefined }
+  const regionGroup = () => container.querySelector('dialog h3')!.parentElement!
+
+  it('offers matching regions with their counts and skips empty ones', () => {
+    render('en', unfiltered, { beirut: 3, akkar: 0 })
+    click(trigger())
+    expect(regionGroup().querySelectorAll('button')).toHaveLength(1)
+    expect(regionGroup().querySelector('button')?.textContent).toBe('Beirut3')
+  })
+
+  it('keeps all choices without counts when totals are unavailable', () => {
+    render('en', unfiltered)
+    click(trigger())
+    expect(regionGroup().querySelectorAll('button')).toHaveLength(9)
+    expect(regionGroup().querySelector('button span')).toBeNull()
+  })
+
+  it('allows clearing a previously applied region with no remaining matches', () => {
+    render('en', initial, {})
+    click(trigger())
+    click(regionGroup().querySelector('button[aria-pressed="true"]')!)
+    click(button(getMessages('en').filters.showResults))
+    const params = new URL(push.mock.calls[0]![0], 'https://example.test').searchParams
+    expect(params.has('where')).toBe(false)
+    expect(params.has('city')).toBe(false)
+  })
+
   for (const locale of ['en', 'ar'] as const) {
+    it(`explains an empty region filter in ${locale} without zero badges`, () => {
+      render(locale, unfiltered, {})
+      click(trigger())
+      expect(regionGroup().querySelector('button')).toBeNull()
+      expect(regionGroup().textContent).toContain(getMessages(locale).filters.noRegions)
+    })
+
     it(`clears only sheet facets and retains other selections in ${locale}`, () => {
       render(locale)
       click(trigger())

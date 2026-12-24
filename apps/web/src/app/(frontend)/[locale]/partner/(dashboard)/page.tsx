@@ -8,8 +8,10 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { dataLocale, isLocale, type Locale } from '@vardenia/i18n'
 import {
   BOOKING_STATUSES,
+  billChangeOf,
   fixedBillFor,
   isRestaurantListing,
+  ownerVisitMoves,
   visitStage,
   type BookingStatus,
   type VisitStage,
@@ -106,7 +108,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
       <main data-gate="bookings" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={5} locale={locale}>
           <Link href="/partner/login" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
         </PageHero>
       </main>
@@ -513,6 +515,7 @@ async function BookingList({
     }),
   )
 
+  const now = new Date()
   /** Consecutive rows on the same calendar day, in the order they arrived. */
   const days: Array<{ key: string; label: string; rows: BookingDoc[] }> = []
 
@@ -551,6 +554,17 @@ async function BookingList({
               const business = row.business
               const name = typeof business === 'object' && business ? (business.name ?? '') : ''
               const cancelled = row.status === 'cancelled'
+              const moves =
+                row.status === 'confirmed'
+                  ? ownerVisitMoves(
+                      {
+                        subcategories:
+                          typeof business === 'object' ? business?.subcategories : null,
+                        start: new Date(row.start),
+                      },
+                      now,
+                    )
+                  : null
               const areaName = seatingAreaLabel(business, row.areaId ?? row.area, {
                 indoor: booking('seatingAreaIndoor'),
                 'indoor-smoking': booking('seatingAreaIndoorSmoking'),
@@ -793,8 +807,10 @@ async function BookingList({
                       qr={visit.get(row.id)?.qr ?? null}
                       amountEnteredAt={row.amountEnteredAt ?? null}
                       fixedBill={fixedBillFor(row as Parameters<typeof fixedBillFor>[0])}
+                      billChange={billChangeOf(row as Parameters<typeof billChangeOf>[0])}
                       visitConfirmedAt={row.visitConfirmedAt ?? null}
                       visitConfirmedBy={row.visitConfirmedBy ?? null}
+                      ownerMoves={moves}
                       restaurant={
                         typeof business === 'object' &&
                         business !== null &&

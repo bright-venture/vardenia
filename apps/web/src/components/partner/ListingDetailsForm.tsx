@@ -9,6 +9,7 @@ import {
   MAX_POPULAR_FACILITIES,
   MAX_PROPERTY_HIGHLIGHTS,
   PROPERTY_HIGHLIGHTS,
+  RETIRED_PROPERTY_HIGHLIGHTS,
 } from '@vardenia/core/hotel-options'
 import {
   MAX_STAY_PACKAGES,
@@ -48,6 +49,7 @@ import { StayPricePreview } from './StayPricePreview'
 import { PackageRules, weekdayName, type PackageRuleValues } from '../listing/PackageRules'
 import { dateLocale } from '../../lib/beirut'
 import { weekendNightsWords } from '../../lib/weekend-nights'
+import { SERVICE_TIME_FIELDS } from '@vardenia/core/attributes'
 import { formatUsd } from '@vardenia/core/price-quote'
 import { isLocale } from '@vardenia/i18n'
 import { NightlifeSetupFields } from './NightlifeSetupFields'
@@ -150,6 +152,12 @@ const GROUP_TITLE = 'text-ink-900 text-sm font-semibold'
 
 let rowCounter = 0
 const newKey = (prefix: string) => `${prefix}-new-${++rowCounter}`
+
+/** The contact fields shown open, and the rest folded (22 December 2026). */
+const FOLDED_CONTACT: readonly ContactField[] = ['tiktok', 'snapchat', 'youtube', 'x', 'linkedin']
+const MAIN_CONTACT: readonly ContactField[] = CONTACT_FIELDS.filter(
+  (f) => !FOLDED_CONTACT.includes(f),
+)
 
 export function ListingDetailsForm({
   listing,
@@ -423,8 +431,41 @@ export function ListingDetailsForm({
     fieldErrors.openingHours ??
     Object.entries(fieldErrors).find(([path]) => path.startsWith('openingHours.'))?.[1]
 
+  // The kitchen's and the bar's closing times sit with the opening hours.
+  const serviceTimeFields = SERVICE_TIME_FIELDS.filter((field) => kinds.visit?.includes(field))
+  const visitFields = (kinds.visit ?? []).filter(
+    (field) => !(SERVICE_TIME_FIELDS as readonly string[]).includes(field),
+  )
   const popularFull = draft.popularFacilities.length >= MAX_POPULAR_FACILITIES
   const highlightsFull = draft.propertyHighlights.length >= MAX_PROPERTY_HIGHLIGHTS
+
+  const renderContact = (fields: readonly ContactField[]) =>
+    fields.map((field: ContactField) => (
+      <Field
+        key={field}
+        fieldId={id(`contact-${field}`)}
+        error={fieldErrors[`contact.${field}`]}
+        title={t(field)}
+      >
+        {(props) => (
+          <input
+            {...props}
+            dir="ltr"
+            type={
+              field === 'email'
+                ? 'email'
+                : field === 'phone' || field === 'whatsapp'
+                  ? 'tel'
+                  : 'text'
+            }
+            autoComplete="off"
+            maxLength={300}
+            value={draft.contact[field]}
+            onChange={(e) => update({ contact: { ...draft.contact, [field]: e.target.value } })}
+          />
+        )}
+      </Field>
+    ))
 
   return (
     <section className="mt-10" aria-labelledby={id('title')}>
@@ -462,7 +503,7 @@ export function ListingDetailsForm({
             <option value={id('section-about')}>{t('about')}</option>
             <option value={id('section-contact')}>{t('contact')}</option>
             <option value={id('section-location')}>{t('location')}</option>
-            {(kinds.visit?.length ?? 0) > 0 && (
+            {visitFields.length > 0 && (
               <option value={id('section-visitTitle')}>{t('visitTitle')}</option>
             )}
             {((kinds.guestPrices?.length ?? 0) > 0 || kinds.freeEntry) && (
@@ -564,36 +605,24 @@ export function ListingDetailsForm({
         <fieldset id={id('section-contact')} tabIndex={-1} className={SECTION}>
           <legend className={SECTION_TITLE}>{t('contact')}</legend>
           <p className={HINT}>{t('contactHint')}</p>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            {CONTACT_FIELDS.map((field: ContactField) => (
-              <Field
-                key={field}
-                fieldId={id(`contact-${field}`)}
-                error={fieldErrors[`contact.${field}`]}
-                title={t(field)}
-              >
-                {(props) => (
-                  <input
-                    {...props}
-                    dir="ltr"
-                    type={
-                      field === 'email'
-                        ? 'email'
-                        : field === 'phone' || field === 'whatsapp'
-                          ? 'tel'
-                          : 'text'
-                    }
-                    autoComplete="off"
-                    maxLength={300}
-                    value={draft.contact[field]}
-                    onChange={(e) =>
-                      update({ contact: { ...draft.contact, [field]: e.target.value } })
-                    }
-                  />
-                )}
-              </Field>
-            ))}
-          </div>
+          {/* The five most places have, then the other social networks folded
+              away (22 December 2026). Open when one holds a value or a problem. */}
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">{renderContact(MAIN_CONTACT)}</div>
+          <details
+            className="mt-5"
+            open={
+              FOLDED_CONTACT.some(
+                (f) => draft.contact[f].trim() !== '' || fieldErrors[`contact.${f}`],
+              )
+                ? true
+                : undefined
+            }
+          >
+            <summary className="cursor-pointer text-sm font-medium">
+              {t('contactMoreSocial')}
+            </summary>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">{renderContact(FOLDED_CONTACT)}</div>
+          </details>
         </fieldset>
 
         {/* Address and map */}
@@ -674,12 +703,12 @@ export function ListingDetailsForm({
         {/* Visit details (15 December 2026): festival dates, line-up and tickets;
             tour and activity details; seasons. Only what core visitFieldsFor
             names for the kind of place. */}
-        {(kinds.visit?.length ?? 0) > 0 ? (
+        {visitFields.length > 0 ? (
           <fieldset id={id('section-visitTitle')} tabIndex={-1} className={SECTION}>
             <legend className={SECTION_TITLE}>{t('visitTitle')}</legend>
             <p className={HINT}>{t(kinds.runsOnDates ? 'visitHintFestival' : 'visitHint')}</p>
             <VisitDetailsFields
-              fields={kinds.visit ?? []}
+              fields={visitFields}
               value={draft.visit}
               onChange={(visit) => update({ visit })}
               fieldErrors={fieldErrors}
@@ -844,7 +873,12 @@ export function ListingDetailsForm({
               legend={t('highlights')}
               hint={t('highlightsHint', { max: MAX_PROPERTY_HIGHLIGHTS })}
               error={fieldErrors.propertyHighlights}
-              options={PROPERTY_HIGHLIGHTS.map((option) => {
+              // Not the ones other lists already ask, unless one is already saved.
+              options={PROPERTY_HIGHLIGHTS.filter(
+                (option) =>
+                  !RETIRED_PROPERTY_HIGHLIGHTS.includes(option.slug) ||
+                  initial.propertyHighlights.includes(option.slug),
+              ).map((option) => {
                 const on = draft.propertyHighlights.includes(option.slug)
                 return {
                   value: option.slug,
@@ -1530,6 +1564,7 @@ export function ListingDetailsForm({
               enabled={draft.booking.enabled}
               noticeHours={draft.booking.cancellationNoticeHours}
               durationMode={draft.booking.durationMode}
+              lastBookingMinutes={draft.booking.lastBookingMinutes}
               leadTimeMinutes={draft.booking.leadTimeMinutes}
               onChange={(next) =>
                 update({
@@ -1574,6 +1609,39 @@ export function ListingDetailsForm({
               dir={dir}
               {...(hoursError ? { error: hoursError } : {})}
             />
+            {/* When the kitchen and the bar stop serving (22 December 2026):
+                information for guests, no part in booking. */}
+            {serviceTimeFields.length > 0 ? (
+              <div className="border-ink-100 mt-6 border-t pt-6">
+                <p className={HINT}>{t('serviceTimesHint')}</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {serviceTimeFields.map((field) => (
+                    <Field
+                      key={field}
+                      fieldId={id(`visit-${field}`)}
+                      title={t(field)}
+                      error={fieldErrors[`visit.${field}`]}
+                    >
+                      {(props) => (
+                        <input
+                          {...props}
+                          dir="ltr"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          maxLength={5}
+                          placeholder={field === 'kitchenClosesAt' ? '22:30' : '01:30'}
+                          value={draft.visit[field]}
+                          onChange={(e) =>
+                            update({ visit: { ...draft.visit, [field]: e.target.value } })
+                          }
+                        />
+                      )}
+                    </Field>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </fieldset>
         ) : null}
         {kinds.seating || kinds.nightlife ? (
@@ -1585,6 +1653,7 @@ export function ListingDetailsForm({
                 enabled={draft.booking.enabled}
                 noticeHours={draft.booking.cancellationNoticeHours}
                 durationMode={draft.booking.durationMode}
+                lastBookingMinutes={draft.booking.lastBookingMinutes}
                 leadTimeMinutes={draft.booking.leadTimeMinutes}
                 onChange={(next) =>
                   update({
@@ -1593,6 +1662,7 @@ export function ListingDetailsForm({
                       enabled: next.enabled,
                       cancellationNoticeHours: next.cancellationNoticeHours,
                       durationMode: next.durationMode,
+                      lastBookingMinutes: next.lastBookingMinutes,
                       leadTimeMinutes: next.leadTimeMinutes,
                     },
                   })

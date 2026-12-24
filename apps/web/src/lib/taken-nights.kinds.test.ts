@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { beirutInstant } from './beirut'
-import { hotelFullNightsOf, restaurantClosedDaysOf } from './taken-nights'
+import { hotelFullNightsOf, nightlifeClosedNightsOf, restaurantClosedDaysOf } from './taken-nights'
 
 const type = (
   id: number,
@@ -100,5 +100,46 @@ describe('restaurantClosedDaysOf', () => {
         '2026-12-20',
       ),
     ).toEqual(['2026-12-16'])
+  })
+})
+
+describe('nightlifeClosedNightsOf', () => {
+  // 14 December 2026 is a Monday.
+  const hours = [
+    { day: 'thu' as const, opens: '21:00', closes: '03:00' },
+    { day: 'fri' as const, opens: '21:00', closes: '03:00' },
+  ]
+
+  it('a late session does not open the next night', () => {
+    expect(nightlifeClosedNightsOf(hours, [], [], '2026-12-17', '2026-12-20')).toEqual([
+      '2026-12-19',
+      '2026-12-20',
+    ])
+  })
+
+  it('hours listed in the small hours belong to the evening before', () => {
+    const late = [{ day: 'sat' as const, opens: '00:00', closes: '04:00' }]
+    expect(nightlifeClosedNightsOf(late, [], [], '2026-12-17', '2026-12-20')).toEqual([
+      '2026-12-17',
+      '2026-12-19',
+      '2026-12-20',
+    ])
+  })
+
+  it('crosses an event night closed to bookings, unless a dated night opens that date', () => {
+    const nights = [
+      { id: 'a', name: 'Private Fridays', day: 'fri', closed: true },
+      { id: 'b', name: 'Christmas party', date: '2026-12-25' },
+    ]
+    expect(nightlifeClosedNightsOf([], [], nights, '2026-12-14', '2026-12-31')).toEqual([
+      '2026-12-18',
+    ])
+  })
+
+  it('adds the closed dates the venue entered', () => {
+    const closed = [{ startsOn: '2026-12-17', endsOn: '2026-12-17' }]
+    expect(nightlifeClosedNightsOf(hours, closed, [], '2026-12-17', '2026-12-18')).toEqual([
+      '2026-12-17',
+    ])
   })
 })

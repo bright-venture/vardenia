@@ -127,7 +127,17 @@ import * as migration_20261216_130000_row_level_security_new_tables from './2026
 import * as migration_20261218_100000_nightlife_booking from './20261218_100000_nightlife_booking'
 import * as migration_20261218_120000_problem_reason from './20261218_120000_problem_reason'
 import * as migration_20261218_140000_website_location from './20261218_140000_website_location'
+import * as migration_20261222_100000_drop_visit_min_age from './20261222_100000_drop_visit_min_age'
+import * as migration_20261222_110000_drop_price_range from './20261222_110000_drop_price_range'
+import * as migration_20261222_120000_drop_cancellation_policy from './20261222_120000_drop_cancellation_policy'
+import * as migration_20261222_130000_drop_seasonality from './20261222_130000_drop_seasonality'
+import * as migration_20261222_140000_drop_business_tags from './20261222_140000_drop_business_tags'
+import * as migration_20261222_150000_drop_sales_owner from './20261222_150000_drop_sales_owner'
+import * as migration_20261222_160000_last_booking_and_closing_times from './20261222_160000_last_booking_and_closing_times'
+import * as migration_20261222_170000_nightlife_smoking_section from './20261222_170000_nightlife_smoking_section'
+import * as migration_20261222_160000_brand_kind from './20261222_160000_brand_kind'
 import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
+import * as migration_20261222_180000_bill_change_reason from './20261222_180000_bill_change_reason'
 
 export const migrations = [
   {
@@ -788,5 +798,65 @@ export const migrations = [
     up: migration_20261218_140000_website_location.up,
     down: migration_20261218_140000_website_location.down,
     name: '20261218_140000_website_location',
+  },
+  {
+    // The listing-wide minimum age is gone; price-list lines keep theirs (22 December 2026).
+    up: migration_20261222_100000_drop_visit_min_age.up,
+    down: migration_20261222_100000_drop_visit_min_age.down,
+    name: '20261222_100000_drop_visit_min_age',
+  },
+  {
+    // The listing price range ($ to $$$$) is gone (22 December 2026).
+    up: migration_20261222_110000_drop_price_range.up,
+    down: migration_20261222_110000_drop_price_range.down,
+    name: '20261222_110000_drop_price_range',
+  },
+  {
+    // The free-text cancellation policy is gone (22 December 2026).
+    up: migration_20261222_120000_drop_cancellation_policy.up,
+    down: migration_20261222_120000_drop_cancellation_policy.down,
+    name: '20261222_120000_drop_cancellation_policy',
+  },
+  {
+    // Seasonality (year round, summer, winter) is gone (22 December 2026).
+    up: migration_20261222_130000_drop_seasonality.up,
+    down: migration_20261222_130000_drop_seasonality.down,
+    name: '20261222_130000_drop_seasonality',
+  },
+  {
+    // The editorial tags are gone; any leftover tag rows are deleted (22 December 2026).
+    up: migration_20261222_140000_drop_business_tags.up,
+    down: migration_20261222_140000_drop_business_tags.down,
+    name: '20261222_140000_drop_business_tags',
+  },
+  {
+    // The sales owner is gone (22 December 2026).
+    up: migration_20261222_150000_drop_sales_owner.up,
+    down: migration_20261222_150000_drop_sales_owner.down,
+    name: '20261222_150000_drop_sales_owner',
+  },
+  {
+    // The last booking before closing, and when the kitchen and the bar close (22 December 2026).
+    up: migration_20261222_160000_last_booking_and_closing_times.up,
+    down: migration_20261222_160000_last_booking_and_closing_times.down,
+    name: '20261222_160000_last_booking_and_closing_times',
+  },
+  {
+    // Whether a nightlife venue has a smoking section (22 December 2026).
+    up: migration_20261222_170000_nightlife_smoking_section.up,
+    down: migration_20261222_170000_nightlife_smoking_section.down,
+    name: '20261222_170000_nightlife_smoking_section',
+  },
+  {
+    // A brand's kind, for the Brands list (22 December 2026).
+    up: migration_20261222_160000_brand_kind.up,
+    down: migration_20261222_160000_brand_kind.down,
+    name: '20261222_160000_brand_kind',
+  },
+  {
+    // Why a package's bill is not its booked price (22 December 2026).
+    up: migration_20261222_180000_bill_change_reason.up,
+    down: migration_20261222_180000_bill_change_reason.down,
+    name: '20261222_180000_bill_change_reason',
   },
 ]

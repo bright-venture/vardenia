@@ -43,7 +43,6 @@ const source = (over: Partial<Row> = {}): Row => ({
   menu: 54,
   amenities: ['wifi', 'outdoor-seating'],
   payments: { cash: true, card: true, whish: false, omt: false },
-  priceRange: '$$',
   contact: {
     phone: '+961 1 111111',
     instagram: 'https://instagram.com/nour',
@@ -295,11 +294,8 @@ describe('createBranch: the first branch', () => {
       'issue',
       'listingNumber',
       'importBatch',
-      'tags',
       'location',
-      'priceRange',
       'seo',
-      'salesOwner',
     ]) {
       expect(branch[key], key).toBeUndefined()
     }

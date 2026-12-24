@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingFormModel, bookingRequestTimes } from './booking-form'
+import { bookingFormModel, bookingRequestTimes, tableTimeNote } from './booking-form'
 import { beirutInstant } from './beirut'
 import type { BookingRules } from './availability'
 
@@ -117,6 +117,13 @@ describe('bookingFormModel cancellation notice', () => {
     ).toBe('restaurant')
   })
 
+  it('words a nightlife notice for the venue', () => {
+    expect(
+      bookingFormModel(withNotice(2), NOW, { restaurant: true, subcategories: ['nightlife'] })
+        .cancelNoticeWording,
+    ).toBe('venue')
+  })
+
   // Task 12b: hotels and guest houses state their notice too, worded as a stay.
   const nightly = (notice: unknown) =>
     ({
@@ -151,5 +158,37 @@ describe('bookingFormModel cancellation notice', () => {
         subcategories.join(),
       ).toBeUndefined()
     }
+  })
+})
+
+/** What the guest is told about the picked time before sending (22 December 2026). */
+describe('tableTimeNote', () => {
+  // 22 December 2026 is a Tuesday.
+  const hours = [{ day: 'tue' as const, opens: '09:00', closes: '20:00' }]
+  const model = (extra: object = {}) =>
+    bookingFormModel({ ...rules, ...extra } as BookingRules, NOW, { restaurant: true, hours })
+  const note = (time: string, extra?: object) => tableTimeNote(model(extra), '2026-12-22', time)
+
+  it('says nothing special while two hours fit', () => {
+    expect(note('18:00')).toBeNull()
+  })
+
+  it('says the table is held until closing when they do not', () => {
+    expect(note('19:00')).toEqual({ kind: 'until-close', time: '20:00' })
+    expect(note('19:00', { durationMode: 'open' })).toBeNull()
+  })
+
+  it('names the last booking when the time is too late', () => {
+    expect(note('19:30')).toEqual({ kind: 'too-late', time: '19:00' })
+    expect(note('19:30', { lastBookingMinutes: '30' })).toEqual({
+      kind: 'until-close',
+      time: '20:00',
+    })
+  })
+
+  it('leaves a closed hour, and a place with no hours, to the server', () => {
+    expect(note('20:30')).toBeNull()
+    const none = bookingFormModel(rules, NOW, { restaurant: true })
+    expect(tableTimeNote(none, '2026-12-22', '19:30')).toBeNull()
   })
 })

@@ -26,7 +26,6 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   'amenities',
   'payments',
   'openingHours',
-  'seasonality',
   'address',
   'mapUrl',
   // The Google place picked in the search box; the server fills the point,
@@ -49,7 +48,6 @@ export const PARTNER_EDITABLE_FIELDS = Object.freeze([
   // Nightlife booking setup (17 December 2026): table types, packages,
   // extras, house rules. Nightlife listings only (hooks/guardKindFields).
   'nightlife',
-  'tags',
   'booking',
   // The $ to $$$$ band was here from 9 to 15 December 2026; guests never see
   // it, so partners no longer set it (the team still can, in admin).
@@ -85,6 +83,8 @@ export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
 export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
   'cancellationNoticeHours',
   'durationMode',
+  // 22 December 2026: how long before closing the last booking may start.
+  'lastBookingMinutes',
   'leadTimeMinutes',
   // 9 December 2026: the group sizes a restaurant takes and how far ahead any
   // of the three services opens its calendar. Ranges are checked in
@@ -113,6 +113,7 @@ export const STAY_ONLY_BOOKING_KEYS = Object.freeze([
 /** The booking keys only a restaurant's owner may send (Task 12b). */
 export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze([
   'durationMode',
+  'lastBookingMinutes',
   'minPartySize',
   'maxPartySize',
 ] as const)

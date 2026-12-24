@@ -46,16 +46,9 @@ describe('bookingCancelState', () => {
     expect(state.deadline).toBeNull()
   })
 
-  it('changes nothing for notice 0, empty, an unreadable listing or another kind', () => {
+  it('changes nothing for an unreadable listing or another kind', () => {
     const now = at('2027-03-01T16:59:00Z')
-    for (const business of [
-      listing(0),
-      listing(null),
-      listing(0, ['hotels']),
-      listing(null, ['getaways']),
-      listing(2, ['guided-tours']),
-      10,
-    ]) {
+    for (const business of [listing(null, ['guided-tours']), listing(2, ['guided-tours']), 10]) {
       expect(bookingCancelState(row({ business }), now)).toMatchObject({
         mayCancel: true,
         deadline: null,
@@ -83,6 +76,35 @@ describe('bookingCancelState', () => {
       })
       expect(bookingCancelState(row(over), before).mayCancel).toBe(true)
     }
+  })
+
+  it('applies to a nightlife table, worded for the venue', () => {
+    const state = bookingCancelState(
+      row({ business: listing(2, ['nightlife']) }),
+      at('2027-03-01T15:01:00Z'),
+    )
+    expect(state).toMatchObject({ mayCancel: false, deadlinePassed: true, wording: 'venue' })
+  })
+
+  it.each([
+    ['restaurants', null],
+    ['restaurants', 0],
+    ['nightlife', null],
+    ['hotels', null],
+    ['getaways', 0],
+  ])('closes a booking (%s, notice %s) at its start', (kind, notice) => {
+    const table = row({ business: listing(notice, [kind]) })
+    const start = new Date(table.start)
+    expect(bookingCancelState(table, new Date(start.getTime() - 1))).toMatchObject({
+      mayCancel: true,
+      deadline: start,
+      deadlinePassed: false,
+      noticeHours: null,
+    })
+    expect(bookingCancelState(table, start)).toMatchObject({
+      mayCancel: false,
+      deadlinePassed: true,
+    })
   })
 
   it('words a table as a restaurant booking', () => {
@@ -113,6 +135,7 @@ describe('cancelNoticeRefusal', () => {
     for (const locale of ['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur']) {
       expect(cancelNoticeRefusal(2, locale)).not.toBe(cancelNoticeRefusal(2, 'en'))
       expect(cancelNoticeRefusal(2, locale, 'stay')).not.toBe(cancelNoticeRefusal(2, 'en', 'stay'))
+      expect(cancelNoticeRefusal(2, locale, 'venue')).not.toBe(cancelNoticeRefusal(2, locale))
       expect(cancelNoticeRefusal(2, locale, 'stay')).not.toBe(cancelNoticeRefusal(2, locale))
     }
   })

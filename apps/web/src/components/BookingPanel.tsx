@@ -6,7 +6,9 @@ import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
 import { NightlifeBooking } from './booking/NightlifeBooking'
 import type { NightlifePublic } from '../lib/nightlife-config'
+import type { OpeningHour } from '../lib/hours'
 import type { BookingExtrasConfig } from '../lib/listing-public'
+import { cancelNoticeKeys } from '../lib/cancel-notice-keys'
 
 /**
  * Where the booking form sits on a listing, and whether it appears at all.
@@ -41,6 +43,7 @@ export async function BookingPanel({
   restaurant = false,
   subcategories = [],
   nightlife = null,
+  hours = null,
 }: {
   businessId: number
   rules: BookingRules | null | undefined
@@ -69,6 +72,8 @@ export async function BookingPanel({
    * nightlife form replaces the plain one. Absent for every other kind.
    */
   nightlife?: NightlifePublic | null
+  /** The opening hours, for the last booking and the hold (restaurants, nightlife). */
+  hours?: OpeningHour[] | null
 }) {
   /**
    * `enabled` is read through `resolveRules` rather than off the raw group,
@@ -128,12 +133,8 @@ export async function BookingPanel({
   const model = bookingFormModel(rules, undefined, {
     restaurant: restaurant || nightlife !== null,
     subcategories,
+    hours,
   })
-
-  // Shown under the form when set. Read off the same rules the form uses, at the
-  // page's locale, so it is the Arabic policy on an Arabic page.
-  const cancellationPolicy =
-    typeof rules?.cancellationPolicy === 'string' ? rules.cancellationPolicy.trim() : ''
 
   /*
    * What a guest can count on, said where they decide.
@@ -181,7 +182,13 @@ export async function BookingPanel({
           {model.durationTag ? (
             <span
               data-duration-tag={model.durationTag}
-              title={t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+              title={t(
+                model.durationTag !== 'open'
+                  ? 'heldFor2h'
+                  : nightlife
+                    ? 'heldForOpenVenue'
+                    : 'heldForOpen',
+              )}
               className="border-ink-100 text-ink-700 inline-flex h-7 items-center rounded-full border px-3 text-xs"
             >
               {t(model.durationTag === 'open' ? 'durationTagOpen' : 'durationTag2h')}
@@ -241,31 +248,17 @@ export async function BookingPanel({
         </ul>
 
         {/* The cancellation notice (Task 7; hotels and guest houses since Task
-          12b, worded as a stay) is the enforced rule, so it is stated here
-          too, above the listing's own policy text. */}
-        {cancellationPolicy || model.cancelNoticeHours ? (
+          12b, worded as a stay) is the enforced rule, so it is stated here. */}
+        {model.cancelNoticeHours ? (
           <div className="border-ink-100 border-t pt-4">
             <h3 className="text-ink-500 font-mono text-[11px] uppercase tracking-[0.16em]">
               {t('cancellationPolicy')}
             </h3>
-            {model.cancelNoticeHours ? (
-              <p className="text-ink-700 mt-2 text-sm leading-relaxed">
-                {t(
-                  model.cancelNoticeWording === 'stay'
-                    ? 'cancelNoticeRuleStay'
-                    : 'cancelNoticeRule',
-                  { hours: model.cancelNoticeHours },
-                )}
-              </p>
-            ) : null}
-            {cancellationPolicy ? (
-              <p
-                dir="auto"
-                className="text-ink-700 mt-2 whitespace-pre-line text-sm leading-relaxed"
-              >
-                {cancellationPolicy}
-              </p>
-            ) : null}
+            <p className="text-ink-700 mt-2 text-sm leading-relaxed">
+              {t(cancelNoticeKeys(model.cancelNoticeWording).rule, {
+                hours: model.cancelNoticeHours,
+              })}
+            </p>
           </div>
         ) : null}
       </div>

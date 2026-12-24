@@ -16,8 +16,8 @@ import {
   NIGHTLIFE_EXTRA_UNITS,
   NIGHTLIFE_PRICE_UNITS,
 } from '@vardenia/core/nightlife'
-import type { VisitField } from '@vardenia/core/attributes'
-import type { DurationMode } from '@vardenia/core/restaurant-booking'
+import { SERVICE_TIME_FIELDS, type VisitField } from '@vardenia/core/attributes'
+import type { DurationMode, LastBookingMinutes } from '@vardenia/core/restaurant-booking'
 import type { DayKey, OpeningHour } from './hours'
 import { richText } from './rich-text'
 
@@ -149,6 +149,7 @@ export interface NightExtraRow {
 
 export interface NightlifeDraft {
   tableTypes: TableTypeRow[]
+  smokingSection: boolean
   packages: NightPackageRow[]
   extras: NightExtraRow[]
   rules: { minAge: string; dressCode: string; holdMinutes: string }
@@ -174,6 +175,8 @@ export interface BookingDraft {
   /** Whole hours, 0 to 72; null when empty. */
   cancellationNoticeHours: number | null
   durationMode: DurationMode
+  /** How long before closing the last booking may start. */
+  lastBookingMinutes: LastBookingMinutes
   /** Minutes before the start a guest may still ask, 0 to 1440; null when empty. */
   leadTimeMinutes: number | null
   /** Restaurants: the smallest and largest group a guest may ask for, 1 to 100. */
@@ -337,13 +340,15 @@ export interface VisitDraft {
   departures: DepartureRow[]
   durationHours: string
   maxGroupSize: string
-  minAge: string
   languages: string[]
   included: string
   /** '1' to '12', '' when not set. */
   seasonFrom: string
   seasonTo: string
   eventNights: EventNightRow[]
+  /** 24-hour "HH:MM", '' when not set. */
+  kitchenClosesAt: string
+  barClosesAt: string
   serviceType: string
   /** Governorate slugs. */
   areaServed: string[]
@@ -362,12 +367,13 @@ export function emptyVisit(): VisitDraft {
     departures: [],
     durationHours: '',
     maxGroupSize: '',
-    minAge: '',
     languages: [],
     included: '',
     seasonFrom: '',
     seasonTo: '',
     eventNights: [],
+    kitchenClosesAt: '',
+    barClosesAt: '',
     serviceType: '',
     areaServed: [],
     activityTypes: [],
@@ -426,6 +432,7 @@ export function emptyDraft(): ListingDraft {
     seatingAreas: [],
     nightlife: {
       tableTypes: [],
+      smokingSection: false,
       packages: [],
       extras: [],
       rules: { minAge: '', dressCode: '', holdMinutes: '' },
@@ -435,6 +442,7 @@ export function emptyDraft(): ListingDraft {
       enabled: false,
       cancellationNoticeHours: null,
       durationMode: '2h',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
       minPartySize: 1,
       maxPartySize: 20,
@@ -693,11 +701,7 @@ function builders(
     out.visit = (d) => {
       const v = d.visit
       const value: Record<string, unknown> = {}
-      const num = (
-        field: 'durationHours' | 'maxGroupSize' | 'minAge',
-        low: number,
-        high: number,
-      ) => {
+      const num = (field: 'durationHours' | 'maxGroupSize', low: number, high: number) => {
         const n = numberAt(v[field], `visit.${field}`, problems)
         if (n !== null && (n < low || n > high)) problems[`visit.${field}`] = 'number'
         value[field] = n
@@ -748,7 +752,6 @@ function builders(
       }
       if (has.has('durationHours')) num('durationHours', 0.5, 240)
       if (has.has('maxGroupSize')) num('maxGroupSize', 1, 500)
-      if (has.has('minAge')) num('minAge', 0, 99)
       if (has.has('languages')) value.languages = [...v.languages]
       if (has.has('included')) value.included = text(v.included)
       if (has.has('eventNights')) {
@@ -769,14 +772,20 @@ function builders(
             day: row.day || null,
             date: row.day ? null : date,
             details: text(row.details),
-            // Only when set, so a listing that never used them sends what it always did.
-            ...(row.type && (EVENT_TYPES as readonly string[]).includes(row.type)
-              ? { type: row.type }
-              : {}),
-            ...(startTime !== '' ? { startTime } : {}),
-            ...(row.closed ? { closed: true } : {}),
+            // Always sent, cleared ones too: a saved row keeps any value left
+            // out, so a night closed once could not be opened (22 December 2026).
+            type:
+              row.type && (EVENT_TYPES as readonly string[]).includes(row.type) ? row.type : null,
+            startTime: startTime || null,
+            closed: row.closed === true,
           }
         })
+      }
+      for (const field of SERVICE_TIME_FIELDS) {
+        if (!has.has(field)) continue
+        const time = v[field].trim()
+        if (time !== '' && !CLOCK.test(time)) problems[`visit.${field}`] = 'time'
+        value[field] = time || null
       }
       if (has.has('serviceType')) value.serviceType = text(v.serviceType)
       if (has.has('areaServed')) value.areaServed = [...v.areaServed]
@@ -941,6 +950,7 @@ function builders(
               maxSeats,
             }
           }),
+          smokingSection: n.smokingSection,
           packages: n.packages.map((row, i) => {
             const base = `nightlife.packages.${i}`
             if (!row.name.trim()) problems[`${base}.name`] = 'required'
@@ -1018,6 +1028,7 @@ function builders(
         // `enabled` is never sent: booking on or off is the admin's switch.
         cancellationNoticeHours: noticeAt(d.booking.cancellationNoticeHours, problems),
         durationMode: d.booking.durationMode,
+        lastBookingMinutes: String(d.booking.lastBookingMinutes),
         leadTimeMinutes: leadAt(d.booking.leadTimeMinutes, problems),
         ...partyAt(d.booking, problems),
         maxAdvanceDays: wholeAt(
@@ -1319,7 +1330,7 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.nightlife) {
     out.push(
       /^nightlife$/,
-      /^nightlife\.(tableTypes|packages|extras)$/,
+      /^nightlife\.(tableTypes|smokingSection|packages|extras)$/,
       /^nightlife\.tableTypes\.\d+(\.(id|name|note|minSeats|maxSeats))?$/,
       /^nightlife\.packages\.\d+(\.(id|name|description|drinks|price|unit|minGuests|maxGuests|nights|tableTypes|active))?$/,
       /^nightlife\.extras\.\d+(\.(id|name|price|unit|active))?$/,
@@ -1330,12 +1341,12 @@ function placedPatterns(kinds: ListingKinds, descriptionEditable: boolean): RegE
   if (kinds.seating) {
     out.push(
       /^seatingAreas(\.\d+\.(setting|smoking|tables|label))?$/,
-      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
+      /^booking(\.(cancellationNoticeHours|durationMode|lastBookingMinutes|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
       /^menu$/,
     )
   } else if (kinds.nightlife) {
     out.push(
-      /^booking(\.(cancellationNoticeHours|durationMode|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
+      /^booking(\.(cancellationNoticeHours|durationMode|lastBookingMinutes|leadTimeMinutes|minPartySize|maxPartySize|maxAdvanceDays))?$/,
     )
   }
   return out

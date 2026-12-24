@@ -52,7 +52,9 @@ export const Reviews: CollectionConfig = {
       views: { list: { Component: '/components/admin/FolderListView#FolderListView' } },
     },
     useAsTitle: 'authorName',
-    defaultColumns: ['business', 'rating', 'status', 'authorName', 'createdAt'],
+    // Not the listing first: the first column is the link that opens a row, and
+    // a folder hides the Listing column (custom.css).
+    defaultColumns: ['rating', 'business', 'status', 'authorName', 'createdAt'],
     group: 'Directory',
   },
   access: {

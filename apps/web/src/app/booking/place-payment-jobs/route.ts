@@ -7,7 +7,7 @@ import { reportError } from '../../../lib/report'
 /**
  * The timed side of the Magazine Places payment (spec v4): lapses unpaid
  * downpayments, sends the two reminders, rejects unpaid balances. Called every
- * 15 minutes by netlify/functions/place-payment-jobs.mts; see
+ * hour by netlify/functions/place-payment-jobs.mts; see
  * lib/place-payment-jobs.
  *
  * Under /booking with the other scheduler calls, so whatever lets those through

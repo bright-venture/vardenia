@@ -104,7 +104,9 @@ export const Closures: CollectionConfig = {
       views: { list: { Component: '/components/admin/FolderListView#FolderListView' } },
     },
     useAsTitle: 'startsOn',
-    defaultColumns: ['business', 'startsOn', 'endsOn', 'note'],
+    // Not the listing first: the first column is the link that opens a row, and
+    // a folder hides the Listing column (custom.css).
+    defaultColumns: ['startsOn', 'business', 'endsOn', 'note'],
     group: 'Bookings',
   },
 

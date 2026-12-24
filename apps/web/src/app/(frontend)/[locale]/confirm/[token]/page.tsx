@@ -52,7 +52,7 @@ export default async function ConfirmPage({
       <h1 className="font-display text-ink-900 mt-4 text-3xl leading-tight md:text-4xl">
         {t('title')}
       </h1>
-      <VisitConfirmer token={token} />
+      <VisitConfirmer token={token} account={customer?.name.trim() || customer?.email || ''} />
       <div className="mt-10">
         <Link
           href="/directory"

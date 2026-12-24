@@ -147,12 +147,21 @@ describe('a guest cancelling an accepted restaurant booking', () => {
     ).rejects.toMatchObject({ status: 403 })
   })
 
-  it('behaves as today with notice 0 or empty: allowed until the end', async () => {
+  it('is allowed until the start with notice 0 or empty', async () => {
     vi.setSystemTime(AT_1859)
     for (const notice of [0, null, undefined, '']) {
       await expect(
         run({ user: customer, business: restaurant(notice) }).promise,
       ).resolves.toBeTruthy()
+    }
+    vi.setSystemTime(new Date(START))
+    for (const notice of [0, null, undefined, '']) {
+      await expect(
+        run({ user: customer, business: restaurant(notice) }).promise,
+      ).rejects.toMatchObject({
+        status: 403,
+        data: { code: 'cancel-started', wording: 'restaurant' },
+      })
     }
   })
 })
@@ -281,6 +290,44 @@ describe('a guest cancelling an accepted stay', () => {
     expect(message).not.toMatch(/restaurant/i)
   })
 
+  it('binds a nightlife table too, and speaks of the venue (23 December 2026)', async () => {
+    const venue = restaurant(2, ['nightlife'])
+    vi.setSystemTime(AT_1659)
+    await expect(run({ user: customer, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(AT_1701)
+    const refused = run({ user: customer, business: venue }).promise
+    await expect(refused).rejects.toMatchObject({
+      status: 403,
+      data: { code: 'cancel-notice', hours: 2, wording: 'venue' },
+    })
+    await expect(refused).rejects.toThrow(/call the venue/)
+    // The owner and the team are never bound by it.
+    await expect(run({ user: staff, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(AT_1859)
+    const request = booking({ status: 'pending' })
+    await expect(
+      run({ user: customer, business: venue, originalDoc: request }).promise,
+    ).resolves.toBeTruthy()
+  })
+
+  it('closes a nightlife table at its start when the venue set no notice', async () => {
+    const venue = restaurant(null, ['nightlife'])
+    vi.setSystemTime(AT_1859)
+    await expect(run({ user: customer, business: venue }).promise).resolves.toBeTruthy()
+
+    vi.setSystemTime(new Date(START))
+    await expect(run({ user: customer, business: venue }).promise).rejects.toMatchObject({
+      status: 403,
+      data: { code: 'cancel-started', wording: 'venue' },
+    })
+    const request = booking({ status: 'pending' })
+    await expect(
+      run({ user: customer, business: venue, originalDoc: request }).promise,
+    ).resolves.toBeTruthy()
+  })
+
   it('keeps restaurant wording for a table at a hotel also filed as a restaurant', async () => {
     vi.setSystemTime(AT_1701)
     await expect(
@@ -288,9 +335,9 @@ describe('a guest cancelling an accepted stay', () => {
     ).rejects.toMatchObject({ data: { wording: 'restaurant' } })
   })
 
-  /** No notice set: every hotel and guest-house booking behaves exactly as before. */
+  /** No notice set: until check-in, then not during the stay (23 December 2026). */
   it.each([[0], [null], [undefined], ['']])(
-    'is allowed until the end with notice %j, as before',
+    'is allowed until check-in with notice %j',
     async (notice) => {
       vi.setSystemTime(new Date('2027-03-01T12:59:00.000Z'))
       for (const kinds of [['hotels'], ['getaways']]) {
@@ -299,6 +346,17 @@ describe('a guest cancelling an accepted stay', () => {
             .promise,
           kinds.join(),
         ).resolves.toBeTruthy()
+      }
+      vi.setSystemTime(new Date(CHECK_IN))
+      for (const kinds of [['hotels'], ['getaways']]) {
+        await expect(
+          run({ user: customer, business: restaurant(notice, kinds), originalDoc: stay(roomLine) })
+            .promise,
+          kinds.join(),
+        ).rejects.toMatchObject({
+          status: 403,
+          data: { code: 'cancel-started', wording: 'stay' },
+        })
       }
     },
   )

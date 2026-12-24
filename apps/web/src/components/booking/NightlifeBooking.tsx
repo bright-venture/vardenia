@@ -8,8 +8,15 @@ import { formatUsd } from '@vardenia/core/price-quote'
 import { RegistrationInvite } from '../RegistrationInvite'
 import { useBookingReturn } from '../useBookingReturn'
 import { Link } from '../../i18n/routing'
-import { bookingRequestTimes, newAttemptId, type BookingFormModel } from '../../lib/booking-form'
+import { StayCalendar } from './StayCalendar'
+import {
+  bookingRequestTimes,
+  newAttemptId,
+  tableTimeNote,
+  type BookingFormModel,
+} from '../../lib/booking-form'
 import type { NightlifePublic } from '../../lib/nightlife-config'
+import { isAfterMidnight, nearestTime, nightTimesFor } from '../../lib/night-times'
 import { trackEvent } from '../../lib/analytics'
 import { sessionAudience } from '../../lib/session-hint'
 import { reportClientError } from '../../lib/report-client'
@@ -69,7 +76,30 @@ const subscribeToSession = (onChange: () => void) => {
   }
 }
 
-export function NightlifeBooking({ businessId, model, locale, nightlife }: NightlifeBookingProps) {
+/** The time to the minute, so the list of times is not rebuilt on every render. */
+const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000
+
+/** "Make another booking" mounts the form again: step one, nothing carried over. */
+export function NightlifeBooking(props: NightlifeBookingProps) {
+  const [round, setRound] = useState(0)
+  return (
+    <NightlifeBookingSteps
+      key={round}
+      {...props}
+      restarted={round > 0}
+      onAnother={() => setRound(round + 1)}
+    />
+  )
+}
+
+function NightlifeBookingSteps({
+  businessId,
+  model,
+  locale,
+  nightlife,
+  restarted,
+  onAnother,
+}: NightlifeBookingProps & { restarted: boolean; onAnother: () => void }) {
   const t = useTranslations('nightlife')
   const b = useTranslations('booking')
   const common = useTranslations('common')
@@ -86,18 +116,20 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
   const step = steps[at]!
 
   // Focus follows the step, so a keyboard or screen reader user lands on its heading.
+  // A form started again takes it too: the button that was pressed is gone.
   const heading = useRef<HTMLHeadingElement>(null)
-  const firstStep = useRef(true)
+  // The step focus was last given to, not a "first run" flag: an effect that runs
+  // twice for one step (React Strict Mode) then took focus as the page opened,
+  // and pulled a link to #reviews back up to this form.
+  const focusedStep = useRef(restarted ? -1 : 0)
   useEffect(() => {
-    if (firstStep.current) {
-      firstStep.current = false
-      return
-    }
+    if (focusedStep.current === at) return
+    focusedStep.current = at
     heading.current?.focus()
   }, [at])
 
   const [date, setDate] = useState(model.earliestDate)
-  const [time, setTime] = useState('21:00')
+  const [wantedTime, setWantedTime] = useState('21:00')
   const [party, setParty] = useState(model.defaultPartySize)
   const [tableType, setTableType] = useState('')
   const [smoking, setSmoking] = useState(false)
@@ -127,7 +159,21 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
 
   // A time before 06:00 is the small hours of the chosen night (core nightOf), so
   // "Friday, 01:00" is Saturday 01:00 on the calendar and still Friday's night.
-  const calendarDate = time < '06:00' ? nextDay(date) : date
+  const now = useSyncExternalStore(subscribeToSession, currentMinute, () => null)
+  // Null when the venue lists no hours: the guest then types any time.
+  const offeredTimes = nightTimesFor({
+    hours: nightlife.openingHours,
+    night: date,
+    leadTimeMinutes: model.leadTimeMinutes,
+    lastBookingMinutes: model.lastBookingMinutes,
+    now,
+  })
+  const time = offeredTimes ? nearestTime(offeredTimes, wantedTime) : wantedTime
+  const evening = (offeredTimes ?? []).filter((option) => !isAfterMidnight(option))
+  const smallHours = (offeredTimes ?? []).filter(isAfterMidnight)
+  const noTimes = date !== '' && offeredTimes?.length === 0
+  const calendarDate = isAfterMidnight(time) ? nextDay(date) : date
+  const heldUntil = tableTimeNote(model, calendarDate, time)
   const times = bookingRequestTimes(model, {
     date: calendarDate,
     time,
@@ -202,14 +248,24 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
     : step === 'night'
       ? closed
         ? t('eventClosedNote')
-        : !times
-          ? b('invalidDate')
-          : t('partyInvalid')
+        : noTimes
+          ? t('noTimes')
+          : !times
+            ? b('invalidDate')
+            : t('partyInvalid')
       : step === 'table'
         ? fittingTypes.length === 0
           ? t('noTableFits')
           : t('chooseTable')
         : null
+
+  /** An answered question takes its message away at once, not on the next send. */
+  const clearError = (key: string) =>
+    setErrors((current) => {
+      const rest = { ...current }
+      delete rest[key]
+      return rest
+    })
 
   const go = (delta: number) => {
     setRefusal(null)
@@ -238,7 +294,9 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
       business: businessId,
       start: times.start,
       partySize: party,
-      ...(chosenType ? { tableType: chosenType, smoking } : {}),
+      ...(chosenType
+        ? { tableType: chosenType, ...(nightlife.smokingSection ? { smoking } : {}) }
+        : {}),
       ...(chosenPackage ? { packageId: chosenPackage } : {}),
       ...(chosenExtra ? { extraId: chosenExtra } : {}),
       ...(occasion.trim() ? { occasion: occasion.trim() } : {}),
@@ -331,7 +389,7 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
             <span className="block text-xs">{t('dueAtVenue')}</span>
           </p>
         ) : null}
-        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={() => setDone(null)}>
+        <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {b('another')}
         </button>
       </div>
@@ -405,52 +463,91 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
       {step === 'night' ? (
         <>
           <p className="text-ink-700 text-sm">{t('nightHint')}</p>
+          <div>
+            <label className={LABEL} htmlFor={`${ids}-date`}>
+              {b('date')}
+            </label>
+            <input
+              id={`${ids}-date`}
+              type="date"
+              required
+              value={date}
+              min={model.earliestDate}
+              max={model.latestDate}
+              onChange={(e) => setDate(e.target.value)}
+              className={`mt-1.5 ${INPUT}`}
+            />
+            {errors.date ? <p className={ERROR_TEXT}>{errors.date}</p> : null}
+          </div>
+          {/* The same calendar as restaurants (22 December 2026): closed nights crossed out. */}
+          <StayCalendar
+            businessId={businessId}
+            locale={locale}
+            earliestDate={model.earliestDate}
+            latestDate={model.latestDate}
+            checkIn={date}
+            nights={1}
+            onPick={setDate}
+            single
+            hideClash={closed || noTimes}
+          />
+          {/* After the calendar: the times on offer depend on the night chosen. */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className={LABEL} htmlFor={`${ids}-date`}>
-                {b('date')}
-              </label>
-              <input
-                id={`${ids}-date`}
-                type="date"
-                required
-                value={date}
-                min={model.earliestDate}
-                max={model.latestDate}
-                onChange={(e) => setDate(e.target.value)}
-                className={`mt-1.5 ${INPUT}`}
-              />
-              {errors.date ? <p className={ERROR_TEXT}>{errors.date}</p> : null}
-            </div>
             <div>
               <label className={LABEL} htmlFor={`${ids}-time`}>
                 {b('time')}
               </label>
+              {offeredTimes ? (
+                <select
+                  id={`${ids}-time`}
+                  required
+                  value={time}
+                  disabled={noTimes}
+                  onChange={(e) => setWantedTime(e.target.value)}
+                  className={`mt-1.5 ${INPUT}`}
+                >
+                  {evening.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                  {smallHours.length > 0 ? (
+                    <optgroup label={t('afterMidnight')}>
+                      {smallHours.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+              ) : (
+                <input
+                  id={`${ids}-time`}
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(e) => setWantedTime(e.target.value)}
+                  className={`mt-1.5 ${INPUT}`}
+                />
+              )}
+            </div>
+            <div>
+              <label className={LABEL} htmlFor={`${ids}-party`}>
+                {b('partySize')}
+              </label>
               <input
-                id={`${ids}-time`}
-                type="time"
+                id={`${ids}-party`}
+                type="number"
                 required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
+                inputMode="numeric"
+                value={party}
+                min={model.minPartySize}
+                max={model.maxPartySize}
+                onChange={(e) => setParty(Number(e.target.value))}
                 className={`mt-1.5 ${INPUT}`}
               />
             </div>
-          </div>
-          <div>
-            <label className={LABEL} htmlFor={`${ids}-party`}>
-              {b('partySize')}
-            </label>
-            <input
-              id={`${ids}-party`}
-              type="number"
-              required
-              inputMode="numeric"
-              value={party}
-              min={model.minPartySize}
-              max={model.maxPartySize}
-              onChange={(e) => setParty(Number(e.target.value))}
-              className={`mt-1.5 ${INPUT}`}
-            />
           </div>
           {eventLabel ? (
             <p className="bg-surface-base text-ink-900 rounded-md p-3 text-sm font-medium">
@@ -469,7 +566,9 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
           ) : null}
           {model.durationTag ? (
             <p className="text-ink-500 text-sm">
-              {b(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+              {heldUntil?.kind === 'until-close'
+                ? b('heldUntilClose', { time: `\u2066${heldUntil.time}\u2069` })
+                : b(model.durationTag === 'open' ? 'heldForOpenVenue' : 'heldFor2h')}
             </p>
           ) : null}
         </>
@@ -494,15 +593,18 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               )}
             </div>
           )}
-          <label className="flex items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              checked={smoking}
-              onChange={(e) => setSmoking(e.target.checked)}
-              className="accent-gold-700 h-4 w-4"
-            />
-            <span>{t('smoking')}</span>
-          </label>
+          {/* Only where the owner says there is one (22 December 2026). */}
+          {nightlife.smokingSection ? (
+            <label className="flex min-h-[44px] items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={smoking}
+                onChange={(e) => setSmoking(e.target.checked)}
+                className="accent-gold-700 h-4 w-4"
+              />
+              <span>{t('smoking')}</span>
+            </label>
+          ) : null}
           <p className={HINT}>{t('tableNote')}</p>
         </>
       ) : null}
@@ -531,15 +633,6 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               ),
             )}
           </div>
-          {quote?.ok && quote.lines.length > 0 ? (
-            <div className="border-ink-100 rounded-md border p-3 text-sm">
-              <p className="flex justify-between font-medium">
-                <span>{t('total')}</span>
-                <span>{formatUsd(quote.total)}</span>
-              </p>
-              <p className="text-ink-500 text-xs">{t('dueAtVenue')}</p>
-            </div>
-          ) : null}
           {nightlife.extras.length > 0 ? (
             <div>
               <label className={LABEL} htmlFor={`${ids}-extra`}>
@@ -558,6 +651,15 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
                   </option>
                 ))}
               </select>
+            </div>
+          ) : null}
+          {quote?.ok && quote.lines.length > 0 ? (
+            <div className="border-ink-100 rounded-md border p-3 text-sm">
+              <p className="flex justify-between font-medium">
+                <span>{t('total')}</span>
+                <span>{formatUsd(quote.total)}</span>
+              </p>
+              <p className="text-ink-500 text-xs">{t('dueAtVenue')}</p>
             </div>
           ) : null}
         </>
@@ -657,7 +759,10 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
               <input
                 type="checkbox"
                 checked={notesConsent}
-                onChange={(e) => setNotesConsent(e.target.checked)}
+                onChange={(e) => {
+                  setNotesConsent(e.target.checked)
+                  clearError('notesConsent')
+                }}
                 className="accent-gold-700 mt-0.5 h-4 w-4 shrink-0"
               />
               <span>{b('notesConsent')}</span>
@@ -683,15 +788,18 @@ export function NightlifeBooking({ businessId, model, locale, nightlife }: Night
                   <li>{t('holdFor', { minutes: nightlife.rules.holdMinutes })}</li>
                 ) : null}
               </ul>
-              <label className="mt-3 flex items-start gap-2.5">
+              <label className="mt-1 flex min-h-[44px] items-center gap-2.5">
                 <input
                   id={`${ids}-rules`}
                   type="checkbox"
                   checked={rules}
                   aria-invalid={errors.rules ? true : undefined}
                   aria-describedby={errors.rules ? `${ids}-rules-error` : undefined}
-                  onChange={(e) => setRules(e.target.checked)}
-                  className="accent-gold-700 mt-0.5 h-4 w-4 shrink-0"
+                  onChange={(e) => {
+                    setRules(e.target.checked)
+                    clearError('rules')
+                  }}
+                  className="accent-gold-700 h-4 w-4 shrink-0"
                 />
                 <span>{t('rulesAccept')}</span>
               </label>

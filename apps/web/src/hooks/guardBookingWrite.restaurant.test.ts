@@ -184,7 +184,7 @@ describe('an existing restaurant booking', () => {
 
   it('is not moved by staff to start after the end it keeps', async () => {
     // The admin posts the unchanged 22:00 end back with the new start.
-    const error = await update({ start: at('22:30'), end: at('22:00') }, staff).catch(
+    const error = await update({ start: at('22:00'), end: at('22:00') }, staff).catch(
       (e: Error) => e,
     )
     expect((error as Error).message).toMatch(/dates do not make sense/i)

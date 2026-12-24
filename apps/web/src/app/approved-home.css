@@ -165,9 +165,6 @@ html.vd-menu-open .vd-header[data-overlay] .vd-header-account { color: var(--vd-
     outline: 2px solid #7e5518;
     outline-offset: -2px;
   }
-  .vd-header .vd-discovery-arrow {
-    font-size: 18px;
-  }
   .vd-header .vd-discovery-menu[data-layout='links'] .vd-discovery-composition {
     display: block;
   }
@@ -340,13 +337,33 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   bottom: -2px;
   background-color: var(--vd-paper);
 }
+/* Cut the original tear out of the film so the page grain continues through
+   it. The photograph's light areas are grey, so combine three impressions
+   of the same mask to clear the film completely below the edge. */
+@supports (mask-composite: subtract) and (mask-mode: luminance) {
+  .vd-home .vd-hero::after { content: none; }
+  .vd-home .vd-hero {
+    --vd-tear: url('/journey/photographed-torn-edge.webp')
+      50% calc(100% + .96 * var(--vd-hero-paper-edge) + 2px)
+      / 102% calc(2.6 * var(--vd-hero-paper-edge)) no-repeat luminance;
+    --vd-film-mask: linear-gradient(currentColor, currentColor) subtract,
+      var(--vd-tear), var(--vd-tear), var(--vd-tear);
+  }
+  @media (min-width: 701px) {
+    .vd-home .vd-hero { mask: var(--vd-film-mask); }
+  }
+  /* On phones the introduction sits below the film inside the same grid. */
+  @media (max-width: 700px) {
+    .vd-home .vd-hero :is(.vd-hero-media, .vd-hero-shade) { mask: var(--vd-film-mask); }
+  }
+}
 @media (min-width: 701px) and (max-height: 760px) {
   .vd-home .vd-hero { --vd-hero-paper-edge: 76px; }
   .vd-home .vd-hero h1 { font-size: clamp(60px, 11svh, 88px); }
   .vd-home .vd-hero-copy p { font-size: 16px; margin-block: 16px 24px; }
 }
 @media (max-width: 700px) {
-  .vd-home .vd-hero { --vd-hero-paper-edge: 64px; }
+  .vd-home .vd-hero { --vd-hero-paper-edge: 30px; }
   .vd-home .vd-hero-copy { top: clamp(118px, 19svh, 176px); }
   .vd-home .vd-hero h1 { font-size: clamp(44px, 13vw, 64px); }
   .vd-home .vd-hero-copy p { max-width: 31ch; font-size: 16px; line-height: 1.6; margin-block: 24px; }
@@ -910,7 +927,7 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     grid-template-rows: [film-start] minmax(92px, 1fr) [copy] auto [controls] auto [film-end bridge] auto;
     height: auto;
     min-height: 0;
-    background: var(--vd-paper);
+    background: transparent;
   }
   .vd-home .vd-hero :is(.vd-hero-media, .vd-hero-shade),
   .vd-home .vd-hero::after { grid-area: film-start / 1 / film-end / 2; }
@@ -954,9 +971,6 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
     padding: 6px;
   }
   .vd-home .vd-hero-next { display: none; }
-  .vd-home .vd-hero::after {
-    height: 30px;
-  }
   .vd-home .vd-hero-bridge {
     grid-area: bridge / 1 / auto / 2;
     display: block;
@@ -1185,6 +1199,12 @@ body:has(:is(.vd-motion-off, .vd-inner-motion-off)) .vd-header .vd-discovery-dro
   color: var(--vd-paper);
   font-size: clamp(56px, 6.6vw, 104px);
   line-height: 1.02;
+}
+/* Fit the uppercase English heading inside the gutters, including the tablet type scale. */
+@media (max-width: 1050px) {
+  .vd-home .vd-atlas.vd-atlas .vd-destination-heading h2:lang(en) {
+    font-size: clamp(24px, 7.8vw, 68px) !important;
+  }
 }
 .vd-home .vd-atlas.vd-atlas .vd-destination-heading .vd-featured-destinations-title {
   margin: 16px 0 0;

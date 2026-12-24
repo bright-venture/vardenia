@@ -2,7 +2,7 @@
 
 import { useJourneyMotion } from '../motion-preference'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, usePathname } from '../../i18n/routing'
 
 /**
@@ -115,11 +115,13 @@ export function AnnouncementBar({
             <>
               <span className="vd-announce-mark" aria-hidden />
               <span>{item.text}</span>
-              <ChevronRight
-                aria-hidden
-                className="vd-announce-arrow size-3.5 rtl:-scale-x-100"
-                strokeWidth={1.75}
-              />
+              {item.external && (
+                <ArrowUpRight
+                  aria-hidden
+                  className="vd-announce-arrow size-3.5 rtl:-scale-x-100"
+                  strokeWidth={1.75}
+                />
+              )}
             </>
           )
           return (

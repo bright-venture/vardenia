@@ -84,6 +84,7 @@ function hasNightlifeContent(value: unknown): boolean {
     const rows = value[key]
     if (Array.isArray(rows) && rows.length > 0) return true
   }
+  if (value.smokingSection === true) return true
   const rules = value.rules
   return (
     isRecord(rules) && Object.values(rules).some((v) => v !== null && v !== undefined && v !== '')

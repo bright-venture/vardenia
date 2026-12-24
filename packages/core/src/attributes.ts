@@ -83,20 +83,6 @@ export const AMENITIES: readonly Labelled[] = [
  */
 export const BASE_AMENITY_SLUGS: readonly string[] = AMENITIES.slice(0, 16).map((a) => a.slug)
 
-/**
- * Price bands.
- *
- * Stored as the strings '1' to '4' because Payload select values are strings,
- * and changing that now would be a migration for no gain. `marks` is what a
- * reader sees; the admin panel wants the word as well as the symbol.
- */
-export const PRICE_RANGES: readonly (Labelled & { marks: string })[] = [
-  { slug: '1', marks: '$', en: 'Budget', ar: 'اقتصادي' },
-  { slug: '2', marks: '$$', en: 'Moderate', ar: 'متوسط' },
-  { slug: '3', marks: '$$$', en: 'Upscale', ar: 'راقٍ' },
-  { slug: '4', marks: '$$$$', en: 'Luxury', ar: 'فاخر' },
-]
-
 export const AMENITY_SLUGS: readonly string[] = AMENITIES.map((a) => a.slug)
 
 /**
@@ -117,6 +103,11 @@ export const RETIRED_AMENITY_SLUGS: readonly string[] = ['prayer-room']
  * keeps the full list, and an amenity already ticked stays shown.
  */
 const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
+  // A hotel asks its facilities for the rest (22 December 2026): Wi-Fi, parking,
+  // pool, spa, pets, access and air conditioning are Hotel facilities there,
+  // and count as these amenities in the filters (HOTEL_FACILITY_AMENITIES).
+  // What is left is what no facility says.
+  hotels: ['sea-view', 'mountain-view', 'valet-parking', 'family-friendly'],
   getaways: [
     'sea-view',
     'mountain-view',
@@ -285,6 +276,36 @@ const AMENITIES_BY_KIND: Readonly<Record<string, readonly string[]>> = {
  * A kind with no list here (restaurants, hotels, event planners, other) brings
  * the first sixteen (BASE_AMENITY_SLUGS).
  */
+/**
+ * A hotel's facility that counts as a directory amenity (22 December 2026), so
+ * a hotel that ticked "Outdoor pool" shows under the Pool filter without a
+ * second tick. Hotel facilities exist on hotels only, so the filter can apply
+ * this to every listing and no other kind is affected.
+ */
+export const HOTEL_FACILITY_AMENITIES: Readonly<Record<string, readonly string[]>> = {
+  wifi: ['free-wifi'],
+  'free-parking': ['parking-free'],
+  pool: ['outdoor-pool', 'indoor-pool'],
+  spa: ['spa-wellness'],
+  'pet-friendly': ['pets-allowed'],
+  accessible: ['accessible'],
+  'air-conditioning': ['air-conditioning-public'],
+}
+
+/**
+ * The amenities the public filter offers for these kinds: what the partner form
+ * asks (amenitiesFor), and for a hotel also the ones its facilities answer.
+ */
+export function filterAmenitiesFor(
+  subcategories: readonly (string | null | undefined)[],
+): string[] {
+  const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
+  const own = amenitiesFor(kinds)
+  if (!kinds.includes('hotels')) return own
+  const wanted = new Set([...own, ...Object.keys(HOTEL_FACILITY_AMENITIES)])
+  return AMENITY_SLUGS.filter((slug) => wanted.has(slug))
+}
+
 export function amenitiesFor(subcategories: readonly (string | null | undefined)[]): string[] {
   const kinds = subcategories.filter((slug): slug is string => Boolean(slug))
   const wanted = new Set(
@@ -340,15 +361,8 @@ export const GUEST_PRICE_SLUGS: readonly string[] = GUEST_PRICE_KINDS.map((k) =>
 /** Payload `options` for the guest price kind. */
 export const guestPriceOptions = GUEST_PRICE_KINDS.map((k) => ({ label: k.en, value: k.slug }))
 
-export const PRICE_SLUGS: readonly string[] = PRICE_RANGES.map((p) => p.slug)
-
 /** Payload `options`, so the collection and the filters cannot describe different things. */
 export const amenityOptions = AMENITIES.map((a) => ({ label: a.en, value: a.slug }))
-
-export const priceRangeOptions = PRICE_RANGES.map((p) => ({
-  label: `${p.marks} - ${p.en}`,
-  value: p.slug,
-}))
 
 /**
  * Visit details (15 December 2026): what a reader needs before going, beyond
@@ -363,6 +377,7 @@ export const priceRangeOptions = PRICE_RANGES.map((p) => ({
  *   and prices) and the season;
  * - pools and historic sites: the season (open June to September);
  * - nightlife: event nights, weekly or on a date;
+ * - restaurants and nightlife: when the kitchen and the bar close;
  * - services (counters such as Whish and OMT): what they do, in a few words.
  *
  * A festival edition may carry its own line-up and ticket price; the
@@ -378,13 +393,14 @@ export type VisitField =
   | 'languages'
   | 'maxGroupSize'
   | 'included'
-  | 'minAge'
   | 'season'
   | 'eventNights'
   | 'serviceType'
   | 'areaServed'
   | 'activityTypes'
   | 'activityOffers'
+  | 'kitchenClosesAt'
+  | 'barClosesAt'
 
 const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   festivals: ['festivalDates', 'lineup', 'ticketUrl'],
@@ -402,11 +418,18 @@ const VISIT_FIELDS_BY_KIND: Readonly<Record<string, readonly VisitField[]>> = {
   activities: ['activityTypes', 'activityOffers', 'season'],
   pools: ['season'],
   'historic-sites': ['season'],
-  nightlife: ['eventNights'],
+  // When the kitchen and the bar stop serving (22 December 2026): information
+  // for guests beside the opening hours. They never decide what can be booked.
+  restaurants: ['kitchenClosesAt', 'barClosesAt'],
+  nightlife: ['eventNights', 'kitchenClosesAt', 'barClosesAt'],
   // Counters such as Whish and OMT: what they do, in a few words. Regions
   // served and languages left them on 15 December 2026.
   services: ['serviceType'],
 }
+
+/** The visit details shown with the opening hours, not under Visit details. */
+export const SERVICE_TIME_FIELDS = ['kitchenClosesAt', 'barClosesAt'] as const
+export type ServiceTimeField = (typeof SERVICE_TIME_FIELDS)[number]
 
 /** At most this many event nights on a listing. */
 export const MAX_EVENT_NIGHTS = 20

@@ -50,7 +50,8 @@ export interface BookingConfirmationArgs {
   cancelUntil?: Date
   /**
    * How the cut-off is worded (Task 12b): 'restaurant' (the default, as
-   * before) or 'stay' for a hotel room or guest-house stay. See CANCEL_UNTIL_STAY.
+   * before), 'venue' for a nightlife table or 'stay' for a hotel room or
+   * guest-house stay. See CANCEL_UNTIL_VENUE and CANCEL_UNTIL_STAY.
    */
   cancelWording?: CancelNoticeWording
   /**
@@ -115,6 +116,20 @@ const CANCEL_UNTIL: Record<Locale, string> = {
   ur: '{time} تک مفت منسوخی؛ اس کے بعد، براہ کرم ریستوراں کو فون کریں۔',
 }
 
+/** The same at a nightlife venue (23 December 2026). Needs a native review after English. */
+const CANCEL_UNTIL_VENUE: Record<Locale, string> = {
+  en: 'Free cancellation until {time}; after that, please call the venue.',
+  ar: 'إلغاء مجاني حتى {time}؛ بعد ذلك، يرجى الاتصال بالمكان.',
+  fr: "Annulation gratuite jusqu'au {time} ; ensuite, merci d'appeler l'établissement.",
+  es: 'Cancelación gratuita hasta el {time}; después, llama al local.',
+  pt: 'Cancelamento grátis até {time}; depois disso, ligue para o local.',
+  ru: 'Бесплатная отмена до {time}; после этого позвоните в заведение.',
+  zh: '{time} 之前可免费取消；之后请致电该场所。',
+  hi: '{time} तक मुफ़्त रद्दीकरण; उसके बाद, कृपया वेन्यू को फ़ोन करें।',
+  bn: '{time} পর্যন্ত বিনামূল্যে বাতিল; এরপর অনুগ্রহ করে ভেন্যুতে ফোন করুন।',
+  ur: '{time} تک مفت منسوخی؛ اس کے بعد، براہ کرم وینیو کو فون کریں۔',
+}
+
 /**
  * The same cut-off for a hotel room or guest-house stay (Task 12b). Says
  * "cancel online", not "free cancellation": a room rate may be sold as
@@ -151,6 +166,20 @@ const CANCEL_CLOSED: Record<Locale, string> = {
   hi: 'इस बुकिंग के लिए ऑनलाइन रद्दीकरण बंद हो चुका है; रद्द करने के लिए, कृपया रेस्तरां को फ़ोन करें।',
   bn: 'এই বুকিংয়ের অনলাইন বাতিলের সময় শেষ হয়েছে; বাতিল করতে অনুগ্রহ করে রেস্তোরাঁয় ফোন করুন।',
   ur: 'اس بکنگ کے لیے آن لائن منسوخی بند ہو چکی ہے؛ منسوخ کرنے کے لیے، براہ کرم ریستوراں کو فون کریں۔',
+}
+
+/** The same at a nightlife venue. */
+const CANCEL_CLOSED_VENUE: Record<Locale, string> = {
+  en: 'Online cancellation has closed for this booking; to cancel, please call the venue.',
+  ar: 'انتهت مهلة الإلغاء عبر الإنترنت لهذا الحجز؛ للإلغاء، يرجى الاتصال بالمكان.',
+  fr: "L'annulation en ligne n'est plus possible pour cette réservation ; pour annuler, merci d'appeler l'établissement.",
+  es: 'La cancelación en línea ya no está disponible para esta reserva; para cancelar, llama al local.',
+  pt: 'O cancelamento online já não está disponível para esta reserva; para cancelar, ligue para o local.',
+  ru: 'Онлайн-отмена этой брони уже недоступна; чтобы отменить, позвоните в заведение.',
+  zh: '此预订的在线取消已截止；如需取消，请致电该场所。',
+  hi: 'इस बुकिंग के लिए ऑनलाइन रद्दीकरण बंद हो चुका है; रद्द करने के लिए, कृपया वेन्यू को फ़ोन करें।',
+  bn: 'এই বুকিংয়ের অনলাইন বাতিলের সময় শেষ হয়েছে; বাতিল করতে অনুগ্রহ করে ভেন্যুতে ফোন করুন।',
+  ur: 'اس بکنگ کے لیے آن لائن منسوخی بند ہو چکی ہے؛ منسوخ کرنے کے لیے، براہ کرم وینیو کو فون کریں۔',
 }
 
 /** The same for a hotel room or guest-house stay. Never says "free". */
@@ -198,6 +227,36 @@ const HELD_FOR: Record<DurationMode, Record<Locale, string>> = {
     ur: 'اوپن بکنگ: ریستوراں بند ہونے تک میز آپ کی ہے۔',
   },
 }
+
+/** An open table at a nightlife venue (23 December 2026). Needs a native review after English. */
+const HELD_OPEN_VENUE: Record<Locale, string> = {
+  en: 'Open booking: your table is yours until the venue closes.',
+  ar: 'حجز مفتوح: الطاولة لك حتى إغلاق المكان.',
+  fr: "Réservation ouverte : la table est à vous jusqu'à la fermeture de l'établissement.",
+  es: 'Reserva abierta: la mesa es tuya hasta que cierre el local.',
+  pt: 'Reserva aberta: a mesa é sua até o local fechar.',
+  ru: 'Открытая бронь: столик ваш до закрытия заведения.',
+  zh: '开放式预订：餐桌一直为您保留到店家打烊。',
+  hi: 'ओपन बुकिंग: वेन्यू बंद होने तक टेबल आपकी है।',
+  bn: 'ওপেন বুকিং: ভেন্যু বন্ধ হওয়া পর্যন্ত টেবিলটি আপনার।',
+  ur: 'اوپن بکنگ: وینیو بند ہونے تک میز آپ کی ہے۔',
+}
+
+/** A table booked less than two hours before closing (22 December 2026): held until then. */
+const HELD_UNTIL: Record<Locale, string> = {
+  en: 'Your table is held until {time}, when the place closes.',
+  ar: 'تُحجز طاولتك حتى {time}، موعد إغلاق المكان.',
+  fr: "Votre table vous est réservée jusqu'à {time}, heure de fermeture.",
+  es: 'Tu mesa queda reservada hasta las {time}, hora de cierre.',
+  pt: 'A sua mesa fica reservada até às {time}, hora de fecho.',
+  ru: 'Столик закреплён за вами до {time}, до закрытия.',
+  zh: '您的餐桌保留至 {time} 打烊时。',
+  hi: 'आपकी टेबल {time} बजे, बंद होने के समय तक रखी जाती है।',
+  bn: 'আপনার টেবিল {time} পর্যন্ত, বন্ধ হওয়ার সময় অবধি রাখা হয়।',
+  ur: 'آپ کی میز {time} بجے، بند ہونے کے وقت تک رکھی جاتی ہے۔',
+}
+
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000
 
 const BEIRUT = 'Asia/Beirut'
 
@@ -752,9 +811,17 @@ function renderBookingEmail({
   now?: Date
 }): BookingEmailContent {
   const when = formatWhen(start, locale)
-  const stay = cancelWording === 'stay'
-  const untilTable = stay ? CANCEL_UNTIL_STAY : CANCEL_UNTIL
-  const closedTable = stay ? CANCEL_CLOSED_STAY : CANCEL_CLOSED
+  const wording = cancelWording ?? 'restaurant'
+  const untilTable = {
+    restaurant: CANCEL_UNTIL,
+    venue: CANCEL_UNTIL_VENUE,
+    stay: CANCEL_UNTIL_STAY,
+  }[wording]
+  const closedTable = {
+    restaurant: CANCEL_CLOSED,
+    venue: CANCEL_CLOSED_VENUE,
+    stay: CANCEL_CLOSED_STAY,
+  }[wording]
   const notice =
     cancelUntil && Number.isFinite(cancelUntil.getTime())
       ? cancelUntil.getTime() <= now.getTime()
@@ -763,7 +830,16 @@ function renderBookingEmail({
             formatWhen(cancelUntil, locale),
           )
       : null
-  const held = heldFor ? (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null) : null
+  const held = !heldFor
+    ? null
+    : heldFor === '2h' && end.getTime() - start.getTime() < TWO_HOURS_MS
+      ? (HELD_UNTIL[locale] ?? HELD_UNTIL.en).replace(
+          '{time}',
+          `\u2066${formatTime(end, locale)}\u2069`,
+        )
+      : heldFor === 'open' && wording === 'venue'
+        ? (HELD_OPEN_VENUE[locale] ?? HELD_OPEN_VENUE.en)
+        : (HELD_FOR[heldFor]?.[locale] ?? HELD_FOR[heldFor]?.en ?? null)
   const answer = answerWithinHours
     ? (ANSWER_WITHIN[locale] ?? ANSWER_WITHIN.en).replace('{hours}', String(answerWithinHours))
     : null

@@ -25,7 +25,6 @@ describe('Public directory verification', () => {
           openingHours: ['hidden'],
           amenities: ['hidden'],
           location: [35, 33],
-          priceRange: 'hidden',
           menu: 45,
           booking: { enabled: true },
         }
@@ -45,13 +44,7 @@ describe('Public directory verification', () => {
         expect(doc.booking.enabled).toBe(false)
         expect(doc.contact?.phone || '').toBe(copy.phone)
         expect(doc.openingHours).toHaveLength(slug === 'teleferique' ? 7 : 0)
-        expect([doc.address, doc.priceRange, doc.location, doc.menu, doc.amenities]).toEqual([
-          null,
-          null,
-          null,
-          null,
-          [],
-        ])
+        expect([doc.address, doc.location, doc.menu, doc.amenities]).toEqual([null, null, null, []])
         expect(input.address).toBe('hidden')
       }
     }

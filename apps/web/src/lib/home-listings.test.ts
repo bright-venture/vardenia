@@ -42,7 +42,7 @@ describe('public homepage listing reads', () => {
     })
     expect(find.mock.calls[1]![0].limit).toBe(2)
     expect(cached).toHaveBeenCalledWith(expect.any(Function), ['home-listings', 'en', ''], {
-      revalidate: 3600,
+      revalidate: 86400,
       tags: ['businesses', 'media'],
     })
   })

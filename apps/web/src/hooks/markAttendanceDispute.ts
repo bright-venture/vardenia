@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 import {
   attendanceMismatch,
+  guestsOwnAmount,
   type AttendanceVerdict,
   type BookingStatus,
   type GuestAnswer,
@@ -25,6 +26,8 @@ export const markAttendanceDispute: CollectionBeforeChangeHook = ({ data, origin
     amount?: number | null
     guestAmount?: number | null
     receiptAmount?: number | null
+    nightlife?: { packageId?: string | null } | null
+    price?: { total?: number | null } | null
     problemReportedAt?: string | null
   }
   if (!next.status || !next.end) return data
@@ -35,7 +38,7 @@ export const markAttendanceDispute: CollectionBeforeChangeHook = ({ data, origin
       guestAnswer: next.guestAnswer ?? null,
       verdict: next.attendanceVerdict ?? null,
       amount: next.amount ?? null,
-      guestAmount: next.guestAmount ?? null,
+      guestAmount: guestsOwnAmount(next),
       receiptAmount: next.receiptAmount ?? null,
       problemReportedAt: next.problemReportedAt ? new Date(next.problemReportedAt) : null,
     }) !== null

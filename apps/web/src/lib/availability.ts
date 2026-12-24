@@ -7,7 +7,7 @@ import {
   type Interval,
 } from '@vardenia/core/booking'
 import { isOpenNow, type OpeningHour } from './hours'
-import { addDays, beirutDate } from './beirut'
+import { addDays, beirutDate, beirutTime } from './beirut'
 import type { Locale } from '@vardenia/i18n'
 
 /**
@@ -43,6 +43,8 @@ export const UNAVAILABLE_REASONS = [
   'party-too-large',
   'closed-period',
   'closed',
+  // A table asked for too close to closing time (22 December 2026).
+  'after-last-booking',
   'at-capacity',
   // Room bookings at hotels with room types (lib/room-availability).
   'no-rooms-chosen',
@@ -102,7 +104,6 @@ export interface BookingRules {
   minDurationMinutes?: number | null
   maxDurationMinutes?: number | null
   /** Free-text cancellation terms, shown to the customer. Not enforced. */
-  cancellationPolicy?: string | null
   /** "HH:MM". For hotels with room types; see fields/bookingRules. */
   checkInTime?: string | null
   checkOutTime?: string | null
@@ -479,6 +480,18 @@ const MESSAGES: Record<UnavailableReason, Record<Locale, string>> = {
     bn: 'এই জায়গাটি সেই সময় বন্ধ থাকে।',
     ur: 'یہ مقام اس وقت بند ہوتا ہے۔',
   },
+  'after-last-booking': {
+    en: 'That is too late to book here. Please choose an earlier time.',
+    ar: 'هذا الوقت متأخر جدًا للحجز هنا. يرجى اختيار وقت أبكر.',
+    fr: "C'est trop tard pour réserver ici. Choisissez une heure plus tôt.",
+    es: 'Es demasiado tarde para reservar aquí. Elige una hora más temprana.',
+    pt: 'É tarde demais para reservar aqui. Escolha um horário mais cedo.',
+    ru: 'Слишком позднее время для брони. Выберите время пораньше.',
+    zh: '该时间太晚，无法预订。请选择更早的时间。',
+    hi: 'यहाँ बुकिंग के लिए यह समय बहुत देर का है। कृपया पहले का समय चुनें।',
+    bn: 'এখানে বুকিংয়ের জন্য এই সময়টি বেশি দেরি। আরও আগের সময় বেছে নিন।',
+    ur: 'یہاں بکنگ کے لیے یہ وقت بہت دیر کا ہے۔ براہِ کرم پہلے کا وقت چنیں۔',
+  },
   'at-capacity': {
     en: 'This place is fully booked at that time.',
     ar: 'هذا المكان محجوز بالكامل في ذلك الوقت.',
@@ -769,7 +782,33 @@ const MESSAGES: Record<UnavailableReason, Record<Locale, string>> = {
   },
 }
 
-export function unavailableMessage(reason: UnavailableReason, locale: Locale = 'en'): string {
+/** The same refusal once the listing's last booking time is known. */
+const LAST_BOOKING_AT: Record<Locale, string> = {
+  en: 'The last booking is at {time}. Please choose an earlier time.',
+  ar: 'آخر موعد للحجز هو {time}. يرجى اختيار وقت أبكر.',
+  fr: 'La dernière réservation est à {time}. Choisissez une heure plus tôt.',
+  es: 'La última reserva es a las {time}. Elige una hora más temprana.',
+  pt: 'A última reserva é às {time}. Escolha um horário mais cedo.',
+  ru: 'Последняя бронь в {time}. Выберите время пораньше.',
+  zh: '最晚预订时间为 {time}。请选择更早的时间。',
+  hi: 'आख़िरी बुकिंग {time} बजे की है। कृपया पहले का समय चुनें।',
+  bn: 'শেষ বুকিংয়ের সময় {time}। আরও আগের সময় বেছে নিন।',
+  ur: 'آخری بکنگ {time} بجے ہے۔ براہِ کرم پہلے کا وقت چنیں۔',
+}
+
+/**
+ * `detail` is the refusal's own numbers, when the caller has them: the last
+ * booking time is said with them (isolated left to right, for Arabic and Urdu).
+ */
+export function unavailableMessage(
+  reason: UnavailableReason,
+  locale: Locale = 'en',
+  detail?: Record<string, number>,
+): string {
+  if (reason === 'after-last-booking' && detail?.lastStart !== undefined) {
+    const time = `\u2066${beirutTime(new Date(detail.lastStart))}\u2069`
+    return (LAST_BOOKING_AT[locale] ?? LAST_BOOKING_AT.en).replace('{time}', time)
+  }
   return MESSAGES[reason][locale] ?? MESSAGES[reason].en
 }
 

@@ -68,6 +68,7 @@ import { bookingFormModel } from '../../../../../lib/booking-form'
 import { canHaveRoomTypes, isRestaurantListing } from '@vardenia/core'
 import { OpeningHoursTable } from '../../../../../components/OpeningHoursTable'
 import { publicWeeklyHours } from '../../../../../lib/hours'
+import { serviceTimesOf } from '../../../../../lib/visit-public'
 import {
   ACTIVITY_TYPE_SLUGS,
   RETIRED_AMENITY_SLUGS,
@@ -364,7 +365,6 @@ export default async function ListingPage({ params }: Params) {
     city: listing.townSlug,
     governorate: listing.region,
     amenities: Array.isArray(listing.amenities) ? (listing.amenities as string[]) : null,
-    priceRange: listing.priceRange ?? null,
     tier: listing.tier ?? null,
     brand:
       typeof listing.brand === 'number'
@@ -461,11 +461,13 @@ export default async function ListingPage({ params }: Params) {
         restaurant={isRestaurantListing(subcategories)}
         subcategories={subcategories}
         nightlife={nightlifePublicOf(listing)}
+        hours={listing.openingHours as OpeningHour[] | null}
       />
       <ClosedDatesNotice periods={closedDates} locale={locale as Locale} />
     </>
   ) : null
 
+  const serviceTimes = serviceTimesOf(listing)
   const visitGroup = (listing as { visit?: { activityTypes?: unknown } | null }).visit
   const activityTypesTicked = Array.isArray(visitGroup?.activityTypes)
     ? (visitGroup.activityTypes as string[])
@@ -869,6 +871,27 @@ export default async function ListingPage({ params }: Params) {
                   </div>
                 </details>
               ) : null}
+
+              {/* When the kitchen and the bar stop serving (22 December 2026):
+                  information only, in the open, not inside the folded week. */}
+              {(
+                [
+                  [t('kitchenCloses'), serviceTimes.kitchen],
+                  [t('barCloses'), serviceTimes.bar],
+                ] as const
+              ).map(([label, time]) =>
+                time ? (
+                  <div
+                    key={label}
+                    className="border-ink-100 grid grid-cols-[96px_1fr] gap-3 border-b py-3 sm:grid-cols-[180px_1fr] sm:gap-4"
+                  >
+                    <span className="text-ink-500 text-xs">{label}</span>
+                    <span className="text-ink-900 text-sm tabular-nums">
+                      <bdi dir="ltr">{time}</bdi>
+                    </span>
+                  </div>
+                ) : null,
+              )}
             </div>
 
             {/* The place on a map, only when the listing has a point. Free embed. */}
@@ -937,6 +960,7 @@ export default async function ListingPage({ params }: Params) {
                 kindUrl={kindUrl}
                 localKindUrl={localKindUrl}
                 bookable={copy ? undefined : bookable && !bookingSoon}
+                kitchenKnown={serviceTimes.kitchen !== null}
                 name={listing.name}
                 pastEvent={listing.slug === 'beirut-kelna-sawa'}
               />
@@ -1055,7 +1079,7 @@ export default async function ListingPage({ params }: Params) {
         {guide && (
           <div className="mx-auto max-w-6xl px-6 pb-10">
             <Link href={guide.href} className="vd-text-link">
-              {guide.name} <span aria-hidden>↗</span>
+              {guide.name}
             </Link>
           </div>
         )}

@@ -184,17 +184,8 @@
         border-color 150ms ease-out,
         color 150ms ease-out;
     }
-    [data-vd-arrow],
     .vd-film-sound svg {
-      transition:
-        translate 150ms ease-out,
-        scale 150ms ease-out;
-    }
-    a:is(:hover, :focus-visible) [data-vd-arrow] {
-      translate: 2px -2px;
-    }
-    a:dir(rtl):is(:hover, :focus-visible) [data-vd-arrow] {
-      translate: -2px -2px;
+      transition: scale 150ms ease-out;
     }
     .vd-film-sound:active svg {
       scale: 0.92;

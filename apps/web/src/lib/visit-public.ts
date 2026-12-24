@@ -31,7 +31,6 @@ export type VisitView = {
   departures: { day: DayKey; times: string[] }[]
   durationHours: number | null
   maxGroupSize: number | null
-  minAge: number | null
   languages: string[]
   included: string | null
   season: { from: number; to: number } | null
@@ -63,6 +62,28 @@ const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
     ? value.filter((row): row is Record<string, unknown> => typeof row === 'object' && row !== null)
     : []
+
+/**
+ * When the kitchen and the bar stop serving, for the lines beside the opening
+ * hours. Only for the kinds that state them; null when not set.
+ */
+export function serviceTimesOf(listing: { subcategories?: unknown; visit?: unknown }): {
+  kitchen: string | null
+  bar: string | null
+} {
+  const kinds = Array.isArray(listing.subcategories)
+    ? listing.subcategories.filter((slug): slug is string => typeof slug === 'string')
+    : []
+  const fields = visitFieldsFor(kinds)
+  const visit = (
+    typeof listing.visit === 'object' && listing.visit !== null ? listing.visit : {}
+  ) as Record<string, unknown>
+  const time = (field: 'kitchenClosesAt' | 'barClosesAt') => {
+    const value = fields.includes(field) ? text(visit[field]) : null
+    return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null
+  }
+  return { kitchen: time('kitchenClosesAt'), bar: time('barClosesAt') }
+}
 
 export function visitView(
   listing: { subcategories?: unknown; visit?: unknown },
@@ -147,7 +168,6 @@ export function visitView(
     departures,
     durationHours: fields.has('durationHours') ? num(visit.durationHours) : null,
     maxGroupSize: fields.has('maxGroupSize') ? num(visit.maxGroupSize) : null,
-    minAge: fields.has('minAge') ? num(visit.minAge) : null,
     languages: fields.has('languages')
       ? TOUR_LANGUAGES.filter(
           (code) => Array.isArray(visit.languages) && visit.languages.includes(code),
@@ -202,7 +222,6 @@ export function visitView(
     view.departures.length === 0 &&
     view.durationHours === null &&
     view.maxGroupSize === null &&
-    view.minAge === null &&
     view.languages.length === 0 &&
     !view.included &&
     !view.season &&

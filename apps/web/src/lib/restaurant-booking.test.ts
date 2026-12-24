@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SeatingArea } from '@vardenia/core'
 import { restaurantInterval } from '@vardenia/core'
+import { unavailableMessage } from './availability'
 import { beirutInstant } from './beirut'
 import { checkRestaurantRequest, restaurantSessionsAround } from './restaurant-booking'
 import type { OpeningHour } from './hours'
@@ -93,7 +94,7 @@ describe('checkRestaurantRequest', () => {
     const start = at('2026-12-14', '00:30')
     expect(check({ start })).toEqual({
       ok: true,
-      interval: { start, end: at('2026-12-14', '02:30') },
+      interval: { start, end: at('2026-12-14', '02:00') },
     })
     expect(check({ start, mode: 'open' })).toEqual({
       ok: true,
@@ -145,11 +146,58 @@ describe('checkRestaurantRequest', () => {
     })
   })
 
-  it('never measures duration: an open booking ten minutes before closing is fine', () => {
-    const start = at('2026-12-15', '22:50')
-    expect(check({ start, mode: 'open' })).toEqual({
-      ok: true,
-      interval: { start, end: at('2026-12-15', '23:00') },
+  it('never measures duration: a table at the last booking is held until closing', () => {
+    const start = at('2026-12-15', '22:00')
+    for (const mode of ['2h', 'open'] as const) {
+      expect(check({ start, mode })).toEqual({
+        ok: true,
+        interval: { start, end: at('2026-12-15', '23:00') },
+      })
+    }
+  })
+
+  it('refuses a start after the last booking, saying when it was (an hour unless set)', () => {
+    const late = (time: string, lastBookingMinutes?: string) =>
+      check({ start: at('2026-12-15', time), rules: { ...rules, lastBookingMinutes } })
+    expect(late('22:01')).toEqual({
+      ok: false,
+      reason: 'after-last-booking',
+      detail: { lastStart: at('2026-12-15', '22:00').getTime() },
+    })
+    expect(late('22:30', '30').ok).toBe(true)
+    expect(late('21:30', '120').ok).toBe(false)
+    // Lunch has its own last booking.
+    expect(late('15:30')).toMatchObject({
+      detail: { lastStart: at('2026-12-15', '15:00').getTime() },
+    })
+  })
+
+  it('takes the opening time of a session shorter than the last booking', () => {
+    const short = [{ day: 'tue', opens: '18:00', closes: '18:45' }] as OpeningHour[]
+    expect(check({ hours: short, start: at('2026-12-15', '18:00') }).ok).toBe(true)
+    expect(check({ hours: short, start: at('2026-12-15', '18:15') }).ok).toBe(false)
+  })
+
+  it('has no last booking where the place does not really close', () => {
+    const every = [...weekdays, 'sun'] as OpeningHour['day'][]
+    const start = at('2026-12-15', '23:30')
+    for (const [opens, closes] of [
+      ['00:00', '00:00'],
+      ['00:00', '23:59'],
+      ['09:00', '09:00'],
+    ]) {
+      const always = every.map((day) => ({ day, opens, closes })) as OpeningHour[]
+      expect(check({ hours: always, start }), `${opens}-${closes}`).toEqual({
+        ok: true,
+        interval: { start, end: at('2026-12-16', '01:30') },
+      })
+    }
+    const touching = [
+      { day: 'tue', opens: '12:00', closes: '16:00' },
+      { day: 'tue', opens: '16:00', closes: '23:00' },
+    ] as OpeningHour[]
+    expect(check({ hours: touching, start: at('2026-12-15', '15:30') })).toMatchObject({
+      interval: { end: at('2026-12-15', '17:30') },
     })
   })
 })
@@ -168,5 +216,17 @@ describe('restaurantSessionsAround', () => {
     expect(
       restaurantInterval({ start: at('2026-12-14', '00:30'), sessions, mode: 'open' })?.end,
     ).toEqual(at('2026-12-14', '02:00'))
+  })
+})
+
+describe('the last booking refusal', () => {
+  it('names the time when it is known, in every language', () => {
+    const detail = { lastStart: at('2026-12-15', '19:00').getTime() }
+    expect(unavailableMessage('after-last-booking', 'en', detail)).toBe(
+      'The last booking is at \u206619:00\u2069. Please choose an earlier time.',
+    )
+    for (const locale of ['ar', 'fr', 'es', 'pt', 'ru', 'zh', 'hi', 'bn', 'ur'] as const)
+      expect(unavailableMessage('after-last-booking', locale, detail)).toContain('19:00')
+    expect(unavailableMessage('after-last-booking')).not.toContain('{time}')
   })
 })

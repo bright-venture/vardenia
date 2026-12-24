@@ -48,6 +48,14 @@ describe('destination guide search', () => {
     expect(html).not.toContain('hidden=""')
   })
 
+  // A merge once put the plain box back and lost the results as you type
+  // (21 December 2026) with every test passing: the page must use InstantSearch.
+  it('has the search box that shows results as you type', async () => {
+    const html = await render('Beirut')
+    expect(html).toContain('role="combobox"')
+    expect(html).toContain('aria-autocomplete="list"')
+  })
+
   it('keeps the fallback and localized search link when the guide is unavailable', async () => {
     const html = await render('Beirut', 'ar')
     expect(html).toContain('action="/ar/search"')

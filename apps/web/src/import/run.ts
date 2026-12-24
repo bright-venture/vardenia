@@ -171,10 +171,7 @@ function documentFor(listing: ImportedListing, heroImage: number | string, batch
     governorate: listing.governorate,
     ...(listing.city ? { city: listing.city } : {}),
     ...(listing.address ? { address: listing.address } : {}),
-    ...(listing.priceRange ? { priceRange: listing.priceRange } : {}),
     ...(listing.description ? { description: richText([listing.description]) } : {}),
-    ...(listing.tags.length ? { tags: listing.tags } : {}),
-    ...(listing.seasonality.length ? { seasonality: listing.seasonality } : {}),
     tier: 'silver',
     importBatch: batch,
     // Explicit rather than relying on the collection's default, because this is

@@ -112,7 +112,6 @@ export function publicFields<T extends object>(record: T, locale: string): T {
     verified: false,
     amenities: [],
     facilities: [],
-    seasonality: [],
     seatingAreas: [],
     guestPrices: [],
     popularFacilities: [],

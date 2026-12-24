@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { AMENITIES, AMENITY_SLUGS, amenitiesFor } from '@vardenia/core/attributes'
+import { AMENITIES, AMENITY_SLUGS, filterAmenitiesFor } from '@vardenia/core/attributes'
 import { WEBSITE_REGIONS, readWebsiteRegion } from '@vardenia/core/website-location'
 import type { Locale } from '@vardenia/i18n'
 import { cityLabel, subcategoryLabel, amenityLabel, websiteRegionLabel } from '../lib/labels'
@@ -261,7 +261,7 @@ export function sheetAmenities(
   subcategory: string | undefined,
   applied: readonly string[] = [],
 ) {
-  const offered = new Set([...amenitiesFor(subcategory ? [subcategory] : kinds), ...applied])
+  const offered = new Set([...filterAmenitiesFor(subcategory ? [subcategory] : kinds), ...applied])
   const shown = AMENITIES.filter((a) => offered.has(a.slug))
   return [...shown.filter((a) => a.slug === FIRST), ...shown.filter((a) => a.slug !== FIRST)]
 }

@@ -22,7 +22,9 @@ import {
   findAllIssueSlugs,
   findListingsInIssue,
 } from '../../../../../../lib/issues'
-import { GOVERNORATES } from '@vardenia/core/regions'
+import { ISSUE_PLACES_FIRST, OTHER_REGION, issueRegions } from '../../../../../../lib/issue-places'
+import { editionPieces } from '../../../../../../lib/edition-pieces'
+import { MoreIssuePlaces } from '../../../../../../components/magazine/MoreIssuePlaces'
 import { governorateLabel } from '../../../../../../lib/labels'
 import { ListingGrid } from '../../../../../../components/ListingGrid'
 import { buildMetadata } from '../../../../../../lib/seo'
@@ -114,25 +116,17 @@ export default async function IssuePage({ params }: Params) {
     hiddenPages(),
   ])
   // With Articles hidden (lib/hidden-pages), their block goes: it links to them.
-  const listings = allLebanon
-    ? issueListings.filter((listing) => !isReviewListing(listing))
-    : issueListings
   const articlesShown = !hidden.includes('magazine-articles')
   // The magazine's seven regions in its order, each with its places; a
   // listing with no region (none today) closes the list rather than vanishing.
-  const known = new Set<string>(GOVERNORATES.map((g) => g.slug))
-  const regions = [
-    ...GOVERNORATES.map((g) => ({
-      slug: g.slug as string,
-      name: governorateLabel(g.slug, locale as Locale),
-      listings: listings.filter((l) => l.governorate === g.slug),
-    })),
-    {
-      slug: 'other',
-      name: t('magazine.placesInIssue'),
-      listings: listings.filter((l) => !l.governorate || !known.has(l.governorate)),
-    },
-  ].filter((region) => region.listings.length > 0)
+  const regions = issueRegions(slug, issueListings).map((region) => ({
+    ...region,
+    name:
+      region.slug === OTHER_REGION
+        ? t('magazine.placesInIssue')
+        : governorateLabel(region.slug, locale as Locale),
+  }))
+  const placeCount = regions.reduce((sum, region) => sum + region.listings.length, 0)
   // A file in Magazine PDFs (collections/Editions): a PDF, so its own address
   // rather than an image size.
   const pdf =
@@ -219,9 +213,10 @@ export default async function IssuePage({ params }: Params) {
         </div>
       </div>
 
-      {edition && hasPdf ? (
+      {edition && pdf && hasPdf ? (
         <MagazineReader
           src={`/read/issue/${encodeURIComponent(slug)}`}
+          pieces={editionPieces(slug, pdf)}
           originalSrc={edition.src}
           title={issue.title}
           locale={locale}
@@ -274,7 +269,8 @@ export default async function IssuePage({ params }: Params) {
       {/*
         Every place the edition carries, under the articles, region by region
         in the magazine's own order (11 November 2026). A long list on a
-        phone, so the regions are also a row of links to jump between.
+        phone, so the regions are also a row of links to jump between, and each
+        shows its first six places until asked for the rest (lib/issue-places).
       */}
       {regions.length > 0 ? (
         <section className="vd-issue-places" aria-labelledby="issue-places">
@@ -282,7 +278,7 @@ export default async function IssuePage({ params }: Params) {
             {t('magazine.placesInIssue')}
           </h2>
           <p className="text-ink-500 mt-2 text-sm tabular-nums">
-            {t('magazine.placesCount', { count: listings.length })}
+            {t('magazine.placesCount', { count: placeCount })}
           </p>
           <nav aria-label={t('magazine.regionsInIssue')} className="vd-issue-regions">
             {regions.map((region) => (
@@ -304,11 +300,20 @@ export default async function IssuePage({ params }: Params) {
                 <span className="tabular-nums">{region.listings.length}</span>
               </h3>
               <ListingGrid
-                listings={region.listings}
+                listings={region.listings.slice(0, ISSUE_PLACES_FIRST)}
                 locale={locale as Locale}
                 empty=""
                 kind="directory"
               />
+              {region.listings.length > ISSUE_PLACES_FIRST ? (
+                <MoreIssuePlaces
+                  issue={slug}
+                  region={region.slug}
+                  count={region.listings.length}
+                  locale={locale as Locale}
+                  titleId={`region-${region.slug}-title`}
+                />
+              ) : null}
             </section>
           ))}
         </section>

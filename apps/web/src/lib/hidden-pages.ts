@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '../payload.config'
 import { notFound } from 'next/navigation'
 import { SECTIONS, isAdminOnlyCategory } from '@vardenia/core'
+import { retrySoon } from './retry-soon'
 import { cleanHiddenPages, type HideablePage } from './hideable-pages'
 
 export { cleanHiddenPages, isHrefHidden, withoutHidden } from './hideable-pages'
@@ -20,10 +21,12 @@ export type { HideablePage } from './hideable-pages'
  * November 2026 the magazine's pages, the six sections and the directory can
  * be hidden too (lib/hideable-pages); the legal pages always stay up.
  *
- * Kept for an hour and tagged, so the menu on every page does not cost a
+ * Kept for a day and tagged, so the menu on every page does not cost a
  * database read. Saving the setting clears the tag and rebuilds the pages
- * (globals/Settings), so a change shows on the next view rather than an hour
- * later.
+ * (globals/Settings), so a change shows on the next view rather than a
+ * day later. A day since 24 December 2026: every page reads this, and a page is
+ * kept only as long as its shortest entry, so an hour here held every page to
+ * an hour whatever its own `revalidate` said.
  */
 
 export const HIDDEN_PAGES_TAG = 'hidden-pages'
@@ -49,10 +52,11 @@ async function read() {
 export async function siteAvailability() {
   try {
     return await unstable_cache(read, ['site-availability'], {
-      revalidate: 3600,
+      revalidate: 86400,
       tags: [HIDDEN_PAGES_TAG],
     })()
   } catch {
+    await retrySoon()
     return { chosen: [] as HideablePage[], paused: false }
   }
 }

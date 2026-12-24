@@ -1,8 +1,15 @@
 'use client'
 
 import { useId } from 'react'
-import { useTranslations } from 'next-intl'
-import type { DurationMode } from '@vardenia/core/restaurant-booking'
+import { useLocale, useTranslations } from 'next-intl'
+import {
+  LAST_BOOKING_CHOICES,
+  lastBookingOf,
+  type DurationMode,
+  type LastBookingMinutes,
+} from '@vardenia/core/restaurant-booking'
+import type { Locale } from '@vardenia/i18n'
+import { durationLabel } from '../../lib/booking-form'
 import { ERROR_TEXT, HINT, INPUT, INPUT_ERROR, LABEL } from '../formStyles'
 
 /**
@@ -24,6 +31,8 @@ export interface BookingSettingsValue {
   /** Whole hours, 0 to 72; null when left empty. */
   cancellationNoticeHours: number | null
   durationMode: DurationMode
+  /** How long before closing the last booking may start (restaurants, nightlife). */
+  lastBookingMinutes: LastBookingMinutes
   /** Minutes; the field is shown in whole hours. */
   leadTimeMinutes: number | null
 }
@@ -32,6 +41,7 @@ export function BookingSettings({
   enabled,
   noticeHours,
   durationMode,
+  lastBookingMinutes,
   leadTimeMinutes,
   onChange,
   error,
@@ -41,6 +51,7 @@ export function BookingSettings({
   enabled: boolean
   noticeHours: number | null
   durationMode: DurationMode
+  lastBookingMinutes: LastBookingMinutes
   leadTimeMinutes: number | null
   onChange: (next: BookingSettingsValue) => void
   /** The notice field's problem, shown beside it. */
@@ -54,14 +65,17 @@ export function BookingSettings({
   noticeOnly?: boolean
 }) {
   const t = useTranslations('partnerDetails')
+  const locale = useLocale() as Locale
   const base = useId()
   const noticeId = `${base}-notice`
   const current: BookingSettingsValue = {
     enabled,
     cancellationNoticeHours: noticeHours,
     durationMode,
+    lastBookingMinutes,
     leadTimeMinutes,
   }
+  const lastId = `${base}-last`
   const leadId = `${base}-lead`
   const leadDescribed = [`${leadId}-hint`, leadError ? `${leadId}-error` : null]
     .filter(Boolean)
@@ -149,6 +163,32 @@ export function BookingSettings({
           </p>
         ) : null}
       </div>
+
+      {noticeOnly ? null : (
+        <div className="min-w-0 sm:max-w-xs">
+          <label htmlFor={lastId} className={LABEL}>
+            {t('bookingLast')}
+          </label>
+          <select
+            id={lastId}
+            className={`${INPUT} mt-1`}
+            aria-describedby={`${lastId}-hint`}
+            value={lastBookingMinutes}
+            onChange={(e) =>
+              onChange({ ...current, lastBookingMinutes: lastBookingOf(e.target.value) })
+            }
+          >
+            {LAST_BOOKING_CHOICES.map((minutes) => (
+              <option key={minutes} value={minutes}>
+                {durationLabel(minutes, locale)}
+              </option>
+            ))}
+          </select>
+          <p id={`${lastId}-hint`} className={HINT}>
+            {t('bookingLastHint')}
+          </p>
+        </div>
+      )}
 
       {noticeOnly ? null : (
         <fieldset>

@@ -12,6 +12,7 @@ import {
   type HomeCandidate,
 } from './home-selection'
 import { reportError } from './report'
+import { retrySoon } from './retry-soon'
 
 export type HomeListing = Pick<
   Business,
@@ -116,7 +117,8 @@ export async function findHomeListings({
   if (limit !== HOME_PLACES_LIMIT) cacheKey.push(String(limit))
   try {
     const cards = await unstable_cache(run, cacheKey, {
-      revalidate: 3600,
+      // A day, like the page: a listing or photo saved clears it by tag.
+      revalidate: 86400,
       tags: ['businesses', 'media'],
     })()
     return cards.map((card) => publicFields(card, locale))
@@ -124,6 +126,7 @@ export async function findHomeListings({
     // Keep the rest of the homepage useful. A failed read is not an empty
     // directory, so do not show the old "directory is taking shape" message.
     await reportError(error, { source: 'listings.home-selection' })
+    await retrySoon()
     return []
   }
 }

@@ -27,7 +27,8 @@ import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { readerCopy } from './reader-copy'
 import { useJourneyMotion } from '../journey/browser-state'
 import { loadPdfJs, PDFJS_ASSET_BASE } from './load-pdfjs'
-import { openByRanges, RANGE_CHUNK } from './pdf-range'
+import { openByPieces, openByRanges, RANGE_CHUNK } from './pdf-range'
+import type { EditionPieces } from '../../lib/edition-pieces'
 import { nextPage, spreadPages } from './reader-model'
 import styles from './MagazineReader.module.css'
 import { PaperCurl, type PaperSnapshot as Snapshot, type PaperTurn as Turn } from './PaperCurl'
@@ -38,6 +39,8 @@ import { BatchLoader, batchesFor, savingData } from './page-batches'
 type Copy = ReturnType<typeof readerCopy>
 interface Props {
   src: string
+  /** The same PDF as kept pieces (lib/edition-pieces); without them, by ranges. */
+  pieces?: EditionPieces | null
   originalSrc: string
   title: string
   locale: string
@@ -59,7 +62,7 @@ interface PageGesture {
 }
 
 /** PDF.js and PDF bytes are loaded only after an explicit invitation to read. */
-export function MagazineReader({ src, originalSrc, title, locale }: Props) {
+export function MagazineReader({ src, pieces = null, originalSrc, title, locale }: Props) {
   const copy = readerCopy(locale)
   const [motion] = useJourneyMotion()
   const [open, setOpen] = useState(false)
@@ -87,6 +90,7 @@ export function MagazineReader({ src, originalSrc, title, locale }: Props) {
         <LoadedReader
           key={`${src}:${attempt}`}
           src={src}
+          pieces={pieces}
           originalSrc={originalSrc}
           title={title}
           copy={copy}
@@ -101,7 +105,6 @@ export function MagazineReader({ src, originalSrc, title, locale }: Props) {
           <p>{copy.intro}</p>
           <button className={styles.startButton} type="button" onClick={() => setOpen(true)}>
             {copy.start}
-            <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -111,6 +114,7 @@ export function MagazineReader({ src, originalSrc, title, locale }: Props) {
 
 function LoadedReader({
   src,
+  pieces,
   originalSrc,
   title,
   copy,
@@ -118,6 +122,7 @@ function LoadedReader({
   motion,
 }: {
   src: string
+  pieces: EditionPieces | null
   originalSrc: string
   title: string
   copy: Copy
@@ -130,6 +135,8 @@ function LoadedReader({
   useEffect(() => {
     focusTarget.current?.focus()
   }, [])
+  const piecesBase = pieces?.base
+  const piecesTotal = pieces?.total
   useEffect(() => {
     let disposed = false
     let task: ReturnType<(typeof import('pdfjs-dist'))['getDocument']> | undefined
@@ -139,8 +146,18 @@ function LoadedReader({
         if (disposed) return
         // Page by page: see pdf-range.ts for why PDF.js cannot be left to
         // find out on its own. Falls back to the plain URL if ranges fail.
-        const range = pdfjs.PDFDataRangeTransport
-          ? await openByRanges(pdfjs.PDFDataRangeTransport, src, ranges.signal).catch(() => null)
+        const Transport = pdfjs.PDFDataRangeTransport
+        const range = Transport
+          ? ((piecesBase && piecesTotal
+              ? await openByPieces(
+                  Transport,
+                  { base: piecesBase, total: piecesTotal },
+                  ranges.signal,
+                  () => {
+                    if (!disposed) setError(true)
+                  },
+                )
+              : null) ?? (await openByRanges(Transport, src, ranges.signal).catch(() => null)))
           : null
         if (disposed) return
         task = pdfjs.getDocument({
@@ -168,7 +185,7 @@ function LoadedReader({
       ranges.abort()
       void task?.destroy()
     }
-  }, [src])
+  }, [src, piecesBase, piecesTotal])
   return (
     <div ref={focusTarget} tabIndex={-1} aria-label={copy.heading}>
       {error ? (

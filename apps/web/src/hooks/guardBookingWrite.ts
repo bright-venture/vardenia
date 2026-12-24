@@ -2,15 +2,17 @@ import type { CollectionBeforeValidateHook, PayloadRequest } from 'payload'
 import { sql } from '@payloadcms/db-postgres'
 import { APIError } from 'payload'
 import {
+  billChangeOf,
   canActorTransition,
   canHaveRoomTypes,
   canTakeBookings,
   canTransition,
+  cancelClosesAtStart,
   customerMayCancel,
-  fixedBillFor,
   isNightlifeListing,
   isRestaurantListing,
   isRetrospective,
+  ownerVisitMoves,
   splitParty,
   OCCUPYING_STATUSES,
   resolveSeatingArea,
@@ -63,6 +65,31 @@ const actorFor = (collection: string | undefined): BookingActor => {
   if (collection === 'users') return 'staff'
   if (collection === 'business-users') return 'owner'
   return 'customer'
+}
+
+/** core `ownerVisitMoves` for a stored booking, read with its listing. */
+async function ownerMovesFor(
+  payload: PayloadRequest['payload'],
+  req: PayloadRequest,
+  booking: { business?: unknown; start?: unknown },
+) {
+  const id = idOf(booking.business)
+  if (id === null) return null
+  const listing = await payload.findByID({
+    collection: 'businesses',
+    id,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })
+  return ownerVisitMoves(
+    {
+      subcategories: (listing as { subcategories?: string[] | null } | null)?.subcategories,
+      start: asDate(booking.start) ?? new Date(Number.NaN),
+    },
+    new Date(),
+  )
 }
 
 /**
@@ -376,16 +403,39 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
         if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) {
           throw new APIError('Enter an amount greater than 0 and at most 1,000,000.', 400)
         }
-        // A nightlife package was priced when it was booked, so that is the bill.
-        const fixed = fixedBillFor(originalDoc as Parameters<typeof fixedBillFor>[0])
-        if (fixed !== null && amount !== fixed) {
-          throw new APIError(
-            `This booking has a fixed price of ${fixed}, so the bill is ${fixed}. Ask the team if it is wrong.`,
-            400,
-          )
-        }
       }
     }
+
+    /**
+     * A nightlife package was priced when it was booked. The venue may bill
+     * another figure (22 December 2026), but says why: the guest is shown the
+     * reason and the team can list those bills. Checked on what the save leaves,
+     * so the reason cannot be cleared later either. A bill at the booked price
+     * keeps no reason, and only "other" keeps a note.
+     */
+    const pick = (key: string) =>
+      data[key] !== undefined ? data[key] : (originalDoc as Record<string, unknown>)[key]
+    const change = billChangeOf({
+      ...originalDoc,
+      amount: pick('amount'),
+      billChangeReason: pick('billChangeReason'),
+      billChangeNote: pick('billChangeNote'),
+    } as Parameters<typeof billChangeOf>[0])
+    const sentBody = asked && typeof asked === 'object' ? asked : data
+    const touchesBill = ['amount', 'billChangeReason', 'billChangeNote'].some((k) => k in sentBody)
+    if (actor === 'owner' && change && touchesBill) {
+      if (!change.reason) {
+        throw new APIError(
+          `This was booked at ${change.booked}. Say why the bill is different.`,
+          400,
+        )
+      }
+      if (change.reason === 'other' && !change.note) {
+        throw new APIError('Write a short note saying what changed.', 400)
+      }
+    }
+    if (!change?.reason && pick('billChangeReason')) data.billChangeReason = null
+    if (change?.reason !== 'other' && pick('billChangeNote')) data.billChangeNote = null
 
     /**
      * A bill means the guest came. Once the stored amount is above zero an owner
@@ -421,6 +471,29 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
+     * At a restaurant, nightlife venue, hotel or guest house, cancelling closes
+     * when the booking starts (check-in, for a stay) and "Did not arrive" opens
+     * (core ownerVisitMoves, 23 December 2026). The dashboard hides the buttons
+     * by the same rule. Null elsewhere.
+     */
+    const ownerMoves =
+      actor === 'owner' && from === 'confirmed' && (to === 'cancelled' || to === 'no-show')
+        ? await ownerMovesFor(payload, req, originalDoc)
+        : null
+    if (ownerMoves && to === 'cancelled' && !ownerMoves.mayCancel) {
+      throw new APIError(
+        'This booking has started, so it can no longer be cancelled. Enter the bill, or mark that the guest did not arrive.',
+        403,
+      )
+    }
+    if (ownerMoves && to === 'no-show' && !ownerMoves.mayMarkNoShow) {
+      throw new APIError(
+        'This booking has not started yet, so the guest cannot be marked as not arriving.',
+        400,
+      )
+    }
+
+    /**
      * An outcome cannot be recorded before the thing it is an outcome of.
      *
      * The partner dashboard stopped offering "Mark as done" and "Did not arrive"
@@ -433,7 +506,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * correct records after the fact, and the end time on a row somebody is
      * repairing is not evidence of anything.
      */
-    if (actor !== 'staff' && isRetrospective(to) && !isRetrospective(from)) {
+    if (actor !== 'staff' && !ownerMoves && isRetrospective(to) && !isRetrospective(from)) {
       const end = new Date(String((data.end ?? originalDoc.end) as string)).getTime()
 
       if (Number.isFinite(end) && end > Date.now()) {
@@ -498,7 +571,8 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
      * The notice is the listing's value now, read here on every cancel, never
      * a copy stored with the booking. The times are the stored booking's, not
      * the request's, so nothing sent can move the cut-off. Any other kind of
-     * place has no notice (core cancelNoticeFor). A listing that is gone has none
+     * place has no notice (core cancelNoticeFor). Without one it still
+     * closes at the start (core cancelClosesAtStart). A listing that is gone has none
      * either; a failed read throws, so the cancel is refused rather than let
      * through unchecked. The account page hides the button by the same rule;
      * this is the rule itself.
@@ -526,20 +600,28 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
           })
         : null
 
+      const kind = { subcategories, roomBooking: Array.isArray(rooms) && rooms.length > 0 }
+      const closesAtStart = cancelClosesAtStart(kind)
+
       if (
-        noticeHours !== null &&
+        (noticeHours !== null || closesAtStart) &&
         !customerMayCancel({
           status: from,
           start: asDate(originalDoc.start) ?? new Date(Number.NaN),
           end: asDate(originalDoc.end) ?? new Date(Number.NaN),
           noticeHours,
+          closesAtStart,
           now: new Date(),
         })
       ) {
-        const wording = cancelNoticeWording({
-          subcategories,
-          roomBooking: Array.isArray(rooms) && rooms.length > 0,
-        })
+        const wording = cancelNoticeWording(kind)
+        if (noticeHours === null) {
+          throw new APIError(
+            'This booking has started, so it can no longer be cancelled online. Please call the place.',
+            403,
+            { code: 'cancel-started', wording },
+          )
+        }
         throw new APIError(
           cancelNoticeRefusal(noticeHours, (originalDoc as { locale?: unknown }).locale, wording),
           403,

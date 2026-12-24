@@ -32,6 +32,7 @@ import { offerTodayFor } from '../../../../lib/booking-kind'
 import { StaffRequestCancel } from '../../../../components/StaffRequestCancel'
 import { STAFF_REQUEST_CANCELLABLE } from '../../../../collections/StaffRequests'
 import { guestRoleLabel } from '../../../../lib/staff-request-roles'
+import { cancelNoticeKeys } from '../../../../lib/cancel-notice-keys'
 
 /**
  * What a customer sees of themselves: their bookings, and a way out.
@@ -80,7 +81,7 @@ export default async function AccountPage({
       <main data-ui data-gate="overview" className="vd-account-gate">
         <PageHero title={t('title')} intro={t('signInToSee')} place={1} locale={locale}>
           <Link href="/account/login" className="vd-button">
-            {t('signIn')} <span aria-hidden>↗</span>
+            {t('signIn')}
           </Link>
           <RegistrationInvite>
             <Link href="/account/signup" className="vd-text-link">
@@ -320,19 +321,14 @@ async function BookingList({
                     <p className="text-ink-900 font-semibold">{t('cancelClosedTitle')}</p>
                     {cancel.noticeHours ? (
                       <p className="text-ink-700 mt-1">
-                        {t(
-                          cancel.wording === 'stay' ? 'cancelClosedRuleStay' : 'cancelClosedRule',
-                          {
-                            place: name,
-                            hours: cancel.noticeHours,
-                          },
-                        )}
+                        {t(cancelNoticeKeys(cancel.wording).closedRule, {
+                          place: name,
+                          hours: cancel.noticeHours,
+                        })}
                       </p>
                     ) : null}
                     <p className="text-ink-700 mt-1">
-                      {t(
-                        cancel.wording === 'stay' ? 'cancelClosedActionStay' : 'cancelClosedAction',
-                      )}
+                      {t(cancelNoticeKeys(cancel.wording).closedAction)}
                     </p>
                     {phone ? (
                       <a
@@ -347,7 +343,7 @@ async function BookingList({
                   </div>
                 ) : cancel.deadline ? (
                   <p className="text-ink-500 mt-3 text-sm">
-                    {t(cancel.wording === 'stay' ? 'cancelNoticeUntilStay' : 'cancelNoticeUntil', {
+                    {t(cancelNoticeKeys(cancel.wording).until, {
                       time: formatBeirut(cancel.deadline, dataLocale(locale)),
                     })}
                   </p>

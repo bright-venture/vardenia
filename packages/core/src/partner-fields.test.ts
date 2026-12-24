@@ -26,12 +26,10 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'amenities',
       'payments',
       'openingHours',
-      'seasonality',
       'address',
       'mapUrl',
       'location',
       'contact',
-      'tags',
       'facilities',
       'popularFacilities',
       'propertyHighlights',
@@ -62,6 +60,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
       'cancellationNoticeHours',
       'durationMode',
+      'lastBookingMinutes',
       'leadTimeMinutes',
       'minPartySize',
       'maxPartySize',
@@ -70,13 +69,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
       'checkOutTime',
       'maxDurationMinutes',
     ])
-    for (const staffOnly of [
-      'enabled',
-      'autoConfirm',
-      'capacity',
-      'minDurationMinutes',
-      'cancellationPolicy',
-    ]) {
+    for (const staffOnly of ['enabled', 'autoConfirm', 'capacity', 'minDurationMinutes']) {
       expect(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[], staffOnly).not.toContain(staffOnly)
     }
     expect(Object.isFrozen(PARTNER_EDITABLE_BOOKING_KEYS)).toBe(true)
@@ -87,6 +80,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
   it('keeps durationMode for restaurants only, never the notice', () => {
     expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual([
       'durationMode',
+      'lastBookingMinutes',
       'minPartySize',
       'maxPartySize',
     ])

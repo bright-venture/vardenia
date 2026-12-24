@@ -7,6 +7,10 @@ import {
   facilityProblem,
   isWholePropertyStay,
   canHaveSeatingAreas,
+  runsOnDates,
+  canBeFreeEntry,
+  guestPricesFor,
+  canTakeBookings,
   isNightlifeListing,
   hotelFacilityOptions,
   propertyHighlightOptions,
@@ -28,7 +32,6 @@ import {
   guestPriceOptions,
   isValidPoint,
   mapsUrlProblem,
-  priceRangeOptions,
 } from '@vardenia/core'
 import {
   isAdminFieldLevel,
@@ -39,6 +42,7 @@ import {
 } from '../access/index'
 import { slugField } from '../fields/slug'
 import { seoField } from '../fields/seo'
+import { hasValue, kindsOf } from '../fields/kind-visibility'
 import { tierField } from '../fields/tier'
 import { commissionField } from '../fields/commission'
 import { bookingRulesField } from '../fields/bookingRules'
@@ -86,6 +90,7 @@ import { guardSort } from '../hooks/guardSort'
 import { LISTING_STATES, listingState } from '../lib/listing-state'
 import { guardPartnerListingWrite } from '../hooks/guardPartnerListingWrite'
 import { markMediaAttached } from '../hooks/markMediaAttached'
+import { syncBrandKind } from '../hooks/syncBrandKind'
 import { syncBrandPublished } from '../hooks/syncBrandPublished'
 import { autoTranslateListing } from '../hooks/autoTranslateListing'
 import { LIST_COLUMNS, LIST_DEFAULT_COLUMNS } from './businesses-list-columns'
@@ -153,6 +158,15 @@ const CONTACT_LABELS: Record<ContactField, string> = {
  * listing page, so anyone may read them. A social handle is turned into its
  * full URL before validation runs.
  */
+/** The social networks most places do not have: folded away in the admin. */
+const SOCIAL_FIELDS_FOLDED: readonly ContactField[] = [
+  'tiktok',
+  'snapchat',
+  'youtube',
+  'x',
+  'linkedin',
+]
+
 const contactField = (name: ContactField): Field => {
   const common = {
     name,
@@ -372,6 +386,22 @@ export const validTime = (value: unknown) =>
     ? true
     : 'Use 24-hour time with a colon, like 09:00 or 23:30.'
 
+/**
+ * The sidebar's issue, listing number and page layout belong to the listing
+ * itself (the older one-place form). A listing made through the Magazine Places
+ * form keeps them per place, in its magazine places, so they would sit empty
+ * there: hidden while empty, shown when they hold a value or the listing was
+ * made by staff (22 December 2026).
+ */
+const hideEmptyOnFormListing = (data: unknown, own: unknown): boolean => {
+  if (hasValue(own)) return false
+  const doc = (data ?? {}) as {
+    submission?: { reference?: unknown }
+    magazinePlaces?: { docs?: unknown }
+  }
+  return hasValue(doc.submission?.reference) || hasValue(doc.magazinePlaces?.docs)
+}
+
 export const Businesses: CollectionConfig = {
   slug: 'businesses',
   labels: { singular: 'Listing', plural: 'Listings' },
@@ -480,8 +510,9 @@ export const Businesses: CollectionConfig = {
       // A partner's branch gets its brand when it is first published (the
       // source's, a new one, or the one staff chose). See hooks/brandBranchOnPublish.
       brandBranchOnPublish,
-      // A magazine form with other branches: its business is named brand plus
-      // town too ("Burger King Beirut"). See hooks/splitFormBranches.
+      // One of several places of a brand is named brand plus town ("Burger
+      // King Beirut"), whether the others came from this magazine form or the
+      // brand existed already. See hooks/splitFormBranches.
       nameFormMainPlace,
       // One kind of place per brand (every service has branches since 11 Dec 2026).
       guardBrandKind,
@@ -512,6 +543,7 @@ export const Businesses: CollectionConfig = {
       // A brand is public while one of its listings is published (Task 9).
       // See hooks/syncBrandPublished and collections/Brands.
       syncBrandPublished,
+      syncBrandKind,
       revalidateListingsAfterChange,
       // E8 once a paid submission's publish has committed. Last, so a
       // failure above (the partner link) rolls back first and nothing is sent.
@@ -596,6 +628,10 @@ export const Businesses: CollectionConfig = {
               type: 'upload',
               relationTo: 'media',
               admin: {
+                // Restaurants, like the partner form; one already attached stays.
+                condition: (data) =>
+                  canHaveSeatingAreas(kindsOf(data)) ||
+                  hasValue((data as { menu?: unknown })?.menu),
                 description:
                   'A PDF or photo of the menu. Shown as a "View menu" link on the listing.',
               },
@@ -609,12 +645,6 @@ export const Businesses: CollectionConfig = {
               options: amenityOptions,
             },
             {
-              name: 'priceRange',
-              type: 'select',
-              index: true,
-              options: priceRangeOptions,
-            },
-            {
               /**
                * What a visitor pays, in US dollars (15 December 2026): a pool's
                * entry, a gym's day pass, a tour per person, a festival's
@@ -626,6 +656,9 @@ export const Businesses: CollectionConfig = {
               type: 'array',
               labels: { singular: 'Price', plural: 'Guest prices' },
               admin: {
+                condition: (data) =>
+                  guestPricesFor(kindsOf(data)).length > 0 ||
+                  hasValue((data as { guestPrices?: unknown })?.guestPrices),
                 description:
                   'What a visitor pays, in US dollars. Pools, nightlife, historic sites, tours, festivals, activities and gyms.',
               },
@@ -641,6 +674,11 @@ export const Businesses: CollectionConfig = {
               type: 'checkbox',
               defaultValue: false,
               label: 'Free entry',
+              admin: {
+                condition: (data) =>
+                  canBeFreeEntry(kindsOf(data)) ||
+                  (data as { freeEntry?: unknown })?.freeEntry === true,
+              },
             },
             visitField,
             {
@@ -658,6 +696,9 @@ export const Businesses: CollectionConfig = {
               label: 'Payment accepted',
               type: 'group',
               admin: {
+                condition: (data) =>
+                  canTakeBookings(kindsOf(data)) ||
+                  hasValue((data as { payments?: unknown })?.payments),
                 description:
                   'Tick what the venue accepts. Shown to guests next to the Book button; leave all empty if unknown.',
               },
@@ -794,15 +835,6 @@ export const Businesses: CollectionConfig = {
                   'This listing was paid on that magazine form, with its other locations. Its owner, price and payments are on that form.',
               },
             },
-            {
-              name: 'tags',
-              type: 'text',
-              hasMany: true,
-              admin: {
-                description:
-                  'Free-form editorial tags ("sunset", "hidden gem"). Powers curated collections.',
-              },
-            },
           ],
         },
 
@@ -838,15 +870,6 @@ export const Businesses: CollectionConfig = {
               admin: {
                 description:
                   'Optional. The town guests filter by, as Google names it. Type it when Google gives none.',
-              },
-            },
-            {
-              name: 'townAr',
-              label: 'Town in Arabic',
-              type: 'text',
-              maxLength: 80,
-              admin: {
-                description: 'From Google. Optional: the English name is shown when empty.',
               },
             },
             {
@@ -918,48 +941,75 @@ export const Businesses: CollectionConfig = {
                   : mapsUrlProblem(value) || true,
             },
             {
-              // The Google place this listing was picked from (place search). The
-              // server re-reads it on save (hooks/fillLocationFromPlace); the
-              // browser never sets the point, region or city.
-              name: 'googlePlaceId',
-              type: 'text',
-              index: true,
-              maxLength: 300,
-              admin: { description: 'Set by the place search. Leave as it is.' },
-            },
-            {
               // Fills the point below from a pasted link. See components/admin/MapsLinkField.
               name: 'locationFromLink',
               type: 'ui',
               admin: { components: { Field: '/components/admin/MapsLinkField#MapsLinkField' } },
             },
             {
-              // Public: "near me" search and directions use it. [longitude, latitude].
-              name: 'location',
-              type: 'point',
-              index: true,
+              // What Google fills in (22 December 2026): rarely typed by hand.
+              type: 'collapsible',
+              label: 'Advanced',
               admin: {
+                initCollapsed: true,
                 description:
-                  'Filled by the link above. Drives "near me" search and Google Maps directions.',
+                  'Filled from the Google place or the map link above. Change them only to correct a mistake.',
               },
-              // Within Lebanon, as before Task 4: core isValidPoint applies
-              // isWithinLebanon, the one rule shared with the partner guard, the
-              // branch endpoint and hooks/fillLocationFromMapUrl. A value that is
-              // not two numbers at all is refused too (Task 4).
-              validate: (value: unknown) => {
-                if (value === null || value === undefined) return true
-                if (isValidPoint(value)) return true
-                const numbers = Array.isArray(value) && value.length === 2 ? value.map(Number) : []
-                return numbers.length === 2 && numbers.every(Number.isFinite)
-                  ? 'Coordinates fall outside Lebanon - check the lat/lng order.'
-                  : 'The location must be a longitude then a latitude.'
-              },
+              fields: [
+                {
+                  name: 'townAr',
+                  label: 'Town in Arabic',
+                  type: 'text',
+                  maxLength: 80,
+                  admin: {
+                    description: 'From Google. Optional: the English name is shown when empty.',
+                  },
+                },
+                {
+                  // The Google place this listing was picked from (place search). The
+                  // server re-reads it on save (hooks/fillLocationFromPlace); the
+                  // browser never sets the point, region or city.
+                  name: 'googlePlaceId',
+                  type: 'text',
+                  index: true,
+                  maxLength: 300,
+                  admin: { description: 'Set by the place search. Leave as it is.' },
+                },
+                {
+                  // Public: "near me" search and directions use it. [longitude, latitude].
+                  name: 'location',
+                  type: 'point',
+                  index: true,
+                  admin: {
+                    description:
+                      'Filled by the link above. Drives "near me" search and Google Maps directions.',
+                  },
+                  // Within Lebanon, as before Task 4: core isValidPoint applies
+                  // isWithinLebanon, the one rule shared with the partner guard, the
+                  // branch endpoint and hooks/fillLocationFromMapUrl. A value that is
+                  // not two numbers at all is refused too (Task 4).
+                  validate: (value: unknown) => {
+                    if (value === null || value === undefined) return true
+                    if (isValidPoint(value)) return true
+                    const numbers =
+                      Array.isArray(value) && value.length === 2 ? value.map(Number) : []
+                    return numbers.length === 2 && numbers.every(Number.isFinite)
+                      ? 'Coordinates fall outside Lebanon - check the lat/lng order.'
+                      : 'The location must be a longitude then a latitude.'
+                  },
+                },
+              ],
             },
             {
               name: 'openingHours',
               type: 'array',
               labels: { singular: 'Day', plural: 'Days' },
               admin: {
+                // A festival runs on dates (visit details), not weekly hours;
+                // hours already saved on one stay visible.
+                condition: (data) =>
+                  !runsOnDates(kindsOf(data)) ||
+                  hasValue((data as { openingHours?: unknown })?.openingHours),
                 description: 'Leave empty if hours vary. Powers the "Open now" filter.',
                 // "Monday · 09:00 to 23:00" instead of "Opening Hour 01".
                 components: { RowLabel: '/components/admin/OpeningHourLabel#OpeningHourLabel' },
@@ -1007,16 +1057,6 @@ export const Businesses: CollectionConfig = {
                   defaultValue: false,
                   label: 'Closed all day',
                 },
-              ],
-            },
-            {
-              name: 'seasonality',
-              type: 'select',
-              hasMany: true,
-              options: [
-                { label: 'Year round', value: 'year-round' },
-                { label: 'Summer', value: 'summer' },
-                { label: 'Winter', value: 'winter' },
               ],
             },
           ],
@@ -1184,14 +1224,6 @@ export const Businesses: CollectionConfig = {
               },
             },
             {
-              name: 'salesOwner',
-              type: 'relationship',
-              relationTo: 'users',
-              access: { read: isStaffFieldLevel },
-              // Any team member can own the relationship with a business.
-              filterOptions: { roles: { in: ['staff', 'admin'] } },
-            },
-            {
               name: 'internalNotes',
               type: 'textarea',
               access: { read: isStaffFieldLevel },
@@ -1297,7 +1329,10 @@ export const Businesses: CollectionConfig = {
       type: 'relationship',
       relationTo: 'issues',
       index: true,
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        condition: (data) => !hideEmptyOnFormListing(data, (data as { issue?: unknown })?.issue),
+      },
     },
     {
       name: 'listingNumber',
@@ -1309,7 +1344,9 @@ export const Businesses: CollectionConfig = {
       admin: {
         position: 'sidebar',
         step: 1,
-        condition: (data) => !data?.isSample,
+        condition: (data) =>
+          !data?.isSample &&
+          !hideEmptyOnFormListing(data, (data as { listingNumber?: unknown })?.listingNumber),
         description:
           'The number in the printed magazine, from the range of this governorate in the chosen issue. Sample listings hold no number.',
       },
@@ -1331,6 +1368,8 @@ export const Businesses: CollectionConfig = {
       access: { read: isStaffFieldLevel, create: () => false, update: () => false },
       admin: {
         position: 'sidebar',
+        condition: (data) =>
+          !hideEmptyOnFormListing(data, (data as { pageLayout?: unknown })?.pageLayout),
         description: 'Set when the form is started. It cannot be changed afterwards.',
       },
     },
@@ -1354,7 +1393,17 @@ export const Businesses: CollectionConfig = {
        */
       name: 'contact',
       type: 'group',
-      fields: CONTACT_FIELDS.map(contactField),
+      fields: [
+        // What nearly every place has, then the rest folded away (22 December
+        // 2026). The folded group is layout only: every name is unchanged.
+        ...CONTACT_FIELDS.filter((name) => !SOCIAL_FIELDS_FOLDED.includes(name)).map(contactField),
+        {
+          type: 'collapsible',
+          label: 'More social networks',
+          admin: { initCollapsed: true },
+          fields: SOCIAL_FIELDS_FOLDED.map(contactField),
+        },
+      ],
     },
     {
       /**
@@ -1387,8 +1436,33 @@ export const Businesses: CollectionConfig = {
        */
       name: 'submission',
       type: 'group',
-      admin: { condition: (_, __, { user }) => hasStaffRole(user) },
+      admin: {
+        // Only for a listing that came through a form (22 December 2026): one
+        // with a reference or a form status, a branch, or one paid on another
+        // form. A listing staff made or imported has nothing in it to show.
+        condition: (data, _, { user }) => {
+          if (!hasStaffRole(user)) return false
+          const doc = (data ?? {}) as {
+            submission?: { reference?: unknown; status?: unknown }
+            branchOf?: unknown
+            paidWith?: unknown
+          }
+          return (
+            hasValue(doc.submission?.reference) ||
+            hasValue(doc.submission?.status) ||
+            hasValue(doc.branchOf) ||
+            hasValue(doc.paidWith)
+          )
+        },
+      },
       fields: [
+        {
+          // "Which brand is this?" (22 December 2026): shown while the listing
+          // is unpublished, has no brand and its name looks like an existing one.
+          name: 'brandSuggestion',
+          type: 'ui',
+          admin: { components: { Field: '/components/admin/BrandSuggestion#BrandSuggestion' } },
+        },
         {
           // A partner's branch (brands and branches PRD, 11 December 2026):
           // its source, the brand it joins, Reject. Shown only for branches.

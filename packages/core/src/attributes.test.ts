@@ -6,9 +6,11 @@ import {
   ACTIVITY_TYPE_SLUGS,
   AMENITY_SLUGS,
   BASE_AMENITY_SLUGS,
+  HOTEL_FACILITY_AMENITIES,
   GUEST_PRICE_SLUGS,
   RETIRED_AMENITY_SLUGS,
   amenitiesFor,
+  filterAmenitiesFor,
   canBeFreeEntry,
   guestPricesFor,
   visitFieldsFor,
@@ -49,13 +51,46 @@ describe('amenitiesFor', () => {
       expect.arrayContaining(['pool', 'spa', 'family-friendly', 'cinema', 'lockers']),
     )
   })
-  it('gives the first sixteen to restaurants, hotels, unknown kinds and no kind', () => {
-    for (const kinds of [['restaurants'], ['hotels'], ['other'], []]) {
+  it('gives the first sixteen to restaurants, unknown kinds and no kind', () => {
+    for (const kinds of [['restaurants'], ['other'], []]) {
       expect(amenitiesFor(kinds)).toEqual([...BASE_AMENITY_SLUGS])
     }
     expect(amenitiesFor(['cafes', 'restaurants'])).toEqual(
       expect.arrayContaining([...BASE_AMENITY_SLUGS, 'kids-play-area']),
     )
+  })
+  it('gives a hotel only what its facilities do not already ask', () => {
+    expect(amenitiesFor(['hotels'])).toEqual([
+      'sea-view',
+      'mountain-view',
+      'valet-parking',
+      'family-friendly',
+    ])
+  })
+  it('keeps the other kinds untouched: a hotel and a restaurant together get both lists', () => {
+    expect(amenitiesFor(['hotels', 'restaurants'])).toEqual([...BASE_AMENITY_SLUGS])
+  })
+  it('offers a hotel in the public filter the amenities its facilities answer too', () => {
+    const offered = filterAmenitiesFor(['hotels'])
+    for (const slug of Object.keys(HOTEL_FACILITY_AMENITIES)) expect(offered).toContain(slug)
+    for (const slug of amenitiesFor(['hotels'])) expect(offered).toContain(slug)
+    // Nothing a hotel cannot be asked or answer: no restaurant items.
+    for (const slug of ['outdoor-seating', 'live-music', 'alcohol', 'halal', 'vegetarian']) {
+      expect(offered).not.toContain(slug)
+    }
+  })
+  it("leaves every other kind's filter exactly as the form offers it", () => {
+    for (const kinds of [['restaurants'], ['getaways'], ['cafes'], ['pools'], []]) {
+      expect(filterAmenitiesFor(kinds)).toEqual(amenitiesFor(kinds))
+    }
+  })
+  it('maps each facility to an amenity and a hotel facility that exists', async () => {
+    const { HOTEL_FACILITIES } = await import('./hotel-options')
+    const facilities = HOTEL_FACILITIES.map((f) => f.slug)
+    for (const [amenity, list] of Object.entries(HOTEL_FACILITY_AMENITIES)) {
+      expect(AMENITY_SLUGS).toContain(amenity)
+      for (const facility of list) expect(facilities).toContain(facility)
+    }
   })
   it('keeps the AMENITIES order and only known slugs', () => {
     const list = amenitiesFor(['festivals'])

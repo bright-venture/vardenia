@@ -574,7 +574,7 @@ describe('Businesses: the booking rules group', () => {
       (f) => !(PARTNER_EDITABLE_BOOKING_KEYS as readonly string[]).includes(f.name),
     )
     expect(staffOnly.map((f) => f.name)).toEqual(
-      expect.arrayContaining(['capacity', 'minDurationMinutes', 'cancellationPolicy']),
+      expect.arrayContaining(['capacity', 'minDurationMinutes']),
     )
     for (const field of staffOnly) {
       for (const action of ['create', 'update'] as const) {

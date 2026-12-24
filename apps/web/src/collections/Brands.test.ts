@@ -106,10 +106,12 @@ describe('brand fields', () => {
       .map((f) => f.name)
       .filter(Boolean)
     // formerSlugs: old public addresses of merged brands, public by nature;
-    // mergeBrand: an admin button with no data (11 December 2026).
+    // mergeBrand: an admin button with no data (11 December 2026);
+    // kind: the category of its branches, public like the brand card (22 December 2026).
     expect(names.sort()).toEqual([
       'description',
       'formerSlugs',
+      'kind',
       'logo',
       'mergeBrand',
       'name',

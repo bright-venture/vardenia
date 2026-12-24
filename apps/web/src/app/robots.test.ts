@@ -86,6 +86,15 @@ describe('robots.txt once indexing is allowed', () => {
     expect(disallow).toContain('/*/account/')
   })
 
+  it('turns away the two SEO tools, and nobody else', () => {
+    const { rules } = robots()
+    const groups = Array.isArray(rules) ? rules : [rules]
+    expect(groups.slice(1)).toEqual([
+      { userAgent: ['SemrushBot', 'SERankingBacklinksBot'], disallow: '/' },
+    ])
+    expect(groups[0]?.userAgent).toBe('*')
+  })
+
   it('advertises the sitemap again', () => {
     expect(robots().sitemap).toBe('https://vardenia.com/sitemap.xml')
   })
