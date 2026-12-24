@@ -88,6 +88,8 @@ export interface HouseRules {
 
 export interface NightlifeConfig {
   tableTypes?: TableType[] | null
+  /** The venue has a smoking section, so a guest may ask for it (22 December 2026). */
+  smokingSection?: boolean | null
   packages?: NightlifePackage[] | null
   extras?: NightlifeExtra[] | null
   rules?: HouseRules | null
@@ -237,12 +239,12 @@ export function quoteNightlife(args: {
 }
 
 /**
- * The bill a booking is fixed at, or null when the venue types it as usual.
+ * The price a nightlife package was booked at (the package, plus any extra), or
+ * null when there was none and the venue types the bill as usual.
  *
- * A nightlife booking with a package has a price agreed when it was made (the
- * package, plus any extra), so the bill is that price: the venue does not type
- * another figure and the guest has no amount to dispute. A table with no
- * package has no fixed price and is billed on what the venue enters.
+ * It is the bill unless the visit turned out differently (22 December 2026): the
+ * guest dropped the package, fewer came, or they ordered more. The venue may
+ * then enter another figure, with a reason the guest and the team both see.
  */
 export function fixedBillFor(
   booking:
@@ -256,4 +258,66 @@ export function fixedBillFor(
   if (!booking?.nightlife?.packageId) return null
   const total = booking.price?.total
   return typeof total === 'number' && Number.isFinite(total) && total > 0 ? total : null
+}
+
+/** Why a bill is not the price the package was booked at. */
+export const BILL_CHANGE_REASONS = [
+  'no-package',
+  'guest-count',
+  'package-changed',
+  'ordered-more',
+  'other',
+] as const
+export type BillChangeReason = (typeof BILL_CHANGE_REASONS)[number]
+export const MAX_BILL_CHANGE_NOTE = 200
+
+export const isBillChangeReason = (value: unknown): value is BillChangeReason =>
+  typeof value === 'string' && (BILL_CHANGE_REASONS as readonly string[]).includes(value)
+
+type BilledBooking = NonNullable<Parameters<typeof fixedBillFor>[0]> & {
+  amount?: number | null
+  billChangeReason?: string | null
+  billChangeNote?: string | null
+}
+
+const sameMoney = (a: number, b: number) => Math.round(a * 100) === Math.round(b * 100)
+
+export interface BillChange {
+  /** The price it was booked at. */
+  booked: number
+  /** Null when the team corrected the amount without giving one. */
+  reason: BillChangeReason | null
+  /** What the venue wrote, for "other". */
+  note: string | null
+}
+
+/** How the bill differs from the booked price; null when it does not, or none is entered. */
+export function billChangeOf(booking: BilledBooking | null | undefined): BillChange | null {
+  const booked = fixedBillFor(booking)
+  const amount = booking?.amount
+  if (booked === null || typeof amount !== 'number' || sameMoney(amount, booked)) return null
+  return {
+    booked,
+    reason: isBillChangeReason(booking?.billChangeReason) ? booking.billChangeReason : null,
+    note: booking?.billChangeNote?.trim() || null,
+  }
+}
+
+/** The bill is the price agreed when it was booked, so there is no amount to dispute. */
+export function billIsAsBooked(booking: BilledBooking | null | undefined): boolean {
+  return fixedBillFor(booking) !== null && billChangeOf(booking) === null
+}
+
+/**
+ * The guest's own figure, for comparing with the venue's. A package booking
+ * starts with the booked price copied into `guestAmount`; that is not something
+ * the guest said, so a changed bill is not a disagreement with them.
+ */
+export function guestsOwnAmount(
+  booking: BilledBooking & { guestAmount?: number | null },
+): number | null {
+  const said = booking.guestAmount
+  if (typeof said !== 'number') return null
+  const booked = fixedBillFor(booking)
+  return booked !== null && sameMoney(said, booked) ? null : said
 }

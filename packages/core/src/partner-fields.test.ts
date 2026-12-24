@@ -60,6 +60,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
       'cancellationNoticeHours',
       'durationMode',
+      'lastBookingMinutes',
       'leadTimeMinutes',
       'minPartySize',
       'maxPartySize',
@@ -79,6 +80,7 @@ describe('PARTNER_EDITABLE_FIELDS', () => {
   it('keeps durationMode for restaurants only, never the notice', () => {
     expect([...RESTAURANT_ONLY_BOOKING_KEYS]).toEqual([
       'durationMode',
+      'lastBookingMinutes',
       'minPartySize',
       'maxPartySize',
     ])

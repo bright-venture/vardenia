@@ -133,7 +133,11 @@ import * as migration_20261222_120000_drop_cancellation_policy from './20261222_
 import * as migration_20261222_130000_drop_seasonality from './20261222_130000_drop_seasonality'
 import * as migration_20261222_140000_drop_business_tags from './20261222_140000_drop_business_tags'
 import * as migration_20261222_150000_drop_sales_owner from './20261222_150000_drop_sales_owner'
+import * as migration_20261222_160000_last_booking_and_closing_times from './20261222_160000_last_booking_and_closing_times'
+import * as migration_20261222_170000_nightlife_smoking_section from './20261222_170000_nightlife_smoking_section'
+import * as migration_20261222_160000_brand_kind from './20261222_160000_brand_kind'
 import * as migration_20261218_130000_package_table_types from './20261218_130000_package_table_types'
+import * as migration_20261222_180000_bill_change_reason from './20261222_180000_bill_change_reason'
 
 export const migrations = [
   {
@@ -830,5 +834,29 @@ export const migrations = [
     up: migration_20261222_150000_drop_sales_owner.up,
     down: migration_20261222_150000_drop_sales_owner.down,
     name: '20261222_150000_drop_sales_owner',
+  },
+  {
+    // The last booking before closing, and when the kitchen and the bar close (22 December 2026).
+    up: migration_20261222_160000_last_booking_and_closing_times.up,
+    down: migration_20261222_160000_last_booking_and_closing_times.down,
+    name: '20261222_160000_last_booking_and_closing_times',
+  },
+  {
+    // Whether a nightlife venue has a smoking section (22 December 2026).
+    up: migration_20261222_170000_nightlife_smoking_section.up,
+    down: migration_20261222_170000_nightlife_smoking_section.down,
+    name: '20261222_170000_nightlife_smoking_section',
+  },
+  {
+    // A brand's kind, for the Brands list (22 December 2026).
+    up: migration_20261222_160000_brand_kind.up,
+    down: migration_20261222_160000_brand_kind.down,
+    name: '20261222_160000_brand_kind',
+  },
+  {
+    // Why a package's bill is not its booked price (22 December 2026).
+    up: migration_20261222_180000_bill_change_reason.up,
+    down: migration_20261222_180000_bill_change_reason.down,
+    name: '20261222_180000_bill_change_reason',
   },
 ]

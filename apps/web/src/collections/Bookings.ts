@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import {
   EVENT_TYPES,
+  MAX_BILL_CHANGE_NOTE,
   SEATING_AREA_KEYS,
   SEATING_AREA_NAMES,
   ATTENDANCE_VERDICTS,
@@ -905,6 +906,45 @@ export const Bookings: CollectionConfig = {
             step: 0.01,
             description:
               'The bill or the stay, entered by the venue when it marks the visit as done. The commission is taken of this.',
+          },
+        },
+        {
+          // Only for a nightlife package (22 December 2026): why the bill is not
+          // the booked price. Kept right by guardBookingWrite.
+          name: 'billChangeReason',
+          label: 'Why the bill is not the booked price',
+          type: 'select',
+          options: [
+            { label: 'Package not taken', value: 'no-package' },
+            { label: 'Different number of guests', value: 'guest-count' },
+            { label: 'Package or extras changed', value: 'package-changed' },
+            { label: 'Ordered more', value: 'ordered-more' },
+            { label: 'Other', value: 'other' },
+          ],
+          access: {
+            read: isStaffOrOwnerFieldLevel,
+            create: isStaffFieldLevel,
+            update: ownerUntilConfirmed,
+          },
+          admin: {
+            condition: (data) => Boolean(data?.nightlife?.packageId),
+            description:
+              'Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.',
+          },
+        },
+        {
+          name: 'billChangeNote',
+          label: 'What changed, in the words of the venue',
+          type: 'text',
+          maxLength: MAX_BILL_CHANGE_NOTE,
+          access: {
+            read: isStaffOrOwnerFieldLevel,
+            create: isStaffFieldLevel,
+            update: ownerUntilConfirmed,
+          },
+          admin: {
+            condition: (data) => data?.billChangeReason === 'other',
+            description: 'Only for "Other". The guest sees it.',
           },
         },
         {

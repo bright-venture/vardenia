@@ -11,6 +11,7 @@ import {
 } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
+import { MagazineOpening } from './magazine/MagazineOpening'
 import { LanguageSwitcher, LanguageSwitcherLinks } from './LanguageSwitcher'
 import { AccountIconLink, AccountLink, AccountSheetLinks } from './AccountLink'
 import { SavedNavLink } from './SavedNavLink'
@@ -307,6 +308,7 @@ export async function SiteHeader({ locale }: { locale: Locale }) {
                         <Link href={item.href} className="vd-mobile-link vd-mobile-link-small">
                           <span>{item.name}</span>
                           {item.badge ? <span className="vd-soon-badge">{item.badge}</span> : null}
+                          <MagazineOpening href={item.href} />
                         </Link>
                       </li>
                     ))}

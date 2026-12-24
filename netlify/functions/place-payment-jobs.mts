@@ -1,5 +1,5 @@
 /**
- * Every 15 minutes, the timed side of the Magazine Places payment (spec v4):
+ * Every hour, the timed side of the Magazine Places payment (spec v4):
  * a submission whose downpayment deadline passed lapses (its page number is
  * released), the downpayment reminder and the reminder of the rest go out
  * once each, and an accepted submission whose deadline for the rest passed is
@@ -40,6 +40,7 @@ export default async (): Promise<Response> => {
   }
 }
 
-// Every 15 minutes: deadlines are counted in days, so a quarter of an hour
-// late is fine, and a run with nothing due is one cheap query.
-export const config = { schedule: '*/15 * * * *' }
+// Hourly at minute 30 since 24 December 2026 (every 15 minutes before):
+// deadlines are counted in days, so up to an hour late is fine, and each run
+// wakes two functions, so that is 144 fewer requests a day.
+export const config = { schedule: '30 * * * *' }

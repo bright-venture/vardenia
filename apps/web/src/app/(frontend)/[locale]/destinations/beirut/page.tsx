@@ -10,6 +10,7 @@ import {
   directoryFor,
 } from '../../../../../components/journey/destinations'
 import { Link } from '../../../../../i18n/routing'
+import { MagazineOpening } from '../../../../../components/magazine/MagazineOpening'
 import { hiddenPages } from '../../../../../lib/hidden-pages'
 import { findAllLebanonIssue } from '../../../../../lib/issues'
 import { findListings } from '../../../../../lib/listings'
@@ -161,6 +162,7 @@ export default async function BeirutGuide({ params }: Props) {
           {issue && (
             <Link className="underline" href={`/magazine/issues/${issue.slug}`}>
               Read the All Lebanon issue
+              <MagazineOpening href={`/magazine/issues/${issue.slug}`} />
             </Link>
           )}
         </nav>

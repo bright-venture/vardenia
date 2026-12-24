@@ -39,6 +39,16 @@ describe('markAttendanceDispute, on what was spent', () => {
     expect(run(done, { amount: 40 }).attendanceDisputed).toBe(true)
   })
 
+  it('does not take the booked price of a package for the word of the guest', () => {
+    const packaged = {
+      ...done,
+      guestAmount: 145,
+      nightlife: { packageId: 'open' },
+      price: { total: 145 },
+    }
+    expect(run(packaged, { amount: 60 }).attendanceDisputed).toBe(false)
+  })
+
   it('leaves amounts that roughly agree alone', () => {
     expect(run(done, { amount: 110 }).attendanceDisputed).toBe(false)
   })

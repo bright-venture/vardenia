@@ -132,6 +132,7 @@ export function Plate({
           src={resolved.src}
           alt={alt ?? resolved.alt}
           sizes={sizes}
+          sourceWidth={resolved.width}
           priority={priority}
           className={
             interactive

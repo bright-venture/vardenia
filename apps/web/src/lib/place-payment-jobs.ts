@@ -6,7 +6,7 @@ import { firstPaymentHours, getPlaceSettings, type PlaceSettings } from './place
 import { reportError } from './report'
 
 /**
- * The timed side of the two-stage payment (spec v4), run every 15 minutes by
+ * The timed side of the two-stage payment (spec v4), run every hour by
  * netlify/functions/place-payment-jobs.mts through POST
  * /booking/place-payment-jobs. Each run:
  *

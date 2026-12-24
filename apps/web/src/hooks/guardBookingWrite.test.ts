@@ -73,12 +73,24 @@ describe('cancelling a booking that is already over', () => {
   })
 
   /**
-   * Voiding a booking after the fact is a venue correcting its own record, which
-   * is a different act from a guest changing their mind.
+   * A place whose bookings close at the start keeps the bill or "Did not
+   * arrive" after it (core ownerVisitMoves, 23 December 2026). Elsewhere voiding
+   * a booking after the fact is still a venue correcting its own record.
    */
-  it('still lets an owner void a booking after the fact', async () => {
+  it('refuses a hotel owner voiding a booking after the fact', async () => {
     await expect(
       run({ data: { status: 'cancelled' }, user: owner, originalDoc: booking(true) }),
+    ).rejects.toThrow(/can no longer be cancelled/i)
+  })
+
+  it('still lets the owner of another kind of place void one', async () => {
+    await expect(
+      run({
+        data: { status: 'cancelled' },
+        user: owner,
+        originalDoc: booking(true),
+        subcategories: ['guided-tours'],
+      }),
     ).resolves.toBeTruthy()
   })
 

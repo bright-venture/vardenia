@@ -121,6 +121,8 @@ export function InstantSearch({
             ref={input}
             id={`${id}-q`}
             type="search"
+            // An Arabic name typed on an English page reads right to left.
+            dir="auto"
             name="q"
             role="combobox"
             aria-autocomplete="list"

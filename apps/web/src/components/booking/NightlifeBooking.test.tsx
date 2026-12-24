@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, type ComponentProps } from 'react'
+import { act, StrictMode, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from '@vardenia/i18n/messages'
@@ -18,6 +18,20 @@ import type { NightlifePublic } from '../../lib/nightlife-config'
 vi.mock('../../i18n/routing', () => ({
   Link: (props: ComponentProps<'a'>) => <a {...props} />,
   usePathname: () => '/directory/harbor-room',
+}))
+
+// The calendar has its own tests, and reads its closed nights from the server.
+vi.mock('./StayCalendar', () => ({
+  StayCalendar: (props: { onPick: (day: string) => void; checkIn: string; single?: boolean }) => (
+    <button
+      type="button"
+      data-calendar={props.checkIn}
+      data-single={props.single}
+      onClick={() => props.onPick('2026-12-18')}
+    >
+      pick a night
+    </button>
+  ),
 }))
 
 const NOW = new Date('2026-12-10T08:00:00Z')
@@ -160,6 +174,17 @@ describe('NightlifeBooking steps', () => {
     expect(container.textContent).not.toContain('Paid at the venue, not part')
   })
 
+  it('offers the smoking section only where the venue has one', async () => {
+    await mount(full)
+    await next()
+    expect(container.textContent).not.toContain('Smoking section')
+    await act(async () => root?.unmount())
+    container.remove()
+    await mount({ ...full, smokingSection: true })
+    await next()
+    expect(container.textContent).toContain('Smoking section')
+  })
+
   it('goes forward and back', async () => {
     await mount(full)
     await next()
@@ -170,6 +195,16 @@ describe('NightlifeBooking steps', () => {
 })
 
 describe('the event night', () => {
+  it('takes the night picked on the calendar', async () => {
+    await mount(full)
+    const calendar = () => container.querySelector('[data-calendar]') as HTMLElement
+    expect(calendar().dataset.single).toBe('true')
+    await click(calendar())
+    expect(date().value).toBe(FRIDAY)
+    expect(calendar().dataset.calendar).toBe(FRIDAY)
+    expect(container.textContent).toContain('Oriental Fridays')
+  })
+
   it('shows the event on its date, with its kind', async () => {
     await mount(full)
     await setValue(date(), FRIDAY)
@@ -270,6 +305,30 @@ describe('sending', () => {
     for (const key of ['total', 'price', 'guestAmount']) expect(body).not.toHaveProperty(key)
   })
 
+  it('starts again from step one, empty, for another booking', async () => {
+    const answer = { ok: true, reference: 'ABC123', status: 'pending', email: 'g@example.com' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => answer }),
+    )
+    await mount(full)
+    await finish()
+    await click(container.querySelector('input[id$="-rules"]'))
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(container.textContent).toContain('ABC123')
+    await click(byText('Make another booking'))
+    expect(container.textContent).toContain('Step 1 of 4')
+    expect(document.activeElement?.hasAttribute('data-step-heading')).toBe(true)
+    expect(date().value).toBe(model.earliestDate)
+    await setValue(date(), SUNDAY)
+    await next()
+    expect(radio('Lounge seating').checked).toBe(false)
+  })
+
   it('asks for the rules tick when the venue has rules, and sends nothing without it', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
@@ -282,6 +341,8 @@ describe('sending', () => {
     })
     expect(container.textContent).toContain('Tick the box to confirm you have read the rules.')
     expect(fetchMock).not.toHaveBeenCalled()
+    await click(container.querySelector('input[id$="-rules"]'))
+    expect(container.textContent).not.toContain('Tick the box to confirm you have read the rules.')
   })
 
   it('does not ask for the tick when the venue has no rules', async () => {
@@ -296,6 +357,48 @@ describe('sending', () => {
         .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     expect(sent(fetchMock)).not.toHaveProperty('rulesAccepted')
+  })
+})
+
+describe('arrival times', () => {
+  const open: NightlifePublic = {
+    ...bare,
+    openingHours: [{ day: 'fri', opens: '22:00', closes: '03:00' }],
+  }
+  const time = () => container.querySelector('[id$="-time"]') as HTMLSelectElement
+  afterEach(() => vi.useRealTimers())
+
+  it('offers only the times the venue is open, moving to the nearest one', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    await mount(open)
+    await setValue(date(), FRIDAY)
+    expect(time().tagName).toBe('SELECT')
+    expect(time().value).toBe('22:00')
+    expect(time().querySelector('optgroup')?.label).toBe('After midnight')
+    expect([...time().options].at(-1)?.value).toBe('02:00')
+  })
+
+  it('asks for the time after the calendar', async () => {
+    await mount(open)
+    const calendar = container.querySelector('[data-calendar]')!
+    const after = (el: Element) =>
+      Boolean(calendar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(after(date())).toBe(false)
+    expect(after(time())).toBe(true)
+  })
+
+  it('does not continue on a night with no times', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+    await mount(open)
+    await setValue(date(), SUNDAY)
+    expect(container.textContent).toContain('No times left for this night.')
+    await next()
+    expect(container.textContent).toContain('Step 1 of 2')
+  })
+
+  it('lets the guest type a time when the venue lists no hours', async () => {
+    await mount(bare)
+    expect(time().tagName).toBe('INPUT')
   })
 })
 
@@ -392,6 +495,22 @@ describe('accessibility', () => {
     await mount(full)
     await next()
     expect(document.activeElement?.getAttribute('data-step-heading')).not.toBeNull()
+  })
+
+  it('takes no focus when the page opens, so a link to #reviews stays there', async () => {
+    container = document.createElement('div')
+    document.body.append(container)
+    await act(async () => {
+      root = createRoot(container)
+      root.render(
+        <StrictMode>
+          <NextIntlClientProvider locale="en" messages={getMessages('en')} timeZone="Asia/Beirut">
+            <NightlifeBooking businessId={9} model={model} locale="en" nightlife={full} />
+          </NextIntlClientProvider>
+        </StrictMode>,
+      )
+    })
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('ties the rules error to its checkbox', async () => {

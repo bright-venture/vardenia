@@ -207,7 +207,7 @@ const running = (dueBefore: string | null, dueFrom: string | null): Where => {
 /**
  * Deadline filters, as of `now`:
  * - due-soon: still open, ending within DEADLINE_SOON_DAYS
- * - overdue: already passed (the job lapses or rejects these every 15 minutes,
+ * - overdue: already passed (the job lapses or rejects these every hour,
  *   so anything here for long means the job is not running)
  * - due-within: both of the above, for the admin home counter
  *

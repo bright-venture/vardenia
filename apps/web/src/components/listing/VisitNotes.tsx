@@ -59,6 +59,7 @@ export function VisitNotes({
   bookable,
   name,
   pastEvent,
+  kitchenKnown = false,
 }: {
   locale: 'en' | 'ar'
   area: string
@@ -69,13 +70,19 @@ export function VisitNotes({
   bookable?: boolean
   name: string
   pastEvent: boolean
+  /** The page already says when the kitchen closes, so the tip does not ask it. */
+  kitchenKnown?: boolean
 }) {
   const ar = locale === 'ar'
   const tip = pastEvent
     ? ar
       ? 'توثّق هذه الصفحة حفلة سابقة في بيروت.'
       : 'This archive entry covers a past concert in Beirut.'
-    : kind && checks[kind]?.[ar ? 1 : 0]
+    : kitchenKnown && kind === 'restaurants'
+      ? ar
+        ? 'اسأل عمّا إذا كان الحجز ضرورياً.'
+        : 'Ask whether you need a reservation.'
+      : kind && checks[kind]?.[ar ? 1 : 0]
   return (
     <section className="border-ink-100 mt-8 max-w-2xl border-y py-5">
       <h2 className="text-ink-900 font-display text-2xl">{ar ? 'قبل الزيارة' : 'Before you go'}</h2>

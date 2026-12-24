@@ -135,6 +135,21 @@ export const PROPERTY_HIGHLIGHTS: readonly Labelled[] = [
   { slug: 'quiet-location', en: 'Quiet location', ar: 'موقع هادئ' },
 ]
 
+/**
+ * Highlights the owner is no longer asked for (22 December 2026): each repeats
+ * something asked above (a facility or an amenity), so a hotel ticked it twice.
+ * Kept in the list so one already saved still shows and can be turned off.
+ */
+export const RETIRED_PROPERTY_HIGHLIGHTS: readonly string[] = [
+  'parking',
+  'breakfast',
+  'pool',
+  'beachfront',
+  'mountain-view',
+  'family-friendly',
+  'pet-friendly',
+]
+
 export const MAX_POPULAR_FACILITIES = 8
 export const MAX_PROPERTY_HIGHLIGHTS = 6
 

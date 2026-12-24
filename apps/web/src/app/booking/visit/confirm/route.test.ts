@@ -77,6 +77,7 @@ describe('POST /booking/visit/confirm', () => {
       amount: 40,
       businessName: 'Beit',
       fixedBill: false,
+      billChange: null,
       already: false,
     })
     const result = await post({ token: 'abc', customerId: 99 })
@@ -87,6 +88,7 @@ describe('POST /booking/visit/confirm', () => {
       businessName: 'Beit',
       already: false,
       fixedBill: false,
+      billChange: null,
     })
     expect(vi.mocked(confirmVisit).mock.calls[0]?.[0]).toMatchObject({
       token: 'abc',

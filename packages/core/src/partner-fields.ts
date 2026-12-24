@@ -83,6 +83,8 @@ export type PartnerEditableField = (typeof PARTNER_EDITABLE_FIELDS)[number]
 export const PARTNER_EDITABLE_BOOKING_KEYS = Object.freeze([
   'cancellationNoticeHours',
   'durationMode',
+  // 22 December 2026: how long before closing the last booking may start.
+  'lastBookingMinutes',
   'leadTimeMinutes',
   // 9 December 2026: the group sizes a restaurant takes and how far ahead any
   // of the three services opens its calendar. Ranges are checked in
@@ -111,6 +113,7 @@ export const STAY_ONLY_BOOKING_KEYS = Object.freeze([
 /** The booking keys only a restaurant's owner may send (Task 12b). */
 export const RESTAURANT_ONLY_BOOKING_KEYS = Object.freeze([
   'durationMode',
+  'lastBookingMinutes',
   'minPartySize',
   'maxPartySize',
 ] as const)

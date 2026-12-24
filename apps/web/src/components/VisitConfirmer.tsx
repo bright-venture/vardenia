@@ -2,12 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import type { BillChange } from '@vardenia/core/nightlife'
+import { BillChangeLine } from './BillChangeLine'
 import { NOTICE_ERROR } from './formStyles'
 import { ProblemReasonFields, type ProblemChoice } from './ProblemReasonFields'
 
 type Result =
   | { state: 'working' }
-  | { state: 'done'; amount: number; businessName: string; already: boolean; fixedBill: boolean }
+  | {
+      state: 'done'
+      amount: number
+      businessName: string
+      already: boolean
+      fixedBill: boolean
+      billChange: BillChange | null
+    }
   | { state: 'refused'; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
@@ -17,8 +26,12 @@ const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
  *
  * The server is idempotent (a second scan answers "already"), so a double mount
  * in development or a refresh is harmless. A ref keeps one mount to one request.
+ *
+ * `account` is the name (or email) of the guest signed in here. It is shown with
+ * the answer: a browser may still be signed in from days ago, and the page then
+ * confirmed without saying for whom (23 December 2026).
  */
-export function VisitConfirmer({ token }: { token: string }) {
+export function VisitConfirmer({ token, account }: { token: string; account: string }) {
   const t = useTranslations('visitConfirm')
   const locale = useLocale()
   const [result, setResult] = useState<Result>({ state: 'working' })
@@ -45,6 +58,7 @@ export function VisitConfirmer({ token }: { token: string }) {
           businessName?: string
           already?: boolean
           fixedBill?: boolean
+          billChange?: BillChange | null
         }
         if (body.ok && typeof body.amount === 'number') {
           setResult({
@@ -53,6 +67,7 @@ export function VisitConfirmer({ token }: { token: string }) {
             businessName: body.businessName ?? '',
             already: body.already === true,
             fixedBill: body.fixedBill === true,
+            billChange: body.billChange ?? null,
           })
         } else {
           const code = CODES.find((c) => c === body.code)
@@ -120,20 +135,34 @@ export function VisitConfirmer({ token }: { token: string }) {
           ? 'notAwaiting'
           : result.code
     return (
-      <p role="alert" className={`${NOTICE_ERROR} mt-5`}>
-        {t(key)}
-      </p>
+      <>
+        <p role="alert" className={`${NOTICE_ERROR} mt-5`}>
+          {t(key)}
+        </p>
+        {result.code === 'not-yours' && account ? (
+          <p className="text-ink-500 mt-3 text-sm [overflow-wrap:anywhere]">
+            {t('signedInAs', { name: account })}
+          </p>
+        ) : null}
+      </>
     )
   }
 
-  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(
-    result.amount,
-  )
+  const dollars = (value: number) =>
+    new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(value)
   return (
     <div role="status" className="mt-5">
       <h2 className="font-display text-ink-900 text-3xl leading-tight">{t('recorded')}</h2>
-      <p className="text-ink-700 mt-4 text-lg">{t('amountPaid', { amount: money })}</p>
+      <p className="text-ink-700 mt-4 text-lg">
+        {t('amountPaid', { amount: dollars(result.amount) })}
+      </p>
+      <BillChangeLine change={result.billChange} money={dollars} className="mt-1" />
       <p className="text-ink-500 mt-1">{t('placeLine', { place: result.businessName })}</p>
+      {account ? (
+        <p className="text-ink-500 mt-1 text-sm [overflow-wrap:anywhere]">
+          {t('confirmedAs', { name: account })}
+        </p>
+      ) : null}
       {result.already ? <p className="text-ink-500 mt-4 text-sm">{t('already')}</p> : null}
       {!result.already ? (
         <div className="mt-8">

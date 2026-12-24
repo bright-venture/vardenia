@@ -824,7 +824,7 @@ async function createNightlifeBooking({
     return {
       ok: false,
       code: NIGHTLIFE_INVALID.has(verdict.reason) ? 'invalid' : 'unavailable',
-      message: unavailableMessage(verdict.reason, locale),
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
     }
   }
   const { interval, quote, event } = verdict
@@ -842,7 +842,8 @@ async function createNightlifeBooking({
   const nightlifeGroup = {
     ...(event ? { eventName: event.name, ...(event.type ? { eventType: event.type } : {}) } : {}),
     ...(tableType ? { tableTypeId: tableType.id, tableTypeName: tableType.name } : {}),
-    ...(request.smoking !== undefined ? { smoking: request.smoking } : {}),
+    // Kept only where the venue has a smoking section, whatever was sent.
+    ...(config.smokingSection && request.smoking !== undefined ? { smoking: request.smoking } : {}),
     ...(request.occasion ? { occasion: request.occasion } : {}),
     ...(request.packageId ? { packageId: request.packageId } : {}),
     ...(request.extraId ? { extraId: request.extraId } : {}),
@@ -893,9 +894,9 @@ async function createNightlifeBooking({
       durationMode: mode ?? '2h',
       ...(venueDetails.length > 0 ? { venueDetails } : {}),
       ...(price ? { total: price.total } : {}),
-      ...(notice !== null
-        ? { cancelNoticeHours: notice, cancelWording: 'restaurant' as const }
-        : {}),
+      // Always, as an open table's line is worded by it too.
+      cancelWording: 'venue' as const,
+      ...(notice !== null ? { cancelNoticeHours: notice } : {}),
     }
   } catch (error) {
     if (request.requestId) {
@@ -968,7 +969,11 @@ async function createRestaurantBooking({
     mode: mode ?? null,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
   const { interval } = verdict
   const seated = resolveSeatingArea(areas, request.area)
@@ -1090,7 +1095,11 @@ async function createRoomBooking({
     now,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
 
   const overLimit = limitRefusal(await upcomingBookingCounts(payload, customerId), true)
@@ -1219,7 +1228,11 @@ async function createStayBooking({
     now,
   })
   if (!verdict.ok) {
-    return { ok: false, code: 'unavailable', message: unavailableMessage(verdict.reason, locale) }
+    return {
+      ok: false,
+      code: 'unavailable',
+      message: unavailableMessage(verdict.reason, locale, verdict.detail),
+    }
   }
 
   /*

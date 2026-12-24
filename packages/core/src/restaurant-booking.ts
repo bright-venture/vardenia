@@ -1,4 +1,5 @@
 import type { BookingStatus } from './booking'
+import { isNightlifeListing } from './nightlife'
 import { canHaveSeatingAreas } from './seating'
 
 /**
@@ -31,9 +32,62 @@ export type DurationMode = '2h' | 'open'
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000
 
 /**
+ * How long before closing the last booking may start, in minutes (22 December
+ * 2026). The owner picks one; an unset value means an hour.
+ */
+export const LAST_BOOKING_CHOICES = Object.freeze([30, 60, 90, 120] as const)
+export type LastBookingMinutes = (typeof LAST_BOOKING_CHOICES)[number]
+export const DEFAULT_LAST_BOOKING_MINUTES: LastBookingMinutes = 60
+
+/** The stored choice (text in the database) as minutes; anything else is the default. */
+export function lastBookingOf(value: unknown): LastBookingMinutes {
+  const minutes = typeof value === 'string' && value !== '' ? Number(value) : value
+  return LAST_BOOKING_CHOICES.find((choice) => choice === minutes) ?? DEFAULT_LAST_BOOKING_MINUTES
+}
+
+type Session = { opens: Date; closes: Date }
+
+/** The session `start` falls in (opens <= start < closes), or undefined. */
+const sessionAt = (sessions: readonly Session[], t: number) =>
+  sessions.find((s) => s.opens.getTime() <= t && t < s.closes.getTime())
+
+/**
+ * When the place really closes after `session`: the next session may carry
+ * straight on (open around the clock, or two rows that touch). A gap of a
+ * minute or less, as in 00:00-23:59, is no closing.
+ */
+function realClose(sessions: readonly Session[], session: Session): number {
+  let close = session.closes.getTime()
+  for (;;) {
+    const next = sessions.find(
+      (s) => s.opens.getTime() <= close + 60_000 && s.closes.getTime() > close,
+    )
+    if (!next) return close
+    close = next.closes.getTime()
+  }
+}
+
+/**
+ * The latest start taken in the session `start` falls in: closing time minus
+ * `lastBookingMinutes`, never before the session opens. Null outside every
+ * session.
+ */
+export function lastBookingStart(args: {
+  start: Date
+  sessions: readonly Session[]
+  lastBookingMinutes: number
+}): Date | null {
+  const session = sessionAt(args.sessions, args.start.getTime())
+  if (!session) return null
+  const last = realClose(args.sessions, session) - args.lastBookingMinutes * 60_000
+  return new Date(Math.max(last, session.opens.getTime()))
+}
+
+/**
  * The time a restaurant booking holds. `sessions` are the opening sessions as
  * real instants (a session crossing midnight arrives with `closes` on the next
- * day). Null when `start` is not inside one (opens <= start < closes).
+ * day). Null when `start` is not inside one (opens <= start < closes). Two
+ * hours stop at closing time: a table is never held in a closed place.
  * Pure: no clock.
  */
 export function restaurantInterval(args: {
@@ -43,9 +97,12 @@ export function restaurantInterval(args: {
 }): { start: Date; end: Date } | null {
   const { start, sessions, mode } = args
   const t = start.getTime()
-  const session = sessions.find((s) => s.opens.getTime() <= t && t < s.closes.getTime())
+  const session = sessionAt(sessions, t)
   if (!session) return null
-  const end = mode === 'open' ? new Date(session.closes.getTime()) : new Date(t + TWO_HOURS_MS)
+  const end =
+    mode === 'open'
+      ? new Date(session.closes.getTime())
+      : new Date(Math.min(t + TWO_HOURS_MS, realClose(sessions, session)))
   return { start: new Date(t), end }
 }
 
@@ -78,7 +135,9 @@ export function isServiceListing(
 /**
  * The cancellation notice that applies to a booking (Task 7, B10; Task 12b):
  * the listing's current `booking.cancellationNoticeHours` for a restaurant, a
- * hotel or a guest house (isServiceListing), null for anything else. Read
+ * hotel or a guest house (isServiceListing) or a nightlife venue (23 December
+ * 2026: its page stated the notice before anything applied it), null for
+ * anything else. Read
  * live, never stored on the booking. Every booking at such a listing is
  * bound by it: tables, room lines and whole-property stays alike.
  */
@@ -86,22 +145,68 @@ export function cancelNoticeFor(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined
   noticeHours: unknown
 }): number | null {
-  if (!isServiceListing(args.subcategories)) return null
+  if (!isServiceListing(args.subcategories) && !isNightlifeListing(args.subcategories)) return null
   return noticeOf(args.noticeHours)
 }
 
 /**
  * How the notice is worded to the guest: 'restaurant' ("please call the
- * restaurant") for a table, 'stay' ("before check-in ... contact the
- * property") for a room booking or a stay.
+ * restaurant") for a table, 'venue' ("please call the venue") for a table at
+ * a nightlife venue (23 December 2026), 'stay' ("before check-in ... contact
+ * the property") for a room booking or a stay.
  */
-export type CancelNoticeWording = 'restaurant' | 'stay'
+export type CancelNoticeWording = 'restaurant' | 'venue' | 'stay'
 
 export function cancelNoticeWording(args: {
   subcategories: readonly (string | null | undefined)[] | null | undefined
   roomBooking?: boolean
 }): CancelNoticeWording {
-  return !args.roomBooking && isRestaurantListing(args.subcategories ?? []) ? 'restaurant' : 'stay'
+  if (args.roomBooking) return 'stay'
+  if (isRestaurantListing(args.subcategories ?? [])) return 'restaurant'
+  return isNightlifeListing(args.subcategories) ? 'venue' : 'stay'
+}
+
+/**
+ * Whether cancelling closes when the booking starts, for the venue and for the
+ * guest, even with no notice set (23 December 2026): a table at a restaurant or
+ * a nightlife venue, and a stay at a hotel or guest house, whose start is
+ * check-in. Any other kind of place keeps the general rule: until the end.
+ */
+export function cancelClosesAtStart(args: {
+  subcategories: readonly (string | null | undefined)[] | null | undefined
+}): boolean {
+  return isServiceListing(args.subcategories) || isNightlifeListing(args.subcategories)
+}
+
+export interface OwnerVisitMoves {
+  mayCancel: boolean
+  mayMarkNoShow: boolean
+}
+
+/**
+ * What a venue may still say about a booking it accepted (23 December 2026).
+ *
+ * Until the start it may call the booking off. From the start the guest may be
+ * sitting there, or in the room, so cancelling is no longer a true thing to say: it would tell
+ * a guest who came that they were cancelled, and leave the visit unbilled. What
+ * is left is the bill, or that nobody came, which opens at the start too (the
+ * owner's decision): the venue judges when a late guest is not coming.
+ *
+ * Null where cancelling does not close at the start (cancelClosesAtStart): the
+ * general rule holds there (availableActions). Staff are never limited.
+ */
+export function ownerVisitMoves(
+  args: {
+    subcategories: readonly (string | null | undefined)[] | null | undefined
+    start: Date
+  },
+  now: Date,
+): OwnerVisitMoves | null {
+  if (!cancelClosesAtStart(args)) return null
+  const start = args.start.getTime()
+  if (!Number.isFinite(start)) return null
+  const started = now.getTime() >= start
+  return { mayCancel: !started, mayMarkNoShow: started }
 }
 
 /** The last instant a guest may cancel an accepted booking; null without a notice. */
@@ -118,7 +223,8 @@ export function cancelDeadline(start: Date, noticeHours: number | null | undefin
  *    accepted bookings only.
  *  - Confirmed: before `start - noticeHours` (strictly), counted from the
  *    start even when the owner accepted late. Without a notice (null, 0),
- *    until the end, as before.
+ *    until the end, as before, or until the start where `closesAtStart`
+ *    (cancelClosesAtStart).
  *  - Anything else: never.
  *
  * The caller passes the listing's notice (cancelNoticeFor);
@@ -130,6 +236,7 @@ export function customerMayCancel(args: {
   start: Date
   end: Date
   noticeHours: number | null | undefined
+  closesAtStart?: boolean
   now: Date
 }): boolean {
   const { status, start, end, now } = args
@@ -138,7 +245,7 @@ export function customerMayCancel(args: {
   const ends = end.getTime()
   if (!Number.isFinite(t) || !Number.isFinite(ends) || t >= ends) return false
   if (status === 'pending') return true
-  const deadline = cancelDeadline(start, args.noticeHours)
+  const deadline = cancelDeadline(start, args.noticeHours) ?? (args.closesAtStart ? start : null)
   if (deadline === null) return true
   const cutoff = deadline.getTime()
   return Number.isFinite(cutoff) && t < cutoff

@@ -273,6 +273,35 @@ const visitGroup: GroupField = {
         { name: 'details', label: 'Details', type: 'textarea', maxLength: 300 },
       ],
     },
+    // When the kitchen and the bar stop serving (22 December 2026): one time
+    // each, information for guests only. Booking never reads them.
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'kitchenClosesAt',
+          label: 'Kitchen closes at',
+          type: 'text',
+          validate: (value: unknown) => (value ? hhmm(value) : true),
+          admin: {
+            width: '50%',
+            placeholder: '22:30',
+            description: 'Shown to guests beside the opening hours. It does not change bookings.',
+          },
+        },
+        {
+          name: 'barClosesAt',
+          label: 'Bar closes at',
+          type: 'text',
+          validate: (value: unknown) => (value ? hhmm(value) : true),
+          admin: {
+            width: '50%',
+            placeholder: '22:30',
+            description: 'Shown to guests beside the opening hours. It does not change bookings.',
+          },
+        },
+      ],
+    },
     { name: 'serviceType', label: 'Service', type: 'text', maxLength: 120 },
     {
       name: 'areaServed',
@@ -394,6 +423,8 @@ const DETAIL_OF: Record<string, VisitField> = {
   areaServed: 'areaServed',
   activityTypes: 'activityTypes',
   activityOffers: 'activityOffers',
+  kitchenClosesAt: 'kitchenClosesAt',
+  barClosesAt: 'barClosesAt',
   seasonFrom: 'season',
   seasonTo: 'season',
 }

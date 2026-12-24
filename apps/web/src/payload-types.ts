@@ -389,6 +389,14 @@ export interface Business {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    kitchenClosesAt?: string | null;
+    /**
+     * Shown to guests beside the opening hours. It does not change bookings.
+     */
+    barClosesAt?: string | null;
     serviceType?: string | null;
     areaServed?: ('beirut' | 'matn' | 'keserwan' | 'north-lebanon' | 'chouf' | 'beqaa' | 'south-lebanon')[] | null;
     activityTypes?:
@@ -668,13 +676,17 @@ export interface Business {
     checkInTime?: string | null;
     checkOutTime?: string | null;
     /**
-     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: no limit.
+     * How many hours before the booking (check-in for a stay) a guest may still cancel an accepted booking online. Whole hours, 0 to 72. Empty or 0: until the booking starts.
      */
     cancellationNoticeHours?: number | null;
     /**
-     * How long a table is kept for one booking. Restaurants and nightlife.
+     * How long a table is kept for one booking, never past closing time. Restaurants and nightlife.
      */
     durationMode?: ('2h' | 'open') | null;
+    /**
+     * Guests cannot book a table later than this. Restaurants and nightlife.
+     */
+    lastBookingMinutes?: ('30' | '60' | '90' | '120') | null;
   };
   facilities?:
     | (
@@ -954,6 +966,10 @@ export interface Business {
           id?: string | null;
         }[]
       | null;
+    /**
+     * When ticked, guests can ask to sit in it.
+     */
+    smokingSection?: boolean | null;
     /**
      * Optional add-ons; a guest picks one or none.
      */
@@ -1335,6 +1351,21 @@ export interface Brand {
   slug: string;
   logo?: (number | null) | Media;
   description?: string | null;
+  /**
+   * Set automatically from its branches: Stay, Eat & Drink, and so on.
+   */
+  kind?:
+    | (
+        | 'hospitality'
+        | 'food-and-beverage'
+        | 'tourism'
+        | 'weddings'
+        | 'lifestyle'
+        | 'transportation'
+        | 'services'
+        | 'other'
+      )
+    | null;
   /**
    * Set automatically: on while one of its branches is published.
    */
@@ -2065,6 +2096,14 @@ export interface Booking {
    * The bill or the stay, entered by the venue when it marks the visit as done. The commission is taken of this.
    */
   amount?: number | null;
+  /**
+   * Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.
+   */
+  billChangeReason?: ('no-package' | 'guest-count' | 'package-changed' | 'ordered-more' | 'other') | null;
+  /**
+   * Only for "Other". The guest sees it.
+   */
+  billChangeNote?: string | null;
   amountEnteredAt?: string | null;
   /**
    * The receipt the guest sent, if any. Private to the guest and the team.
@@ -2795,6 +2834,8 @@ export interface BusinessesSelect<T extends boolean = true> {
               details?: T;
               id?: T;
             };
+        kitchenClosesAt?: T;
+        barClosesAt?: T;
         serviceType?: T;
         areaServed?: T;
         activityTypes?: T;
@@ -2860,6 +2901,7 @@ export interface BusinessesSelect<T extends boolean = true> {
         checkOutTime?: T;
         cancellationNoticeHours?: T;
         durationMode?: T;
+        lastBookingMinutes?: T;
       };
   facilities?: T;
   popularFacilities?: T;
@@ -2950,6 +2992,7 @@ export interface BusinessesSelect<T extends boolean = true> {
               active?: T;
               id?: T;
             };
+        smokingSection?: T;
         extras?:
           | T
           | {
@@ -3105,6 +3148,7 @@ export interface BrandsSelect<T extends boolean = true> {
   slug?: T;
   logo?: T;
   description?: T;
+  kind?: T;
   published?: T;
   formerSlugs?:
     | T
@@ -3226,6 +3270,8 @@ export interface BookingsSelect<T extends boolean = true> {
   attendanceDisputed?: T;
   attendanceVerdict?: T;
   amount?: T;
+  billChangeReason?: T;
+  billChangeNote?: T;
   amountEnteredAt?: T;
   receipt?: T;
   receiptAmount?: T;
@@ -3939,7 +3985,7 @@ export interface Setting {
      */
     downpaymentDeadlineHours?: number | null;
     /**
-     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
+     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every hour, so it can be up to an hour late.
      */
     downpaymentReminderMinutes?: number | null;
     /**

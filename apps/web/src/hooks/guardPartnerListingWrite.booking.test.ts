@@ -48,6 +48,7 @@ describe('an owner changing their booking settings', () => {
     expect([...PARTNER_EDITABLE_BOOKING_KEYS]).toEqual([
       'cancellationNoticeHours',
       'durationMode',
+      'lastBookingMinutes',
       'leadTimeMinutes',
       'minPartySize',
       'maxPartySize',
@@ -236,21 +237,21 @@ describe('an owner changing their booking settings', () => {
     },
   )
 
-  it.each([['durationMode', 'open']])(
-    'refuses booking.%s (%j) from a hotel or guest-house owner, naming it',
-    async (key, value) => {
-      for (const saved of [hotel, plainGuestHouse]) {
-        const data = { booking: { [key]: value } }
-        await expect(
-          run({ user: owner, saved, data }).promise,
-          saved.subcategories.join(),
-        ).rejects.toMatchObject({ status: 400 })
-        await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(
-          new RegExp(`"booking\\.${key}" can only be set on a restaurant`),
-        )
-      }
-    },
-  )
+  it.each([
+    ['durationMode', 'open'],
+    ['lastBookingMinutes', '90'],
+  ])('refuses booking.%s (%j) from a hotel or guest-house owner, naming it', async (key, value) => {
+    for (const saved of [hotel, plainGuestHouse]) {
+      const data = { booking: { [key]: value } }
+      await expect(
+        run({ user: owner, saved, data }).promise,
+        saved.subcategories.join(),
+      ).rejects.toMatchObject({ status: 400 })
+      await expect(run({ user: owner, saved, data }).promise).rejects.toThrow(
+        new RegExp(`"booking\\.${key}" can only be set on a restaurant`),
+      )
+    }
+  })
 
   it('refuses enabled slipped in beside the notice at a hotel', async () => {
     const data = { booking: { cancellationNoticeHours: 24, enabled: true } }

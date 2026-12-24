@@ -72,6 +72,15 @@ const nextConfig: NextConfig = {
   experimental: {
     globalNotFound: true,
     /*
+     * Load a page's code when it is first asked for, not all of it at the start
+     * (24 December 2026). By default Next loads every route, about 120 here, as
+     * the server starts. On Netlify a server starts many times a day (58 times
+     * on 23 December) with a visitor waiting on it, 9 to 14 seconds each time,
+     * and about 6 of those went on loading pages nobody had asked for. The cost
+     * is a slightly slower first visit to each page on a new server.
+     */
+    preloadEntriesOnStart: false,
+    /*
      * No `inlineCss`. It was on for a few days to save the round trips to the
      * stylesheets, and measured on the live site it cost more than it saved:
      * Next puts the CSS in the page twice, once in the <style> tags and again

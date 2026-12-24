@@ -6,7 +6,9 @@ import { bookingFormModel } from '../lib/booking-form'
 import { BookingForm } from './BookingForm'
 import { NightlifeBooking } from './booking/NightlifeBooking'
 import type { NightlifePublic } from '../lib/nightlife-config'
+import type { OpeningHour } from '../lib/hours'
 import type { BookingExtrasConfig } from '../lib/listing-public'
+import { cancelNoticeKeys } from '../lib/cancel-notice-keys'
 
 /**
  * Where the booking form sits on a listing, and whether it appears at all.
@@ -41,6 +43,7 @@ export async function BookingPanel({
   restaurant = false,
   subcategories = [],
   nightlife = null,
+  hours = null,
 }: {
   businessId: number
   rules: BookingRules | null | undefined
@@ -69,6 +72,8 @@ export async function BookingPanel({
    * nightlife form replaces the plain one. Absent for every other kind.
    */
   nightlife?: NightlifePublic | null
+  /** The opening hours, for the last booking and the hold (restaurants, nightlife). */
+  hours?: OpeningHour[] | null
 }) {
   /**
    * `enabled` is read through `resolveRules` rather than off the raw group,
@@ -128,6 +133,7 @@ export async function BookingPanel({
   const model = bookingFormModel(rules, undefined, {
     restaurant: restaurant || nightlife !== null,
     subcategories,
+    hours,
   })
 
   /*
@@ -176,7 +182,13 @@ export async function BookingPanel({
           {model.durationTag ? (
             <span
               data-duration-tag={model.durationTag}
-              title={t(model.durationTag === 'open' ? 'heldForOpen' : 'heldFor2h')}
+              title={t(
+                model.durationTag !== 'open'
+                  ? 'heldFor2h'
+                  : nightlife
+                    ? 'heldForOpenVenue'
+                    : 'heldForOpen',
+              )}
               className="border-ink-100 text-ink-700 inline-flex h-7 items-center rounded-full border px-3 text-xs"
             >
               {t(model.durationTag === 'open' ? 'durationTagOpen' : 'durationTag2h')}
@@ -243,10 +255,9 @@ export async function BookingPanel({
               {t('cancellationPolicy')}
             </h3>
             <p className="text-ink-700 mt-2 text-sm leading-relaxed">
-              {t(
-                model.cancelNoticeWording === 'stay' ? 'cancelNoticeRuleStay' : 'cancelNoticeRule',
-                { hours: model.cancelNoticeHours },
-              )}
+              {t(cancelNoticeKeys(model.cancelNoticeWording).rule, {
+                hours: model.cancelNoticeHours,
+              })}
             </p>
           </div>
         ) : null}

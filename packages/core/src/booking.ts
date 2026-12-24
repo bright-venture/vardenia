@@ -251,7 +251,8 @@ export const isRetrospective = (status: BookingStatus): boolean =>
  *
  * Only the customer loses it. An owner keeps `cancelled` after the fact because
  * voiding a booking is how a venue writes off a record it should not have taken,
- * and staff are never limited here at all.
+ * and staff are never limited here at all. A restaurant, nightlife venue, hotel or
+ * guest house no longer does: see `ownerVisitMoves`, passed in as `rule.ownerMoves`.
  */
 export function availableActions(
   actor: BookingActor,
@@ -263,10 +264,18 @@ export function availableActions(
    * owns the clock and the listing. `false` takes the customer's cancel away;
    * an owner's and staff's never. Absent: no notice rule, as before.
    */
-  rule?: { customerMayCancel?: boolean },
+  rule?: {
+    customerMayCancel?: boolean
+    /** What core `ownerVisitMoves` answered for a booking the owner accepted. */
+    ownerMoves?: { mayCancel: boolean; mayMarkNoShow: boolean } | null
+  },
 ): BookingStatus[] {
   return BOOKING_STATUSES.filter((to) => {
     if (to === from) return false
+    if (actor === 'owner' && from === 'confirmed' && rule?.ownerMoves) {
+      if (to === 'cancelled') return rule.ownerMoves.mayCancel
+      if (to === 'no-show') return rule.ownerMoves.mayMarkNoShow
+    }
     if (!ended && isRetrospective(to)) return false
     if (ended && actor === 'customer' && to === 'cancelled') return false
     if (actor === 'customer' && to === 'cancelled' && rule?.customerMayCancel === false) {

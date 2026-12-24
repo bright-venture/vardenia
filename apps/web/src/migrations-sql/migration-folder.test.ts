@@ -53,6 +53,10 @@ describe('the migrations folder', () => {
       // function_search_path and guest_prices_amenities, both applied before
       // the clash was seen (15 December 2026).
       '20261215_100000',
+      // last_booking_and_closing_times and brand_kind, written the same day by
+      // two people and both applied before the clash was seen (22 December 2026).
+      // Neither depends on the other.
+      '20261222_160000',
     ]
     const prefixes = fileNames.map((name) => name.slice(0, 15))
     const shared = [...new Set(prefixes.filter((p, i) => prefixes.indexOf(p) !== i))]
@@ -66,6 +70,7 @@ describe('the migrations folder', () => {
       '20261210_110000': 2,
       '20261214_120000': 3,
       '20261215_100000': 2,
+      '20261222_160000': 2,
     }
     for (const [prefix, count] of Object.entries(KNOWN_COUNTS)) {
       expect(fileNames.filter((n) => n.startsWith(prefix)).length, prefix).toBe(count)

@@ -2,6 +2,16 @@ import type { MetadataRoute } from 'next'
 import { isIndexingAllowed } from '../lib/indexing'
 
 /**
+ * Link crawlers of two SEO tools, asked to stay away (24 December 2026).
+ *
+ * On 23 December they made about 5,000 of the site's 9,500 requests, reading
+ * every listing in ten languages, nearly all of it rendered on the server. They
+ * feed the Semrush and SE Ranking backlink reports, not a search engine:
+ * Google and Bing have their own crawlers and are not affected.
+ */
+const SEO_TOOL_BOTS = ['SemrushBot', 'SERankingBacklinksBot']
+
+/**
  * What crawlers may and may not visit.
  *
  * The disallow list is not about secrecy - access control does that, and `/admin`
@@ -74,6 +84,7 @@ export default function robots(): MetadataRoute.Robots {
           '/*/account/',
         ],
       },
+      { userAgent: SEO_TOOL_BOTS, disallow: '/' },
     ],
     sitemap: `${base}/sitemap.xml`,
     host: base,

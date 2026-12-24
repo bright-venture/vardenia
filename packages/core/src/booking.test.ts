@@ -302,6 +302,16 @@ describe('availableActions', () => {
     expect(availableActions('owner', 'confirmed', true)).toContain('cancelled')
   })
 
+  it('follows the nightlife rule for a booking the owner accepted, and only that', () => {
+    const during = { ownerMoves: { mayCancel: false, mayMarkNoShow: true } }
+    expect(availableActions('owner', 'confirmed', false, during)).toEqual(['no-show'])
+    expect(availableActions('owner', 'pending', true, during).sort()).toEqual([
+      'cancelled',
+      'confirmed',
+    ])
+    expect(availableActions('staff', 'confirmed', true, during)).toContain('cancelled')
+  })
+
   it('offers nothing once a booking is finished', () => {
     expect(availableActions('owner', 'cancelled')).toEqual([])
     expect(availableActions('staff', 'completed')).toEqual([])

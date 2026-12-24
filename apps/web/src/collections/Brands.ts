@@ -1,8 +1,10 @@
+import { revalidateBrandsAfterChange, revalidateBrandsAfterDelete } from '../hooks/revalidateBrands'
 import { ValidationError } from 'payload'
 import type { Access, CollectionBeforeOperationHook, CollectionConfig, Field } from 'payload'
 import { isStaff, isStaffUser } from '../access/index'
 import { slugField, slugify } from '../fields/slug'
 import { markMediaAttached } from '../hooks/markMediaAttached'
+import { categoryOptions } from './options'
 
 /**
  * A restaurant brand: the name that groups a restaurant's branches (Task 9,
@@ -99,7 +101,7 @@ export const Brands: CollectionConfig = {
   labels: { singular: 'Brand', plural: 'Brands' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'slug', 'published'],
+    defaultColumns: ['name', 'kind', 'slug', 'published'],
     group: 'Directory',
     description:
       'Brands of any kind of place (one kind per brand). Each branch is a listing with its Brand set. A brand is public while one of its branches is published.',
@@ -115,13 +117,31 @@ export const Brands: CollectionConfig = {
   hooks: {
     beforeOperation: [guardBrandSlug],
     // A partner's photo chosen as the logo becomes public with the brand.
-    afterChange: [markMediaAttached],
+    afterChange: [markMediaAttached, revalidateBrandsAfterChange],
+    afterDelete: [revalidateBrandsAfterDelete],
   },
   fields: [
     { name: 'name', type: 'text', required: true, localized: true, maxLength: 160 },
     brandSlug,
     { name: 'logo', type: 'upload', relationTo: 'media' },
     { name: 'description', type: 'textarea', localized: true, maxLength: 2000 },
+    {
+      /**
+       * The kind of place the brand holds: the category of its listings (22
+       * December 2026), so the list can show it and filter by it. Written only
+       * by hooks/syncBrandKind (overrideAccess); nobody sets it by hand.
+       */
+      name: 'kind',
+      type: 'select',
+      options: categoryOptions,
+      index: true,
+      access: { create: () => false, update: () => false },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Set automatically from its branches: Stay, Eat & Drink, and so on.',
+      },
+    },
     {
       /**
        * True while at least one listing of this brand is published and not in

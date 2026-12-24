@@ -1,9 +1,11 @@
+// By module, not the whole package: the booking forms load this in the browser.
 import {
-  resolveSeatingArea,
+  lastBookingOf,
+  lastBookingStart,
   restaurantInterval,
   type DurationMode,
-  type SeatingArea,
-} from '@vardenia/core'
+} from '@vardenia/core/restaurant-booking'
+import { resolveSeatingArea, type SeatingArea } from '@vardenia/core/seating'
 import {
   isCalendarDay,
   resolveRules,
@@ -44,7 +46,8 @@ import { DAY_ORDER, sessionsOn, type DayKey, type OpeningHour } from './hours'
  * Absent or empty hours mean "not known", taken at the listing's word as
  * checkAvailability does: the booking is accepted and holds two hours (an
  * 'open' booking has no known close, so it holds two hours as well). With
- * hours, the start must fall inside a session (opens <= start < closes), and
+ * hours, the start must fall inside a session (opens <= start < closes), no
+ * later than the listing's last booking before closing (22 December 2026), and
  * a session that runs past midnight is yesterday's: Sunday 20:00-02:00 takes
  * a booking at 00:30 on Monday.
  */
@@ -54,7 +57,10 @@ export type RestaurantAvailability =
   | { ok: false; reason: UnavailableReason; detail?: Record<string, number> }
 
 export interface RestaurantRequestCheck {
-  rules: (BookingRules & { durationMode?: DurationMode | null }) | null | undefined
+  rules:
+    | (BookingRules & { durationMode?: DurationMode | null; lastBookingMinutes?: unknown })
+    | null
+    | undefined
   hours: OpeningHour[] | null | undefined
   closures?: ClosedPeriod[] | null
   areas: readonly SeatingArea[]
@@ -81,7 +87,8 @@ function weekdayOf(date: string): DayKey {
 /**
  * The opening sessions that could hold a booking starting at `start`, as real
  * instants: every session of the start's Beirut day, and yesterday's sessions
- * that run past midnight. A session whose close is not after its opening
+ * that run past midnight. Tomorrow's too, only to tell whether the place
+ * really closes (core restaurantInterval). A session whose close is not after its opening
  * (20:00-02:00, or 09:00-09:00) closes on the next day, as lib/hours reads it.
  */
 export function restaurantSessionsAround(
@@ -101,7 +108,9 @@ export function restaurantSessionsAround(
   for (const { opens, closes } of sessionsOn(hours, weekdayOf(yesterday))) {
     if (closes <= opens) add(yesterday, opens, closes)
   }
-  for (const { opens, closes } of sessionsOn(hours, weekdayOf(today))) add(today, opens, closes)
+  for (const day of [today, addDays(today, 1)]) {
+    for (const { opens, closes } of sessionsOn(hours, weekdayOf(day))) add(day, opens, closes)
+  }
   return out
 }
 
@@ -122,6 +131,23 @@ export function restaurantBookingInterval(
     return { start: new Date(start.getTime()), end: new Date(start.getTime() + TWO_HOURS_MS) }
   }
   return restaurantInterval({ start, sessions: restaurantSessionsAround(hours, start), mode })
+}
+
+/**
+ * The last start taken in the session `start` falls in, for a listing with
+ * hours; null when there are none or the place is closed then.
+ */
+export function lastRestaurantStart(
+  hours: OpeningHour[] | null | undefined,
+  start: Date,
+  lastBooking: unknown,
+): Date | null {
+  if (Number.isNaN(start.getTime()) || !Array.isArray(hours) || hours.length === 0) return null
+  return lastBookingStart({
+    start,
+    sessions: restaurantSessionsAround(hours, start),
+    lastBookingMinutes: lastBookingOf(lastBooking),
+  })
 }
 
 export function checkRestaurantRequest({
@@ -180,6 +206,11 @@ export function checkRestaurantRequest({
 
   const interval = restaurantBookingInterval(hours, start, mode)
   if (!interval) return { ok: false, reason: 'closed' }
+
+  const last = lastRestaurantStart(hours, start, rules?.lastBookingMinutes)
+  if (last && start.getTime() > last.getTime()) {
+    return { ok: false, reason: 'after-last-booking', detail: { lastStart: last.getTime() } }
+  }
 
   const seated = resolveSeatingArea(areas, area)
   if (!seated.ok) return { ok: false, reason: seated.reason }

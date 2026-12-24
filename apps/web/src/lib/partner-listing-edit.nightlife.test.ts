@@ -166,12 +166,12 @@ describe('buildListingPatch for nightlife', () => {
       draft(),
       draft({ tableTypes: [lounge], packages: [pack({ tableTypes: ['t1', 'gone'] })] }),
     )
-    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['t1'])
+    expect(body.nightlife).toHaveProperty('packages.0.tableTypes', ['t1'])
   })
 
   it('keeps a package tied to a removed table type tied, instead of putting it on every table', () => {
     const { body } = patch(draft(), draft({ packages: [pack({ tableTypes: ['gone'] })] }))
-    expect((body.nightlife as any).packages[0].tableTypes).toEqual(['gone'])
+    expect(body.nightlife).toHaveProperty('packages.0.tableTypes', ['gone'])
   })
 
   it('keeps a package tied to a removed night tied, instead of putting it on sale every night', () => {
@@ -262,13 +262,23 @@ describe('event nights carry kind, start time and closed', () => {
     expect(problems['visit.eventNights.0.startTime']).toBeTruthy()
   })
 
-  it('treats an empty kind and an empty time as none', () => {
+  it('clears an empty kind and an empty time', () => {
     const after = draft()
     after.visit.eventNights = [night({ type: '', startTime: '' })]
     const { body } = patch(draft(), after)
     const row = (body.visit as { eventNights: unknown[] }).eventNights[0]
-    expect(row).not.toHaveProperty('type')
-    expect(row).not.toHaveProperty('startTime')
+    expect(row).toMatchObject({ type: null, startTime: null })
+  })
+
+  it('says so when a closed night is opened again, as a saved row keeps what is left out', () => {
+    const before = draft()
+    before.visit.eventNights = [night({ closed: true })]
+    const after = draft()
+    after.visit.eventNights = [night({ closed: false })]
+    const { body } = patch(before, after)
+    expect((body.visit as { eventNights: unknown[] }).eventNights[0]).toMatchObject({
+      closed: false,
+    })
   })
 })
 
@@ -349,5 +359,52 @@ describe('errors shown beside the inputs', () => {
     )
     expect(Object.keys(placed)).toHaveLength(2)
     expect(unplaced).toEqual([])
+  })
+})
+
+/** The kitchen's and the bar's closing times (22 December 2026): guests' information only. */
+describe('kitchen and bar closing times', () => {
+  const doc = {
+    subcategories: ['restaurants'],
+    visit: { kitchenClosesAt: '22:30', barClosesAt: '01:30' },
+  }
+
+  it('reads them, sends a changed one and clears an emptied one', () => {
+    const { kinds, initial } = toEditable(doc as never)
+    expect(kinds.visit).toEqual(['kitchenClosesAt', 'barClosesAt'])
+    expect(initial.visit).toMatchObject({ kitchenClosesAt: '22:30', barClosesAt: '01:30' })
+    const next = {
+      ...initial,
+      visit: { ...initial.visit, kitchenClosesAt: '23:00', barClosesAt: '' },
+    }
+    const { body, problems } = buildListingPatch(initial, next, kinds, {
+      descriptionEditable: false,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({})
+    expect(body).toEqual({ visit: { kitchenClosesAt: '23:00', barClosesAt: null } })
+  })
+
+  it('refuses a time that is not 24-hour HH:MM, beside its box', () => {
+    const { kinds, initial } = toEditable(doc as never)
+    const next = { ...initial, visit: { ...initial.visit, barClosesAt: '1 am' } }
+    const { problems } = buildListingPatch(initial, next, kinds, {
+      descriptionEditable: false,
+      dir: 'ltr',
+    })
+    expect(problems).toEqual({ 'visit.barClosesAt': 'time' })
+  })
+})
+
+describe('the smoking section', () => {
+  it('reads as off until ticked, and sends both ticking and unticking', () => {
+    const read = (smokingSection?: boolean) =>
+      toEditable({ subcategories: ['nightlife'], nightlife: { smokingSection } } as never).initial
+        .nightlife.smokingSection
+    expect([read(), read(false), read(true)]).toEqual([false, false, true])
+    const off = draft()
+    const on = draft({ smokingSection: true })
+    expect(patch(off, on).body.nightlife).toMatchObject({ smokingSection: true })
+    expect(patch(on, off).body.nightlife).toMatchObject({ smokingSection: false })
   })
 })

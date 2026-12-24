@@ -90,11 +90,12 @@ describe('Listing tab, field by field', () => {
       'pools',
       'historic-sites',
       'nightlife',
+      'restaurants',
       'services',
     ]) {
       expect(shown(visit, kind)).toBe(true)
     }
-    for (const kind of ['restaurants', 'hotels', 'getaways', 'gyms']) {
+    for (const kind of ['cafes', 'hotels', 'getaways', 'gyms']) {
       expect(shown(visit, kind)).toBe(false)
     }
   })
@@ -119,6 +120,8 @@ describe('Listing tab, field by field', () => {
     ['languages', 'guided-tours', ['festivals', 'services']],
     ['included', 'guided-tours', ['festivals', 'activities']],
     ['eventNights', 'nightlife', ['restaurants', 'festivals']],
+    ['kitchenClosesAt', 'restaurants', ['cafes', 'hotels', 'pools']],
+    ['barClosesAt', 'nightlife', ['cafes', 'hotels', 'pools']],
     ['serviceType', 'services', ['restaurants', 'guided-tours']],
     ['activityTypes', 'activities', ['guided-tours', 'pools']],
     ['activityOffers', 'activities', ['guided-tours', 'pools']],

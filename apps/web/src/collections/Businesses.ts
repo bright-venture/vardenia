@@ -90,6 +90,7 @@ import { guardSort } from '../hooks/guardSort'
 import { LISTING_STATES, listingState } from '../lib/listing-state'
 import { guardPartnerListingWrite } from '../hooks/guardPartnerListingWrite'
 import { markMediaAttached } from '../hooks/markMediaAttached'
+import { syncBrandKind } from '../hooks/syncBrandKind'
 import { syncBrandPublished } from '../hooks/syncBrandPublished'
 import { autoTranslateListing } from '../hooks/autoTranslateListing'
 import { LIST_COLUMNS, LIST_DEFAULT_COLUMNS } from './businesses-list-columns'
@@ -542,6 +543,7 @@ export const Businesses: CollectionConfig = {
       // A brand is public while one of its listings is published (Task 9).
       // See hooks/syncBrandPublished and collections/Brands.
       syncBrandPublished,
+      syncBrandKind,
       revalidateListingsAfterChange,
       // E8 once a paid submission's publish has committed. Last, so a
       // failure above (the partner link) rolls back first and nothing is sent.

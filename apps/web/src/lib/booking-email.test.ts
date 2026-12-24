@@ -281,6 +281,22 @@ describe('the cancellation notice in the confirmation', () => {
     )
   })
 
+  it('speaks of the venue for a nightlife table, never the restaurant', () => {
+    const args = { ...BASE, outcome: 'confirmed', cancelWording: 'venue', heldFor: 'open' } as const
+    const open = bookingOutcomeContent({ ...args, cancelUntil })
+    expect(open.text).toMatch(
+      /Free cancellation until .*19:00; after that, please call the venue\./,
+    )
+    expect(open.text).toContain('your table is yours until the venue closes')
+    const passed = bookingOutcomeContent({
+      ...args,
+      cancelUntil,
+      now: new Date('2027-03-01T18:00:00Z'),
+    })
+    expect(passed.text).toContain('to cancel, please call the venue.')
+    expect(open.text + passed.text).not.toMatch(/restaurant/i)
+  })
+
   it('is not stated without a notice', () => {
     const mail = bookingConfirmationContent({ ...BASE, status: 'confirmed' })!
     expect(mail.text).not.toContain('Free cancellation')
@@ -455,6 +471,15 @@ describe('the duration tag of a restaurant table', () => {
       expect(mail.text).toContain('Your table is held for 2 hours.')
       expect(mail.html).toContain('Your table is held for 2 hours.')
     }
+  })
+
+  it('says until when for a table that closing time cuts short', () => {
+    const end = new Date(BASE.start.getTime() + 60 * 60_000)
+    const mail = bookingOutcomeContent({ ...BASE, end, outcome: 'confirmed', heldFor: '2h' })
+    expect(mail.text).toMatch(
+      /Your table is held until \u2066\d{2}:\d{2}\u2069, when the place closes/,
+    )
+    expect(mail.text).not.toContain('2 hours')
   })
 
   it('waits for acceptance: not on a request still pending', () => {

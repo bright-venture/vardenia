@@ -512,12 +512,14 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: 12,
       durationMode: 'open',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
     expect(body.booking).toEqual({
       cancellationNoticeHours: 12,
       durationMode: 'open',
+      lastBookingMinutes: '60',
       leadTimeMinutes: 60,
       minPartySize: 1,
       maxPartySize: 20,
@@ -526,6 +528,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
     expect(Object.keys(body.booking as object).sort()).toEqual([
       'cancellationNoticeHours',
       'durationMode',
+      'lastBookingMinutes',
       'leadTimeMinutes',
       'maxAdvanceDays',
       'maxPartySize',
@@ -552,6 +555,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: 6,
       durationMode: '2h',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     const draft = { ...initial, booking: { ...initial.booking, cancellationNoticeHours: null } }
@@ -572,6 +576,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: hours,
       durationMode: '2h',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     const { body, problems } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
@@ -598,6 +603,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: 1,
       durationMode: 'open',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     for (const kinds of [
@@ -651,12 +657,14 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: 4,
       durationMode: 'open',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     const both: ListingKinds = { hotel: true, getaway: false, seating: true }
     expect(buildListingPatch(emptyDraft(), draft, both, options).body.booking).toEqual({
       cancellationNoticeHours: 4,
       durationMode: 'open',
+      lastBookingMinutes: '60',
       leadTimeMinutes: 60,
       minPartySize: 1,
       maxPartySize: 20,
@@ -704,6 +712,7 @@ describe('restaurant booking: opening hours and booking settings (Task 6)', () =
       maxAdvanceDays: 365,
       cancellationNoticeHours: 0,
       durationMode: '2h',
+      lastBookingMinutes: 60,
       leadTimeMinutes: 60,
     }
     const { body } = buildListingPatch(emptyDraft(), draft, RESTAURANT, options)
@@ -1101,8 +1110,25 @@ describe('event nights, services and festival editions (15 December 2026)', () =
     expect(problems).toEqual({})
     expect(body.visit).toEqual({
       eventNights: [
-        { id: 'n-1', name: 'Latin night', day: 'fri', date: null, details: 'Salsa' },
-        { name: 'New Year', day: null, date: '2027-12-31', details: null },
+        {
+          id: 'n-1',
+          name: 'Latin night',
+          day: 'fri',
+          date: null,
+          details: 'Salsa',
+          type: null,
+          startTime: null,
+          closed: false,
+        },
+        {
+          name: 'New Year',
+          day: null,
+          date: '2027-12-31',
+          details: null,
+          type: null,
+          startTime: null,
+          closed: false,
+        },
       ],
     })
     expect(() => checkAllowedBody(body, Businesses.fields, PARTNER_EDITABLE_FIELDS)).not.toThrow()

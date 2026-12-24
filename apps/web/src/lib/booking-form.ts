@@ -1,12 +1,16 @@
 import type { Locale } from '@vardenia/i18n'
 import { resolveRules, type BookingRules } from './availability'
-import { addDays, beirutDate, beirutInstant, dateLocale } from './beirut'
+import { addDays, beirutDate, beirutInstant, beirutTime, dateLocale } from './beirut'
+import type { OpeningHour } from './hours'
+import { lastRestaurantStart, restaurantBookingInterval } from './restaurant-booking'
 import {
   cancelNoticeFor,
   noticeOf,
+  lastBookingOf,
   type CancelNoticeWording,
   type DurationMode,
 } from '@vardenia/core/restaurant-booking'
+import { isNightlifeListing } from '@vardenia/core/nightlife'
 
 /**
  * What the booking form should look like for a given listing.
@@ -62,7 +66,7 @@ export interface BookingFormModel {
    * (empty or 0) or the place is not a restaurant, hotel or guest house.
    */
   cancelNoticeHours?: number
-  /** How that line is worded: a restaurant table or a stay. Set with the hours. */
+  /** How that line is worded: a restaurant table, a nightlife table or a stay. Set with the hours. */
   cancelNoticeWording?: CancelNoticeWording
   /**
    * How long a restaurant table is held (PRD B3, final review): the listing's
@@ -70,6 +74,13 @@ export interface BookingFormModel {
    * Set for a restaurant sitting only, so the form can say it to the guest.
    */
   durationTag?: DurationMode
+  /**
+   * The listing's opening hours and its last booking before closing (22
+   * December 2026), so the form can say when a table has to be given back and
+   * which times are too late. Set for a restaurant sitting only.
+   */
+  openingHours?: OpeningHour[]
+  lastBookingMinutes?: number
 }
 
 const MINUTES_PER_DAY = 1440
@@ -134,7 +145,12 @@ export function bookingFormModel(
   {
     restaurant = false,
     subcategories = [],
-  }: { restaurant?: boolean; subcategories?: readonly (string | null | undefined)[] } = {},
+    hours = null,
+  }: {
+    restaurant?: boolean
+    subcategories?: readonly (string | null | undefined)[]
+    hours?: OpeningHour[] | null
+  } = {},
 ): BookingFormModel {
   const config = resolveRules(rules)
   const mode: BookingMode = config.minDurationMinutes >= MINUTES_PER_DAY ? 'nights' : 'sitting'
@@ -171,7 +187,11 @@ export function bookingFormModel(
     : restaurant
       ? null
       : cancelNoticeFor({ subcategories, noticeHours: rawNotice })
-  const noticeWording: CancelNoticeWording = tableNotice ? 'restaurant' : 'stay'
+  const noticeWording: CancelNoticeWording = !tableNotice
+    ? 'stay'
+    : isNightlifeListing(subcategories)
+      ? 'venue'
+      : 'restaurant'
   const maxParty = Math.max(config.minPartySize, config.maxPartySize)
 
   return {
@@ -194,6 +214,20 @@ export function bookingFormModel(
             (rules as { durationMode?: unknown } | null | undefined)?.durationMode === 'open'
               ? ('open' as const)
               : ('2h' as const),
+          ...(hours && hours.length > 0
+            ? {
+                openingHours: hours.map(({ day, opens, closes, closed }) => ({
+                  day,
+                  opens: opens ?? null,
+                  closes: closes ?? null,
+                  closed: closed === true,
+                })),
+                lastBookingMinutes: lastBookingOf(
+                  (rules as { lastBookingMinutes?: unknown } | null | undefined)
+                    ?.lastBookingMinutes,
+                ),
+              }
+            : {}),
         }
       : {}),
     ...(notice !== null ? { cancelNoticeHours: notice, cancelNoticeWording: noticeWording } : {}),
@@ -262,6 +296,30 @@ export function toInterval(input: IntervalInput): { start: string; end: string }
   const end = new Date(start.getTime() + minutes * 60_000)
 
   return { start: start.toISOString(), end: end.toISOString() }
+}
+
+/**
+ * What the guest is told about the picked time, before sending: too late (and
+ * the last time taken), held until closing (sooner than two hours), or null
+ * for the listing's plain rule. Null too when the place is closed then: the
+ * server says that.
+ */
+export function tableTimeNote(
+  model: Pick<BookingFormModel, 'durationTag' | 'openingHours' | 'lastBookingMinutes'>,
+  date: string,
+  time: string,
+): { kind: 'too-late' | 'until-close'; time: string } | null {
+  if (!model.durationTag || !model.openingHours) return null
+  const start = beirutInstant(date, time)
+  if (!start) return null
+  const interval = restaurantBookingInterval(model.openingHours, start, model.durationTag)
+  const last = lastRestaurantStart(model.openingHours, start, model.lastBookingMinutes)
+  if (!interval || !last) return null
+  if (start.getTime() > last.getTime()) return { kind: 'too-late', time: beirutTime(last) }
+  const held = (interval.end.getTime() - start.getTime()) / 60_000
+  return model.durationTag === '2h' && held < RESTAURANT_PREVIEW_MINUTES
+    ? { kind: 'until-close', time: beirutTime(interval.end) }
+    : null
 }
 
 /** How long a restaurant table is shown as held while picking an area: the default rule. */

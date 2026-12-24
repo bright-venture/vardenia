@@ -63,6 +63,28 @@ const rows = (value: unknown): Record<string, unknown>[] =>
     ? value.filter((row): row is Record<string, unknown> => typeof row === 'object' && row !== null)
     : []
 
+/**
+ * When the kitchen and the bar stop serving, for the lines beside the opening
+ * hours. Only for the kinds that state them; null when not set.
+ */
+export function serviceTimesOf(listing: { subcategories?: unknown; visit?: unknown }): {
+  kitchen: string | null
+  bar: string | null
+} {
+  const kinds = Array.isArray(listing.subcategories)
+    ? listing.subcategories.filter((slug): slug is string => typeof slug === 'string')
+    : []
+  const fields = visitFieldsFor(kinds)
+  const visit = (
+    typeof listing.visit === 'object' && listing.visit !== null ? listing.visit : {}
+  ) as Record<string, unknown>
+  const time = (field: 'kitchenClosesAt' | 'barClosesAt') => {
+    const value = fields.includes(field) ? text(visit[field]) : null
+    return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : null
+  }
+  return { kitchen: time('kitchenClosesAt'), bar: time('barClosesAt') }
+}
+
 export function visitView(
   listing: { subcategories?: unknown; visit?: unknown },
   today: string,

@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { OCCUPYING_STATUSES } from '@vardenia/core'
+import { eventNightFor, OCCUPYING_STATUSES, type EventNight } from '@vardenia/core'
 import { addDays, beirutDate, beirutInstant } from './beirut'
 import { hasUsableHours, sessionsOn, type DayKey, type OpeningHour } from './hours'
 import { nightlyFree, stayNights } from './room-availability'
@@ -214,6 +214,41 @@ export function restaurantClosedDaysOf(
   return [...taken].sort()
 }
 
+/** 06:00 in minutes: a nightlife night ends then (core nightOf), so earlier hours are the evening before's. */
+const NIGHT_ENDS = 6 * 60
+
+/**
+ * The nights a nightlife venue takes no table (22 December 2026): a closed
+ * day, an event night closed to bookings, or a night with no session. Unlike a
+ * restaurant's days, a late session does not open the next day: in the
+ * nightlife form 01:00 is still the night that was picked, so Friday's
+ * 21:00-03:00 leaves Saturday closed, and hours listed as Saturday 00:00-04:00
+ * count for Friday.
+ */
+export function nightlifeClosedNightsOf(
+  hours: readonly OpeningHour[] | null | undefined,
+  closures: readonly ClosedSpan[],
+  eventNights: readonly EventNight[],
+  from: string,
+  to: string,
+): string[] {
+  const taken = new Set(takenNightsOf([], closures, from, to))
+  const list = (Array.isArray(hours) ? hours : []) as OpeningHour[]
+  const known = hasUsableHours(list)
+  for (let day = from, n = 0; day <= to && n <= TAKEN_NIGHTS_DAYS; day = addDays(day, 1), n++) {
+    if (eventNightFor(eventNights, day)?.closed) taken.add(day)
+    if (!known) continue
+    const own = sessionsOn(list, weekdayOf(day)).some(
+      ({ opens, closes }) => closes <= opens || closes > NIGHT_ENDS,
+    )
+    const small = sessionsOn(list, weekdayOf(addDays(day, 1))).some(
+      ({ opens }) => opens < NIGHT_ENDS,
+    )
+    if (!own && !small) taken.add(day)
+  }
+  return [...taken].sort()
+}
+
 async function closuresBetween(
   payload: Payload,
   businessId: number | string,
@@ -280,4 +315,18 @@ export async function restaurantClosedDays(
   const to = addDays(from, TAKEN_NIGHTS_DAYS)
   const closures = await closuresBetween(payload, businessId, from, to)
   return { from, to, nights: restaurantClosedDaysOf(hours, closures, from, to) }
+}
+
+/** A nightlife venue's closed nights for the next year. */
+export async function nightlifeClosedNights(
+  payload: Payload,
+  businessId: number | string,
+  hours: readonly OpeningHour[] | null | undefined,
+  eventNights: readonly EventNight[],
+  now: Date = new Date(),
+): Promise<{ from: string; to: string; nights: string[] }> {
+  const from = beirutDate(now)
+  const to = addDays(from, TAKEN_NIGHTS_DAYS)
+  const closures = await closuresBetween(payload, businessId, from, to)
+  return { from, to, nights: nightlifeClosedNightsOf(hours, closures, eventNights, from, to) }
 }

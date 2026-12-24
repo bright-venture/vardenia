@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ResilientPhoto } from './ResilientPhoto'
+import { ResilientPhoto, usefulSizes } from './ResilientPhoto'
 import { Plate } from './Plate'
 
 let container: HTMLDivElement
@@ -100,5 +100,24 @@ describe('resilient listing photography', () => {
       expect(container.querySelector('img')).toBeNull()
       expect(container.querySelector('[data-photo-placeholder]')).not.toBeNull()
     }
+  })
+
+  it('offers a card photo no size past its own width, and still sharp ones up to it', () => {
+    act(() =>
+      root.render(
+        <Plate image={{ url: '/media/p.webp', width: 900, height: 1200 }} ratio="portrait" />,
+      ),
+    )
+    const image = container.querySelector('img')!
+    const widths = image.srcset.split(', ').map((entry) => Number(entry.match(/ (\d+)w$/)![1]))
+    expect(Math.max(...widths)).toBeGreaterThanOrEqual(900)
+    expect(widths.filter((width) => width >= 900)).toHaveLength(1)
+    expect(image.getAttribute('loading')).toBe('lazy')
+    expect(image.hasAttribute('data-vd-photo')).toBe(true)
+  })
+
+  it('keeps every size when none covers the photo', () => {
+    expect(usefulSizes('/a 640w, /b 1080w', 2000)).toEqual(['/a 640w', '/b 1080w'])
+    expect(usefulSizes('/a 640w, /b 1080w, /c 1920w', 900)).toEqual(['/a 640w', '/b 1080w'])
   })
 })

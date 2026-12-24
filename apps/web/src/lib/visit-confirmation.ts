@@ -3,7 +3,9 @@ import type { Payload } from 'payload'
 import {
   canReportProblem,
   CONFIRM_WITHIN_HOURS,
-  fixedBillFor,
+  billChangeOf,
+  billIsAsBooked,
+  type BillChange,
   isProblemReason,
   shouldAutoComplete,
   visitStage,
@@ -88,7 +90,16 @@ export function visitQrUrl(
 }
 
 export type ConfirmOutcome =
-  | { ok: true; amount: number; businessName: string; already: boolean; fixedBill: boolean }
+  | {
+      ok: true
+      amount: number
+      businessName: string
+      already: boolean
+      /** The bill is the price it was booked at: no amount to dispute. */
+      fixedBill: boolean
+      /** The booked price and why the bill is another figure. */
+      billChange: BillChange | null
+    }
   | { ok: false; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 interface Row {
@@ -162,7 +173,8 @@ export async function confirmVisit({
     amount: amount ?? 0,
     businessName,
     already,
-    fixedBill: fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null,
+    fixedBill: billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0]),
+    billChange: billChangeOf(row as Parameters<typeof billChangeOf>[0]),
   })
 
   if (row.status === 'completed' && row.visitConfirmedAt && row.visitConfirmedBy === 'scan') {
@@ -254,7 +266,7 @@ export async function confirmVisit({
 // Auto-complete: the guest never scanned
 // ---------------------------------------------------------------------------
 
-/** Visits completed in one run; the rest wait for the next, 15 minutes on. */
+/** Visits completed in one run; the rest wait for the next, an hour on. */
 export const AUTO_COMPLETE_BATCH = 20
 
 export interface AutoCompleteResult {
@@ -271,7 +283,7 @@ export const AUTO_COMPLETE_BUDGET_MS = 7_000
  * Completes the visits whose guest did not scan, 24 hours after the bill was
  * entered, at the owner's amount (visit-confirmation, 8 December 2026).
  *
- * Run every 15 minutes by netlify/functions/auto-complete-visits.mts through
+ * Run every hour by netlify/functions/auto-complete-visits.mts through
  * POST /booking/visit/auto-complete.
  *
  * Only a booking that is `confirmed`, has an amount above zero, has had its bill
@@ -289,7 +301,7 @@ export const AUTO_COMPLETE_BUDGET_MS = 7_000
  * email.
  *
  * A time budget keeps one run inside the function's limit: no new row is
- * started after AUTO_COMPLETE_BUDGET_MS, and the next 15-minute run continues.
+ * started after AUTO_COMPLETE_BUDGET_MS, and the next hourly run continues.
  */
 export async function autoCompleteVisits(
   payload: Payload,
@@ -467,8 +479,8 @@ export async function reportProblem({
   if (!canReportProblem(facts, now)) return 'closed'
 
   // The reason, and for "the amount differs" what the guest says they paid. The
-  // bill of a nightlife package is fixed when it is booked, so there is no
-  // amount to dispute there; "did not come" still applies.
+  // bill of a nightlife package charged at its booked price has no amount to
+  // dispute; one the venue changed does. "Did not come" always applies.
   if (!isProblemReason(reason)) return 'invalid'
   let problemAmount: number | null = null
   if (reason === 'amount-differs') {
@@ -480,7 +492,7 @@ export async function reportProblem({
       problemAmount <= 0 ||
       problemAmount > 1_000_000 ||
       problemAmount === venue ||
-      fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null
+      billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0])
     ) {
       return 'invalid'
     }
@@ -523,8 +535,9 @@ export interface ReportSummary {
   open: boolean
   /** One was already made. */
   reported: boolean
-  /** The bill was fixed when booked (a nightlife package): no amount to dispute. */
+  /** The bill is the price it was booked at (a nightlife package): no amount to dispute. */
   fixedBill: boolean
+  billChange: BillChange | null
 }
 
 /** What the report page shows for an emailed token; null when it is not ours. */
@@ -550,6 +563,7 @@ export async function reportSummary(
       now,
     ),
     reported: Boolean(row.problemReportedAt),
-    fixedBill: fixedBillFor(row as Parameters<typeof fixedBillFor>[0]) !== null,
+    fixedBill: billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0]),
+    billChange: billChangeOf(row as Parameters<typeof billChangeOf>[0]),
   }
 }

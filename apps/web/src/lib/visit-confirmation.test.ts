@@ -6,7 +6,7 @@ vi.mock('./report', () => ({ reportError: vi.fn(async () => {}) }))
 const { sendVisitEmail } = await import('./visit-email')
 const { reportError } = await import('./report')
 const { attendanceToken, bookingIdFromToken } = await import('./attendance')
-const { confirmVisit, readVisitToken, visitConfirmUrl, visitQrUrl, visitToken } =
+const { confirmVisit, readVisitToken, reportProblem, visitConfirmUrl, visitQrUrl, visitToken } =
   await import('./visit-confirmation')
 
 const ENTERED = '2030-06-01T20:00:00.000Z'
@@ -131,6 +131,7 @@ describe('confirmVisit', () => {
       businessName: 'Beit Douma',
       already: false,
       fixedBill: false,
+      billChange: null,
     })
     expect(update).toHaveBeenCalledTimes(1)
     const call = (update.mock.calls[0] as unknown[])[0] as Record<string, unknown>
@@ -171,6 +172,7 @@ describe('confirmVisit', () => {
       businessName: 'Beit Douma',
       already: true,
       fixedBill: false,
+      billChange: null,
     })
     expect(update).not.toHaveBeenCalled()
     expect(sendVisitEmail).not.toHaveBeenCalled()
@@ -353,5 +355,50 @@ describe('confirmVisit', () => {
       code: 'not-awaiting',
     })
     expect(update).not.toHaveBeenCalled()
+  })
+})
+
+describe('a nightlife package billed at another figure', () => {
+  const packaged = (over: Row = {}): Row => ({
+    ...awaiting(),
+    nightlife: { packageId: 'open' },
+    price: { total: 145 },
+    amount: 60,
+    billChangeReason: 'no-package',
+    ...over,
+  })
+  const scan = (row: Row) =>
+    confirmVisit({ payload: fake(row).payload, token: tokenOf(row), customerId: 5, now: NOW })
+  const dispute = async (row: Row) => {
+    const { payload, update } = fake(row)
+    const outcome = await reportProblem({
+      payload,
+      token: attendanceToken(12),
+      reason: 'amount-differs',
+      amount: 50,
+      now: NOW,
+    })
+    return { outcome, writes: update.mock.calls.length }
+  }
+  const completed = { status: 'completed', visitConfirmedAt: ENTERED, visitConfirmedBy: 'scan' }
+
+  it('tells the guest the booked price and the reason', async () => {
+    expect(await scan(packaged())).toMatchObject({
+      amount: 60,
+      fixedBill: false,
+      billChange: { booked: 145, reason: 'no-package', note: null },
+    })
+    expect(await scan(packaged({ amount: 145, billChangeReason: null }))).toMatchObject({
+      fixedBill: true,
+      billChange: null,
+    })
+  })
+
+  it('lets the guest dispute the changed amount, not the booked one', async () => {
+    expect(await dispute(packaged(completed))).toEqual({ outcome: 'recorded', writes: 1 })
+    expect(await dispute(packaged({ ...completed, amount: 145 }))).toEqual({
+      outcome: 'invalid',
+      writes: 0,
+    })
   })
 })

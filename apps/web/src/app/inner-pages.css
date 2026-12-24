@@ -614,6 +614,8 @@
   font-size: 16px !important;
   min-height: 46px;
 }
+/* A tick box or radio stretched to a field's height sits below its own text. */
+.vd-booking-panel input:is([type='checkbox'], [type='radio']),
 .vd-auth-card input[type='checkbox'] {
   min-height: 0;
 }
