@@ -21,6 +21,7 @@ import { rawDb } from './db'
 import { FIND_EVERY_CEILING, findByIdsInOrder, findEvery } from './find-every'
 import { isOpenNow, publicWeeklyHours, type OpeningHour } from './hours'
 import { reportError } from './report'
+import { retrySoon } from './retry-soon'
 import { connectionDrop, retryDeadConnection } from './db-connection-errors'
 import type { NearbyPick } from './nearby'
 import { NEAR_HERE, rankNearHere, rankSimilar, type Similar } from './similar'
@@ -839,6 +840,7 @@ async function countPublished(
     // (Sentry JAVASCRIPT-NEXTJS-P, N, D and 7, 16 December 2026).
     const level = connectionDrop(error) ? 'warning' : undefined
     await reportError(error, { source, extra, ...(level ? { level } : {}) })
+    await retrySoon()
     return null
   }
 }

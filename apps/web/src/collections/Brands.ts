@@ -1,3 +1,4 @@
+import { revalidateBrandsAfterChange, revalidateBrandsAfterDelete } from '../hooks/revalidateBrands'
 import { ValidationError } from 'payload'
 import type { Access, CollectionBeforeOperationHook, CollectionConfig, Field } from 'payload'
 import { isStaff, isStaffUser } from '../access/index'
@@ -116,7 +117,8 @@ export const Brands: CollectionConfig = {
   hooks: {
     beforeOperation: [guardBrandSlug],
     // A partner's photo chosen as the logo becomes public with the brand.
-    afterChange: [markMediaAttached],
+    afterChange: [markMediaAttached, revalidateBrandsAfterChange],
+    afterDelete: [revalidateBrandsAfterDelete],
   },
   fields: [
     { name: 'name', type: 'text', required: true, localized: true, maxLength: 160 },

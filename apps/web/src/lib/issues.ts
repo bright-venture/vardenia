@@ -122,8 +122,10 @@ export async function findArticlesInIssue(issueId: number | string, locale: Loca
  * leave that query, as in `printedCodes`. The listings themselves are read
  * under the public rule, so a listing taken back to draft drops off the page.
  *
- * Cached for the hour under the `businesses` tag, so a renamed or unpublished
- * listing clears it the way it clears the directory.
+ * Cached for a day, like the page (an hour here held the page to an hour). Three
+ * tags clear it at once: `businesses` for a listing renamed or unpublished,
+ * `qr-codes` for a code added or moved to another issue, and `media` for a
+ * photo replaced.
  */
 export async function findListingsInIssue(
   issueId: number,
@@ -174,7 +176,7 @@ export async function findListingsInIssue(
   }
 
   return unstable_cache(run, ['issue-listings', DIRECTORY_COPY_VERSION, String(issueId), locale], {
-    revalidate: 60 * 60,
-    tags: ['businesses', 'issues'],
+    revalidate: 60 * 60 * 24,
+    tags: ['businesses', 'qr-codes', 'media'],
   })()
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { openByRanges, RANGE_CHUNK, totalFromContentRange } from './pdf-range'
+import { openByPieces, openByRanges, RANGE_CHUNK, totalFromContentRange } from './pdf-range'
 
 /** Stand-in for PDF.js's PDFDataRangeTransport: records what it is given. */
 class FakeTransport {
@@ -90,5 +90,98 @@ describe('openByRanges', () => {
     transport.requestDataRange(3_000_000, 3_000_100)
     await vi.waitFor(() => expect(transport.ranges).toHaveLength(1), { timeout: 3000 })
     expect(calls).toBe(3)
+  })
+})
+
+describe('openByPieces', () => {
+  const total = RANGE_CHUNK * 3 + 500
+  const pieces = { base: '/read/issue/x/pieces/v1', total }
+  /** Byte n of the file is n % 251, so a wrongly joined piece shows. */
+  const file = (from: number, to: number) =>
+    Uint8Array.from({ length: to - from }, (_, index) => (from + index) % 251)
+  const serve = (url: string) => {
+    const piece = Number(/\/(\d+)\.bin$/.exec(url)![1])
+    return new Response(
+      file(piece * RANGE_CHUNK, Math.min(total, (piece + 1) * RANGE_CHUNK)) as never,
+    )
+  }
+  const open = async (gone = vi.fn()) =>
+    (await openByPieces(
+      Transport,
+      pieces,
+      new AbortController().signal,
+      gone,
+    )) as unknown as FakeTransport
+
+  it('joins the pieces into exactly the bytes asked for', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => serve(url)),
+    )
+    const transport = await open()
+    expect(transport.length).toBe(total)
+    transport.requestDataRange(RANGE_CHUNK, total)
+    transport.requestDataRange(RANGE_CHUNK + 10, RANGE_CHUNK * 2 + 20)
+    await vi.waitFor(() => expect(transport.ranges).toHaveLength(2))
+    const got = new Map(transport.ranges)
+    expect(Buffer.compare(got.get(RANGE_CHUNK)!, file(RANGE_CHUNK, total))).toBe(0)
+    expect(
+      Buffer.compare(got.get(RANGE_CHUNK + 10)!, file(RANGE_CHUNK + 10, RANGE_CHUNK * 2 + 20)),
+    ).toBe(0)
+  })
+
+  it('returns null when the first piece does not come, so ranges take over', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 404 })),
+    )
+    expect(await open()).toBeNull()
+  })
+
+  it('refuses a piece cut short', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(new Uint8Array(10))),
+    )
+    expect(await open()).toBeNull()
+  })
+
+  it('keeps asking until the piece arrives', async () => {
+    vi.useFakeTimers()
+    try {
+      let failures = 6
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          url.endsWith('/2.bin') && failures-- > 0
+            ? new Response(null, { status: 503, headers: { 'Retry-After': '5' } })
+            : serve(url),
+        ),
+      )
+      const gone = vi.fn()
+      const transport = await open(gone)
+      transport.requestDataRange(RANGE_CHUNK * 2, RANGE_CHUNK * 3)
+      await vi.advanceTimersByTimeAsync(4_000)
+      expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(transport.ranges).toHaveLength(1)
+      expect(gone).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('says so when the PDF was replaced while being read', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/0.bin') ? serve(url) : new Response(null, { status: 404 }),
+      ),
+    )
+    const gone = vi.fn()
+    const transport = await open(gone)
+    transport.requestDataRange(RANGE_CHUNK, RANGE_CHUNK * 2)
+    await vi.waitFor(() => expect(gone).toHaveBeenCalledOnce())
+    expect(transport.ranges).toHaveLength(0)
   })
 })

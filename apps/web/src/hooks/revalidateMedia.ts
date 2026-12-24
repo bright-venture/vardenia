@@ -3,7 +3,7 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'paylo
 /**
  * A photo can be replaced or relabelled without editing its listing. Expire
  * media-dependent reads so the homepage selection does not retain the old
- * file URL, alt text, or image eligibility until its hourly refresh.
+ * file URL, alt text, or image eligibility until its daily refresh.
  */
 const clear = async () => {
   try {
