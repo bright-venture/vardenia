@@ -65,6 +65,14 @@ const VERDICT_TEXT_BY_REASON: Record<ProblemReason, Record<AttendanceVerdict, st
   },
 }
 
+/** What siding with the guest bills, said before anybody decides. */
+const GUEST_RIGHT_BILLS: Record<ProblemReason | 'none', string> = {
+  'did-not-come': 'bills nothing',
+  'amount-differs': 'bills the amount the guest gave',
+  // Reported before a reason was asked for.
+  none: 'bills the amount now on the booking',
+}
+
 const CHANGE_TEXT: Record<BillChangeReason, string> = {
   'no-package': 'package not taken',
   'guest-count': 'different number of guests',
@@ -262,7 +270,7 @@ export function BookingDispute() {
                 {changed
                   ? 'Press Save to reopen the dispute.'
                   : mismatch === 'guest-reported'
-                    ? "Check with the venue first. You can correct the booking's amount before deciding. “The venue is right” bills the venue's amount; “The guest is right” bills the amount now on the booking."
+                    ? `Check with the venue first. You can correct the booking's amount before deciding. “The venue is right” bills the venue's amount; “The guest is right” ${GUEST_RIGHT_BILLS[f.problemReason ?? 'none']}.`
                     : 'Check with the venue first. The receipt, if there is one, is the best evidence of what was spent.'}
               </span>
             </>
