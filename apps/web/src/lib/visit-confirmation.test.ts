@@ -390,13 +390,13 @@ describe('a nightlife package billed at another figure', () => {
     })
   })
 
-  it('lets the guest dispute the changed amount, and the booked one only after a scan', async () => {
+  it('lets the guest dispute the amount, changed or as booked, scanned or not', async () => {
     expect(await dispute(packaged(completed))).toEqual({ outcome: 'recorded', writes: 1 })
     expect(
       await dispute(packaged({ ...completed, visitConfirmedBy: 'auto', amount: 145 })),
     ).toEqual({
-      outcome: 'invalid',
-      writes: 0,
+      outcome: 'recorded',
+      writes: 1,
     })
   })
 })

@@ -5,7 +5,6 @@ import {
   problemReasonsFor,
   CONFIRM_WITHIN_HOURS,
   billChangeOf,
-  billIsAsBooked,
   type BillChange,
   type ProblemReason,
   isProblemReason,
@@ -438,10 +437,7 @@ async function loadForReport(payload: Payload, id: number): Promise<Row | null> 
 
 /** What the guest may report about this visit (core problemReasonsFor). */
 const reasonsOf = (row: Row): readonly ProblemReason[] =>
-  problemReasonsFor({
-    scanned: row.visitConfirmedBy === 'scan',
-    fixedBill: billIsAsBooked(row as Parameters<typeof billIsAsBooked>[0]),
-  })
+  problemReasonsFor({ scanned: row.visitConfirmedBy === 'scan' })
 
 const ownerOf = (row: Row) => (typeof row.customer === 'object' ? row.customer?.id : row.customer)
 

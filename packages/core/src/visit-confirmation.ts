@@ -36,17 +36,13 @@ export const isProblemReason = (value: unknown): value is ProblemReason =>
  * The reasons a guest may give for this visit (24 December 2026).
  *
  * A guest who scanned the code was there: only the signed-in account that booked
- * can confirm by scan, so "I did not come" is left out and the amount is what is
- * left to dispute, whatever the bill. A visit nobody scanned was completed on the
- * venue's word alone, so "I did not come" applies, and the amount too unless the
- * bill is the price agreed when booking (`fixedBill`, a nightlife package).
+ * can confirm by scan, so "I did not come" is left out. A visit nobody scanned was
+ * completed on the venue's word alone, so both apply. The amount can be disputed
+ * whatever the bill, a nightlife package billed as booked included: a guest who
+ * came and did not take the package has to be able to say so.
  */
-export function problemReasonsFor(visit: {
-  scanned: boolean
-  fixedBill: boolean
-}): readonly ProblemReason[] {
-  if (visit.scanned) return ['amount-differs']
-  return visit.fixedBill ? ['did-not-come'] : PROBLEM_REASONS
+export function problemReasonsFor(visit: { scanned: boolean }): readonly ProblemReason[] {
+  return visit.scanned ? ['amount-differs'] : PROBLEM_REASONS
 }
 
 /**

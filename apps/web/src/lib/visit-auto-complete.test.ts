@@ -418,8 +418,8 @@ describe('reportProblem', () => {
       expect(alertTeam).not.toHaveBeenCalled()
     })
 
-    it('refuses "amount differs" on a nightlife package, whose bill is fixed and nobody scanned', async () => {
-      const { payload, update } = fake([
+    it('takes "amount differs" on a nightlife package billed as booked, unscanned', async () => {
+      const { payload, rows } = fake([
         done({ nightlife: { packageId: 'vip' }, price: { total: 450 }, amount: 450 }),
       ])
       expect(
@@ -430,8 +430,8 @@ describe('reportProblem', () => {
           amount: 300,
           now: NOW,
         }),
-      ).toBe('invalid')
-      expect(update).not.toHaveBeenCalled()
+      ).toBe('recorded')
+      expect(rows[0]).toMatchObject({ problemReason: 'amount-differs', problemAmount: 300 })
     })
 
     it.each([

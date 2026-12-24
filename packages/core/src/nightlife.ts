@@ -303,11 +303,6 @@ export function billChangeOf(booking: BilledBooking | null | undefined): BillCha
   }
 }
 
-/** The bill is the price agreed when it was booked, so there is no amount to dispute. */
-export function billIsAsBooked(booking: BilledBooking | null | undefined): boolean {
-  return fixedBillFor(booking) !== null && billChangeOf(booking) === null
-}
-
 /**
  * The guest's own figure, for comparing with the venue's. A package booking
  * starts with the booked price copied into `guestAmount`; that is not something

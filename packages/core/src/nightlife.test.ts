@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   EVENT_TYPES,
   billChangeOf,
-  billIsAsBooked,
   eventNightFor,
   fixedBillFor,
   guestsOwnAmount,
@@ -249,12 +248,6 @@ describe('a bill that is not the booked price', () => {
       reason: 'no-package',
       note: null,
     })
-  })
-
-  it('can be disputed; the booked price cannot', () => {
-    expect(billIsAsBooked({ ...packaged, amount: 145 })).toBe(true)
-    expect(billIsAsBooked({ ...packaged, amount: 60 })).toBe(false)
-    expect(billIsAsBooked({ amount: 60 })).toBe(false)
   })
 
   it('is not compared with the booked price as if the guest had said it', () => {

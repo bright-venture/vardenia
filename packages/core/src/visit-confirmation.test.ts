@@ -87,13 +87,9 @@ describe('shouldAutoComplete', () => {
 })
 
 describe('problemReasonsFor', () => {
-  it('never offers "did not come" to a guest who scanned, whatever the bill', () => {
-    expect(problemReasonsFor({ scanned: true, fixedBill: false })).toEqual(['amount-differs'])
-    expect(problemReasonsFor({ scanned: true, fixedBill: true })).toEqual(['amount-differs'])
-  })
-  it('offers both when nobody scanned, and only "did not come" for a bill as booked', () => {
-    expect(problemReasonsFor({ scanned: false, fixedBill: false })).toEqual([...PROBLEM_REASONS])
-    expect(problemReasonsFor({ scanned: false, fixedBill: true })).toEqual(['did-not-come'])
+  it('leaves "did not come" out for a guest who scanned, and offers both otherwise', () => {
+    expect(problemReasonsFor({ scanned: true })).toEqual(['amount-differs'])
+    expect(problemReasonsFor({ scanned: false })).toEqual(['did-not-come', 'amount-differs'])
   })
 })
 

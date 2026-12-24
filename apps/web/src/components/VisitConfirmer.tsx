@@ -20,7 +20,7 @@ type Result =
   | { state: 'refused'; code: 'invalid' | 'not-yours' | 'stale' | 'not-awaiting' | 'error' }
 
 /** This page is the scan, so "I did not come" is never one of them. */
-const REASONS = problemReasonsFor({ scanned: true, fixedBill: false })
+const REASONS = problemReasonsFor({ scanned: true })
 
 const CODES = ['invalid', 'not-yours', 'stale', 'not-awaiting'] as const
 
