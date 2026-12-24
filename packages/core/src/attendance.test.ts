@@ -24,6 +24,12 @@ describe('answering', () => {
     expect(canGuestAnswer({ status: 'confirmed', end: daysAgo(5) }, NOW)).toBe(false)
     expect(canGuestAnswer({ status: 'confirmed', end: hoursAgo(-2) }, NOW)).toBe(false)
   })
+
+  it('is open as soon as the venue marks a no-show, though the booking has not ended', () => {
+    expect(canGuestAnswer({ status: 'no-show', end: hoursAgo(-2) }, NOW)).toBe(true)
+    // A stay marked at check-in, with nights still to come.
+    expect(canGuestAnswer({ status: 'no-show', end: daysAgo(-4) }, NOW)).toBe(true)
+  })
 })
 
 describe('when the guest and the venue disagree', () => {
