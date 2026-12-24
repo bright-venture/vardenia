@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { dataLocale, type Locale } from '@vardenia/i18n'
 import { useBookingReturn } from './useBookingReturn'
 import { Link } from '../i18n/routing'
+import { BookingReceipt } from './booking/BookingReceipt'
 import { BookingExtras, PackagePicker, type BookingExtrasValue } from './booking/BookingExtras'
 import { StayCalendar } from './booking/StayCalendar'
 import type { BookingExtrasConfig } from '../lib/listing-public'
@@ -37,7 +38,6 @@ import {
   LINK,
   NOTICE_ERROR,
   NOTICE_INFO,
-  NOTICE_SUCCESS,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from './formStyles'
@@ -415,7 +415,7 @@ function BookingFormFields({
     const confirmed = done.status === 'confirmed'
 
     return (
-      <div className={NOTICE_SUCCESS} role="status">
+      <BookingReceipt>
         <p className="font-semibold">{confirmed ? t('confirmedTitle') : t('pendingTitle')}</p>
         <p className="mt-2">
           {confirmed
@@ -441,7 +441,7 @@ function BookingFormFields({
         <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {t('another')}
         </button>
-      </div>
+      </BookingReceipt>
     )
   }
 

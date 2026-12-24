@@ -8,6 +8,7 @@ import { formatUsd } from '@vardenia/core/price-quote'
 import { RegistrationInvite } from '../RegistrationInvite'
 import { useBookingReturn } from '../useBookingReturn'
 import { Link } from '../../i18n/routing'
+import { BookingReceipt } from './BookingReceipt'
 import { StayCalendar } from './StayCalendar'
 import {
   bookingRequestTimes,
@@ -27,7 +28,6 @@ import {
   LABEL,
   NOTICE_ERROR,
   NOTICE_INFO,
-  NOTICE_SUCCESS,
   PRIMARY_BUTTON,
   SECONDARY_BUTTON,
 } from '../formStyles'
@@ -371,7 +371,7 @@ function NightlifeBookingSteps({
   if (done) {
     const confirmed = done.status === 'confirmed'
     return (
-      <div className={NOTICE_SUCCESS} role="status">
+      <BookingReceipt>
         <p className="font-semibold">{confirmed ? b('confirmedTitle') : b('pendingTitle')}</p>
         <p className="mt-2">
           {confirmed
@@ -392,7 +392,7 @@ function NightlifeBookingSteps({
         <button type="button" className={`${SECONDARY_BUTTON} mt-5`} onClick={onAnother}>
           {b('another')}
         </button>
-      </div>
+      </BookingReceipt>
     )
   }
 
