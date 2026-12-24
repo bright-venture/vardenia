@@ -221,6 +221,23 @@ describe('quoteNightlife', () => {
   })
 })
 
+describe('a stay is billed at the price it was booked at', () => {
+  const stay = { price: { total: 320, nights: 2 } }
+  it('has a booked price, unless none was quoted', () => {
+    expect(fixedBillFor(stay)).toBe(320)
+    expect(fixedBillFor({ price: { total: null, nights: 2 } })).toBeNull()
+    expect(fixedBillFor({ price: { total: 320, nights: 0 } })).toBeNull()
+  })
+  it('shows a changed bill, and keeps a guest figure equal to the booked price', () => {
+    expect(billChangeOf({ ...stay, amount: 250, billChangeReason: 'guest-count' })).toEqual({
+      booked: 320,
+      reason: 'guest-count',
+      note: null,
+    })
+    expect(guestsOwnAmount({ ...stay, amount: 250, guestAmount: 320 })).toBe(320)
+  })
+})
+
 describe('fixedBillFor: a package fixes the bill', () => {
   it('is the price saved with the booking when a package was chosen', () => {
     expect(fixedBillFor({ nightlife: { packageId: 'vip' }, price: { total: 450 } })).toBe(450)

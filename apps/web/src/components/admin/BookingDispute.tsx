@@ -119,6 +119,7 @@ export function BookingDispute() {
     receipt: idOf(fields.receipt?.value),
     packageId: String(fields['nightlife.packageId']?.value ?? '') || null,
     booked: numberOrNull(fields['price.total']?.value),
+    nights: numberOrNull(fields['price.nights']?.value),
     billChangeReason: String(fields.billChangeReason?.value ?? '') || null,
     billChangeNote: String(fields.billChangeNote?.value ?? '') || null,
   }))
@@ -127,7 +128,11 @@ export function BookingDispute() {
 
   if (!f.reference || !f.status) return null
 
-  const priced = { ...f, nightlife: { packageId: f.packageId }, price: { total: f.booked } }
+  const priced = {
+    ...f,
+    nightlife: { packageId: f.packageId },
+    price: { total: f.booked, nights: f.nights },
+  }
   const change = billChangeOf(priced)
 
   // What the disagreement is, whatever the team has chosen so far: a decision

@@ -558,7 +558,8 @@
     "statusLabel": "Estado",
     "tabAddOns": "Extras",
     "places": "Tus negocios",
-    "billFixedHint": "Reservado con un paquete. El cliente escanea el código para confirmar la cuenta."
+    "billFixedHint": "Reservado con un paquete. El cliente escanea el código para confirmar la cuenta.",
+    "billStayHint": "El precio acordado al reservar. El cliente escanea el código para confirmar la cuenta."
   },
   "bookingStatus": {
     "pending": "A la espera de confirmación",

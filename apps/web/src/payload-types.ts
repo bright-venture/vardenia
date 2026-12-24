@@ -2097,7 +2097,7 @@ export interface Booking {
    */
   amount?: number | null;
   /**
-   * Given by the venue when the bill differs from the package price. The booked price is under Price. Filter the list on this field to find every changed bill.
+   * Given by the venue when the bill differs from the booked price. The booked price is under Price. Filter the list on this field to find every changed bill.
    */
   billChangeReason?: ('no-package' | 'guest-count' | 'package-changed' | 'ordered-more' | 'other') | null;
   /**

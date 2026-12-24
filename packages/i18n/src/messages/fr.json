@@ -558,7 +558,8 @@
     "statusLabel": "Statut",
     "tabAddOns": "Options",
     "places": "Vos établissements",
-    "billFixedHint": "Réservé avec une formule. Le client scanne le code pour confirmer l'addition."
+    "billFixedHint": "Réservé avec une formule. Le client scanne le code pour confirmer l'addition.",
+    "billStayHint": "Le prix convenu lors de la réservation. Le client scanne le code pour confirmer l'addition."
   },
   "bookingStatus": {
     "pending": "En attente de confirmation",

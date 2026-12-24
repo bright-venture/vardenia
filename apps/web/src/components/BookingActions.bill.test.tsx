@@ -148,6 +148,20 @@ describe('before the bill', () => {
     })
   })
 
+  it('offers a stay at its booked price, with the reasons that fit a stay', async () => {
+    await mount({ stage: 'before-bill', amount: null, fixedBill: 320, stay: true })
+    await click(button('Enter the bill')!)
+    expect(container.textContent).toContain('As booked: $320.00')
+    expect(container.textContent).toContain('The price agreed when the guest booked')
+    await click(container.querySelectorAll('input[type="radio"]')[1]!)
+    expect([...container.querySelectorAll('option')].map((o) => o.value)).toEqual([
+      '',
+      'guest-count',
+      'ordered-more',
+      'other',
+    ])
+  })
+
   it('shows the booked price and the reason beside the code', async () => {
     await mount({
       stage: 'awaiting-scan',

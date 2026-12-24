@@ -558,7 +558,8 @@
     "statusLabel": "Status",
     "tabAddOns": "Add-ons",
     "places": "Your places",
-    "billFixedHint": "Booked with a package. The guest scans the code to confirm the bill."
+    "billFixedHint": "Booked with a package. The guest scans the code to confirm the bill.",
+    "billStayHint": "The price agreed when the guest booked. The guest scans the code to confirm the bill."
   },
   "bookingStatus": {
     "pending": "Awaiting confirmation",

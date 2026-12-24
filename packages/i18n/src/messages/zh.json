@@ -558,7 +558,8 @@
     "statusLabel": "状态",
     "tabAddOns": "附加服务",
     "places": "您的场所",
-    "billFixedHint": "预订时选择了套餐。客人扫码确认账单。"
+    "billFixedHint": "预订时选择了套餐。客人扫码确认账单。",
+    "billStayHint": "预订时约定的价格。客人扫码确认账单。"
   },
   "bookingStatus": {
     "pending": "等待确认",

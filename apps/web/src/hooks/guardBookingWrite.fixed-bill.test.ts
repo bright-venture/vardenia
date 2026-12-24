@@ -4,8 +4,8 @@ import { guardBookingWrite } from './guardBookingWrite'
 
 /**
  * A nightlife package is billed at the price it was booked at, or at another
- * figure with a reason (22 December 2026). A table with no package, and every
- * other service, keeps typing the bill as before.
+ * figure with a reason (22 December 2026). So is a stay (24 December 2026). A
+ * table with no package, and every other service, keeps typing the bill as before.
  */
 type Args = Parameters<CollectionBeforeValidateHook>[0]
 
@@ -76,6 +76,15 @@ describe('the bill of a nightlife package', () => {
 
   it('lets staff correct it without a reason', async () => {
     await expect(run(staff, packaged, { amount: 300 })).resolves.toBeTruthy()
+  })
+
+  it('treats a priced stay the same way', async () => {
+    const stay = booking({ price: { total: 320, nights: 2 } })
+    await expect(run(owner, stay, { amount: 320 })).resolves.toMatchObject({ amount: 320 })
+    await expect(run(owner, stay, { amount: 250 })).rejects.toThrow(/booked at 320/)
+    await expect(
+      run(owner, stay, { amount: 250, billChangeReason: 'guest-count' }),
+    ).resolves.toMatchObject({ amount: 250, billChangeReason: 'guest-count' })
   })
 
   it('asks for nothing on a table without a package, or another service', async () => {

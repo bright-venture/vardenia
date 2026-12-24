@@ -10,6 +10,7 @@ import {
   BOOKING_STATUSES,
   billChangeOf,
   fixedBillFor,
+  isPricedStay,
   isRestaurantListing,
   ownerVisitMoves,
   visitStage,
@@ -807,6 +808,7 @@ async function BookingList({
                       qr={visit.get(row.id)?.qr ?? null}
                       amountEnteredAt={row.amountEnteredAt ?? null}
                       fixedBill={fixedBillFor(row as Parameters<typeof fixedBillFor>[0])}
+                      stay={isPricedStay(row as Parameters<typeof isPricedStay>[0])}
                       billChange={billChangeOf(row as Parameters<typeof billChangeOf>[0])}
                       visitConfirmedAt={row.visitConfirmedAt ?? null}
                       visitConfirmedBy={row.visitConfirmedBy ?? null}

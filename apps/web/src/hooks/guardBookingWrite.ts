@@ -407,7 +407,7 @@ export const guardBookingWrite: CollectionBeforeValidateHook = async ({
     }
 
     /**
-     * A nightlife package was priced when it was booked. The venue may bill
+     * A nightlife package or a stay was priced when it was booked. The venue may bill
      * another figure (22 December 2026), but says why: the guest is shown the
      * reason and the team can list those bills. Checked on what the save leaves,
      * so the reason cannot be cleared later either. A bill at the booked price
