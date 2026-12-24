@@ -236,7 +236,7 @@ describe('reportProblem', () => {
     amount: 40,
     amountEnteredAt: ago(30 * HOUR),
     visitConfirmedAt: ago(HOUR),
-    visitConfirmedBy: 'scan',
+    visitConfirmedBy: 'auto',
     problemReportedAt: null,
     ...over,
   })
@@ -418,7 +418,7 @@ describe('reportProblem', () => {
       expect(alertTeam).not.toHaveBeenCalled()
     })
 
-    it('refuses "amount differs" on a nightlife package, whose bill is fixed', async () => {
+    it('refuses "amount differs" on a nightlife package, whose bill is fixed and nobody scanned', async () => {
       const { payload, update } = fake([
         done({ nightlife: { packageId: 'vip' }, price: { total: 450 }, amount: 450 }),
       ])
@@ -432,6 +432,19 @@ describe('reportProblem', () => {
         }),
       ).toBe('invalid')
       expect(update).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['an ordinary bill', {}],
+      ['a package billed as booked', { nightlife: { packageId: 'vip' }, price: { total: 40 } }],
+    ])('after a scan takes the amount and refuses "did not come", on %s', async (_, over) => {
+      const { payload, update, rows } = fake([done({ visitConfirmedBy: 'scan', ...over })])
+      const report = (reason: string, amount?: number) =>
+        reportProblem({ payload, token: emailToken(), reason, amount, now: NOW })
+      expect(await report('did-not-come')).toBe('invalid')
+      expect(update).not.toHaveBeenCalled()
+      expect(await report('amount-differs', 30)).toBe('recorded')
+      expect(rows[0]).toMatchObject({ problemReason: 'amount-differs', problemAmount: 30 })
     })
 
     it('still takes "did not come" on a nightlife package', async () => {

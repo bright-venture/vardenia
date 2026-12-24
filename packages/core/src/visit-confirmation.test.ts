@@ -5,6 +5,7 @@ import {
   isProblemReason,
   REPORT_WITHIN_HOURS,
   canReportProblem,
+  problemReasonsFor,
   shouldAutoComplete,
   visitStage,
 } from './visit-confirmation'
@@ -82,6 +83,17 @@ describe('shouldAutoComplete', () => {
     expect(
       shouldAutoComplete({ ...base, amountEnteredAt: old, visitConfirmedAt: minutesAgo(60) }, NOW),
     ).toBe(false)
+  })
+})
+
+describe('problemReasonsFor', () => {
+  it('never offers "did not come" to a guest who scanned, whatever the bill', () => {
+    expect(problemReasonsFor({ scanned: true, fixedBill: false })).toEqual(['amount-differs'])
+    expect(problemReasonsFor({ scanned: true, fixedBill: true })).toEqual(['amount-differs'])
+  })
+  it('offers both when nobody scanned, and only "did not come" for a bill as booked', () => {
+    expect(problemReasonsFor({ scanned: false, fixedBill: false })).toEqual([...PROBLEM_REASONS])
+    expect(problemReasonsFor({ scanned: false, fixedBill: true })).toEqual(['did-not-come'])
   })
 })
 

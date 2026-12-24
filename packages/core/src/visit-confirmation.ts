@@ -33,6 +33,23 @@ export const isProblemReason = (value: unknown): value is ProblemReason =>
   typeof value === 'string' && (PROBLEM_REASONS as readonly string[]).includes(value)
 
 /**
+ * The reasons a guest may give for this visit (24 December 2026).
+ *
+ * A guest who scanned the code was there: only the signed-in account that booked
+ * can confirm by scan, so "I did not come" is left out and the amount is what is
+ * left to dispute, whatever the bill. A visit nobody scanned was completed on the
+ * venue's word alone, so "I did not come" applies, and the amount too unless the
+ * bill is the price agreed when booking (`fixedBill`, a nightlife package).
+ */
+export function problemReasonsFor(visit: {
+  scanned: boolean
+  fixedBill: boolean
+}): readonly ProblemReason[] {
+  if (visit.scanned) return ['amount-differs']
+  return visit.fixedBill ? ['did-not-come'] : PROBLEM_REASONS
+}
+
+/**
  * Where a visit stands in the confirmation flow.
  *
  * - `before-bill`: confirmed, no bill entered yet (the visit may or may not have ended).

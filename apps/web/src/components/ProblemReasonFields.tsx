@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { PROBLEM_REASONS, type ProblemReason } from '@vardenia/core/visit-confirmation'
 import { HINT, INPUT, LABEL } from './formStyles'
 
 /**
@@ -11,25 +12,34 @@ import { HINT, INPUT, LABEL } from './formStyles'
  * (JSON), so the fields carry names for the first and report their value for
  * the second.
  *
- * `fixedBill`: the bill is the price agreed when the booking was made (a
- * nightlife package), so there is no amount to dispute and only "did not come"
- * is offered. A package bill the venue changed can be disputed like any other.
+ * `reasons`: what this visit may be reported for (core problemReasonsFor). A
+ * guest who scanned has only the amount, so that is chosen for them and its field
+ * is open at once. "Did not come" is never chosen for anybody.
  */
 export interface ProblemChoice {
-  reason: '' | 'did-not-come' | 'amount-differs'
+  reason: '' | ProblemReason
   amount: string
 }
 
+const onlyAmount = (reasons: readonly ProblemReason[]) =>
+  reasons.length === 1 && reasons[0] === 'amount-differs'
+
+/** What the fields open on. */
+export const firstChoice = (reasons: readonly ProblemReason[]): ProblemChoice => ({
+  reason: onlyAmount(reasons) ? 'amount-differs' : '',
+  amount: '',
+})
+
 export function ProblemReasonFields({
-  fixedBill = false,
+  reasons = PROBLEM_REASONS,
   onChange,
 }: {
-  fixedBill?: boolean
+  reasons?: readonly ProblemReason[]
   onChange?: (choice: ProblemChoice) => void
 }) {
   const t = useTranslations('problemReason')
   const id = useId()
-  const [choice, setChoice] = useState<ProblemChoice>({ reason: '', amount: '' })
+  const [choice, setChoice] = useState<ProblemChoice>(() => firstChoice(reasons))
   const update = (next: ProblemChoice) => {
     setChoice(next)
     onChange?.(next)
@@ -54,9 +64,12 @@ export function ProblemReasonFields({
           }
           className={`${INPUT} mt-1.5`}
         >
-          <option value="">{t('choose')}</option>
-          <option value="did-not-come">{t('didNotCome')}</option>
-          {fixedBill ? null : <option value="amount-differs">{t('amountDiffers')}</option>}
+          {onlyAmount(reasons) ? null : <option value="">{t('choose')}</option>}
+          {reasons.map((reason) => (
+            <option key={reason} value={reason}>
+              {t(reason === 'did-not-come' ? 'didNotCome' : 'amountDiffers')}
+            </option>
+          ))}
         </select>
       </div>
       {choice.reason === 'amount-differs' ? (
