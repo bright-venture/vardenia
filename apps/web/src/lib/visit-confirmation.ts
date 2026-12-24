@@ -266,7 +266,7 @@ export async function confirmVisit({
 // Auto-complete: the guest never scanned
 // ---------------------------------------------------------------------------
 
-/** Visits completed in one run; the rest wait for the next, 15 minutes on. */
+/** Visits completed in one run; the rest wait for the next, an hour on. */
 export const AUTO_COMPLETE_BATCH = 20
 
 export interface AutoCompleteResult {
@@ -283,7 +283,7 @@ export const AUTO_COMPLETE_BUDGET_MS = 7_000
  * Completes the visits whose guest did not scan, 24 hours after the bill was
  * entered, at the owner's amount (visit-confirmation, 8 December 2026).
  *
- * Run every 15 minutes by netlify/functions/auto-complete-visits.mts through
+ * Run every hour by netlify/functions/auto-complete-visits.mts through
  * POST /booking/visit/auto-complete.
  *
  * Only a booking that is `confirmed`, has an amount above zero, has had its bill
@@ -301,7 +301,7 @@ export const AUTO_COMPLETE_BUDGET_MS = 7_000
  * email.
  *
  * A time budget keeps one run inside the function's limit: no new row is
- * started after AUTO_COMPLETE_BUDGET_MS, and the next 15-minute run continues.
+ * started after AUTO_COMPLETE_BUDGET_MS, and the next hourly run continues.
  */
 export async function autoCompleteVisits(
   payload: Payload,

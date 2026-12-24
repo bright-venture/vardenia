@@ -3985,7 +3985,7 @@ export interface Setting {
      */
     downpaymentDeadlineHours?: number | null;
     /**
-     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every 15 minutes, so it can be up to 15 minutes late.
+     * Minutes after the form is sent when the one downpayment reminder goes out. 7200 = 5 days, 1440 = 1 day, 60 = 1 hour. 0: no reminder. Not sent when it would come on or after the deadline. Reminders go out in a check that runs every hour, so it can be up to an hour late.
      */
     downpaymentReminderMinutes?: number | null;
     /**

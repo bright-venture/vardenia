@@ -652,7 +652,7 @@ export async function adminHome(
       area: 'Listings',
       title: `${deadlinesPassed} payment deadline${deadlinesPassed === 1 ? '' : 's'} passed and not closed`,
       detail:
-        'The payment job closes these every 15 minutes. If they stay, check that the scheduled job is running.',
+        'The payment job closes these every hour. If they stay longer, check that the scheduled job is running.',
       href: listHref(deadlineFilters(now).overdue.where, deadlineFilters(now).overdue.sort),
       tone: 'error',
     })

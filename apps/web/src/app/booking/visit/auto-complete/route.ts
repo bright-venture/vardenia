@@ -7,7 +7,7 @@ import { autoCompleteVisits } from '../../../../lib/visit-confirmation'
 
 /**
  * Completes the visits whose guest never scanned, 24 hours after the bill was
- * entered. Called every 15 minutes by netlify/functions/auto-complete-visits.mts;
+ * entered. Called every hour by netlify/functions/auto-complete-visits.mts;
  * see autoCompleteVisits in lib/visit-confirmation.
  *
  * Not a page and not for people: anything without the scheduler's secret gets
