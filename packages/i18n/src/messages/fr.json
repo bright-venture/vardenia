@@ -614,6 +614,8 @@
     "clearFilters": "Effacer les filtres"
   },
   "magazine": {
+    "opening": "Ouverture du magazine...",
+    "openingSlow": "Cela prend plus de temps que d’habitude. Patientez encore un peu ou réessayez.",
     "frontCover": "Première de couverture",
     "backCover": "Quatrième de couverture",
     "pagesLabel": "Pages",

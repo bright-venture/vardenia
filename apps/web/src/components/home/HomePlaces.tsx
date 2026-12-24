@@ -3,6 +3,7 @@ import type { Locale } from '@vardenia/i18n'
 import type { ListingSummary } from '../../lib/listings'
 import { ListingCard } from '../ListingCard'
 import { Link } from '../../i18n/routing'
+import { MagazineOpening } from '../magazine/MagazineOpening'
 
 export async function HomePlaces({
   listings,
@@ -71,6 +72,7 @@ export async function HomePlaces({
           {magazineShown ? (
             <Link href="/magazine" className="vd-text-link">
               {h('read')}
+              <MagazineOpening href="/magazine" />
             </Link>
           ) : null}
         </div>

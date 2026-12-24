@@ -614,6 +614,8 @@
     "clearFilters": "清除筛选"
   },
   "magazine": {
+    "opening": "正在打开杂志...",
+    "openingSlow": "加载时间比平时长。请继续等待，或重试。",
     "frontCover": "封面",
     "backCover": "封底",
     "pagesLabel": "页码",

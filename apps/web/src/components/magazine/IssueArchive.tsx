@@ -5,6 +5,7 @@ import { findIssues } from '../../lib/issues'
 import { readerIssues, issueCover } from '../../lib/issue-presentation'
 import { DesktopEditionView } from '../editorial/DesktopEditionView'
 import { MagazineCover } from './MagazineCover'
+import { MagazineOpening } from './MagazineOpening'
 
 export async function IssueArchive({
   locale,
@@ -37,6 +38,7 @@ export async function IssueArchive({
               {formatDate(new Date(issue.publishedAt), locale as Locale)}
             </time>
           ) : null}
+          <MagazineOpening href={`/magazine/issues/${issue.slug}`} />
         </Link>
       </article>
     )

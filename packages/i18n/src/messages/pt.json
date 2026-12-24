@@ -614,6 +614,8 @@
     "clearFilters": "Limpar filtros"
   },
   "magazine": {
+    "opening": "A abrir a revista...",
+    "openingSlow": "Está a demorar mais do que o habitual. Pode aguardar ou tentar novamente.",
     "frontCover": "Capa",
     "backCover": "Contracapa",
     "pagesLabel": "Páginas",

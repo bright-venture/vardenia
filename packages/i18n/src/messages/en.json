@@ -614,6 +614,8 @@
     "clearFilters": "Clear filters"
   },
   "magazine": {
+    "opening": "Opening the magazine...",
+    "openingSlow": "This is taking longer than usual. Please keep waiting, or try again.",
     "frontCover": "Front cover",
     "backCover": "Back cover",
     "pagesLabel": "Pages",

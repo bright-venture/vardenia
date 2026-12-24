@@ -4,6 +4,7 @@ import { useId, useState, type CSSProperties } from 'react'
 import { Link, usePathname } from '../../i18n/routing'
 import { useDesktopViewport } from '../editorial/useDesktopEdition'
 import { DESTINATIONS } from '../journey/destinations'
+import { MagazineOpening } from '../magazine/MagazineOpening'
 
 /**
  * One row of a large header menu: a name in the display face, a line saying
@@ -120,6 +121,7 @@ export function DiscoveryMenu({
                     </strong>
                     <span>{entry.description}</span>
                   </span>
+                  <MagazineOpening href={entry.href} />
                 </Link>
               </li>
             ))}

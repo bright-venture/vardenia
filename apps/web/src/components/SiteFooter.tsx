@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { EVENT_STAFF_SECTION, SECTIONS } from '@vardenia/core'
 import type { Locale } from '@vardenia/i18n'
 import { Link } from '../i18n/routing'
+import { MagazineOpening } from './magazine/MagazineOpening'
 import { sectionName } from '../lib/labels'
 import { hiddenPages, withoutHidden } from '../lib/hidden-pages'
 import { FooterGroup } from './FooterGroup'
@@ -63,6 +64,7 @@ function FooterColumn({
         <li key={href}>
           <Link href={href} prefetch={false}>
             {label}
+            <MagazineOpening href={href} />
           </Link>
         </li>
       ))}
